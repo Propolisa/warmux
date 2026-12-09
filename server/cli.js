@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Usage: warmux-relay [--static <dir>] [--port <n>]   ($PORT works too; default 8080)
+// Usage: warmux-relay [--static <dir>] [--port <n>] [--stats]   ($PORT works too; default 8080)
 import os from 'node:os';
 import { parseArgs } from 'node:util';
 import { createRelay } from './relay.js';
 
 const { values } = parseArgs({
-  options: { static: { type: 'string' }, port: { type: 'string', default: process.env.PORT ?? '8080' } },
+  options: { static: { type: 'string' }, stats: { type: 'boolean' }, port: { type: 'string', default: process.env.PORT ?? '8080' } },
 });
 
-const server = createRelay({ staticDir: values.static });
+const server = createRelay({ staticDir: values.static, stats: values.stats });
 server.listen(Number(values.port), () => {
   const { port } = server.address();
   const lan = Object.values(os.networkInterfaces()).flat()

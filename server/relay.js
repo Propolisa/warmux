@@ -38,7 +38,8 @@ export function frame(type, id, payload = Buffer.alloc(0)) {
   return buf;
 }
 
-export function createRelay({ staticDir, heartbeatMs = 30_000 } = {}) {
+// `stats`: log the messages and bytes received per second (to size hosting).
+export function createRelay({ staticDir, heartbeatMs = 30_000, stats = false } = {}) {
   const rooms = new Map(); // name -> { host, version, locked, clients: Map<id, ws>, nextId }
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME });
 
@@ -66,6 +67,7 @@ export function createRelay({ staticDir, heartbeatMs = 30_000 } = {}) {
     if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     wss.handleUpgrade(req, socket, head, (ws) => {
       watchAlive(ws);
+      if (stats) ws.on('message', (msg) => { received.msgs++; received.bytes += msg.length; });
       if (role === 'host') host(ws, name, url.searchParams);
       else join(ws, room);
     });
@@ -108,9 +110,16 @@ export function createRelay({ staticDir, heartbeatMs = 30_000 } = {}) {
     }
   }, heartbeatMs).unref();
 
+  const received = { msgs: 0, bytes: 0 };
+  const statsTimer = stats && setInterval(() => {
+    console.log(JSON.stringify({ t: Date.now(), rooms: rooms.size, peers: wss.clients.size, ...received }));
+    Object.assign(received, { msgs: 0, bytes: 0 });
+  }, 1000).unref();
+
   const closeServer = server.close.bind(server);
   server.close = (callback) => {
     clearInterval(heartbeat);
+    clearInterval(statsTimer);
     for (const ws of wss.clients) ws.terminate();
     closeServer(callback);
     server.closeAllConnections();
