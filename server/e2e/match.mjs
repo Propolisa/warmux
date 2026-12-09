@@ -23,11 +23,13 @@ await once(relay, 'listening');
 const base = `http://localhost:${relay.address().port}`;
 
 const problems = []; // engine errors, desyncs, disconnections
+const turns = { host: [], guest: [] }; // when each engine started each turn
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 async function open(name) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   page.on('console', (m) => {
+    if (m.text().startsWith('Playing team')) turns[name].push(Date.now());
     if (!/error|assert|sync|disconnect/i.test(m.text()) || /Music|GL Driver/.test(m.text())) return;
     problems.push(`[${name}] ${m.text().slice(0, 200)}`);
     log(problems.at(-1));
@@ -94,11 +96,14 @@ for (const [name, page] of Object.entries(pages)) {
 }
 const relayed = received.filter((r) => r.t >= before.t);
 report.relayMsgsPerSecond = Math.max(0, ...relayed.map((r) => r.msgs));
+// The spectator starts a turn when the frame that ends the previous one reaches it
+report.turnLagMs = turns.host.map((t, i) => Math.abs(t - turns.guest[i])).filter((d) => d >= 0);
 await browser.close();
 relay.close();
 log(JSON.stringify(report, null, 1));
 // Only the turn master sends frames: both sending means the turn changed
 const ok = sent.host > 0 && sent.guest > 0
-  && report.relayMsgsPerSecond < 5 && !problems.length;
+  && report.relayMsgsPerSecond < 5 && !problems.length
+  && Math.max(...report.turnLagMs) < 1000 + 4 * (delayMs + jitterMs);
 log(ok ? 'PASS: peer-to-peer match, turns changed, no errors' : 'FAIL');
 process.exit(ok ? 0 : 1);
