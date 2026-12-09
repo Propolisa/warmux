@@ -30,19 +30,18 @@
 #include <SDL_events.h>
 #include <libxml/tree.h>
 
-#define MODIFIER_OFFSET (SDLK_LAST + 1)
+// A binding is an SDL_Keycode with the modifier bits packed above it: keycodes
+// are either code points (< 2^21) or SDLK_SCANCODE_MASK (bit 30) | scancode.
+#define MODIFIER_OFFSET (1 << 24)
+#define MODIFIER_MASK (MODIFIER_OFFSET * (SHIFT_BIT | ALT_BIT | CONTROL_BIT))
 #define SHIFT_OFFSET (MODIFIER_OFFSET * SHIFT_BIT)
 #define CONTROL_OFFSET (MODIFIER_OFFSET * CONTROL_BIT)
 #define ALT_OFFSET (MODIFIER_OFFSET * ALT_BIT)
 
-#if SDL_MINOR_VERSION != 2
-#  define SDLK_LAST  SDL_NUM_SCANCODES
-#endif
-
 
 int  Keyboard::GetRawKeyCode(int key_code) const
 {
-  return key_code % MODIFIER_OFFSET;
+  return key_code & ~MODIFIER_MASK;
 }
 
 bool Keyboard::HasShiftModifier(int key_code) const
@@ -91,8 +90,6 @@ Keyboard::Keyboard()
   , modifier_bits(0)
   , modifier_only_bits(0)
 {
-  //Disable repeated events when a key is kept down
-  SDL_EnableKeyRepeat(0,0);
   SetDefaultConfig();
 
   // Registring SDL event
@@ -159,27 +156,14 @@ void Keyboard::SaveConfig(xmlNode *node) const
   for (it = layout.begin(); it != layout.end(); it++) {
     const std::vector<Key_t>& actions = it->second;
     for (uint i = 0; i < actions.size(); i++) {
-      int key = it->first;
+      int key = GetRawKeyCode(it->first);
 
       if (key == SDLK_UNKNOWN)
         continue;
 
-      bool shift = false, control = false, alt = false;
-
-      if (key > CONTROL_OFFSET) {
-        key -= CONTROL_OFFSET;
-        control = true;
-      }
-
-      if (key > ALT_OFFSET) {
-        key -= ALT_OFFSET;
-        alt = true;
-      }
-
-      if (key > SHIFT_OFFSET) {
-        key -= SHIFT_OFFSET;
-        shift = true;
-      }
+      bool shift = HasShiftModifier(it->first);
+      bool control = HasControlModifier(it->first);
+      bool alt = HasAltModifier(it->first);
 
       //Generate node
       xmlNode *bind = xmlAddChild(keyboard_node, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"bind"));
@@ -199,7 +183,7 @@ void Keyboard::HandleKeyComboEvent(int key_code, Key_Event_t event_type)
             ((key_code / MODIFIER_OFFSET) & CONTROL_BIT)?"[control] + ": "",
             ((key_code / MODIFIER_OFFSET) & ALT_BIT)?"[alt] + ": "",
             ((key_code / MODIFIER_OFFSET) & SHIFT_BIT)?"[shift] + ": "",
-            key_code % MODIFIER_OFFSET);
+            GetRawKeyCode(key_code));
   std::map<int, std::vector<Key_t> >::iterator it = layout.find(key_code);
 
   if (it == layout.end())
@@ -234,7 +218,7 @@ void Keyboard::HandleKeyComboEvent(int key_code, Key_Event_t event_type)
 
 int Keyboard::GetModifierBits()
 {
-  SDLMod sdl_modifier_bits = SDL_GetModState();
+  SDL_Keymod sdl_modifier_bits = SDL_GetModState();
   int result = 0;
   if (sdl_modifier_bits & KMOD_SHIFT)
     result |= SHIFT_BIT;
@@ -250,7 +234,12 @@ int Keyboard::GetModifierBits()
 
 bool Keyboard::IsModifier(int raw_key_code)
 {
-  return raw_key_code>=SDLK_NUMLOCK && raw_key_code<=SDLK_COMPOSE;
+  switch (raw_key_code) {
+  case SDLK_NUMLOCKCLEAR: case SDLK_CAPSLOCK: case SDLK_SCROLLLOCK: case SDLK_MODE:
+    return true;
+  default:
+    return raw_key_code >= SDLK_LCTRL && raw_key_code <= SDLK_RGUI;
+  }
 }
 
 bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
@@ -280,7 +269,11 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
     return false;
   }
 
-  SDLKey basic_key_code = evnt.key.keysym.sym;
+  // Auto-repeat is only wanted for text input (handled above)
+  if (evnt.key.repeat)
+    return false;
+
+  SDL_Keycode basic_key_code = evnt.key.keysym.sym;
 
 #ifdef DEBUG
   if (IsLOGGING("killsynchro")
@@ -295,12 +288,12 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
   if (IsModifier(basic_key_code)) {
     int modifier_changed = modifier_only_bits ^ GetModifierBits();
     if (event_type == KEY_RELEASED) {
-      for (std::set<SDLKey>::const_iterator it = pressed_keys.begin(); it != pressed_keys.end(); it++ ) {
+      for (std::set<SDL_Keycode>::const_iterator it = pressed_keys.begin(); it != pressed_keys.end(); it++ ) {
         int key_code = *it + MODIFIER_OFFSET * modifier_changed;
         HandleKeyComboEvent(key_code, KEY_RELEASED);
       }
     } else if (modifier_only_bits && event_type == KEY_PRESSED) {
-      for (std::set<SDLKey>::const_iterator it = pressed_keys.begin(); it != pressed_keys.end(); it++ ) {
+      for (std::set<SDL_Keycode>::const_iterator it = pressed_keys.begin(); it != pressed_keys.end(); it++ ) {
         int key_code = *it + MODIFIER_OFFSET * modifier_only_bits;
         HandleKeyComboEvent(key_code, KEY_RELEASED);
       }
@@ -314,7 +307,7 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
   modifier_bits = GetModifierBits();
 
   if (modifier_bits != previous_modifier_bits) {
-    std::set<SDLKey>::const_iterator it = pressed_keys.find(basic_key_code);
+    std::set<SDL_Keycode>::const_iterator it = pressed_keys.find(basic_key_code);
     if (it !=  pressed_keys.end()) {
       key_code = basic_key_code + MODIFIER_OFFSET * previous_modifier_bits;
       HandleKeyComboEvent(key_code, KEY_RELEASED);

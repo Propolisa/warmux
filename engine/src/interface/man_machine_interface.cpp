@@ -76,12 +76,8 @@ int ManMachineInterface::GetKeyAssociatedToAction(Key_t at) const
 // Handle a pressed key
 void ManMachineInterface::HandleKeyPressed(const Key_t &key)
 {
-  // Key repeat is useful in the menu, but we are handling it manually
-  // during the game
-  if (PressedKeys[key]) {
-    SDL_EnableKeyRepeat(0,0);
+  if (PressedKeys[key])
     return;
-  }
 
   switch (key) {
     case KEY_MOVE_CAMERA_RIGHT:

@@ -1,0 +1,25 @@
+{
+  "name": "@warmux/relay",
+  "version": "0.1.0",
+  "description": "Warmux online relay: game rooms over one WebSocket port (LAN, tunnels, any small host)",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "main": "relay.js",
+  "bin": {
+    "warmux-relay": "cli.js"
+  },
+  "files": [
+    "relay.js",
+    "cli.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node cli.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

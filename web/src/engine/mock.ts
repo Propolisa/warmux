@@ -1,0 +1,89 @@
+// Stand-in engine for UI work and tests (used when engine/warmux.js is
+// missing, or with ?mock). Draws the chosen map's preview, the teams, and the
+// keys it receives — so the touch overlay can be checked end to end. Every
+// third shot ends the game, to exercise the results screen.
+import type { Engine, GameSetup, Listener, Results } from './bridge'
+import { catalog } from '../store'
+
+export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
+  const ctx = canvas.getContext('2d')!
+  let setup: GameSetup | null = null
+  let preview: HTMLImageElement | null = null
+  let flags: HTMLImageElement[] = []
+  let paused = false
+  let shots = 0
+  let chargeStart = 0
+  const keys: string[] = []
+
+  const image = (src: string) => Object.assign(new Image(), { src })
+
+  addEventListener('keydown', (e) => {
+    if (!setup || paused || e.repeat) return
+    keys.unshift(e.key === ' ' ? 'Space' : e.key)
+    keys.length = Math.min(keys.length, 6)
+    if (e.key === ' ') chargeStart = performance.now()
+  })
+  addEventListener('keyup', (e) => {
+    if (!setup || e.key !== ' ' || !chargeStart) return
+    chargeStart = 0
+    if (++shots % 3 === 0) emit('game-over', results(setup))
+  })
+
+  function results(s: GameSetup): Results {
+    const teams = s.teams.map((t, i) => ({ id: t.id, name: catalog.value?.teams.find((c) => c.id === t.id)?.name ?? t.id, energy: i === 0 ? 40 + t.characters * 10 : 0, alive: i === 0 }))
+    return { winner: teams[0]?.id ?? null, teams }
+  }
+
+  function draw() {
+    requestAnimationFrame(draw)
+    if (!setup) return
+    const w = (canvas.width = canvas.clientWidth)
+    const h = (canvas.height = canvas.clientHeight)
+    ctx.fillStyle = '#2b356c'
+    ctx.fillRect(0, 0, w, h)
+    if (preview?.complete && preview.naturalWidth) {
+      const s = Math.max(w / preview.naturalWidth, h / preview.naturalHeight)
+      ctx.drawImage(preview, (w - preview.naturalWidth * s) / 2, (h - preview.naturalHeight * s) / 2, preview.naturalWidth * s, preview.naturalHeight * s)
+    }
+    const size = Math.min(48, w / 12)
+    flags.forEach((f, i) => f.complete && ctx.drawImage(f, w / 2 - (flags.length * (size + 8)) / 2 + i * (size + 8), h * 0.55, size, size))
+    ctx.font = `bold ${Math.max(14, size / 2.4)}px Ubuntu, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.fillStyle = 'rgb(0 0 0 / 0.55)'
+    ctx.fillRect(0, h * 0.18, w, size * 1.6)
+    ctx.fillStyle = '#fff'
+    ctx.fillText(`Mock engine — ${setup.map} · ${setup.mode}${paused ? ' · paused' : ''}`, w / 2, h * 0.18 + size)
+    ctx.fillText(keys.join('  ') || 'press keys or touch controls', w / 2, h * 0.55 + size * 1.8)
+    if (chargeStart) {
+      const p = Math.min(1, (performance.now() - chargeStart) / 2000)
+      ctx.fillStyle = '#ffd447'
+      ctx.fillRect(w * 0.3, h * 0.55 + size * 2.3, w * 0.4 * p, size / 4)
+    }
+  }
+  requestAnimationFrame(draw)
+
+  return {
+    mock: true,
+    setConfig: () => {},
+    startGame(s) {
+      setup = s
+      shots = 0
+      keys.length = 0
+      paused = false
+      const c = catalog.value
+      preview = image(c?.maps.find((m) => m.id === s.map)?.preview ?? 'assets/map/random.jpg')
+      flags = s.teams.flatMap((t) => c?.teams.find((ct) => ct.id === t.id)?.flag ?? []).map(image)
+      // Simulated pack download so the loading screen is visible.
+      let loaded = 0
+      const tick = setInterval(() => {
+        loaded += 25
+        emit('progress', { label: 'Downloading data', loaded, total: 100 })
+        if (loaded >= 100) { clearInterval(tick); emit('game-started', undefined) }
+      }, 150)
+    },
+    command(cmd) {
+      if (cmd.type === 'pause' || cmd.type === 'resume') paused = cmd.type === 'pause'
+      if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
+    },
+  }
+}
