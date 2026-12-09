@@ -14,4 +14,4 @@ export const keyLabel = (b: KeyBinding) =>
     .join(' + ')
 
 export const actionLabel = (action: string) =>
-  (action[0].toUpperCase() + action.slice(1)).replace(/_/g, ' ').replace(/(\D)(\d)/, '$1 $2')
+  (action[0].toUpperCase() + action.slice(1)).replace(/_/g, ' ').replace(/([a-z])(\d)/i, '$1 $2')

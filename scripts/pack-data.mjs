@@ -20,10 +20,9 @@ const out = path.resolve(process.argv[2] ?? `${root}/web/public/engine`)
 const emsdk = process.env.EMSDK ?? '/opt/emsdk'
 const packager = `${emsdk}/upstream/emscripten/tools/file_packager.py`
 
-// Never shipped: desktop/installer icons, other platforms' configs, schemas
-// (only used by the native `xmlcheck` target), the unused virtual keyboard
-// and orphaned files.
-const junk = ['*/icon', '*/vkeyb', '*.dtd', '*.desktop', '*/.nomedia', '*/readme.txt',
+// Never shipped: desktop/installer icons, other platforms' configs, the unused
+// virtual keyboard and orphaned files. (DTDs stay: XML files reference them.)
+const junk = ['*/icon', '*/vkeyb', '*.desktop', '*/.nomedia', '*/readme.txt',
   `${data}/warmux_default_*_config.xml`, `${data}/object/smokea.png`]
 const cjkFonts = ['VL-Gothic-Regular.ttf', 'wqy-microhei-lite.ttc']
 
