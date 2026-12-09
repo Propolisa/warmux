@@ -13,7 +13,6 @@
 #include "game/game_time.h"
 #include "include/action_handler.h"
 #include "map/maps_list.h"
-#include "network/network.h"
 #include "sound/jukebox.h"
 #include "team/team.h"
 #include "team/teams_list.h"
@@ -70,11 +69,7 @@ static std::string List(const std::vector<std::string>& items)
 static bool game_requested = false;
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
-void web::WaitFrame()
-{
-  NetworkThread::Poll(); // no network thread on the web
-  next_animation_frame();
-}
+void web::WaitFrame() { next_animation_frame(); }
 
 bool web::WaitForGame()
 {

@@ -9,8 +9,8 @@ Every image is upscaled 4x by the model, then (if a smaller target scale is
 listed below) Lanczos-downsampled to that scale. Alpha is upscaled by running the
 alpha channel through the model as a grey image (as Real-ESRGAN's own
 inference script does). Opaque photos/backgrounds -> WebP q88, everything
-with alpha -> optimized PNG. Images containing small text (help_*) are left out
-(the model mangles glyphs).
+with alpha -> optimized PNG. Images containing small text (help_*) and the tiny player_local_* icons are
+left out (see KEPT); i_network uses Lanczos (see CLASSICAL).
 
 Usage:  pip install onnxruntime pillow numpy
         python3 web/scripts/upscale-art.py path/to/realesrgan_anime6b.onnx [name-filter...]
@@ -32,7 +32,6 @@ JOBS = [(f'menu/{n}', 2, 'webp') for n in
         ['background.jpg', 'background_main.jpg', 'background_loading.jpg', 'background_network.jpg']]
 JOBS += [(f'menu/i_{n}.png', 4, 'png') for n in
          ['play', 'network', 'options', 'help', 'credits', 'quit', 'backtobattle']]
-JOBS += [(f'menu/player_local_{n}.png', 4, 'png') for n in ['human', 'ai', 'ai_dumb', 'ai_strong']]
 JOBS += [('menu/podium.png', 4, 'png'), ('icon/warmux_128x128.png', 2, 'png'),
          ('../../logo.png', 4, 'png'), ('map/random_map.jpg', 3, 'webp')]
 JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA}/map/*/preview.*'))]
@@ -40,7 +39,13 @@ JOBS += [(os.path.relpath(p, DATA), 4, 'png') for p in sorted(glob.glob(f'{DATA}
 
 # GUI images deliberately left at original resolution (text-heavy: the model
 # mangles glyphs and the WEB GUI recreates text in CSS anyway).
-KEPT = ['menu/help_shortkeys.png', 'menu/help_touch_interface.png']
+# player_local_*.png (38x30) are too tiny: the model invents/erases the
+# characters' eyes, so they stay original too.
+KEPT = ['menu/help_shortkeys.png', 'menu/help_touch_interface.png'] + \
+       [f'menu/player_local_{n}.png' for n in ['human', 'ai', 'ai_dumb', 'ai_strong']]
+# Files where the model changed the character (thick black outline round the
+# globe, altered penguin eyes): classical Lanczos + light unsharp mask instead.
+CLASSICAL = {'menu/i_network.png'}
 SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
 
 TILE, PAD = 192, 16
@@ -101,7 +106,7 @@ def sheet():
         rel = os.path.relpath(f, OUT if f.startswith(OUT) else DATA)
         top = rel.split(os.sep)[0]
         g = {'team': 'flags', 'map': 'map previews'}.get(top, top if top in groups else 'logo')
-        label = rel + ('' if f.startswith(OUT) else '  (original, kept)')
+        label = rel + ('' if f.startswith(OUT) else ' (orig)')
         groups[g].append((f, label))
     CELL, CAP, GAP, W = 256, 30, 12, 4 * 256 + 5 * 12
     font, hfont = _font(13), _font(22)
@@ -136,7 +141,7 @@ def sheet():
         bbox_y = 4000 if p is not pages[-1] else y
         name = 'art-sheet.png' if len(pages) == 1 else f'art-sheet-{i + 1}.png'
         os.makedirs(SHOTS, exist_ok=True)
-        p.crop((0, 0, W, bbox_y)).save(os.path.join(SHOTS, name), optimize=True)
+        p.crop((0, 0, W, bbox_y)).quantize(256, method=Image.Quantize.MEDIANCUT).save(os.path.join(SHOTS, name), optimize=True)
         out.append(name)
     print('sheet:', ', '.join(out))
 
@@ -145,7 +150,7 @@ def compare():
     """Side-by-side before (nearest/bicubic-enlarged original) / after."""
     from PIL import ImageDraw
     pairs = [('menu/background_main.jpg', 'menu/background_main.webp', (860, 40, 1020, 160)),
-             ('menu/i_network.png', 'menu/i_network.png', None),
+             ('menu/i_play.png', 'menu/i_play.png', None),
              ('team/gnu/flag64.png', 'team/gnu/flag64.png', None),
              ('map/aquarium/preview.jpg', 'map/aquarium/preview.webp', (80, 60, 208, 156))]
     S, rows, font = 400, [], _font(18)
@@ -186,7 +191,12 @@ def main():
         if not os.path.exists(src):
             continue
         orig = Image.open(src)
-        big = upscale(sess, orig)
+        if rel in CLASSICAL:
+            from PIL import ImageFilter
+            big = orig.convert('RGBA').resize((orig.width * 4, orig.height * 4), Image.LANCZOS)
+            big = big.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
+        else:
+            big = upscale(sess, orig)
         if scale != 4:
             big = big.resize((orig.width * scale, orig.height * scale), Image.LANCZOS)
         # repo-root logo.png -> hd/logo.png; everything else mirrors engine/data
