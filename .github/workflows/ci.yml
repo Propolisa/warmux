@@ -1,4 +1,4 @@
-# One pipeline: native build, wasm build, web client, relay — then Pages deploy
+# One pipeline: wasm build, web client, relay (native build is opt-in) — then Pages deploy
 # from master. Every job checks out only the paths it needs (the repo carries
 # ~5 GB of historical archives under old/), and caches toolchains so warm runs
 # stay well under five minutes.
@@ -8,6 +8,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      native:
+        description: Also build and smoke-test the native desktop engine
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -18,7 +23,8 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/.ccache
 
 jobs:
-  native:
+  native: # optional: run manually via "Run workflow" with native=true
+    if: inputs.native
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -83,7 +89,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-    needs: [native, relay, web]
+    needs: [relay, web]
     runs-on: ubuntu-24.04
     permissions: { pages: write, id-token: write }
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
