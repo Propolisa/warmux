@@ -90,8 +90,7 @@ void Water::Init()
 
   type_color = new Color(GetResourceManager().LoadColor(res, "water_colors/" + water_type));
   surface = GetResourceManager().LoadImage(res, image, true);
-  pattern.NewSurface(Point2i(PATTERN_WIDTH, PATTERN_HEIGHT),
-                     SDL_SWSURFACE|SDL_SRCALPHA, true);
+  pattern.NewSurface(Point2i(PATTERN_WIDTH, PATTERN_HEIGHT), true);
 
   shift1 = 0;
   next_wave_shift = 0;

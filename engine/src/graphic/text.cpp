@@ -258,7 +258,7 @@ void Text::RenderMultiLines()
   // but we still want the last line to be properly displayed
   Point2i size(max_line_width,
                GetLineHeight(font)*(ret_lines.size()-1)+font->GetHeight());
-  surf = Surface(size, SDL_SWSURFACE|SDL_SRCALPHA, true);
+  surf = Surface(size, true);
 
   // for each line
   for (uint i = 0; i < ret_lines.size(); i++) {
@@ -271,7 +271,7 @@ void Text::RenderMultiLines()
   if (!shadowed)
     return;
 
-  background = Surface(size, SDL_SWSURFACE|SDL_SRCALPHA, true);
+  background = Surface(size, true);
 
   // Putting pixels of each image in destination surface
   // for each lines

@@ -223,7 +223,7 @@ void Tile::PutSprite(const Point2i& pos, Sprite* spr)
   int        pitch     = m_preview->GetPitch();
   Point2i c;
 
-  s.SetAlpha(0, 0);
+  s.SetBlending(false);
   pdst += (firstCell.y-startCell.y)*(pitch<<(CELL_BITS-m_shift));
 
   for (c.y = firstCell.y; c.y <= lastCell.y; c.y++) {
@@ -273,7 +273,7 @@ void Tile::PutSprite(const Point2i& pos, Sprite* spr)
     pdst += pitch<<(CELL_BITS-m_shift);
   }
 
-  s.SetAlpha(SDL_SRCALPHA, 0);
+  s.SetBlending(true);
 
   m_preview->Unlock();
   m_last_preview_redraw = GameTime::GetInstance()->Read();
@@ -328,13 +328,13 @@ void Tile::InitPreview()
   Quality qual = Config::GetInstance()->GetQuality();
   m_use_alpha = qual > QUALITY_16BPP;
   if (!m_use_alpha) {
-    m_preview = new Surface(world_size, SDL_SWSURFACE, false);
-    m_preview->SetColorKey(SDL_SRCCOLORKEY|SDL_RLEACCEL, 0xF81F);
+    m_preview = new Surface(world_size, false);
+    m_preview->SetColorKey(0xF81F, true);
     m_preview->Fill(0xF81F);
   } else {
-    m_preview = new Surface(world_size, SDL_SWSURFACE, true);
+    m_preview = new Surface(world_size, true);
     // Having an alpha channel forces SDL_SRCALPHA, so we must remove it
-    m_preview->SetAlpha(0, 0);
+    m_preview->SetBlending(false);
   }
 
   // Actual preview size from pixel-wise information
@@ -621,10 +621,10 @@ void Tile::DrawTile_Clipped(const Rectanglei & worldClip) const
 
 Surface Tile::GetPart(const Rectanglei& rec)
 {
-  Surface part(rec.GetSize(), SDL_SWSURFACE|SDL_SRCALPHA, true);
-  part.SetAlpha(0, 0);
+  Surface part(rec.GetSize(), true);
+  part.SetBlending(false);
   part.Fill(0x00000000);
-  part.SetAlpha(SDL_SRCALPHA, 0);
+  part.SetBlending(true);
 
   Point2i firstCell = Clamp(rec.GetPosition()>> CELL_BITS);
   Point2i lastCell = Clamp((rec.GetPosition() + rec.GetSize())>> CELL_BITS);
@@ -656,9 +656,9 @@ Surface Tile::GetPart(const Rectanglei& rec)
       if (dst.x < 0) dst.x = 0;
       if (dst.y < 0) dst.y = 0;
 
-      if (force_copy) tin->GetSurface().SetAlpha(0, 0);
+      if (force_copy) tin->GetSurface().SetBlending(false);
       part.Blit(tin->GetSurface(), src, dst);
-      if (force_copy) tin->GetSurface().SetAlpha(SDL_SRCALPHA, 0);
+      if (force_copy) tin->GetSurface().SetBlending(true);
     }
   }
   return part;

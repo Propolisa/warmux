@@ -56,9 +56,13 @@ class NetworkThread
   static SDL_Thread* thread; // network thread, where we receive data from network
   static bool stop_thread;
 
-  static void ReceiveActions();
+  static bool ReceiveOnce(int timeout);
   static int ThreadRun(void* no_param);
 public:
+#ifdef __EMSCRIPTEN__
+  // No threads on the web: the main loop must call this once per frame
+  static void Poll();
+#endif
   static void Start();
   static void Stop() { stop_thread = true; }
 

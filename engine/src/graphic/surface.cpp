@@ -918,9 +918,9 @@ Surface Surface::DisplayFormatColorKey(const uint32_t* data, SDL_PixelFormat *sf
 
   surf.Unlock();
   if (rle)
-    surf.SetColorKey(SDL_SRCCOLORKEY|SDL_RLEACCEL, ckey);
+    surf.SetColorKey(ckey, true);
   else
-    surf.SetColorKey(SDL_SRCCOLORKEY, ckey);
+    surf.SetColorKey(ckey);
 
   return surf;
 }

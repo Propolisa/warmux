@@ -196,11 +196,11 @@ bool NetworkThread::ReceiveOnce(int timeout)
       }
 
 #ifdef LOG_NETWORK
-      if (net->fin != 0) {
+      if (fin != 0) {
         int tmp = 0xFFFFFFFF;
-        write(net->fin, &packet_size, 4);
-        write(net->fin, buffer, packet_size);
-        write(net->fin, &tmp, 4);
+        write(fin, &packet_size, 4);
+        write(fin, buffer, packet_size);
+        write(fin, &tmp, 4);
       }
 #endif
 

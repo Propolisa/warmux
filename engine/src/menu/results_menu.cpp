@@ -256,7 +256,7 @@ ResultsMenu::ResultsMenu(std::vector<TeamResults*>& v, bool disconnected)
 
   // Load the podium img
   podium_img = GetResourceManager().LoadImage(res, "menu/podium");
-  podium_img.SetAlpha(0, 0);
+  podium_img.SetBlending(false);
 
   Point2i tab_size = wsize - Point2i(tab_x + x, y+actions_buttons->GetSizeY());
 
@@ -298,7 +298,7 @@ ResultsMenu::ResultsMenu(std::vector<TeamResults*>& v, bool disconnected)
                                     dark_gray_color, Text::ALIGN_CENTER_TOP));
   }
 
-  podium_img.SetAlpha(SDL_SRCALPHA, 0);
+  podium_img.SetBlending(true);
   podium = new PictureWidget(podium_img);
   winner_box->AddWidget(podium);
   if (IsPodiumSeparate()) {

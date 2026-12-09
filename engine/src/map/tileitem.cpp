@@ -214,7 +214,7 @@ void TileItem_BaseColorKey::ForceEmpty()
 void TileItem_BaseColorKey::MapColorKey()
 {
   color_key = m_surface.MapRGBA(255, 0, 255, 0);
-  m_surface.SetColorKey(SDL_SRCCOLORKEY|SDL_RLEACCEL, color_key);
+  m_surface.SetColorKey(color_key, true);
 }
 
 void TileItem_BaseColorKey::Dig(const Point2i &position, const Surface& dig)
@@ -527,7 +527,7 @@ TileItem_AlphaSoftware::TileItem_AlphaSoftware(uint8_t alpha_threshold)
   : TileItem_NonEmpty(alpha_threshold)
 {
   // Calls NewSurface, which properly sets to display format alpha
-  m_surface = Surface(Point2i(CELL_DIM, CELL_DIM), SDL_SWSURFACE|SDL_SRCALPHA, true);
+  m_surface = Surface(Point2i(CELL_DIM, CELL_DIM), true);
 }
 
 void TileItem_AlphaSoftware::ForceEmpty()
