@@ -123,7 +123,8 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
 
   return {
     mock: false,
-    setConfig: (config) => call('wx_set_config', config),
+    // The web overlay replaces the engine's own touch bar.
+    setConfig: (config) => call('wx_set_config', { ...config, touch_bar: false }),
     async startGame(setup) {
       const maps = packs.filter((p) => p.map).map((p) => p.map!)
       const map = setup.map === 'random' ? maps[Math.floor(Math.random() * maps.length)] : setup.map
