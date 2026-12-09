@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "web\nserver\nengine/data\npackage.json\npackage-lock.json", filter: "blob:none" }
+        with: { sparse-checkout: "web\nserver\nengine/data\nengine/src/menu\npackage.json\npackage-lock.json", filter: "blob:none" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/download-artifact@v4
