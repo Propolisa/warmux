@@ -25,6 +25,9 @@
 #include <string>
 #include <SDL_keyboard.h>
 
-bool TextHandle(std::string& text, std::string::size_type& pos, const SDL_keysym& key);
+// Editing keys (cursor moves, deletion, paste); characters arrive as text.
+bool TextHandle(std::string& text, std::string::size_type& pos, const SDL_Keysym& key);
+// Insert UTF-8 text (from SDL_TEXTINPUT) at pos and move pos after it.
+void TextInsert(std::string& text, std::string::size_type& pos, const std::string& utf8);
 
 #endif //TEXT_HANDLING_H

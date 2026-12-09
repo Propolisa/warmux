@@ -265,7 +265,7 @@ void MultiTabs::NeedRedrawing()
     tabs[current_tab].box->NeedRedrawing();
 }
 
-bool MultiTabs::SendKey(const SDL_keysym& key)
+bool MultiTabs::SendKey(const SDL_Keysym& key)
 {
   if (tabs.empty())
     return false;

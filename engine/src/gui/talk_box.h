@@ -49,7 +49,7 @@ public:
   bool TextHasFocus() const;
   TextBox* GetTextBox() const {return line_to_send_tbox; };
 
-  bool SendKey(SDL_keysym key);
+  bool SendKey(SDL_Keysym key);
   virtual Widget* ClickUp(const Point2i &mousePosition, uint button);
 };
 

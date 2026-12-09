@@ -297,12 +297,17 @@ void WidgetList::SetFocusOnPreviousWidget()
   SetFocusOn(w, true);
 }
 
-bool WidgetList::SendKey(SDL_keysym key)
+bool WidgetList::SendKey(SDL_Keysym key)
 {
   if (selected_widget != NULL)
     return selected_widget->SendKey(key);
 
   return false;
+}
+
+bool WidgetList::SendText(const std::string &text)
+{
+  return selected_widget && selected_widget->SendText(text);
 }
 
 bool WidgetList::Update(const Point2i& mousePosition,

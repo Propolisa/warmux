@@ -397,6 +397,8 @@ void Menu::HandleEvent(const SDL_Event& evnt)
         break;
       }
     }
+  } else if (evnt.type == SDL_TEXTINPUT) {
+    widgets.SendText(evnt.text.text);
   } else if (evnt.type == SDL_MOUSEBUTTONUP) {
     Point2i mousePosition(evnt.button.x, evnt.button.y);
 
@@ -449,8 +451,6 @@ void Menu::Run(bool skip_menu)
   SDL_GetMouseState(&x, &y);
   Point2i mousePosition(x, y);
   Display(mousePosition);
-
-  SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
 
   do {
     // this is the current menu (here in case we had run a submenu)

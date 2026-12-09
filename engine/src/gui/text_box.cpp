@@ -88,21 +88,27 @@ void TextBox::SetText(std::string const & new_txt)
   cursor_pos = GetText().size();
 }
 
-bool TextBox::SendKey(const SDL_keysym & key)
+void TextBox::ApplyEdit(const std::string& new_txt)
 {
-  bool used = true;
-
   NeedRedrawing();
-
-  std::string new_txt = GetText();
-
-  used = TextHandle(new_txt, cursor_pos, key);
-
-  if (new_txt != GetText()) {
+  if (new_txt != GetEditedText())
     BasicSetText(new_txt);
-  }
+}
 
+bool TextBox::SendKey(const SDL_Keysym & key)
+{
+  std::string new_txt = GetEditedText();
+  bool used = TextHandle(new_txt, cursor_pos, key);
+  ApplyEdit(new_txt);
   return used;
+}
+
+bool TextBox::SendText(const std::string & text)
+{
+  std::string new_txt = GetEditedText();
+  TextInsert(new_txt, cursor_pos, text);
+  ApplyEdit(new_txt);
+  return true;
 }
 
 void TextBox::Draw(const Point2i & mousePosition)
@@ -172,21 +178,4 @@ void PasswordBox::BasicSetText(std::string const & new_txt)
   } else {
     cursor_pos = GetText().size();
   }
-}
-
-bool PasswordBox::SendKey(const SDL_keysym & key)
-{
-  bool used = true;
-
-  NeedRedrawing();
-
-  std::string new_txt = clear_text;
-
-  used = TextHandle(new_txt, cursor_pos, key);
-
-  if (new_txt != GetText()) {
-    BasicSetText(new_txt);
-  }
-
-  return used;
 }

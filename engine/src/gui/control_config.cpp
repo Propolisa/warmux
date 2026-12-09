@@ -112,7 +112,7 @@ public:
     return NULL;
   }
 
-  virtual bool SendKey(const SDL_keysym & key)
+  virtual bool SendKey(const SDL_Keysym & key)
   {
     SDLKey key_code = key.sym;
 

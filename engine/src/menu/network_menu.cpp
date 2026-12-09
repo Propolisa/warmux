@@ -507,6 +507,8 @@ void NetworkMenu::HandleEvent(const SDL_Event& evnt)
       widgets.SendKey(evnt.key.keysym);
       break;
     }
+  } else if (evnt.type == SDL_TEXTINPUT) {
+    widgets.SendText(evnt.text.text);
   } else if (evnt.type == SDL_MOUSEBUTTONUP) {
 
     int x=0, y=0;
