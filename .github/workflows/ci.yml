@@ -1,5 +1,5 @@
 # The web pipeline: wasm engine, web client (an installable PWA), relay — then
-# Pages deploy from master. The desktop build lives in desktop.yml (on demand).
+# Pages deploy from main. The desktop build lives in desktop.yml (on demand).
 # Every job checks out only the paths it needs (the repo carries
 # ~5 GB of historical archives under old/), and caches toolchains so warm runs
 # stay well under five minutes.
@@ -65,7 +65,7 @@ jobs:
         with: { path: web/dist }
 
   deploy:
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [relay, web]
     runs-on: ubuntu-24.04
     permissions: { pages: write, id-token: write }
