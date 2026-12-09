@@ -12,12 +12,12 @@ const style = computed(() => {
     return {
       backgroundImage: `url(${art(CONTROL_BAR.src)})`,
       backgroundSize: `${(CONTROL_BAR.w / w) * 100}% ${(CONTROL_BAR.h / h) * 100}%`,
-      backgroundPosition: `${(x / (CONTROL_BAR.w - w)) * 100}% ${(y / (CONTROL_BAR.h - h)) * 100}%`,
+      backgroundPosition: `${(x / (CONTROL_BAR.w - w || 1)) * 100}% ${(y / (CONTROL_BAR.h - h || 1)) * 100}%`,
       aspectRatio: `${w} / ${h}`,
       transform: c.flip ? 'scaleX(-1)' : undefined,
     }
   }
-  return c.img ? { backgroundImage: `url(${art(c.img)})`, backgroundSize: 'contain' } : {}
+  return { backgroundImage: c.img ? `url(${art(c.img)})` : undefined, backgroundSize: 'contain', width: '100%' }
 })
 </script>
 
