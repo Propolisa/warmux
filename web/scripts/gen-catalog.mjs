@@ -89,7 +89,7 @@ for (const id of dirs(join(data, 'map'))) {
 useArt('map/random_map.jpg')
 
 // ---- game modes -----------------------------------------------------------
-const MODE_ORDER = ['classic', 'blitz', 'unlimited']
+const MODE_ORDER = ['classic', 'unlimited', 'blitz'] // GameMode::ListGameModes()
 const gameModes = []
 for (const id of MODE_ORDER) {
   const file = join(data, 'game_mode', `${id}.xml`)
@@ -113,7 +113,7 @@ for (const id of MODE_ORDER) {
 
 // ---- weapon icons (Game tab's weapon settings; the list itself is the engine's)
 const weaponIcons = Object.fromEntries([...read(join(data, 'weapons.xml')).matchAll(/<surface name="(\w+)_ico" file="([^"]+)"/g)]
-  .map(([, id, file]) => [id, useArt(file)]))
+  .filter(([, , file]) => useArt(file)).map(([, id, file]) => [id, file]))
 
 // ---- default key bindings ---------------------------------------------------
 const cfg = read(join(data, 'warmux_default_config.xml'))

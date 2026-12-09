@@ -80,9 +80,10 @@ for (const end = Date.now() + playSeconds * 1000; Date.now() < end;) {
   }
 }
 const seconds = (Date.now() - before.t) / 1000;
-const report = { seconds: Math.round(seconds), batchMs };
+const report = { seconds: Math.round(seconds), batchMs }, sent = {};
 for (const [name, page] of Object.entries(pages)) {
   const now = await wire(page);
+  sent[name] = now.messagesSent - before[name].messagesSent;
   report[name] = Object.fromEntries(Object.keys(now).map((k) => [`${k}PerSecond`, Math.round((now[k] - before[name][k]) / seconds)]));
   await page.screenshot({ path: `${root}/engine/build-web/match-${name}.png` }).catch(() => {});
 }
@@ -92,7 +93,7 @@ await browser.close();
 relay.close();
 log(JSON.stringify(report, null, 1));
 // Only the turn master sends frames: both sending means the turn changed
-const ok = report.host.messagesSentPerSecond > 0 && report.guest.messagesSentPerSecond > 0
+const ok = sent.host > 0 && sent.guest > 0
   && report.relayMsgsPerSecond < 5 && !problems.length;
 log(ok ? 'PASS: peer-to-peer match, turns changed, no errors' : 'FAIL');
 process.exit(ok ? 0 : 1);

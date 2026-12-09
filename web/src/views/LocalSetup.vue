@@ -125,7 +125,7 @@ function start() {
         </div>
         <div class="settings">
           <p class="title">Settings</p>
-          <div class="wx-grid">
+          <div class="row">
             <WxSpin v-model="setup.rules.rules" label="Rules" icon="menu/timing_switch.png" :choices="RULES" />
             <WxSpin v-model="setup.rules.turnDuration" label="Duration of a turn" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
             <WxSpin v-model="setup.rules.characterSwitching" label="Character switching" icon="menu/timing_switch.png" :choices="SWITCHING" />
@@ -164,15 +164,18 @@ function start() {
 .previews button[aria-selected='true'] { background: var(--c-list-selected); }
 .previews img { height: calc(120 * var(--px)); max-width: none; aspect-ratio: 4 / 3; object-fit: contain; }
 .center { text-align: center; }
-.editor { display: flex; gap: var(--gap); flex-wrap: wrap; }
+/* Mode list and a scrolling row of settings on top, weapons below (GameModeEditor). */
+.editor { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--gap); height: 100%; }
 .modes { width: calc(120 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
 .save { align-self: center; padding: 0; border: var(--border) solid var(--c-box-border); background: none; }
 .save img { width: calc(64 * var(--px)); }
-.weapons { flex: 1 0 100%; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
+.weapons { flex: 1 0 100%; height: 0; min-height: calc(200 * var(--px)); overflow-y: auto; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
 .weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .weapon > * { --torus: calc(70 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
+.row { display: flex; overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
+.row > * { flex: none; width: calc(110 * var(--px)); }
 .title { margin-bottom: var(--margin); }
 @media (max-width: 640px) {
   .teams { flex-direction: column; align-items: stretch; }
