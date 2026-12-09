@@ -19,6 +19,7 @@
  *  Teams selection box
  *****************************************************************************/
 
+#include "interface/mouse.h"
 #include "game/config.h"
 #include "game/game_mode.h"
 #include "menu/teams_selection_box.h"
@@ -174,9 +175,9 @@ Widget* TeamsSelectionBox::DefaultClickUp(const Point2i &mousePosition, uint but
       TeamBox * at = teams_selections[i];
 
       if (at->IsTeamSwitcherAt(mousePosition)) {
-        if (button == Mouse::BUTTON_LEFT() || button == SDL_BUTTON_WHEELDOWN) {
+        if (button == Mouse::BUTTON_LEFT() || button == Mouse::BUTTON_WHEELDOWN) {
           NextTeam(i);
-        } else if (button == Mouse::BUTTON_RIGHT() || button == SDL_BUTTON_WHEELUP) {
+        } else if (button == Mouse::BUTTON_RIGHT() || button == Mouse::BUTTON_WHEELUP) {
           PrevTeam(i);
         }
         return at;

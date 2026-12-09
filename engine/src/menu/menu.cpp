@@ -441,16 +441,12 @@ void Menu::Run(bool skip_menu)
   }
 
   Mouse::pointer_t old_pointer = Mouse::GetInstance()->SetPointer(Mouse::POINTER_STANDARD);
-  int x = 0;
-  int y = 0;
   close_menu = false;
 
   // Display the background
   DrawBackground();
 
-  SDL_GetMouseState(&x, &y);
-  Point2i mousePosition(x, y);
-  Display(mousePosition);
+  Display(Mouse::GetInstance()->GetPosition());
 
   do {
     // this is the current menu (here in case we had run a submenu)
@@ -461,10 +457,7 @@ void Menu::Run(bool skip_menu)
 
     // Avoid to calculate redraw menu when comming back for closing.
     if (!close_menu) {
-      SDL_GetMouseState( &x, &y );
-      Point2i mousePosition(x, y);
-
-      Display(mousePosition);
+      Display(Mouse::GetInstance()->GetPosition());
     }
 
   } while (!close_menu);

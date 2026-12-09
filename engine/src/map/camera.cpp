@@ -352,14 +352,13 @@ void Camera::HandleMouseMovement()
   static Point2i last_mouse_pos(0, 0);
   Point2i curr_pos = Mouse::GetInstance()->GetPosition();
 
-  int x,y;
   //Move camera with mouse holding Ctrl key down or with middle button of mouse
-  if (SDL_GetMouseState(&x, &y) & SDL_BUTTON(SDL_BUTTON_MIDDLE)
+  if (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON(SDL_BUTTON_MIDDLE)
       || SDL_GetModState() & KMOD_CTRL) {
 
     // Begin to move the camera...
     if (Mouse::GetInstance()->GetPointer() != Mouse::POINTER_MOVE) {
-      first_mouse_pos = Point2i(x, y);
+      first_mouse_pos = Mouse::GetInstance()->GetPosition();
       SaveMouseCursor();
       Mouse::GetInstance()->SetPointer(Mouse::POINTER_MOVE);
     }

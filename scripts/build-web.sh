@@ -17,5 +17,8 @@ cmake --build --preset web -j"${JOBS:-4}"
 
 mkdir -p "$OUT"
 cp build-web/src/warmux.js build-web/src/warmux.wasm "$OUT/"
-[ "$OUT/packs.json" -nt data ] || node "$ROOT/scripts/pack-data.mjs" "$OUT"
+# Repack only when data (or the packer) changed since the last run.
+if [ ! -f "$OUT/packs.json" ] || [ -n "$(find data "$ROOT/scripts/pack-data.mjs" -newer "$OUT/packs.json" -print -quit)" ]; then
+  node "$ROOT/scripts/pack-data.mjs" "$OUT"
+fi
 ls -l "$OUT/warmux.js" "$OUT/warmux.wasm"

@@ -28,9 +28,10 @@
 #include <WARMUX_singleton.h>
 #include <WARMUX_point.h>
 
+#include <SDL_timer.h>
+
 // Forward declarations
 union SDL_Event;
-typedef struct _SDL_TimerID *SDL_TimerID;
 class MouseCursor;
 
 class Mouse : public Singleton<Mouse>
@@ -93,6 +94,9 @@ public:
 
   // to compare with SDL_Event.button.button
   // and manage left-handed mouse option "transparently"
+  // The wheel, reported as clicks of two extra buttons (after SDL_BUTTON_X2)
+  enum { BUTTON_WHEELUP = 6, BUTTON_WHEELDOWN = 7 };
+
   static uint8_t BUTTON_RIGHT();
   static uint8_t BUTTON_LEFT();
   static bool  IS_CLICK_BUTTON(uint button);

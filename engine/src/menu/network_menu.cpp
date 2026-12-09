@@ -511,9 +511,7 @@ void NetworkMenu::HandleEvent(const SDL_Event& evnt)
     widgets.SendText(evnt.text.text);
   } else if (evnt.type == SDL_MOUSEBUTTONUP) {
 
-    int x=0, y=0;
-    SDL_GetMouseState( &x, &y );
-    Point2i mousePosition(x, y);
+    Point2i mousePosition = Mouse::GetInstance()->GetPosition();
 
     if (b_cancel->Contains(mousePosition))
       Menu::mouse_cancel();
@@ -538,9 +536,7 @@ void NetworkMenu::WaitingForGameMaster()
   do {
     HandleEvents();
 
-    int x=0, y=0;
-    SDL_GetMouseState( &x, &y );
-    Point2i mousePosition(x, y);
+    Point2i mousePosition = Mouse::GetInstance()->GetPosition();
 
     Display(mousePosition);
     Menu::Display(mousePosition);

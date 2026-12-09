@@ -18,6 +18,7 @@
  *****************************************************************************/
 
 #include <sstream>
+#include "interface/mouse.h"
 #include "include/app.h"
 #include "gui/spin_button_picture.h"
 #include "gui/torus_cache.h"
@@ -132,14 +133,14 @@ Widget* SpinButtonWithPicture::ClickUp(const Point2i &mousePosition, uint button
   }
 
   bool is_click = Mouse::IS_CLICK_BUTTON(button);
-  //if (button == Mouse::BUTTON_RIGHT() || button == SDL_BUTTON_WHEELDOWN) {
+  //if (button == Mouse::BUTTON_RIGHT() || button == Mouse::BUTTON_WHEELDOWN) {
   if ( (is_click && mousePosition.x <= (GetPositionX() + GetSizeX()/2))
-       || button == SDL_BUTTON_WHEELDOWN ) {
+       || button == Mouse::BUTTON_WHEELDOWN ) {
     DecValue();
     return this;
   } else if ( (is_click && mousePosition.x > (GetPositionX() + GetSizeX()/2))
-              || button == SDL_BUTTON_WHEELUP ) {
-  //} else if (button == Mouse::BUTTON_LEFT() || button == SDL_BUTTON_WHEELUP) {
+              || button == Mouse::BUTTON_WHEELUP ) {
+  //} else if (button == Mouse::BUTTON_LEFT() || button == Mouse::BUTTON_WHEELUP) {
     IncValue();
     return this;
   }

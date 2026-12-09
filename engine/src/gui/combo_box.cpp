@@ -19,6 +19,7 @@
 
 #include <vector>
 #include <sstream>
+#include "interface/mouse.h"
 #include "graphic/polygon_generator.h"
 #include "graphic/sprite.h"
 #include "graphic/text.h"
@@ -134,11 +135,11 @@ Widget* ComboBox::ClickUp(const Point2i &mousePosition, uint button)
 
   bool is_click = Mouse::IS_CLICK_BUTTON(button);
   if ( (is_click && mousePosition.x > (GetPositionX() + size.x/2))
-       || button == SDL_BUTTON_WHEELUP ) {
+       || button == Mouse::BUTTON_WHEELUP ) {
     SetChoice(m_index + 1);
     return this;
   } else if ( (is_click && mousePosition.x <= (GetPositionX() + size.x/2))
-              || button == SDL_BUTTON_WHEELDOWN ) {
+              || button == Mouse::BUTTON_WHEELDOWN ) {
     SetChoice(m_index - 1);
     return this;
   }

@@ -19,6 +19,7 @@
 
 #include <sstream>
 
+#include "interface/mouse.h"
 #include "gui/spin_button.h"
 #include "gui/button.h"
 #include "graphic/text.h"
@@ -189,11 +190,11 @@ Widget * SpinButton::ClickUp(const Point2i & mousePosition,
   NeedRedrawing();
 
   bool is_click = Mouse::IS_CLICK_BUTTON(button);
-  if ((button == SDL_BUTTON_WHEELDOWN && Contains(mousePosition)) ||
+  if ((button == Mouse::BUTTON_WHEELDOWN && Contains(mousePosition)) ||
       (is_click && m_minus->Contains(mousePosition))){
     DecValue();
     return this;
-  } else if ((button == SDL_BUTTON_WHEELUP && Contains(mousePosition)) ||
+  } else if ((button == Mouse::BUTTON_WHEELUP && Contains(mousePosition)) ||
              (is_click && m_plus->Contains(mousePosition))){
     IncValue();
     return this;

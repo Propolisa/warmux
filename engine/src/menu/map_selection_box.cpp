@@ -21,6 +21,7 @@
 
 #include <algorithm>
 
+#include "interface/mouse.h"
 #include "menu/map_selection_box.h"
 #include "game/config.h"
 #include "gui/button.h"
@@ -118,9 +119,9 @@ Widget* MapSelectionBox::ClickUp(const Point2i &mousePosition, uint button)
   if (display_only)
     return NULL;
 
-  if (button == SDL_BUTTON_WHEELDOWN)
+  if (button == Mouse::BUTTON_WHEELDOWN)
     ChangeMap(selected_map_index -1);
-  if (button == SDL_BUTTON_WHEELUP)
+  if (button == Mouse::BUTTON_WHEELUP)
     ChangeMap(selected_map_index +1);
 
   Widget *w = WidgetList::ClickUp(mousePosition, button);

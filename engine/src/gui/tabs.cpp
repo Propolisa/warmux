@@ -21,6 +21,7 @@
 
 #include <algorithm> // std::min/max
 
+#include "interface/mouse.h"
 #include "include/app.h"
 #include "graphic/colors.h"
 #include "graphic/font.h"
@@ -302,10 +303,10 @@ Widget* MultiTabs::ClickUp(const Point2i &mousePosition, uint button)
                            size.x, prev_tab_bt->GetSizeY());
 
     if (rect_header.Contains(mousePosition)) {
-      if (button == SDL_BUTTON_WHEELDOWN) {
+      if (button == Mouse::BUTTON_WHEELDOWN) {
         PrevTab();
 
-      } else if (button == SDL_BUTTON_WHEELUP) {
+      } else if (button == Mouse::BUTTON_WHEELUP) {
         NextTab();
 
       } else {

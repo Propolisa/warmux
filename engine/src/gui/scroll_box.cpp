@@ -19,6 +19,7 @@
  * Vertical Scroll Box
  *****************************************************************************/
 
+#include "interface/mouse.h"
 #include "graphic/video.h"
 #include "graphic/colors.h"
 #include <SDL.h>
@@ -129,12 +130,12 @@ Widget * ScrollBox::ClickUp(const Point2i & mousePosition, uint button)
     int  new_offset = offset;
 
     // The event involves the scrollbar or its buttons
-    if ((button == SDL_BUTTON_WHEELDOWN && Contains(mousePosition)) ||
+    if ((button == Mouse::BUTTON_WHEELDOWN && Contains(mousePosition)) ||
         (is_click && m_inc->Contains(mousePosition))) {
 
       // bottom button
       new_offset = offset+SCROLL_SPEED;
-    } else if ((button == SDL_BUTTON_WHEELUP && Contains(mousePosition)) ||
+    } else if ((button == Mouse::BUTTON_WHEELUP && Contains(mousePosition)) ||
                (is_click && m_dec->Contains(mousePosition))) {
 
       // top button

@@ -105,15 +105,7 @@ void Mouse::EndLongClickTimer()
 
 bool Mouse::HasFocus() const
 {
-  uint8_t state = SDL_GetAppState();
-
-  if ((state & SDL_APPMOUSEFOCUS) &&
-      (state & SDL_APPINPUTFOCUS) &&
-      (state & SDL_APPACTIVE)) {
-    return true;
-  }
-
-  return false;
+  return SDL_GetMouseFocus() && SDL_GetKeyboardFocus();
 }
 
 static bool FindCharacter(const Point2i& pos, Team* team)
@@ -273,9 +265,9 @@ bool Mouse::HandleEvent(const SDL_Event& evnt)
       ActionRightClick(shift);
     else if (evnt.button.button == Mouse::BUTTON_LEFT())
       ActionLeftClick(shift);
-    else if (evnt.button.button == SDL_BUTTON_WHEELDOWN)
+    else if (evnt.button.button == Mouse::BUTTON_WHEELDOWN)
       ActionWheelDown(shift);
-    else if (evnt.button.button == SDL_BUTTON_WHEELUP)
+    else if (evnt.button.button == Mouse::BUTTON_WHEELUP)
       ActionWheelUp(shift);
   }
 
@@ -330,10 +322,7 @@ void Mouse::Refresh()
 
 Point2i Mouse::GetPosition() const
 {
-  int x, y;
-
-  SDL_GetMouseState(&x, &y);
-  return Point2i(x, y);
+  return AppWarmux::GetInstance()->video->GetMousePosition();
 }
 
 Point2i Mouse::GetWorldPosition() const
@@ -436,7 +425,7 @@ void Mouse::SetPosition(Point2i pos)
 
   MSG_DEBUG("mouse", "1) %d, %d\n", GetPosition().GetX(), GetPosition().GetY());
 
-  SDL_WarpMouse(pos.x, pos.y);
+  AppWarmux::GetInstance()->video->WarpMouse(pos);
   SDL_PumpEvents(); // force new position else GetPosition does not return new position
 
   lastpos = GetPosition();
