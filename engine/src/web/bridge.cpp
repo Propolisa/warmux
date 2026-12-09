@@ -246,11 +246,13 @@ static enum { NO_MENU, IN_MENU, RESUMED, QUIT } menu_state = NO_MENU;
 bool web::ShowMenu(const char* name)
 {
   emit("menu", ("{\"name\":" + Quote(name) + "}").c_str());
-  for (menu_state = IN_MENU; menu_state == IN_MENU; SDL_Delay(20)) {
+  menu_state = IN_MENU;
+  do {
+    SDL_Delay(20);
     NetworkThread::Poll(); // keep the connection alive, as Menu::HandleEvents does
-    SDL_PumpEvents();
+    SDL_PumpEvents(); // the canvas' input belongs to the menu (e.g. the Esc that closes it)
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
-  }
+  } while (menu_state == IN_MENU);
   bool quit = menu_state == QUIT;
   menu_state = NO_MENU;
   return quit;

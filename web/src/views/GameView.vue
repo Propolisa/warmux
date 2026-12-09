@@ -3,7 +3,7 @@
 // original touch/click control bar), a pause button, and the
 // overlays the engine's events drive — loading, pause (pause_menu.cpp),
 // results (results_menu.cpp) and errors.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
@@ -19,17 +19,22 @@ const resultsTab = ref('podium')
 
 onMounted(() => {
   canvas().focus()
-  startGame(canvas(), { ...setup, network: network.value })
+  startGame({ ...setup, network: network.value })
 })
 onBeforeUnmount(() => { if (game.phase !== 'results') command({ type: 'quit' }) })
 
+// The engine pauses (Esc, the clock of its control bar, F1, the options key)
+// and waits in one of our menus until we resume or quit.
+watch(() => game.phase === 'paused' && game.menu, (menu) => { if (menu) sub.value = menu === 'pause' ? '' : menu })
 function pause() { play('clic'); command({ type: 'pause' }) }
 function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
+function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
 function quit() { play('cancel'); go('main') } // unmounting quits the engine's game
-// Esc pauses (the mock has no pause menu of its own).
+// Esc closes the menus, as in the original (the engine handles it in game).
 const onKey = (e: KeyboardEvent) => {
-  if (e.key !== 'Escape' || !e.isTrusted || !game.mock || sub.value) return
-  game.phase === 'paused' ? resume() : game.phase === 'playing' && pause()
+  if (e.key !== 'Escape' || !e.isTrusted) return
+  if (game.phase === 'paused') sub.value ? back() : resume()
+  else if (game.phase === 'playing' && game.mock) pause()
 }
 addEventListener('keydown', onKey)
 onBeforeUnmount(() => removeEventListener('keydown', onKey))
@@ -53,8 +58,8 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
 
     <div v-if="game.phase === 'paused'" class="overlay">
-      <OptionsMenu v-if="sub === 'options'" :back="() => (sub = '')" />
-      <HelpMenu v-else-if="sub === 'help'" :back="() => (sub = '')" />
+      <OptionsMenu v-if="sub === 'options'" :back="back" />
+      <HelpMenu v-else-if="sub === 'help'" :back="back" />
       <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
         <nav class="wx-box grid">
           <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" @click="resume" />

@@ -15,16 +15,14 @@ function persisted<T extends object>(key: string, defaults: T): T {
   return state
 }
 
-const coarse = matchMedia('(pointer: coarse)').matches
-
+// Defaults of the engine's Config (game/config.cpp), except the internal
+// resolution (0: chosen from the screen and the CPU, see web/bridge.cpp).
 export const settings = persisted<Config & { relay: string }>('warmux.settings', {
-  music: 60,
-  effects: 80,
+  music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
   language: navigator.language.replace('-', '_'),
-  quality: coarse ? 'medium' : 'high',
-  energy: true,
-  names: true,
-  wind: 100,
+  quality: 'high', resolution: 0, maxFps: 50,
+  wind: 100, multisky: true, energy: true, names: true,
+  lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,
   relay: '',
 })
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.
