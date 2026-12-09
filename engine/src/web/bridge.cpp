@@ -3,6 +3,7 @@
 // engine needs no JSON library; it only writes small JSON replies itself.
 #include <emscripten.h>
 #include <SDL.h>
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -11,6 +12,8 @@
 #include "game/game.h"
 #include "game/game_mode.h"
 #include "game/game_time.h"
+#include "graphic/video.h"
+#include "include/app.h"
 #include "include/action_handler.h"
 #include "map/maps_list.h"
 #include "sound/jukebox.h"
@@ -69,6 +72,27 @@ static std::string List(const std::vector<std::string>& items)
   return r + "]";
 }
 
+// Internal (software) resolution: the canvas aspect ratio at a height set by
+// the quality option; the GPU scales frames to the canvas, so the cost does
+// not grow with the screen or its devicePixelRatio.
+static int frame_height = 0; // 0: from the canvas and core count
+
+EM_JS(double, canvas_aspect, (), { return Module.canvas.clientWidth / Math.max(1, Module.canvas.clientHeight); });
+EM_JS(int, auto_frame_height, (), {
+  const h = Module.canvas.clientHeight;
+  return (navigator.hardwareConcurrency || 4) <= 4 || h < 500 ? 480 : 600;
+});
+
+static void FitVideoToCanvas()
+{
+  int h = frame_height ? frame_height : auto_frame_height();
+  double aspect = std::min(std::max(canvas_aspect(), 4 / 3.0), 21 / 9.0);
+  int w = int(h * aspect + 1) & ~1;
+  Video* video = AppWarmux::GetInstance()->video;
+  if (video->window.GetWidth() != w || video->window.GetHeight() != h)
+    video->SetConfig(w, h, false);
+}
+
 // --- engine hooks -------------------------------------------------------------
 static bool game_requested = false;
 static bool game_reported = true; // game-over (or nothing to report) was sent
@@ -87,8 +111,9 @@ bool web::WaitForGame()
     if (engine_menu_requested()) return false;
     SDL_PumpEvents();
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
-    WaitFrame();
+    SDL_Delay(50);
   }
+  FitVideoToCanvas();
   game_requested = false;
   game_reported = false;
   return true;
@@ -130,7 +155,8 @@ EMSCRIPTEN_KEEPALIVE const char* wx_catalog()
   return json.c_str();
 }
 
-// {music, effects: 0-100}. No translations on the web yet (ENABLE_NLS off).
+// {music, effects: 0-100, quality: low|medium|high|auto}.
+// No translations on the web yet (ENABLE_NLS off).
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
   Config* cfg = Config::GetInstance();
@@ -144,6 +170,9 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
     cfg->SetSoundEffects(effects > 0);
     cfg->SetVolumeEffects(uint(effects * max / 100));
   }
+  std::string quality = Str(json, "quality");
+  if (!quality.empty())
+    frame_height = quality == "low" ? 360 : quality == "medium" ? 480 : quality == "high" ? 720 : 0;
   cfg->Save();
   web::SyncConfig();
 }

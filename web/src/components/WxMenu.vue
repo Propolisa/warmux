@@ -7,7 +7,7 @@ import { art, go } from '../store'
 import { play } from '../sound'
 
 // Cancel returns to the main menu unless the parent handles it (pause menu).
-const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean; back?: () => void }>(), { bg: 'menu/background.jpg', cancel: true })
+const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean; wide?: boolean; back?: () => void }>(), { bg: 'menu/background.jpg', cancel: true })
 const emit = defineEmits<{ ok: [] }>()
 
 function onOk() { play('ok'); emit('ok') }
@@ -18,7 +18,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <div class="menu" :style="{ backgroundImage: `url(${art(bg)})` }">
+  <div class="menu" :class="{ wide }" :style="{ backgroundImage: `url(${art(bg)})` }">
     <div class="content"><slot /></div>
     <footer v-if="ok || cancel">
       <WxSprite v-if="ok" src="menu/validate.png" label="OK" :w="32" :h="32" vertical @click="onOk" />
@@ -35,6 +35,8 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 }
 @media (orientation: portrait) { .menu { background-size: cover; } }
 .content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.wide .content { margin: 5vh 5vw 0; }
+@media (max-width: 640px) { .wide .content { margin: 2vw 2vw 0; } }
 footer {
   display: flex; justify-content: center; gap: calc(48 * var(--px));
   height: calc(40 * var(--px)); align-items: center; flex: none;

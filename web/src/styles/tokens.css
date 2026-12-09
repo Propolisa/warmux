@@ -27,7 +27,7 @@
   --c-list-item: rgb(0 0 153 / 0.3);          /* defaultListColor3 */
   --c-orange: rgb(255 192 0);                 /* orange_color */
   --c-version: rgb(68 120 51);                /* menu.xml label color 447833 */
-  --c-credits-box: rgb(0 0 0 / 0.78);         /* credits ScrollBox Color(0,200) */
+  --c-credits-box: rgb(0 0 0 / 0.9);          /* credits ScrollBox Color(0,200), drawn over itself */
   --c-credits-team: rgb(255 0 0 / 0.44);      /* c_red */
   --c-credits-section: rgb(255 255 0 / 0.44); /* c_yellow */
   --c-annulus: rgb(4 77 134);                 /* graphism.xml annulus_progress_color */

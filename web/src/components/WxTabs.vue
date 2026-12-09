@@ -21,7 +21,7 @@ onBeforeUnmount(() => observer.disconnect())
 <template>
   <section class="tabs wx-box">
     <div class="head">
-      <WxSprite v-show="overflow" src="menu/big_left.png" label="Previous tab" :w="40" :h="40" @click="step(-1)" />
+      <span class="cell"><WxSprite v-show="overflow" src="menu/big_left.png" label="Previous tab" :w="40" :h="40" @click="step(-1)" /></span>
       <div ref="header" class="titles" role="tablist">
         <button
           v-for="t in tabs" :key="t.id" type="button" role="tab"
@@ -37,12 +37,13 @@ onBeforeUnmount(() => observer.disconnect())
 <style scoped>
 .tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
 .head { display: flex; align-items: stretch; height: calc(44 * var(--px)); min-height: var(--hit); flex: none; }
-.head > .sprite { flex: none; border-bottom: var(--border) solid var(--c-box-border); }
+.head > .sprite, .head > .cell { flex: none; border-bottom: var(--border) solid var(--c-box-border); }
+.cell { width: calc(48 * var(--px)); display: grid; place-items: center; }
 .titles { flex: 1; display: flex; overflow-x: auto; scrollbar-width: none; }
 .titles button {
   flex: 1 0 auto; min-width: calc(140 * var(--px)); padding: 0 var(--gap);
   border: 0; border-bottom: var(--border) solid var(--c-box-border); background: none;
-  font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
+  font-size: var(--f-tab, calc(20 * var(--px))); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
 }
 .titles button[aria-selected='true'] {
   color: var(--c-title); text-shadow: var(--text-shadow);

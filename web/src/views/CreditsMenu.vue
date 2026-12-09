@@ -24,7 +24,8 @@ import { catalog, go } from '../store'
 <style scoped>
 .credits {
   flex: 1; overflow-y: auto; margin: 5vh 5vw 0; padding: var(--gap);
-  background: var(--c-credits-box); color: var(--c-text-light); font-size: var(--f-small);
+  background: var(--c-credits-box); color: var(--c-text-light); font-size: var(--f-small); font-weight: var(--bold); line-height: 1.17;
+  border: 1px solid var(--c-text-light);
 }
 .group { margin: 1.5em 0 0.5em; font-size: var(--f-big); font-weight: var(--bold); color: var(--c-credits-team); }
 .section { margin: 1em 0 0.3em 1.5em; font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-credits-section); }

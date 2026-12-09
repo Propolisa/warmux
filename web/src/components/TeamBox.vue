@@ -38,7 +38,7 @@ function changeTeam(d: number) {
           <img :src="info.flag ?? ''" alt="" />
         </button>
         <div class="names">
-          <p class="bold">{{ info.name }} Team</p>
+          <p class="title team-name">{{ info.name }} Team</p>
           <p class="bold small">Head commander</p>
         </div>
         <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
@@ -57,6 +57,7 @@ function changeTeam(d: number) {
 .pic { flex: none; padding: 0; border: 0; background: none; min-width: var(--hit); min-height: var(--hit); display: grid; place-items: center; }
 .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); object-fit: contain; }
 .names { flex: 1; min-width: 0; }
+.team-name { font-size: var(--f-medium); }
 .names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group { flex: none; width: calc(60 * var(--px)); height: calc(40 * var(--px)); border: 0; }
 .count { flex: none; width: calc(120 * var(--px)); }

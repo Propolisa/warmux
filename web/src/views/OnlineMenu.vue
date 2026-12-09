@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // NetworkConnectionMenu (menu/network_connection_menu.cpp) over the relay
-// (server/): "Connect to game" lists the relay's rooms, "Host a game" opens
-// one. The engine's own network lobby takes over once the game starts.
+// (server/): "Connect to game" takes the relay address (the original's
+// "Server address:") and lists its rooms; "Host a game" opens one.
+// The engine's own network lobby takes over once the game starts.
 import { computed, onMounted, ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
@@ -11,7 +12,7 @@ import { play } from '../sound'
 
 interface Room { name: string; version: string; locked: boolean; players: number }
 
-const TABS = [{ id: 'connect', label: 'Connect to game' }, { id: 'host', label: 'Host a game' }, { id: 'relay', label: 'Relay server' }]
+const TABS = [{ id: 'connect', label: 'Connect to game' }, { id: 'host', label: 'Host a game' }]
 const tab = ref('connect')
 const origin = location.origin
 const relay = computed(() => settings.relay || origin)
@@ -46,9 +47,11 @@ function ok() {
 </script>
 
 <template>
-  <WxMenu bg="menu/background_network.jpg" ok @ok="ok">
+  <WxMenu wide ok @ok="ok">
     <WxTabs v-model="tab" :tabs="TABS">
-      <div v-if="tab === 'connect'" class="form">
+      <div v-if="tab === 'connect'" class="form option-page">
+        <label class="field"><span>Server address:</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
+        <label class="field"><span>Password:</span><input v-model="password" class="wx-input" type="password" /></label>
         <div class="head">
           <p class="bold">Public battles</p>
           <WxSprite src="menu/refresh.png" label="Refresh" :w="32" :h="32" @click="play('clic'); refresh()" />
@@ -62,30 +65,31 @@ function ok() {
             </button>
           </li>
         </ul>
-        <label class="field"><span>Password:</span><input v-model="password" class="wx-input" type="password" /></label>
       </div>
-      <div v-else-if="tab === 'host'" class="form">
+      <div v-else class="form option-page">
         <label class="field"><span>Game name:</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
         <label class="field"><span>Password:</span><input v-model="password" class="wx-input" type="password" /></label>
       </div>
-      <div v-else class="form">
-        <label class="field"><span>Server address:</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" /></label>
-        <p class="small">Every player connects to this relay. A link with ?server=… sets it too.</p>
-      </div>
     </WxTabs>
-    <ul class="msgs wx-box" aria-live="polite">
-      <li v-for="(m, i) in messages.slice(0, 4)" :key="i" :class="{ error: m.error }">{{ m.text }}</li>
+     <ul class="msgs wx-box" aria-live="polite">
+      <li v-for="(m, i) in messages.slice(0, 6)" :key="i" :class="{ error: m.error }">{{ m.text }}</li>
     </ul>
   </WxMenu>
 </template>
 
 <style scoped>
-.form { display: grid; gap: var(--gap); align-content: start; }
-.head { display: flex; align-items: center; justify-content: space-between; }
-.rooms { min-height: calc(120 * var(--px)); border: 1px solid var(--c-box-border); }
+.form { display: grid; gap: var(--margin); align-content: start; height: auto; font-size: var(--f-option); }
+.field { display: grid; grid-template-columns: minmax(7em, 1fr) 2fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
+.field .wx-input { font-size: inherit; color: var(--c-text-light); text-shadow: var(--text-shadow); background: transparent; }
+.head { display: flex; align-items: center; justify-content: space-between; font-size: var(--f-medium); }
+.rooms { min-height: calc(100 * var(--px)); border: 1px solid var(--c-box-border); font-size: var(--f-medium); }
 .rooms button { display: flex; align-items: center; gap: var(--gap); }
 .rooms img { width: 16px; }
-.field { display: grid; grid-template-columns: minmax(7em, 1fr) 2fr; align-items: center; gap: var(--gap); }
-.msgs { list-style: none; margin: var(--margin) 0 0; flex: none; font-size: var(--f-small); max-height: calc(5.5 * var(--f-small) * 1.25 + 10px); overflow: hidden; }
+/* MsgBox: white bold lines under the tabs. */
+.msgs {
+  list-style: none; margin: var(--gap) 0 0; flex: 0 0 32%; overflow: hidden;
+  color: var(--c-text-light); font-weight: var(--bold); text-shadow: var(--text-shadow);
+  font-size: clamp(var(--f-medium), calc(16 * 100vh / 420), calc(24 * var(--px)));
+}
 .msgs .error { color: var(--c-title); }
 </style>

@@ -70,7 +70,7 @@ const tab = ref('ingame')
 </script>
 
 <template>
-  <WxMenu>
+  <WxMenu wide>
     <WxTabs v-model="tab" :tabs="TABS">
       <figure v-if="FIGURES[tab]" class="figure">
         <img :src="art(FIGURES[tab].img)" alt="" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // GameMenu (menu/game_menu.cpp): "Teams - Map" tab (separate tabs on small
 // screens) and the "Game" tab (game_mode_editor.cpp); OK starts the game.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
@@ -46,6 +46,9 @@ const SWITCHING = [
   { value: 'before_action', label: 'Before action' }, { value: 'never', label: 'Never' },
 ]
 
+const previews = ref<HTMLElement>()
+watch([previews, tab], () => nextTick(() => previews.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })), { immediate: true })
+
 function start() {
   if (setup.teams.length < 2) return play('error')
   network.value = undefined
@@ -57,14 +60,14 @@ function start() {
   <WxMenu ok @ok="start">
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab !== 'game'" class="teams-map">
-        <div v-if="tab === 'teams'" class="teams">
+        <div v-if="tab === 'teams'" class="teams wx-box">
           <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="2" :max="MAX_TEAMS" />
           <div class="team-grid">
             <TeamBox v-for="(_t, i) in setup.teams" :key="i" v-model="setup.teams[i]" />
           </div>
         </div>
         <div v-if="tab === 'map' || wide" class="maps wx-box">
-          <ul class="previews" role="listbox" aria-label="Map">
+          <ul ref="previews" class="previews" role="listbox" aria-label="Map">
             <li v-for="m in maps" :key="m.id">
               <button type="button" role="option" :aria-selected="m.id === selectedMap.id" :title="m.name" @click="setup.map = m.id">
                 <img :src="m.preview ?? ''" :alt="m.name" loading="lazy" />
@@ -105,13 +108,11 @@ function start() {
 
 <style scoped>
 .teams-map { display: flex; flex-direction: column; gap: var(--gap); min-height: 100%; }
-.teams { display: flex; gap: var(--gap); align-items: flex-start; flex: 1; }
-.count { flex: none; width: calc(120 * var(--px)); }
-.team-grid {
-  flex: 1; display: grid; gap: calc(10 * var(--px));
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(300 * var(--px))), 1fr));
-}
-.maps { flex: none; }
+.teams { display: flex; gap: var(--gap); align-items: flex-start; flex: 1; border-width: calc(3 * var(--px)); }
+.count { flex: none; width: calc(120 * var(--px)); align-self: stretch; border-right: 1px solid var(--c-text-light); }
+.count :deep(.label) { font-size: var(--f-small); }
+.team-grid { flex: 1; display: grid; gap: calc(10 * var(--px)); align-content: start; }
+.maps { flex: none; border-width: calc(3 * var(--px)); }
 .previews { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--margin); overflow-x: auto; scroll-snap-type: x proximity; }
 .previews button { padding: var(--margin); border: 0; background: none; scroll-snap-align: center; }
 .previews button:hover { background: var(--c-list-hover); }
@@ -124,6 +125,6 @@ function start() {
 .title { margin-bottom: var(--margin); }
 @media (max-width: 640px) {
   .teams { flex-direction: column; align-items: stretch; }
-  .count { align-self: center; }
+  .count { align-self: center; border-right: 0; }
 }
 </style>

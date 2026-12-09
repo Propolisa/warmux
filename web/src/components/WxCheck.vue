@@ -21,8 +21,8 @@ defineProps<{ label: string; icon: string }>()
 <style scoped>
 .check {
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  min-width: calc(110 * var(--px)); height: calc(130 * var(--px)); padding: 0; border: 0; background: none;
-  color: var(--c-text); font-size: var(--f-medium);
+  min-width: calc(110 * var(--px)); height: 100%; min-height: calc(130 * var(--px)); padding: 0; border: 0; background: none;
+  color: var(--c-text); font-size: var(--f-option, var(--f-medium));
 }
 .art { position: relative; width: var(--torus); height: var(--torus); flex: none; }
 .art img { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; }

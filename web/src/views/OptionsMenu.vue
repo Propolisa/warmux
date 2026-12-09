@@ -11,8 +11,8 @@ import { catalog, settings } from '../store'
 import KeyBindings from '../components/KeyBindings.vue'
 
 const TABS = [
-  { id: 'graphics', label: 'Graphics' }, { id: 'sound', label: 'Sound' }, { id: 'language', label: 'Language' },
-  { id: 'keys', label: 'Key bindings' },
+  { id: 'graphics', label: 'Graphics' }, { id: 'language', label: 'Language' },
+  { id: 'keys', label: 'Key bindings' }, { id: 'sound', label: 'Sound' },
 ]
 const tab = ref('graphics')
 const QUALITIES = [{ value: 'low', label: 'Low memory' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
@@ -20,20 +20,20 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
 </script>
 
 <template>
-  <WxMenu>
+  <WxMenu wide>
     <WxTabs v-model="tab" :tabs="TABS">
-      <div v-if="tab === 'graphics'" class="wx-grid">
+      <div v-if="tab === 'graphics'" class="wx-grid option-page">
         <WxSpin v-model="settings.wind" label="Wind particles?" icon="menu/display_wind_particles.png" :min="0" :max="100" :step="20" />
         <WxCheck v-model="settings.energy" label="Player energy?" icon="menu/display_energy.png" />
         <WxCheck v-model="settings.names" label="Player's name?" icon="menu/display_name.png" />
         <WxSpin v-model="settings.quality" label="Quality" icon="menu/fps.png" :choices="QUALITIES" />
         <WxCheck v-model="settings.touch" label="Touch controls?" icon="menu/left-right_mouse.png" />
       </div>
-      <div v-else-if="tab === 'sound'" class="wx-grid">
+      <div v-else-if="tab === 'sound'" class="wx-grid option-page">
         <WxSpin v-model="settings.music" label="Music volume" icon="menu/music_enable.png" :min="0" :max="100" :step="5" />
         <WxSpin v-model="settings.effects" label="Effects volume" icon="menu/sound_effects_enable.png" :min="0" :max="100" :step="5" />
       </div>
-      <ul v-else-if="tab === 'language'" class="wx-list" role="listbox" aria-label="Language">
+       <ul v-else-if="tab === 'language'" class="wx-list option-page lang" role="listbox" aria-label="Language">
         <li v-for="l in languages" :key="l.code">
           <button type="button" role="option" :aria-selected="settings.language === l.code" @click="settings.language = l.code">{{ l.name }}</button>
         </li>
@@ -42,3 +42,7 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
     </WxTabs>
   </WxMenu>
 </template>
+
+<style scoped>
+.lang { font-size: var(--f-option); height: auto; }
+</style>
