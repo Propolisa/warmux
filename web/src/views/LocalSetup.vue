@@ -16,7 +16,7 @@ import type { GameMode, ModeConfig, WeaponConfig, WeaponSetting } from '../engin
 const c = computed(() => catalog.value!)
 const wide = ref(matchMedia('(min-width: 641px) and (min-height: 480px)').matches)
 const TABS = computed(() => wide.value
-  ? [{ id: 'teams', label: 'Teams - Map' }, { id: 'game', label: 'Game' }]
+  ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }, { id: 'game', label: 'Game' }]
   : [{ id: 'teams', label: 'Teams' }, { id: 'map', label: 'Map' }, { id: 'game', label: 'Game' }])
 const tab = ref('teams')
 
@@ -170,17 +170,21 @@ function start() {
 /* Mode list and a scrolling row of settings on top, weapons below (GameModeEditor). */
 .editor { display: flex; flex-direction: column; gap: var(--gap); height: 100%; }
 .top { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.modes { width: calc(120 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
+.modes { width: calc(160 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
 .save { align-self: center; padding: 0; border: var(--border) solid var(--c-box-border); background: none; }
 .save img { width: calc(64 * var(--px)); }
-.weapons { flex: 1 0 calc(200 * var(--px)); height: 0; overflow-y: auto; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
+.weapons { flex: 1 0 calc(200 * var(--px)); height: 0; overflow-y: scroll; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff;
+  display: grid; align-content: start; gap: var(--margin);
+  scrollbar-color: rgb(128 128 128) rgb(64 64 64); /* ScrollBox: gray thumb on a dark track */ }
 .weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .weapon > * { --torus: calc(70 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
 .weapon :deep(.value) { font-size: var(--f-medium); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
 .row { display: flex; overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
-.row > * { flex: none; width: calc(110 * var(--px)); }
+.row > * { flex: none; width: calc(130 * var(--px)); }
+/* Labels of the original's size (FONT_MEDIUM × zoom, as the option pages) */
+.editor .title { font-size: var(--f-option); line-height: 1; }
 .title { margin-bottom: var(--margin); }
 @media (max-width: 640px) {
   .teams { flex-direction: column; align-items: stretch; }

@@ -63,10 +63,10 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
   mask: radial-gradient(closest-side, transparent calc(25 / 35 * 100%), #000 calc(25 / 35 * 100% + 0.5px));
 }
 .value {
-  top: auto; bottom: calc(var(--torus) * 18 / 110); height: fit-content; width: max-content;
+  top: auto; bottom: calc(var(--torus) * 18 / 110); height: fit-content; width: max-content; max-width: 100%; text-align: center; line-height: 1;
   color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option);
 }
-.label { font-size: var(--f-option); text-align: center; line-height: 1.1; }
+.label { font-size: var(--f-option); text-align: center; line-height: 1.1; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .half {
   position: absolute; top: 0; height: var(--torus); width: 50%; border: 0; padding: 0;
   background: none;

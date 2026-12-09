@@ -90,12 +90,15 @@ const wantMock = () => new URLSearchParams(location.search).has('mock')
 const engineUrl = (file: string) => new URL(`engine/${file}`, document.baseURI).href
 
 /** Loads the wasm engine (lazily, on first game) or falls back to the mock. */
-// The mock stands in only when asked (?mock) or when no engine was built
-// (UI work); any other failure is shown to the player as it is.
+// The mock stands in only when asked (?mock) or, in development, when no engine
+// was built (UI work); in a deployed build any failure is shown as it is.
 export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
-  const packs = wantMock() ? null : await fetch(engineUrl('packs.json')).then((r) => (r.ok ? r.json() : null), () => null)
-  if (packs) return loadWasm(canvas, emit, packs.packs)
-  console.info('[warmux] no wasm engine built, using the mock')
+  if (!wantMock()) {
+    const res = await fetch(engineUrl('packs.json'))
+    if (res.ok) return loadWasm(canvas, emit, (await res.json()).packs)
+    if (!import.meta.env.DEV) throw new Error(`The game engine is missing from this site (packs.json: ${res.status}).`)
+  }
+  console.info('[warmux] using the mock engine')
   const { createMockEngine } = await import('./mock')
   return createMockEngine(canvas, emit)
 }
