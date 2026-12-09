@@ -198,10 +198,7 @@ TileItem_BaseColorKey::TileItem_BaseColorKey(uint8_t alpha_threshold)
 TileItem_BaseColorKey::TileItem_BaseColorKey(uint8_t bpp, uint8_t alpha_threshold)
   : TileItem_NonEmpty(alpha_threshold)
 {
-  SDL_Surface     *surf = SDL_CreateRGBSurface(SDL_SWSURFACE|SDL_SRCCOLORKEY,
-                                               CELL_DIM, CELL_DIM, bpp, 0, 0, 0, 0);
-  m_surface = Surface(SDL_DisplayFormat(surf));
-  SDL_FreeSurface(surf);
+  m_surface = Surface(SDL_CreateRGBSurface(0, CELL_DIM, CELL_DIM, bpp, 0, 0, 0, 0)).DisplayFormat();
   MapColorKey();
 }
 
@@ -223,7 +220,7 @@ void TileItem_BaseColorKey::Dig(const Point2i &position, const Surface& dig)
   m_end_check.SetValues(m_surface.GetSize().min(position+dig.GetSize()));
 
   const SDL_PixelFormat *fmt = dig.GetSurface()->format;
-  Uint32 dig_ckey = (fmt->BitsPerPixel==32) ? 0 : fmt->colorkey;
+  Uint32 dig_ckey = (fmt->BitsPerPixel==32) ? 0 : dig.GetColorKey();
 
   for (int py = m_start_check.y ; py < m_end_check.y ; py++) {
     for (int px = m_start_check.x ; px < m_end_check.x ; px++) {
@@ -275,7 +272,7 @@ void TileItem_BaseColorKey::MergeSprite(const Point2i &position, Surface& spr)
   m_end_check.SetValues(m_surface.GetSize().min(position+spr.GetSize()));
 
   const SDL_PixelFormat *fmt = spr.GetSurface()->format;
-  Uint32 spr_ckey = (fmt->BitsPerPixel==32) ? 0 : fmt->colorkey;
+  Uint32 spr_ckey = (fmt->BitsPerPixel==32) ? 0 : spr.GetColorKey();
 
   spr.Lock();
 
@@ -313,16 +310,10 @@ void TileItem_BaseColorKey::MergeSprite(const Point2i &position, Surface& spr)
 TileItem_ColorKey16::TileItem_ColorKey16(void *pixels, int pitch, uint8_t threshold)
   : TileItem_BaseColorKey(threshold)
 {
-  SDL_PixelFormat fmt = { NULL /* palette */, 32 /*bpp*/, 4 /*Bpp*/,
-                          0 /*Rloss*/, 0 /*Gloss*/, 0 /*Bloss*/, 0 /*Aloss*/,
-                          16 /*Rshift*/, 8 /*Gshift*/, 0 /*Bshift*/, 24 /*Ashift*/,
-                          0xFF0000, 0xFF00, 0xFF, 0xFF000000
-#if SDL_MINOR_VERSION != 3
-                          , 0 /*colorkey*/, 0 /*alpha*/
-#endif
-                        };
-  m_surface = Surface::DisplayFormatColorKey((uint32_t *)pixels, &fmt,
+  SDL_PixelFormat *fmt = SDL_AllocFormat(SDL_PIXELFORMAT_ARGB8888);
+  m_surface = Surface::DisplayFormatColorKey((uint32_t *)pixels, fmt,
                                              CELL_DIM, CELL_DIM, pitch, threshold);
+  SDL_FreeFormat(fmt);
 
   MapColorKey();
 }
@@ -424,11 +415,7 @@ TileItem_ColorKey24::TileItem_ColorKey24(void *pixels, int pitch, uint8_t thresh
 
   SDL_Surface *surf = SDL_CreateRGBSurfaceFrom(pixels, CELL_DIM, CELL_DIM, 32, pitch,
                                                0xFF0000, 0xFF00, 0xFF, 0xFF000000);
-  SDL_SetAlpha(surf, 0, 0);
-  SDL_PixelFormat fmt;
-  memset(&fmt, 0, sizeof(fmt));
-  fmt.BitsPerPixel = 24;
-  m_surface = Surface(SDL_ConvertSurface(surf, &fmt, SDL_SWSURFACE));
+  m_surface = Surface(SDL_ConvertSurfaceFormat(surf, SDL_PIXELFORMAT_RGB24, 0));
   SDL_FreeSurface(surf);
   MapColorKey();
 }
@@ -543,7 +530,7 @@ TileItem_AlphaSoftware::TileItem_AlphaSoftware(void *pixels, int pitch, uint8_t 
   SDL_Surface *surf = SDL_CreateRGBSurfaceFrom(pixels, CELL_DIM, CELL_DIM, 32, pitch,
                                                0xFF0000, 0xFF00, 0xFF, 0xFF000000);
   // Required to have a copy of the area
-  m_surface = Surface(SDL_DisplayFormatAlpha(surf));
+  m_surface = Surface(SDL_ConvertSurfaceFormat(surf, SDL_PIXELFORMAT_ARGB8888, 0));
   SDL_FreeSurface(surf);
 
   // Check if the tile is in fact transparent (ie even if empty, must not be deleted)
