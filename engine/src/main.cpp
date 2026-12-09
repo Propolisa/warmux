@@ -96,9 +96,14 @@ AppWarmux::~AppWarmux()
 }
 
 static std::string replay;
+static std::string screenshot;
+static uint screenshot_delay = 5;
 
 int AppWarmux::Main(void)
 {
+  if (!screenshot.empty())
+    video->ExitWithScreenshot(screenshot, screenshot_delay * 1000);
+
   DisplayLoadingPicture();
 
   // Now that we are displaying a kind of 'please wait', do preload sounds
@@ -376,6 +381,8 @@ void PrintUsage(const char* cmd_name)
   printf("%s -r|--reset-config : reset the configuration to default and exit\n", cmd_name);
   printf("%s -f|--force-refresh : force game to refresh, even very slowly. Useful to run with valgrind\n", cmd_name);
   printf("%s --size <width>x<height> : set the display resolution\n", cmd_name);
+  printf("%s --screenshot <file.png> [--screenshot-delay <seconds>] : save the frame"
+         " shown after the delay (default 5s) and exit\n", cmd_name);
   printf("%s [-p|--play] [-g|--game-mode <game_mode>]"
          " [-s|--server] [-c|--client [ip]]\n"
          " [-q|--quick-quit : exit the game immediately after first run\n"
@@ -407,6 +414,8 @@ void ParseArgs(int argc, char * argv[])
     {"reset-config", no_argument,     NULL, 'r'},
     {"size",       required_argument, NULL, 'S'},
     {"replay",     required_argument, NULL, 'R'},
+    {"screenshot", required_argument, NULL, 'P'},
+    {"screenshot-delay", required_argument, NULL, 'D'},
     {NULL,         no_argument,       NULL,  0 }
   };
 
@@ -453,6 +462,12 @@ void ParseArgs(int argc, char * argv[])
       break;
     case 'R':
       replay = optarg;
+      break;
+    case 'P':
+      screenshot = optarg;
+      break;
+    case 'D':
+      screenshot_delay = atoi(optarg);
       break;
     case 's':
       choice = MainMenu::NETWORK;

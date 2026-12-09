@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // GameMenu (menu/game_menu.cpp): "Teams - Map" tab (separate tabs on small
 // screens) and the "Game" tab (game_mode_editor.cpp); OK starts the game.
-// Also hosts an online game when the Online screen set store.network.
 import { computed, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
@@ -48,7 +47,8 @@ const SWITCHING = [
 ]
 
 function start() {
-  if (setup.teams.length < 2 && !network.value) return play('error')
+  if (setup.teams.length < 2) return play('error')
+  network.value = undefined
   go('game')
 }
 </script>
@@ -58,7 +58,7 @@ function start() {
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab !== 'game'" class="teams-map">
         <div v-if="tab === 'teams'" class="teams">
-          <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="network ? 1 : 2" :max="MAX_TEAMS" />
+          <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="2" :max="MAX_TEAMS" />
           <div class="team-grid">
             <TeamBox v-for="(t, i) in setup.teams" :key="i" v-model="setup.teams[i]" />
           </div>

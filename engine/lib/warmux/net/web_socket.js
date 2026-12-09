@@ -13,7 +13,7 @@
 addToLibrary({
   $WxNet: {
     OPEN: 1, DATA: 2, CLOSE: 3, HEADER_SIZE: 5,
-    CONNECTING: -2, CLOSED: -1,
+    OPENED: 0, CONNECTING: -2, CLOSED: -1,
     sockets: [null],
     room: null, // { ws, listening, pending: [handle], conns: Map<id, handle> } while hosting
 
@@ -40,8 +40,8 @@ addToLibrary({
     },
 
     // A byte stream: received chunks are queued until read.
-    stream(send, close) {
-      return { state: WxNet.CONNECTING, chunks: [], size: 0, send, close,
+    stream(send, close, state = WxNet.CONNECTING) {
+      return { state, chunks: [], size: 0, send, close,
         push(bytes) { this.chunks.push(bytes); this.size += bytes.length; } };
     },
 
@@ -57,8 +57,7 @@ addToLibrary({
         room.conns.delete(id);
         if (conn.state !== WxNet.CLOSED) frame(WxNet.CLOSE);
         WxNet.closeRoomIfIdle();
-      });
-      conn.state = 0;
+      }, WxNet.OPENED);
       return conn;
     },
 
@@ -95,7 +94,7 @@ addToLibrary({
         encodeURIComponent(UTF8ToString(version))}&locked=${locked ? 1 : 0}`);
       if (!ws) return 0;
       const room = WxNet.room = { ws, listening: true, pending: [], conns: new Map(), state: WxNet.CONNECTING };
-      ws.onopen = () => { room.state = 0; };
+      ws.onopen = () => { room.state = WxNet.OPENED; };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
       ws.onclose = ws.onerror = () => {
         room.state = WxNet.CLOSED;
@@ -112,7 +111,7 @@ addToLibrary({
     const ws = WxNet.open(WxNet.endpoint(UTF8ToString(address), 'join'));
     if (!ws) return 0;
     const conn = WxNet.stream((bytes) => ws.send(bytes), () => ws.close());
-    ws.onopen = () => { conn.state = 0; };
+    ws.onopen = () => { conn.state = WxNet.OPENED; };
     ws.onmessage = (e) => conn.push(new Uint8Array(e.data));
     ws.onclose = ws.onerror = () => { conn.state = WxNet.CLOSED; };
     return WxNet.add(conn);
@@ -125,7 +124,7 @@ addToLibrary({
   wx_net_status: (handle) => {
     const sock = WxNet.sockets[handle];
     if (sock.room) {
-      return sock.room.pending.length || (sock.room.state ?? 0);
+      return sock.room.pending.length || sock.room.state;
     }
     return sock.size || sock.state;
   },
@@ -133,7 +132,7 @@ addToLibrary({
   wx_net_send__deps: ['$WxNet'],
   wx_net_send: (handle, ptr, len) => {
     const sock = WxNet.sockets[handle];
-    if (sock.state !== 0) return -1;
+    if (sock.state !== WxNet.OPENED) return WxNet.CLOSED;
     sock.send(HEAPU8.slice(ptr, ptr + len));
     return len;
   },
@@ -141,7 +140,7 @@ addToLibrary({
   wx_net_recv__deps: ['$WxNet'],
   wx_net_recv: (handle, ptr, maxlen) => {
     const sock = WxNet.sockets[handle];
-    if (!sock.size) return sock.state === WxNet.CLOSED ? -1 : 0;
+    if (!sock.size) return sock.state === WxNet.CLOSED ? WxNet.CLOSED : 0;
     let n = 0;
     while (n < maxlen && sock.chunks.length) {
       const chunk = sock.chunks[0];

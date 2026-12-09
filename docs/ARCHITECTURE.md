@@ -56,11 +56,48 @@ canvas, so the engine needs no touch-specific code for actions.
 ## Online play
 
 Browsers cannot listen on sockets, so every peer, including the host,
-connects outward to `server/` over WebSocket. The relay holds rooms;
-the host's engine sees each joining client as an accepted socket (a virtual
-connection multiplexed over the host's WebSocket). The engine protocol is
-unchanged. The relay also lists rooms (replacing the old index server) and
-can serve the built client for fully offline LAN play.
+connects outward to `server/` (`@warmux/relay`, Node ≥ 20, only `ws`) over
+WebSocket. The relay holds rooms; the host's engine sees each joining client
+as an accepted socket (a virtual connection multiplexed over the host's
+WebSocket). The engine protocol is unchanged. The relay also lists rooms
+(replacing the old index server and libcurl) and can serve the built client
+for fully offline LAN play.
+
+**Address format.** A room address is `wss://relay.host[/prefix]/<room>`
+(`ws://` on a LAN; `http(s)://` is accepted too). A bare `<room>` means the
+relay at `Module.relayUrl`, else the page's own origin. Room names match
+`[A-Za-z0-9_ .-]{1,32}`.
+
+**Relay endpoints** (one port, path based, so it works behind localtunnel or
+cloudflared):
+
+| endpoint                                   | purpose                                          |
+|--------------------------------------------|--------------------------------------------------|
+| WS `/host/<room>?version=<v>&locked=0\|1`   | create a room (409 if taken)                     |
+| WS `/join/<room>`                          | join (404 if missing); a plain byte stream       |
+| GET `/rooms`                               | `[{name, version, locked, players}]`, CORS-open  |
+| GET `/healthz`                             | `ok`                                             |
+| GET `/*`                                   | static files with `--static <dir>`               |
+
+On the host's WebSocket every binary frame is `u8 type, u32 id (big endian),
+payload` with type 1 = client opened, 2 = data, 3 = closed (either way).
+Dead peers are dropped by a 30 s ping; a room ends when its host leaves.
+
+**Engine seam.** `engine/lib/warmux/net/web_sdlnet.cpp` implements the subset
+of SDL_net's TCP API that `WSocket` uses over the JS library
+`web_socket.js`, so `WSocket`/`WSocketSet` callers and the protocol are
+untouched: listening hosts the room named by `Module.netHost = {address,
+locked}`, `WSocket::ConnectTo(address, port)` joins (port is ignored).
+Blocking waits use `emscripten_sleep` (Asyncify). There is no network thread
+on the web: the main loop calls `NetworkThread::Poll()` once per frame.
+
+```sh
+npx @warmux/relay --static web/dist           # LAN: play at http://<lan-ip>:8080, join ws://<lan-ip>:8080/<room>
+npx @warmux/relay & npx localtunnel --port 8080  # internet: join wss://<name>.loca.lt/<room>
+```
+
+Native builds still use plain TCP (host:port); bridging native clients into
+relay rooms is a possible follow-up.
 
 ## Budgets
 

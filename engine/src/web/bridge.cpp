@@ -121,11 +121,11 @@ EMSCRIPTEN_KEEPALIVE const char* wx_catalog()
   const Config* cfg = Config::GetConstInstance();
   json = "{\"teams\":" + List(teams) + ",\"maps\":" + List(MapsList::GetInstance()->GetAvailableMaps())
        + ",\"gameModes\":" + List(modes) + ",\"config\":{\"music\":" + std::to_string(cfg->GetVolumeMusic())
-       + ",\"effects\":" + std::to_string(cfg->GetVolumeEffects()) + ",\"language\":" + Quote(cfg->GetLanguage()) + "}}";
+       + ",\"effects\":" + std::to_string(cfg->GetVolumeEffects()) + "}}";
   return json.c_str();
 }
 
-// {music, effects: 0-100, language}
+// {music, effects: 0-100}. No translations on the web yet (ENABLE_NLS off).
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
   Config* cfg = Config::GetInstance();
@@ -139,8 +139,6 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
     cfg->SetSoundEffects(effects > 0);
     cfg->SetVolumeEffects(uint(effects * max / 100));
   }
-  std::string lang = Str(json, "language");
-  if (!lang.empty() && lang != cfg->GetLanguage()) cfg->SetLanguage(lang);
   cfg->Save();
   web::SyncConfig();
 }

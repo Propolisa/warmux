@@ -37,6 +37,7 @@ Video::Video()
   , sdl_window(NULL)
   , renderer(NULL)
   , texture(NULL)
+  , exit_screenshot_time(0)
 {
   Config * config = Config::GetInstance();
   SetMaxFps(config->GetMaxFps());
@@ -291,6 +292,18 @@ void Video::Flip()
   SDL_RenderClear(renderer);
   SDL_RenderCopy(renderer, texture, NULL, NULL);
   SDL_RenderPresent(renderer);
+
+  if (!exit_screenshot.empty() && SDL_GetTicks() >= exit_screenshot_time) {
+    bool ok = window.ImgSave(exit_screenshot);
+    printf("%s screenshot %s\n", ok ? "Saved" : "Failed saving", exit_screenshot.c_str());
+    exit(ok ? EXIT_SUCCESS : EXIT_FAILURE);
+  }
+}
+
+void Video::ExitWithScreenshot(const std::string& filename, uint delay_ms)
+{
+  exit_screenshot = filename;
+  exit_screenshot_time = SDL_GetTicks() + delay_ms;
 }
 
 Point2i Video::GetMousePosition() const

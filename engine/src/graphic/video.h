@@ -40,6 +40,8 @@ class Video
   SDL_Window *sdl_window;
   SDL_Renderer *renderer;
   SDL_Texture *texture;
+  std::string exit_screenshot;
+  uint exit_screenshot_time;
 
   std::list<Point2i> available_configs;
   void ComputeAvailableConfigs();
@@ -75,6 +77,8 @@ public:
   void WarpMouse(const Point2i& pos);
 
   bool SaveScreenshot();
+  // Save the frame presented `delay_ms` from now to `filename`, then exit
+  void ExitWithScreenshot(const std::string& filename, uint delay_ms);
 };
 
 Surface& GetMainWindow();

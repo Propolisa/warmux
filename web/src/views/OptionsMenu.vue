@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // OptionMenu (menu/options_menu.cpp): Graphics, Sound, Language, Key
-// bindings tabs; plus Network (relay server) for the web build.
+// bindings tabs (the relay server is set in the Network Game menu).
 // Settings apply immediately and persist, so only Cancel (= back) is shown.
 import { computed, ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
@@ -12,7 +12,7 @@ import KeyBindings from '../components/KeyBindings.vue'
 
 const TABS = [
   { id: 'graphics', label: 'Graphics' }, { id: 'sound', label: 'Sound' }, { id: 'language', label: 'Language' },
-  { id: 'keys', label: 'Key bindings' }, { id: 'network', label: 'Network' },
+  { id: 'keys', label: 'Key bindings' },
 ]
 const tab = ref('graphics')
 const QUALITIES = [{ value: 'low', label: 'Low memory' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
@@ -38,16 +38,7 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
           <button type="button" role="option" :aria-selected="settings.language === l.code" @click="settings.language = l.code">{{ l.name }}</button>
         </li>
       </ul>
-      <KeyBindings v-else-if="tab === 'keys'" />
-      <label v-else class="relay">
-        <span class="bold">Relay server address:</span>
-        <input v-model.trim="settings.relay" class="wx-input" type="url" placeholder="wss://relay.example.org" />
-        <span class="small">The server that hosts network games. A link with ?server=… sets it too.</span>
-      </label>
+      <KeyBindings v-else />
     </WxTabs>
   </WxMenu>
 </template>
-
-<style scoped>
-.relay { display: grid; gap: var(--margin); max-width: 40rem; }
-</style>
