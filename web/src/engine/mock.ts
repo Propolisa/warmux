@@ -88,7 +88,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       }, 150)
     },
     catalog: () => ({ gameModes: catalog.value?.gameModes.map((m) => m.id) ?? [], customTeams: [...customTeams] }),
-    weapons: () => [],
+    gameMode: () => null,
     command(cmd) {
       if (cmd.type === 'pause' || cmd.type === 'resume') paused = cmd.type === 'pause'
       if (cmd.type === 'pause') emit('menu', { name: 'pause' })

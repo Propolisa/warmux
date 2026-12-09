@@ -49,6 +49,7 @@ export interface CustomTeam { name: string; characters: string[] }
 export interface LiveCatalog { gameModes: string[]; customTeams: CustomTeam[] }
 export interface WeaponSetting { name: string; value: number; min: number; bool: boolean }
 export interface WeaponConfig { id: string; name: string; ammo: number; settings: WeaponSetting[] }
+export interface ModeConfig extends GameRules { weapons: WeaponConfig[] }
 
 export interface TeamResult { id: string; name: string; energy: number; alive: boolean }
 export interface Results { winner: string | null; teams: TeamResult[] }
@@ -71,6 +72,7 @@ export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) =
 export type Command =
   | { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; id: string }
   | ({ type: 'save-team'; previous?: string } & CustomTeam) | { type: 'delete-team'; name: string }
+  | { type: 'save-mode'; name: string; mode: string; rules: GameSetup['rules'] }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -80,7 +82,8 @@ export interface Engine {
   startGame(setup: GameSetup): void | Promise<void>
   command(cmd: Command): void
   catalog(): LiveCatalog
-  weapons(mode: string): WeaponConfig[]
+  /** A game mode (built-in or saved) as its file sets it; null during a game. */
+  gameMode(mode: string): ModeConfig | null
 }
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
@@ -153,6 +156,6 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
     },
     command: (cmd) => call('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),
-    weapons: (mode) => JSON.parse(call('wx_weapons', mode)),
+    gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
   }
 }

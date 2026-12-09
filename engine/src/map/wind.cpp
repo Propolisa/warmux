@@ -135,6 +135,7 @@ void WindParticle::Refresh()
     m_alive = ALIVE;
     StartMoving();
     SetXY(Point2i(x, y));
+    SkipDrawInterpolation(); // wrapped around the screen
     MSG_DEBUG("wind", "new position %d, %d - mass %s, wind_factor %s", x, y,
               Double2str(GetMass()).c_str(), Double2str(GetWindFactor()).c_str());
   }

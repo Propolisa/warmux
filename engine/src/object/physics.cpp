@@ -52,6 +52,9 @@ Physics::Physics ():
   m_pos_x(),
   m_pos_y(),
   m_extern_force(),
+  m_draw_from(),
+  m_draw_from_step(GameTime::GetInstance()->Read()),
+  m_draw_jump_step(m_draw_from_step), // spawned: no interpolation from the origin
   m_last_move(GameTime::GetInstance()->Read()),
   m_last_physical_engine_run(GameTime::GetInstance()->Read()),
   m_phys_width(),
@@ -74,11 +77,32 @@ Physics::Physics ():
 
 void Physics::SetPhysXY(Double x, Double y)
 {
+  ASSERT(!GameTime::IsDrawing()); // drawing must not change the simulation
   if (m_pos_x.x0 != x || m_pos_y.x0 != y) {
+    uint step = GameTime::GetInstance()->Read();
+    if (m_draw_from_step != step) {
+      m_draw_from = Point2d(m_pos_x.x0, m_pos_y.x0);
+      m_draw_from_step = step;
+    }
     m_pos_x.x0 = x;
     m_pos_y.x0 = y;
     UpdateTimeOfLastMove();
   }
+}
+
+Point2d Physics::GetDrawPos() const
+{
+  Point2d pos(m_pos_x.x0, m_pos_y.x0);
+  const GameTime *time = GameTime::GetConstInstance();
+  uint step = time->Read();
+  if (m_draw_from_step != step || m_draw_jump_step == step)
+    return pos; // did not move during the current step, or jumped
+  return m_draw_from + (pos - m_draw_from) * Double(time->GetDrawAlpha());
+}
+
+void Physics::SkipDrawInterpolation()
+{
+  m_draw_jump_step = GameTime::GetInstance()->Read();
 }
 
 // Set the air resist factor

@@ -3,7 +3,7 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { reactive, watch } from 'vue'
-import { loadEngine, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Results, type WeaponConfig } from './bridge'
+import { loadEngine, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results } from './bridge'
 import { go, settings, view } from '../store'
 
 type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
@@ -61,14 +61,10 @@ export async function command(cmd: Command) {
   if (cmd.type === 'resume') game.phase = 'playing'
   const e = await engine
   e?.command(cmd)
-  if (e && (cmd.type === 'save-team' || cmd.type === 'delete-team')) live.customTeams = e.catalog().customTeams
+  if (e && cmd.type.match(/^(save|delete)-/)) Object.assign(live, e.catalog())
 }
 
-const weapons = new Map<string, WeaponConfig[]>()
-/** Weapon settings of a game mode as its file sets them (cached: loading a mode is not free). */
-export async function weaponsOf(mode: string): Promise<WeaponConfig[]> {
-  if (!weapons.has(mode)) weapons.set(mode, (await useEngine()).weapons(mode))
-  return weapons.get(mode)!
-}
+/** A game mode as its file sets it, rules and weapons (null with the mock). */
+export const gameMode = async (mode: string): Promise<ModeConfig | null> => (await useEngine()).gameMode(mode)
 
 watch(settings, async () => (await engine)?.setConfig(config()), { deep: true })

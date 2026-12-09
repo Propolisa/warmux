@@ -925,6 +925,7 @@ bool PhysicalObj::PutRandomly(bool on_top_of_world, Double min_dst_with_characte
     if (ok && on_top_of_world)
       SetXY(position);
   } while (!ok);
+  SkipDrawInterpolation();
 
   MSG_DEBUG("physic.position", "Put '%s' after %u tries", GetName().c_str(), bcl);
 

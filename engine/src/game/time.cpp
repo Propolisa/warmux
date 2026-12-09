@@ -27,6 +27,9 @@
 #include <SDL.h>
 #include <sstream>
 #include <iomanip>
+#include <algorithm>
+
+bool GameTime::drawing = false;
 
 GameTime::GameTime()
 {
@@ -57,26 +60,14 @@ void GameTime::Increase()
   MSG_DEBUG("time.increase", "Real time without pause: %d; Game time: %d", stopwatch.GetValue(), current_time);
 }
 
-void GameTime::LetRealTimePassUntilFrameEnd()
+float GameTime::GetDrawAlpha() const
 {
-  //if (paused) return;
-  ASSERT(!IsWaiting());
-  int delay;
-  do {
-#if 1
-    delay = current_time - (int64_t)stopwatch.GetValue();
-    if (delay > 0) {
-      // Make sure it still is > 0 after rounding
-      delay = int(delay/stopwatch.GetSpeed())+1;
-    }
-#else
-    delay = current_time - (int64_t)stopwatch.GetValue();
-#endif
-    if (delay > 0) {
-      SDL_Delay((uint)delay);
-      MSG_DEBUG("time.skip", "Do nothing for: %d", delay);
-    }
-  } while (delay > 0);
+  if (IsWaiting())
+    return 1;
+  // The loop steps while real time >= current_time, so it is now in the
+  // previous step's span (current_time - delta_t, current_time]
+  int ahead = current_time - (int64_t)stopwatch.GetValue();
+  return 1 - std::min(std::max(ahead, 0), (int)delta_t) / (float)delta_t;
 }
 
 void GameTime::SetWaitingForUser(bool value)
@@ -84,7 +75,7 @@ void GameTime::SetWaitingForUser(bool value)
   if (waiting_for_user == value)
     return;
   waiting_for_user = value;
-  stopwatch.SetPause(IsWaiting());
+  PauseWhileWaiting();
 }
 
 void GameTime::SetWaitingForNetwork(bool value)
@@ -98,7 +89,15 @@ void GameTime::SetWaitingForNetwork(bool value)
   } else {
     MSG_DEBUG("time.waiting", "Waited %d ms for network.", network_wait_time_stopwatch.GetValue());
   }
+  PauseWhileWaiting();
+}
+
+void GameTime::PauseWhileWaiting()
+{
   stopwatch.SetPause(IsWaiting());
+  // Frames show the current step while waiting (alpha 1): carry on from there
+  if (!IsWaiting())
+    Resynch();
 }
 
 uint GameTime::GetMSWaitingForNetwork()

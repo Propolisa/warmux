@@ -37,6 +37,8 @@ private:
   uint        current_time;
   uint        delta_t;
   Stopwatch   network_wait_time_stopwatch;
+  static bool drawing;
+  void PauseWhileWaiting();
 
 protected:
   friend class Singleton<GameTime>;
@@ -55,10 +57,17 @@ public:
   const Double& GetSpeed() const { return stopwatch.GetSpeed(); }
 
   void Increase();
+  // Real time has reached the current step: the next one is due.
   bool CanBeIncreased() const { return stopwatch.GetValue() >= current_time; }
-  bool CanDraw() const { return stopwatch.GetValue()<current_time+20 || IsWaiting(); }
-  void LetRealTimePassUntilFrameEnd();
   void Resynch() { stopwatch.Resynch(current_time); }
+
+  // Render interpolation. Frames are drawn at the display rate, between two
+  // steps: drawing code sees moving things (Physics positions, Camera) where
+  // they are GetDrawAlpha() of the way from the previous step to the current
+  // one. Only while IsDrawing(); the simulation only ever sees step values.
+  static bool IsDrawing() { return drawing; }
+  void SetDrawing(bool value) { drawing = value; }
+  float GetDrawAlpha() const;
 
   bool IsWaiting() const { return waiting_for_user || waiting_for_network; }
   bool IsWaitingForUser() const { return waiting_for_user; }

@@ -31,6 +31,7 @@
 #include <WARMUX_euler_vector.h>
 #include <WARMUX_point.h>
 #include "object_cfg.h"
+#include "game/game_time.h"
 
 static const Double MIN_FALL_SPEED = 0.1;
 
@@ -58,6 +59,12 @@ private:
   EulerVector m_pos_y;          // x0 = pos, x1 = speed, x2 = acc on the Y axys
   Point2d m_extern_force;  // External strength applyed to the object
 
+  // Render interpolation (see GameTime::GetDrawAlpha)
+  Point2d m_draw_from;     // position before the latest step that moved the object
+  uint m_draw_from_step;   // that step
+  uint m_draw_jump_step;   // step of the latest spawn or teleport: not interpolated
+  Point2d GetDrawPos() const;
+
 protected:
   uint m_last_move;             // Time since last move
   uint m_last_physical_engine_run;             // Time since last physical engine execution
@@ -84,9 +91,12 @@ public:
   void SetPhysXY(Double x, Double y);
   void SetPhysXY(const Point2d &position) { SetPhysXY(position.x, position.y); };
 
-  Double GetPhysX() const { return m_pos_x.x0; };
-  Double GetPhysY() const { return m_pos_y.x0; };
-  Point2d GetPos() const { return Point2d(m_pos_x.x0, m_pos_y.x0); };
+  // While a frame is drawn, the position between the previous and current steps
+  Double GetPhysX() const { return GameTime::IsDrawing() ? GetDrawPos().x : m_pos_x.x0; };
+  Double GetPhysY() const { return GameTime::IsDrawing() ? GetDrawPos().y : m_pos_y.x0; };
+  Point2d GetPos() const { return GameTime::IsDrawing() ? GetDrawPos() : Point2d(m_pos_x.x0, m_pos_y.x0); };
+  // The object was just placed or teleported: draw it there, not on its way
+  void SkipDrawInterpolation();
 
   // Set size
   void SetPhysSize(Double width, Double height) { m_phys_width = width; m_phys_height = height; };

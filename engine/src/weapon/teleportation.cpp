@@ -84,6 +84,7 @@ void Teleportation::Refresh()
   if (GameTime::GetInstance()->Read() - m_last_fire_time > TELEPORTATION_ANIM_DURATION) {
     Character& achar = ActiveCharacter();
     achar.SetXY(dst);
+    achar.SkipDrawInterpolation();
     achar.SetSpeed(ZERO, ZERO);
     achar.Show();
     JukeBox::GetInstance()->Play("default", "weapon/teleport_end");
