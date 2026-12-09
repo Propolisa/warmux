@@ -111,6 +111,10 @@ for (const id of MODE_ORDER) {
   })
 }
 
+// ---- weapon icons (Game tab's weapon settings; the list itself is the engine's)
+const weaponIcons = Object.fromEntries([...read(join(data, 'weapons.xml')).matchAll(/<surface name="(\w+)_ico" file="([^"]+)"/g)]
+  .map(([, id, file]) => [id, useArt(file)]))
+
 // ---- default key bindings ---------------------------------------------------
 const cfg = read(join(data, 'warmux_default_config.xml'))
 const kb = cfg.match(/<section name="default_keyboard_layout">([\s\S]*?)<\/section>/)?.[1] ?? ''
@@ -168,7 +172,7 @@ function engineVersion() {
 }
 const version = engineVersion()
 
-const catalog = { version, teams, maps, gameModes, keyBindings, languages, credits, art }
+const catalog = { version, teams, maps, gameModes, weaponIcons, keyBindings, languages, credits, art }
 mkdirSync(pub, { recursive: true })
 writeFileSync(join(pub, 'catalog.json'), JSON.stringify(catalog))
 console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages; ${copied} assets copied`)

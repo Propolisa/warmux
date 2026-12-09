@@ -186,6 +186,7 @@ void web::SyncConfig()
 // Game tab overrides (game_mode_editor.cpp) of the last wx_start_game,
 // applied over the chosen mode once GameMenu has loaded it.
 static std::string game_rules = "{}";
+static const char* SWITCHING[] = { "always", "within_team", "before_action", "never" }; // ComboBox values
 
 // The editable value of a weapon setting, as WeaponCfgBox shows it (ints).
 static int ElementValue(const ConfigElement* e, int* min)
@@ -217,10 +218,9 @@ void web::ApplyGameRules()
   GameMode* mode = GameMode::GetInstance();
   std::string rules = Str(json, "rules");
   if (rules.empty()) return; // nothing edited: the mode's own values
-  static const char* switching[] = { "always", "within_team", "before_action", "never" };
   mode->rules = rules;
   for (int i = 0; i < 4; i++)
-    if (Str(json, "characterSwitching") == switching[i])
+    if (Str(json, "characterSwitching") == SWITCHING[i])
       mode->allow_character_selection = GameMode::manual_change_character_t(i);
   mode->duration_turn = json_num(json, "turnDuration", mode->duration_turn);
   mode->character.init_energy = json_num(json, "initialEnergy", mode->character.init_energy);
@@ -288,30 +288,43 @@ EMSCRIPTEN_KEEPALIVE const char* wx_catalog()
   return json.c_str();
 }
 
-// Weapons of a game mode as the Game tab edits them (WeaponCfgBox):
-// [{id, name, ammo, settings: [{name, value, min, bool}]}].
-EMSCRIPTEN_KEEPALIVE const char* wx_weapons(const char* mode_name)
+// A game mode (built-in or saved) as the Game tab edits it (GameModeEditor):
+// {rules, turnDuration, characterSwitching, initialEnergy, maxEnergy,
+//  deathModeDelay, deathModeDamage, gravity,
+//  weapons: [{id, name, ammo, settings: [{name, value, min, bool}]}]}.
+static GameMode* LoadGameMode(const std::string& name)
+{
+  Config::GetInstance()->SetGameMode(name);
+  GameMode* mode = GameMode::GetInstance();
+  mode->Load();
+  return mode;
+}
+
+EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 {
   static std::string json;
-  json = "[";
-  if (!GameIsRunning()) {
-    Config::GetInstance()->SetGameMode(mode_name);
-    GameMode* mode = GameMode::GetInstance();
-    mode->Load();
-    for (Weapon* w : mode->GetWeaponsList()->GetList()) {
-      std::string settings;
-      for (ConfigElement* e : *w->GetConfig()) {
-        if (!e->m_important) continue;
-        int min, v = ElementValue(e, &min);
-        settings += (settings.empty() ? "" : ",") + std::string("{\"name\":") + Quote(e->m_name)
-                  + ",\"value\":" + std::to_string(v) + ",\"min\":" + std::to_string(min)
-                  + ",\"bool\":" + (e->m_type == ConfigElement::TYPE_BOOL ? "true" : "false") + "}";
-      }
-      json += (json.size() > 1 ? "," : "") + std::string("{\"id\":") + Quote(w->GetID()) + ",\"name\":" + Quote(w->GetName())
-            + ",\"ammo\":" + std::to_string(w->ReadInitialNbAmmo()) + ",\"settings\":[" + settings + "]}";
+  if (GameIsRunning()) return "null";
+  GameMode* mode = LoadGameMode(name);
+  std::string weapons;
+  for (Weapon* w : mode->GetWeaponsList()->GetList()) {
+    std::string settings;
+    for (ConfigElement* e : *w->GetConfig()) {
+      if (!e->m_important) continue;
+      int min, v = ElementValue(e, &min);
+      settings += (settings.empty() ? "" : ",") + std::string("{\"name\":") + Quote(e->m_name)
+                + ",\"value\":" + std::to_string(v) + ",\"min\":" + std::to_string(min)
+                + ",\"bool\":" + (e->m_type == ConfigElement::TYPE_BOOL ? "true" : "false") + "}";
     }
+    weapons += (weapons.empty() ? "" : ",") + std::string("{\"id\":") + Quote(w->GetID()) + ",\"name\":" + Quote(w->GetName())
+             + ",\"ammo\":" + std::to_string(w->ReadInitialNbAmmo()) + ",\"settings\":[" + settings + "]}";
   }
-  json += "]";
+  json = "{\"rules\":" + Quote(mode->rules) + ",\"turnDuration\":" + std::to_string(mode->duration_turn)
+       + ",\"characterSwitching\":" + Quote(SWITCHING[mode->allow_character_selection])
+       + ",\"initialEnergy\":" + std::to_string(mode->character.init_energy)
+       + ",\"maxEnergy\":" + std::to_string(mode->character.max_energy)
+       + ",\"deathModeDelay\":" + std::to_string(mode->duration_before_death_mode)
+       + ",\"deathModeDamage\":" + std::to_string(mode->damage_per_turn_during_death_mode)
+       + ",\"gravity\":" + std::to_string(mode->gravity) + ",\"weapons\":[" + weapons + "]}";
   return json.c_str();
 }
 
@@ -406,6 +419,12 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
 {
   std::string type = Str(json, "type");
   if (type == "save-team") return SaveCustomTeam(json);
+  if (type == "save-mode") { // the Game tab's Save button: {name, mode, rules}
+    if (GameIsRunning()) return;
+    LoadGameMode(Str(json, "mode"));
+    game_rules = Str(json, "rules.rules").empty() ? "{}" : std::string(json);
+    ...
+  }
   if (type == "delete-team") {
     GetCustomTeamsList().LoadList();
     if (CustomTeam* team = GetCustomTeamsList().GetByName(Str(json, "name"))) team->Delete();

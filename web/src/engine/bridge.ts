@@ -16,6 +16,7 @@ export interface Catalog {
   version: string
   art: Record<string, string>
   teams: Team[]; maps: MapInfo[]; gameModes: GameMode[]; keyBindings: KeyBinding[]
+  weaponIcons: Record<string, string>
   languages: { code: string; name: string }[]
   credits: { title: string; sections: { title: string; people: { name: string; nickname: string | null; description: string | null; country: string | null }[] }[] }[]
 }
