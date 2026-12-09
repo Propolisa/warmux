@@ -142,18 +142,10 @@ void Video::ComputeAvailableConfigs()
 
 bool Video::__SetConfig(const int width, const int height, const bool _fullscreen)
 {
-#ifdef HAVE_HANDHELD
-  bool depth32 = false;
-#else
   bool depth32 = Config::GetInstance()->GetQuality()==QUALITY_32BPP;
-#endif
   Uint32 format = depth32 ? SDL_PIXELFORMAT_RGB888 : SDL_PIXELFORMAT_RGB565;
 
-#ifdef HAVE_TOUCHSCREEN
-  bool __fullscreen = true;
-#else
   bool __fullscreen = _fullscreen;
-#endif
   Uint32 fs_flag = __fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 
   if (!sdl_window) {

@@ -43,11 +43,7 @@ JukeBox::JukeBox()
   , m_init(false)
   , m_cache(0) // Defaults to unlimited cache
 {
-#ifdef HAVE_HANDHELD
-  channels = 1; // mono
-#else
   channels = 2; // stereo
-#endif
 }
 
 void JukeBox::Pause(bool all) const
@@ -178,7 +174,6 @@ void JukeBox::CloseDevice()
 void JukeBox::SetFrequency(uint frequency)
 {
   // We ignore frequency changes requests
-#ifndef HAVE_HANDHELD
   if ((frequency != 11025)
       && (frequency != 22050)
       && (frequency != 44100)) frequency = 44100;
@@ -191,7 +186,6 @@ void JukeBox::SetFrequency(uint frequency)
   // Close and reopen audio device
   End();
   Init();
-#endif
 }
 
 void JukeBox::ActiveMusic(bool on)

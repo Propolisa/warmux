@@ -91,11 +91,9 @@ OptionMenu::OptionMenu() :
                               gfx_option_size, 100, 20, 0, 100, fmedium, fmedium);
   graphic_options->AddWidget(opt_wind_particles_percentage);
 
-#ifndef HAVE_HANDHELD
   opt_display_multisky =
     new PictureTextCBox(_("Multi-layer sky?"), "menu/multisky", gfx_option_size, true, fmedium);
   graphic_options->AddWidget(opt_display_multisky);
-#endif
 
   opt_display_energy =
     new PictureTextCBox(_("Player energy?"), "menu/display_energy", gfx_option_size, true, fmedium);
@@ -105,11 +103,9 @@ OptionMenu::OptionMenu() :
     new PictureTextCBox(_("Player's name?"), "menu/display_name", gfx_option_size, true, fmedium);
   graphic_options->AddWidget(opt_display_name);
 
-#ifndef HAVE_TOUCHSCREEN
   full_screen =
     new PictureTextCBox(_("Fullscreen?"), "menu/fullscreen", gfx_option_size, true, fmedium);
   graphic_options->AddWidget(full_screen);
-#endif
 
   opt_max_fps =
     new SpinButtonWithPicture(_("Maximum FPS"), "menu/fps",
@@ -118,15 +114,12 @@ OptionMenu::OptionMenu() :
   std::vector< std::pair<std::string, std::string> > qualities;
   qualities.push_back(std::pair<std::string, std::string>("0", _("Low memory")));
   qualities.push_back(std::pair<std::string, std::string>("1", _("Medium")));
-#ifndef HAVE_HANDHELD
   qualities.push_back(std::pair<std::string, std::string>("2", _("High")));
-#endif
   opt_quality = new ComboBox(_("Quality"), "menu/fps", gfx_option_size,
                              qualities, qualities[config->GetQuality()].first,
                              fmedium, fmedium);
   graphic_options->AddWidget(opt_quality);
 
-#ifndef HAVE_TOUCHSCREEN
   // Get available video resolution
   const std::list<Point2i>& video_res = app->video->GetAvailableConfigs();
   std::list<Point2i>::const_iterator mode;
@@ -147,7 +140,6 @@ OptionMenu::OptionMenu() :
     new ComboBox(_("Resolution"), "menu/resolution", gfx_option_size,
                  video_resolutions, current_resolution, fmedium, fmedium);
   graphic_options->AddWidget(cbox_video_mode);
-#endif
 
   tabs->AddNewTab("unused", _("Graphics"), graphic_options);
 
@@ -240,7 +232,6 @@ OptionMenu::OptionMenu() :
                         misc_option_size, true, fmedium);
   misc_options->AddWidget(opt_updates);
 
-#ifndef HAVE_TOUCHSCREEN
   opt_lefthanded_mouse =
     new PictureTextCBox(_("Left-handed mouse?"), "menu/ico_lefthanded_mouse",
                         misc_option_size, true, fmedium);
@@ -255,7 +246,6 @@ OptionMenu::OptionMenu() :
     new SpinButtonWithPicture(_("Scroll border size"), "menu/scroll_on_border",
                               misc_option_size, 50, 5, 5, 80, fmedium, fmedium);
   misc_options->AddWidget(opt_scroll_border_size);
-#endif
 
   tabs->AddNewTab("unused", _("Misc"), misc_options);
 #endif
@@ -301,11 +291,9 @@ OptionMenu::OptionMenu() :
   else
     current_sound_freq = "11025";
 
-#ifndef HAVE_HANDHELD
   cbox_sound_freq = new ComboBox(_("Sound frequency"), "menu/sound_frequency", sound_option_size,
                                  sound_freqs, current_sound_freq, fmedium, fmedium);
   sound_options->AddWidget(cbox_sound_freq);
-#endif
 
   warn_cbox = new PictureTextCBox(_("New player warning?"), "menu/warn_on_new_player",
                                   sound_option_size, true, fmedium);
@@ -316,14 +304,10 @@ OptionMenu::OptionMenu() :
   // Values initialization
   opt_max_fps->SetValue(app->video->GetMaxFps());
   opt_wind_particles_percentage->SetValue(config->GetWindParticlesPercentage());
-#ifndef HAVE_HANDHELD
   opt_display_multisky->SetValue(config->GetDisplayMultiLayerSky());
-#endif
   opt_display_energy->SetValue(config->GetDisplayEnergyCharacter());
   opt_display_name->SetValue(config->GetDisplayNameCharacter());
-#ifndef HAVE_TOUCHSCREEN
   full_screen->SetValue(app->video->IsFullScreen());
-#endif
   music_cbox->SetValue(config->GetSoundMusic());
   effects_cbox->SetValue(config->GetSoundEffects());
   warn_cbox->SetValue(config->GetWarnOnNewPlayer());
@@ -372,11 +356,9 @@ OptionMenu::OptionMenu() :
 
 #if USE_MISC_TAB
   opt_updates->SetValue(config->GetCheckUpdates());
-# ifndef HAVE_TOUCHSCREEN
   opt_lefthanded_mouse->SetValue(config->GetLeftHandedMouse());
   opt_scroll_on_border->SetValue(config->GetScrollOnBorder());
   opt_scroll_border_size->SetValue(config->GetScrollBorderSize());
-# endif
 #endif
 
 #if defined(HAVE_FACEBOOK) || defined(HAVE_TWITTER)
@@ -423,20 +405,16 @@ void OptionMenu::SaveOptions()
   if (GameIsRunning())
     Wind::GetRef().Reset();
 
-#ifndef HAVE_HANDHELD
   config->SetDisplayMultiLayerSky(opt_display_multisky->GetValue());
-#endif
   config->SetDisplayEnergyCharacter(opt_display_energy->GetValue());
   config->SetDisplayNameCharacter(opt_display_name->GetValue());
 
   // Misc options
 #if USE_MISC_TAB
   config->SetCheckUpdates(opt_updates->GetValue());
-# ifndef HAVE_TOUCHSCREEN
   config->SetLeftHandedMouse(opt_lefthanded_mouse->GetValue());
   config->SetScrollOnBorder(opt_scroll_on_border->GetValue());
   config->SetScrollBorderSize(opt_scroll_border_size->GetValue());
-# endif
 #endif
 
 #if defined(HAVE_FACEBOOK) || defined(HAVE_TWITTER)
@@ -444,9 +422,7 @@ void OptionMenu::SaveOptions()
 #endif
 
   // Sound settings - volume already saved
-#ifndef HAVE_HANDHELD
   config->SetSoundFrequency(cbox_sound_freq->GetIntValue());
-#endif
   config->SetSoundMusic(music_cbox->GetValue());
   config->SetSoundEffects(effects_cbox->GetValue());
   int quality = 0;
@@ -457,9 +433,6 @@ void OptionMenu::SaveOptions()
   app->video->SetMaxFps(opt_max_fps->GetValue());
   Surface &window = app->video->window;
 
-#ifdef HAVE_TOUCHSCREEN
-  app->video->SetConfig(window.GetWidth(), window.GetHeight(), true);
-#else
   // Video mode
   std::string s_mode = cbox_video_mode->GetValue();
 
@@ -472,7 +445,6 @@ void OptionMenu::SaveOptions()
   uint y = window.GetHeight() - actions_buttons->GetSizeY();
 
   SetActionButtonsXY(x, y);
-#endif
 
 #if ENABLE_NLS
   // Language
@@ -483,12 +455,10 @@ void OptionMenu::SaveOptions()
   controls->SaveControlConfig();
 
   // Sound
-#ifndef HAVE_HANDHELD
   std::string sfreq = cbox_sound_freq->GetValue();
   int freq;
   if (str2int(sfreq,freq))
     JukeBox::GetInstance()->SetFrequency(freq);
-#endif
   config->SetWarnOnNewPlayer(warn_cbox->GetValue());
 
   JukeBox::GetInstance()->Init(); // commit modification on sound options

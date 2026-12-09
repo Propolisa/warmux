@@ -51,21 +51,15 @@ private:
   SpinButtonWithPicture *opt_wind_particles_percentage;
   CheckBox *opt_display_energy;
   CheckBox *opt_display_name;
-#ifndef HAVE_HANDHELD
   CheckBox *opt_display_multisky;
-#endif
 
-#ifndef HAVE_TOUCHSCREEN
   ComboBox *cbox_video_mode;
   CheckBox *full_screen;
-#endif
   SpinButtonWithPicture *opt_max_fps;
   ComboBox *opt_quality;
 
   /* Sound options controllers */
-#ifndef HAVE_HANDHELD
   ComboBox *cbox_sound_freq;
-#endif
   uint initial_vol_mus;
   uint initial_vol_eff;
   SpinButtonWithPicture *volume_music;
@@ -77,11 +71,9 @@ private:
   /* Misc options controllers */
 #if USE_MISC_TAB
   CheckBox *opt_updates;
-# ifndef HAVE_TOUCHSCREEN
   CheckBox *opt_lefthanded_mouse;
   CheckBox *opt_scroll_on_border;
   SpinButtonWithPicture * opt_scroll_border_size;
-# endif
 #endif
 
   void SaveOptions();

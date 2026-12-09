@@ -88,9 +88,6 @@ Mouse::Mouse()
   current_pointer = POINTER_STANDARD;
   GetResourceManager().UnLoadXMLProfile(res);
 
-#ifdef HAVE_TOUCHSCREEN
-  SDL_ShowCursor(false);
-#endif
 }
 
 void Mouse::EndLongClickTimer()
@@ -354,11 +351,7 @@ Mouse::pointer_t Mouse::SetPointer(pointer_t pointer)
   if (current_pointer == pointer) return pointer;
 
   if (pointer == POINTER_STANDARD)
-#ifndef HAVE_TOUCHSCREEN
     SDL_ShowCursor(true);
-#else
-    SDL_ShowCursor(false);
-#endif
   else
     SDL_ShowCursor(false);
 
@@ -385,11 +378,9 @@ void Mouse::Draw() const
 
 void Mouse::Show()
 {
-#ifndef HAVE_TOUCHSCREEN
   if (GameTime::GetConstInstance()->Read()-last_hide_time > 10000 && visible == MOUSE_HIDDEN) {
     CenterPointer();
   }
-#endif
   visible = MOUSE_VISIBLE;
 
   if (Config::GetConstInstance()->GetDefaultMouseCursor()) {

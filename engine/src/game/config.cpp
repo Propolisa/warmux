@@ -97,36 +97,22 @@ Config::Config()
   , display_energy_character(true)
   , display_name_character(true)
 
-#ifdef HAVE_HANDHELD
-  , wind_particles_percentage(0) // Too CPU intensive
-  , display_multi_layer_sky(false) // Memory hungry + CPU intensive
-#else
   , wind_particles_percentage(100)
   , display_multi_layer_sky(true)
-#endif
 
   , default_mouse_cursor(false)
   , video_width(0)
   , video_height(0)
 
-#ifdef HAVE_TOUCHSCREEN
-  , video_fullscreen(true) // No other mode supported
-  , max_fps(25)
-#else
   , video_fullscreen(false)
   , max_fps(50)
-#endif
 
   , bling_bling_interface(false)
   , scroll_on_border(false)
   , scroll_border_size(50)
   , sound_music(true)
   , sound_effects(true)
-#ifdef HAVE_HANDHELD
-  , sound_frequency(22050)
-#else
   , sound_frequency(44100)
-#endif
   , warn_on_new_player(true)
   , check_updates(false)
   , lefthanded_mouse(false)
@@ -136,11 +122,7 @@ Config::Config()
   , m_network_server_port(WARMUX_NETWORK_PORT)
   , m_network_server_public(true)
 
-#ifdef HAVE_HANDHELD
-  , quality(QUALITY_16BPP)
-#else
   , quality(QUALITY_32BPP)
-#endif
 #ifdef HAVE_FACEBOOK
   , fb_email("")
   , fb_save_pwd(false)
@@ -500,10 +482,8 @@ void Config::LoadXml(const xmlNode *xml)
     XmlReader::ReadBool(elem, "display_energy_character", display_energy_character);
     XmlReader::ReadBool(elem, "display_name_character", display_name_character);
     XmlReader::ReadBool(elem, "default_mouse_cursor", default_mouse_cursor);
-#ifndef HAVE_TOUCHSCREEN // Those should never be set
     XmlReader::ReadBool(elem, "scroll_on_border", scroll_on_border);
     XmlReader::ReadUint(elem, "scroll_border_size", scroll_border_size);
-#endif
     XmlReader::ReadUint(elem, "width", video_width);
     XmlReader::ReadUint(elem, "height", video_height);
     XmlReader::ReadBool(elem, "full_screen", video_fullscreen);
@@ -519,9 +499,7 @@ void Config::LoadXml(const xmlNode *xml)
   if ((elem = XmlReader::GetMarker(xml, "sound"))) {
     XmlReader::ReadBool(elem, "music", sound_music);
     XmlReader::ReadBool(elem, "effects", sound_effects);
-#ifndef HAVE_HANDHELD
     XmlReader::ReadUint(elem, "frequency", sound_frequency);
-#endif
     XmlReader::ReadUint(elem, "volume_music", volume_music);
     XmlReader::ReadUint(elem, "volume_effects", volume_effects);
   }
@@ -679,9 +657,7 @@ bool Config::SaveXml(bool save_current_teams)
   xmlNode *sound_node = xmlAddChild(root, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"sound"));
   doc.WriteElement(sound_node, "music",  bool2str(sound_music));
   doc.WriteElement(sound_node, "effects", bool2str(sound_effects));
-#ifndef HAVE_HANDHELD
   doc.WriteElement(sound_node, "frequency", uint2str(sound_frequency));
-#endif
   doc.WriteElement(sound_node, "volume_music",  uint2str(volume_music));
   doc.WriteElement(sound_node, "volume_effects", uint2str(volume_effects));
 

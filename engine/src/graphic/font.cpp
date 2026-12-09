@@ -157,22 +157,14 @@ void Font::Write(const Point2i & pos,
 Surface Font::CreateSurface(const std::string & txt,
                             const Color & color)
 {
-#ifdef HAVE_HANDHELD
-  SDL_Surface *surf = TTF_RenderUTF8_Solid(m_font, txt.c_str(), color.GetSDLColor());
-#else
   SDL_Surface *surf = TTF_RenderUTF8_Blended(m_font, txt.c_str(), color.GetSDLColor());
-#endif
 
   if (!surf) {
     // SDL_ttf or freetype might be missing some feature, report it
     Error(Format("Unable to render text: %s", TTF_GetError()));
   }
 
-#ifdef HAVE_HANDHELD
-  return Surface(surf); //.DisplayFormat();
-#else
   return Surface(surf).DisplayFormatAlpha();
-#endif
 }
 
 Surface Font::Render(const std::string & txt,

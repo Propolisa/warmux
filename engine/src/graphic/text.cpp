@@ -258,44 +258,6 @@ void Text::RenderMultiLines()
   // but we still want the last line to be properly displayed
   Point2i size(max_line_width,
                GetLineHeight(font)*(ret_lines.size()-1)+font->GetHeight());
-#ifdef HAVE_HANDHELD
-  Surface tmp = Surface(size, SDL_SWSURFACE, false);
-  surf = tmp.DisplayFormat();
-
-  tmp = font->CreateSurface(ret_lines[0], color);
-  Uint32 ckey = tmp.GetSurface()->format->colorkey;
-  surf.Fill(ckey);
-  surf.SetColorKey(SDL_SRCCOLORKEY|SDL_RLEACCEL, ckey);
-  surf.Blit(tmp);
-
-  // for all remaining lines
-  for (uint i = 1; i < ret_lines.size(); i++) {
-    tmp = font->CreateSurface(ret_lines[i], color);
-    int x = (center) ? (size.x-tmp.GetWidth())/2 : 0;
-    surf.Blit(tmp, Point2i(x, GetLineHeight(font)*i));
-  }
-
-  // Render the shadow !
-  if (!shadowed)
-    return;
-
-  tmp = Surface(size, SDL_SWSURFACE, false);
-  background = tmp.DisplayFormat();
-
-  tmp = font->CreateSurface(ret_lines[0], black_color);
-  ckey = tmp.GetSurface()->format->colorkey;
-  background.Fill(ckey);
-  background.SetColorKey(SDL_SRCCOLORKEY|SDL_RLEACCEL, ckey);
-  background.Blit(tmp);
-
-  // Putting pixels of each image in destination surface
-  // for each lines
-  for (uint i = 1; i < ret_lines.size(); i++) {
-    tmp = font->CreateSurface(ret_lines[i], black_color);
-    int x = (center) ? (size.x-tmp.GetWidth())/2 : 0;
-    background.Blit(tmp, Point2i(x, GetLineHeight(font)*i));
-  }
-#else
   surf = Surface(size, SDL_SWSURFACE|SDL_SRCALPHA, true);
 
   // for each line
@@ -318,7 +280,6 @@ void Text::RenderMultiLines()
     int x = (center) ? (size.x-tmp.GetWidth())/2 : 0;
     background.MergeSurface(tmp, Point2i(x, GetLineHeight(font)*i));
   }
-#endif
 }
 
 void Text::DrawLeftTop(const Point2i &position) const

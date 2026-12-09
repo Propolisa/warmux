@@ -60,7 +60,6 @@
 #include <WARMUX_debug.h>
 #include <WARMUX_distant_cpu.h>
 #include <WARMUX_player.h>
-#include <WARMUX_index_server.h>
 #include "network/network.h"
 #include "network/network_local.h"
 #include "network/network_client.h"
@@ -86,17 +85,40 @@
 SDL_Thread* NetworkThread::thread = NULL;
 bool NetworkThread::stop_thread = false;
 
+#ifdef __EMSCRIPTEN__
+// The web build is single-threaded: the main loop calls Poll() every frame.
+static bool polling = false;
+
+void NetworkThread::Start()
+{
+  stop_thread = false;
+  polling = true;
+}
+
+void NetworkThread::Wait()
+{
+  polling = false;
+  stop_thread = false;
+}
+
+void NetworkThread::Poll()
+{
+  if (polling && !(Continue() && ReceiveOnce(0)))
+    polling = false;
+}
+#else
 int NetworkThread::ThreadRun(void* /*no_param*/)
 {
   MSG_DEBUG("network.thread", "Thread created: %u", SDL_ThreadID());
-  ReceiveActions();
+  while (Continue() && ReceiveOnce(100)) {
+  }
   MSG_DEBUG("network.thread", "Thread finished: %u", SDL_ThreadID());
   return 0;
 }
 
 void NetworkThread::Start()
 {
-  thread = SDL_CreateThread(NetworkThread::ThreadRun, NULL);
+  thread = SDL_CreateThread(NetworkThread::ThreadRun, "network", NULL);
   stop_thread = false;
 }
 
@@ -109,8 +131,11 @@ void NetworkThread::Wait()
   thread = NULL;
   stop_thread = false;
 }
+#endif
 
-void NetworkThread::ReceiveActions()
+// Waits up to timeout ms for activity and handles what was received.
+// Returns false once the session is over.
+bool NetworkThread::ReceiveOnce(int timeout)
 {
   char* buffer;
   size_t packet_size;
@@ -118,86 +143,76 @@ void NetworkThread::ReceiveActions()
   std::list<DistantComputer*>::iterator dst_cpu;
   std::list<DistantComputer*>& cpu = net->GetRemoteHosts();
 
-  // While the connection is up
-  while (Continue()) {
-    if (net->GetState() == WNet::NETWORK_PLAYING && cpu.empty()) {
-      // If while playing everybody disconnected, just quit
-      break;
-    }
+  if (net->GetState() == WNet::NETWORK_PLAYING && cpu.empty()) {
+    // If while playing everybody disconnected, just quit
+    return false;
+  }
 
-    //Loop while nothing is received
-    while (Continue()) {
-      IndexServer::GetInstance()->Refresh();
-
-      // Check forced disconnections
+  // Check forced disconnections
+  dst_cpu = cpu.begin();
+  while (Continue() && dst_cpu != cpu.end()) {
+    // Disconnection is in 2 phases to be handled by one thread
+    if ((*dst_cpu)->MustBeDisconnected()) {
+      net->CloseConnection(dst_cpu);
       dst_cpu = cpu.begin();
-      while (Continue() && dst_cpu != cpu.end()) {
-        // Disconnection is in 2 phases to be handled by one thread
-        if ((*dst_cpu)->MustBeDisconnected()) {
-          net->CloseConnection(dst_cpu);
-          dst_cpu = cpu.begin();
-        }
-        else
-          dst_cpu++;
-      }
-
-      // List is now maybe empty
-      if (cpu.empty() && net->IsClient()) {
-        fprintf(stderr, "you are alone!\n");
-        Stop();
-        return; // We really don't need to go through the loops
-      }
-
-      net->WaitActionSleep();
-
-      int num_ready = net->CheckActivity(100);
-      // Means something is available
-      if (num_ready>0)
-        break;
-      // Means an error
-      else if (num_ready == -1) {
-        //Spams a lot under windows without the errno check...
-        fprintf(stderr, "SDLNet_CheckSockets: %s\n", SDLNet_GetError());
-
-        continue; //Or break?
-      }
     }
+    else
+      dst_cpu++;
+  }
 
-    for (dst_cpu = cpu.begin();
-         Continue() && dst_cpu != cpu.end();
-         dst_cpu++) {
-      // Check if this socket contains data to receive
-      if ((*dst_cpu)->SocketReady()) {
+  // List is now maybe empty
+  if (cpu.empty() && net->IsClient()) {
+    fprintf(stderr, "you are alone!\n");
+    Stop();
+    return false;
+  }
 
-        if (!(*dst_cpu)->ReceiveData(&buffer, &packet_size)) {
-          // An error occured during the reception
-          (*dst_cpu)->ForceDisconnection();
-          continue;
-        }
+  net->WaitActionSleep();
 
-        if (!buffer && !packet_size) {
-          // Client is valid but there is not yet enough data to read an action
-          continue;
-        }
+  int num_ready = net->CheckActivity(timeout);
+  if (num_ready == -1) {
+    //Spams a lot under windows without the errno check...
+    fprintf(stderr, "SDLNet_CheckSockets: %s\n", SDLNet_GetError());
+  }
+  // Nothing is available (or an error)
+  if (num_ready <= 0)
+    return true;
+
+  for (dst_cpu = cpu.begin();
+       Continue() && dst_cpu != cpu.end();
+       dst_cpu++) {
+    // Check if this socket contains data to receive
+    if ((*dst_cpu)->SocketReady()) {
+
+      if (!(*dst_cpu)->ReceiveData(&buffer, &packet_size)) {
+        // An error occured during the reception
+        (*dst_cpu)->ForceDisconnection();
+        continue;
+      }
+
+      if (!buffer && !packet_size) {
+        // Client is valid but there is not yet enough data to read an action
+        continue;
+      }
 
 #ifdef LOG_NETWORK
-        if (fin != 0) {
-          int tmp = 0xFFFFFFFF;
-          write(fin, &packet_size, 4);
-          write(fin, buffer, packet_size);
-          write(fin, &tmp, 4);
-        }
+      if (net->fin != 0) {
+        int tmp = 0xFFFFFFFF;
+        write(net->fin, &packet_size, 4);
+        write(net->fin, buffer, packet_size);
+        write(net->fin, &tmp, 4);
+      }
 #endif
 
-        Action* a = new Action(buffer, (*dst_cpu));
-        free(buffer);
+      Action* a = new Action(buffer, (*dst_cpu));
+      free(buffer);
 
-        MSG_DEBUG("network.traffic", "Received action %s",
-                  ActionHandler::GetActionName(a->GetType()).c_str());
-        net->HandleAction(a, *dst_cpu);
-      }
+      MSG_DEBUG("network.traffic", "Received action %s",
+                ActionHandler::GetActionName(a->GetType()).c_str());
+      net->HandleAction(a, *dst_cpu);
     }
   }
+  return true;
 }
 
 //-----------------------------------------------------------------------------
