@@ -85,6 +85,8 @@ std::string Format(const char *format, ...)
 }
 
 #ifdef ENABLE_NLS
+#include <locale.h>
+
 static void I18N_SetDir(const std::string &dir)
 {
   printf("o Bind text domain to: %s\n"
@@ -109,6 +111,11 @@ void InitI18N(const std::string &dir, const std::string &default_language)
   _putenv(variable.c_str());
 # else
   setenv("LANGUAGE", default_language.c_str(), 1);
+# endif
+# ifdef __EMSCRIPTEN__
+  // musl's gettext ignores $LANGUAGE: it reads the LC_MESSAGES locale name
+  if (!default_language.empty())
+    setlocale(LC_MESSAGES, default_language.c_str());
 # endif
 
   I18N_SetDir(dir);

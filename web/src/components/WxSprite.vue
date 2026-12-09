@@ -2,6 +2,7 @@
 // Two-frame button sprite from the original art (frame 2 = hover), e.g.
 // menu/validate.png (vertical) or menu/big_left.png (horizontal).
 import { art } from '../store'
+import { t } from '../i18n'
 
 const props = defineProps<{ src: string; label: string; w: number; h: number; vertical?: boolean }>()
 const style = {
@@ -13,7 +14,7 @@ const style = {
 </script>
 
 <template>
-  <button type="button" class="sprite" :class="{ vertical }" :style="style" :aria-label="label" :title="label" />
+  <button type="button" class="sprite" :class="{ vertical }" :style="style" :aria-label="t(label)" :title="t(label)" />
 </template>
 
 <style scoped>

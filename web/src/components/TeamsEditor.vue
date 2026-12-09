@@ -8,6 +8,7 @@ import WxSprite from './WxSprite.vue'
 import WxQuestion from './WxQuestion.vue'
 import { command, live, useEngine } from '../engine/session'
 import type { CustomTeam } from '../engine/bridge'
+import { t } from '../i18n'
 
 const SIZE = 10 // CustomTeam::MAX_CHARACTERS
 useEngine()
@@ -52,7 +53,7 @@ onBeforeUnmount(() => (selected.value ? save() : valid.value && saveCmd()))
       </li>
     </ul>
     <div class="wx-box info">
-      <label class="commander"><span>Head commander:</span><input v-model="form.name" class="wx-input" /></label>
+      <label class="commander"><span>{{ t('Head commander') }}:</span><input v-model="form.name" class="wx-input" /></label>
       <div class="names">
         <label v-for="(_c, i) in form.characters" :key="i"><span>{{ i + 1 }}:</span><input v-model="form.characters[i]" class="wx-input" /></label>
       </div>

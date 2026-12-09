@@ -6,6 +6,7 @@ import WxButtonPic from '../components/WxButtonPic.vue'
 import { art, catalog, go, type View } from '../store'
 import { play } from '../sound'
 import { install, installPrompt } from '../pwa'
+import { t } from '../i18n'
 
 const ITEMS: { view: View; label: string; icon: string }[] = [
   { view: 'local', label: 'Play', icon: 'menu/i_play.png' },
@@ -24,10 +25,10 @@ const open = (v: View) => { play('clic'); go(v) }
       <WxButtonPic v-for="item in ITEMS" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
     </nav>
     <button v-if="installPrompt" type="button" class="install wx-box" @click="install">
-      <img :src="art('icon/install_64x64.png')" alt="" /><span class="bold small">Install</span>
+      <img :src="art('icon/install_64x64.png')" alt="" /><span class="bold small">{{ t('Install') }}</span>
     </button>
     <footer>
-      <p>Version {{ catalog?.version }}</p>
+      <p>{{ t('Version') }} {{ catalog?.version }}</p>
       <p>www.wormux.org</p>
     </footer>
   </main>

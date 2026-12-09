@@ -49,7 +49,9 @@ if(EMSCRIPTEN)
   # Emscripten ports replace the system libraries (same variants as
   # scripts/build-web-deps.sh builds into the cache). libxml2 has no port: it
   # comes from that script's prefix, found via CMAKE_FIND_ROOT_PATH (web preset).
-  # No libcurl, fribidi or gettext on the web: English strings, no downloads.
+  # No libcurl or fribidi on the web. Translations use musl's own gettext
+  # (libintl.h is in the sysroot), reading the .mo files of the locale-<lang>
+  # packs mounted at /locale (scripts/pack-data.mjs).
   set(WEB_PORTS -sUSE_SDL=2 -sUSE_SDL_IMAGE=2 -sSDL2_IMAGE_FORMATS=png,jpg
     -sUSE_SDL_MIXER=2 -sSDL2_MIXER_FORMATS=ogg -sUSE_SDL_TTF=2 -sUSE_SDL_GFX=2
     -sUSE_LIBPNG=1)
@@ -70,8 +72,10 @@ if(EMSCRIPTEN)
     # SDL_net subset over the relay's WebSocket (lib/warmux/net/web_sdlnet.cpp)
     "SHELL:--js-library ${PROJECT_SOURCE_DIR}/lib/warmux/net/web_socket.js"
     -sEXPORTED_RUNTIME_METHODS=callMain,FS,ccall,UTF8ToString)
-  # Packs are mounted at /data (see scripts/pack-data.mjs).
+  target_compile_definitions(warmux_deps INTERFACE ENABLE_NLS)
+  # Packs are mounted at /data and /locale (see scripts/pack-data.mjs).
   set(INSTALL_DATADIR /data/)
+  set(INSTALL_LOCALEDIR /locale/)
   set(FONT_FILE /data/font/Ubuntu-R.ttf)
 else()
   find_package(PkgConfig REQUIRED)

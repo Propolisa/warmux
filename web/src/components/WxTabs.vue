@@ -3,6 +3,7 @@
 // border lines open under the current tab; big arrows when titles overflow.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import WxSprite from './WxSprite.vue'
+import { t as tr } from '../i18n'
 
 const tab = defineModel<string>({ required: true })
 const props = defineProps<{ tabs: { id: string; label: string }[] }>()
@@ -26,7 +27,7 @@ onBeforeUnmount(() => observer.disconnect())
         <button
           v-for="t in tabs" :key="t.id" type="button" role="tab"
           :aria-selected="t.id === tab" :class="{ title: t.id === tab }" @click="tab = t.id"
-        >{{ t.label }}</button>
+        >{{ tr(t.label) }}</button>
       </div>
       <WxSprite v-show="overflow" src="menu/big_right.png" label="Next tab" :w="40" :h="40" @click="step(1)" />
     </div>

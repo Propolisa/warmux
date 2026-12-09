@@ -8,6 +8,7 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import { art } from '../store'
+import { t } from '../i18n'
 type Caption = [text: string, x: number, y: number, w: number]
 const FIGURES: Record<string, { img: string; size: number; height?: number; captions: Caption[] }> = {
   game: { img: 'menu/help_team_selection.jpg', size: 24, captions: [
@@ -98,13 +99,13 @@ const tab = ref('game')
         <figcaption
           v-for="[text, x, y, w] in FIGURES[tab].captions" :key="text"
           :style="{ left: `${(x / 800) * 100}%`, top: `${(y / (FIGURES[tab].height ?? 480)) * 100}%`, width: `${(w / 800) * 100}%`, fontSize: `${FIGURES[tab].size / 8}cqw` }"
-        >{{ text }}</figcaption>
+        >{{ t(text) }}</figcaption>
       </figure>
 
       <dl v-else-if="tab === 'keyboard'" class="shortkeys">
         <template v-for="[keys, text] in SHORTKEYS" :key="text + keys">
           <dt><kbd v-for="k in keys" :key="k">{{ k }}</kbd></dt>
-          <dd>{{ text }}</dd>
+          <dd>{{ t(text) }}</dd>
         </template>
       </dl>
 

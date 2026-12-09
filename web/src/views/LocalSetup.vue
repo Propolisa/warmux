@@ -10,6 +10,7 @@ import WxQuestion from '../components/WxQuestion.vue'
 import { addTeam, art, catalog, go, MAX_TEAMS, network, setup } from '../store'
 import { play } from '../sound'
 import { command, gameMode, live, useEngine } from '../engine/session'
+import { language, t } from '../i18n'
 import type { GameMode, ModeConfig, WeaponConfig, WeaponSetting } from '../engine/bridge'
 
 const c = computed(() => catalog.value!)
@@ -43,7 +44,7 @@ const fromMode = (m: GameMode) => ({
 })
 const mode = ref<ModeConfig | null>(null)
 const filename = ref('')
-watch([() => setup.mode, () => live.ready], async ([id]) => {
+watch([() => setup.mode, () => live.ready, language], async ([id]) => { // the engine translates weapon names
   filename.value = id
   const m = c.value.gameModes.find((g) => g.id === id)
   if (m) setup.rules = fromMode(m) // at once, from the static catalog
@@ -107,25 +108,25 @@ function start() {
               </button>
             </li>
           </ul>
-          <p class="bold small center">{{ selectedMap.name }}</p>
-          <p class="bold small center">{{ selectedMap.author }}</p>
+          <p class="bold small center">{{ t(selectedMap.name) }}</p>
+          <p class="bold small center">{{ t(selectedMap.author) }}</p>
         </div>
       </div>
 
       <div v-else-if="setup.rules" class="editor">
         <div class="top">
           <div class="modes">
-            <p class="title">Game mode</p>
+            <p class="title">{{ t('Game mode') }}</p>
             <ul class="wx-list small" role="listbox" aria-label="Game mode">
               <li v-for="id in modes" :key="id">
-                <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ capitalize(id) }}</button>
+                <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ t(capitalize(id)) }}</button>
               </li>
             </ul>
             <input v-model.trim="filename" class="wx-input small" aria-label="Game mode file name" />
             <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" alt="Save" title="Save" /></button>
           </div>
           <div class="settings">
-            <p class="title">Settings</p>
+            <p class="title">{{ t('Settings') }}</p>
             <div class="row">
               <WxSpin v-model="setup.rules.rules" label="Rules" icon="menu/timing_switch.png" :choices="RULES" />
               <WxSpin v-model="setup.rules.turnDuration" label="Duration of a turn" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />

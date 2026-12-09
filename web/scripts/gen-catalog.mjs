@@ -131,6 +131,27 @@ const optionsCpp = readFileSync(join(root, 'engine', 'src', 'menu', 'options_men
 const languages = [...optionsCpp.matchAll(/AddLanguageItem\("([^"]+)",\s*"([^"]+)"/g)]
   .map((m) => ({ code: m[2], name: m[1] }))
 
+// ---- translations: engine/po/<lang>.po -> assets/locale/<lang>.json -------
+// {msgid: msgstr} of the engine's catalog; the menus' labels are its msgids.
+// (Fuzzy and untranslated entries are skipped, as gettext does.)
+const poString = (lines) => lines.map((l) => JSON.parse(l.replace(/^(msgid|msgstr(\[0\])?)\s+/, ''))).join('')
+mkdirSync(join(assets, 'locale'), { recursive: true })
+for (const f of readdirSync(join(root, 'engine', 'po')).filter((f) => f.endsWith('.po'))) {
+  const messages = {}
+  for (const entry of readFileSync(join(root, 'engine', 'po', f), 'utf8').split(/\n\s*\n/)) {
+    if (/^#,.*fuzzy/m.test(entry)) continue
+    const lines = entry.split('\n').filter((l) => !l.startsWith('#'))
+    const start = (re) => lines.findIndex((l) => re.test(l))
+    const id = start(/^msgid /), str = start(/^msgstr(\[0\])? /)
+    if (id < 0 || str < 0) continue
+    const end = (i) => { let j = i + 1; while (j < lines.length && lines[j].startsWith('"')) j++; return j }
+    const msgid = poString(lines.slice(id, end(id)))
+    const msgstr = poString(lines.slice(str, end(str)))
+    if (msgid && msgstr) messages[msgid] = msgstr
+  }
+  writeFileSync(join(assets, 'locale', f.replace(/\.po$/, '.json')), JSON.stringify(messages))
+}
+
 // ---- credits --------------------------------------------------------------
 const authorsXml = read(join(data, 'authors.xml'))
 const credits = ['team', 'contributors', 'thanks'].map((group) => ({

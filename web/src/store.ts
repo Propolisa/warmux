@@ -19,7 +19,7 @@ function persisted<T extends object>(key: string, defaults: T): T {
 // resolution (0: chosen from the screen and the CPU, see web/bridge.cpp).
 export const settings = persisted<Config & { relay: string }>('warmux.settings', {
   music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
-  language: navigator.language.replace('-', '_'),
+  language: '', // (system language)
   quality: 'high', resolution: 0, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,

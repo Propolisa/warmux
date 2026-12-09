@@ -336,11 +336,18 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 // The Options menu (options_menu.cpp SaveOptions); every key is optional.
 // {music, effects: 0-100, musicOn, effectsOn, frequency: Hz, warnNewPlayer,
 //  wind: 0-100, multisky, energy, names, quality: low|medium|high, maxFps,
-//  resolution: internal height (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize}
-// No translations on the web yet (ENABLE_NLS off): language is the UI's.
+//  resolution: internal height (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize,
+//  language: a code of engine/po, whose locale pack (and font) the UI mounted}
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
   Config* cfg = Config::GetInstance();
+  // Config's load applied the saved language before its pack was mounted: apply it once more.
+  static bool language_loaded = false;
+  std::string language = Str(json, "language");
+  if (!language.empty() && (!language_loaded || language != cfg->GetLanguage())) {
+    language_loaded = true;
+    cfg->SetLanguage(language);
+  }
   JukeBox* jukebox = JukeBox::GetInstance();
   uint max = Config::GetMaxVolume();
   double music = json_num(json, "music", -1), effects = json_num(json, "effects", -1);
@@ -432,6 +439,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     GameMode::GetInstance()->ExportToFile(Str(json, "name"));
     return web::SyncConfig();
   }
+  if (type == "music-loaded") return JukeBox::GetInstance()->LoadMusicXML(); // pack mounted after start
   if (type == "delete-team") {
     GetCustomTeamsList().LoadList();
     if (CustomTeam* team = GetCustomTeamsList().GetByName(Str(json, "name"))) team->Delete();

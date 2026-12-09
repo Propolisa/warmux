@@ -2,6 +2,7 @@
 // ButtonPic (gui/big/button_pic.cpp): 100px picture, small label under it;
 // hover draws a thin red frame and darkens the label.
 import { art } from '../store'
+import { t } from '../i18n'
 
 defineProps<{ icon: string; label: string }>()
 </script>
@@ -9,7 +10,7 @@ defineProps<{ icon: string; label: string }>()
 <template>
   <button type="button" class="pic">
     <img :src="art(icon)" alt="" />
-    <span>{{ label }}</span>
+    <span>{{ t(label) }}</span>
   </button>
 </template>
 

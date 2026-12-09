@@ -4,6 +4,7 @@
 // closed by any click or key.
 import { onBeforeUnmount } from 'vue'
 import { art } from '../store'
+import { t } from '../i18n'
 
 defineProps<{ message: string; warning?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -13,10 +14,10 @@ onBeforeUnmount(() => removeEventListener('keydown', close))
 </script>
 
 <template>
-  <div class="question" role="alertdialog" :aria-label="message" @click="close">
+  <div class="question" role="alertdialog" :aria-label="t(message)" @click="close">
     <div class="wx-box box">
       <img v-if="warning" :src="art('menu/warning.png')" alt="" />
-      <p>{{ message }}</p>
+      <p>{{ t(message) }}</p>
     </div>
   </div>
 </template>

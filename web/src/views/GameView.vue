@@ -12,6 +12,7 @@ import HelpMenu from './HelpMenu.vue'
 import { command, game, startGame } from '../engine/session'
 import { art, catalog, go, network, setup } from '../store'
 import { play } from '../sound'
+import { t } from '../i18n'
 
 const canvas = () => document.getElementById('canvas') as HTMLCanvasElement
 const sub = ref<'' | 'options' | 'help'>('')
@@ -49,14 +50,14 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
 <template>
   <div class="game">
     <div v-if="game.phase === 'loading'" class="loading" :style="{ backgroundImage: `url(${art('menu/background_loading.jpg')})` }">
-      <p class="huge">loading...</p>
+      <p class="huge">{{ t('loading...') }}</p>
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
       </div>
       <p class="label">{{ game.progress.label }}</p>
     </div>
 
-    <button v-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
+    <button v-if="game.phase === 'playing'" type="button" class="pause-btn" :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
 
     <div v-if="game.phase === 'paused'" class="overlay">
       <OptionsMenu v-if="sub === 'options'" :back="back" />
@@ -74,10 +75,10 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
     <WxMenu v-if="game.phase === 'results' && game.results" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
       <WxTabs v-model="resultsTab" :tabs="[{ id: 'podium', label: 'Podium' }, { id: 'stats', label: 'Team stats' }]">
         <div v-if="resultsTab === 'podium'" class="podium">
-          <p class="title big">Winner</p>
+          <p class="title big">{{ t('Winner') }}</p>
           <img v-if="winner?.flag" class="flag" :src="winner.flag" alt="" />
-          <p class="bold">{{ winner?.name ?? 'Nobody!' }}</p>
-          <p v-if="winnerPlayer" class="small">Controlled by: {{ winnerPlayer }}</p>
+          <p class="bold">{{ winner?.name ?? t('Nobody!') }}</p>
+          <p v-if="winnerPlayer" class="small">{{ t('Controlled by: ') }}{{ winnerPlayer }}</p>
           <img class="podium-img" :src="art('menu/podium.png')" alt="" />
         </div>
         <table v-else class="stats">

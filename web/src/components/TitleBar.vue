@@ -6,6 +6,7 @@ import { computed, watchEffect } from 'vue'
 import { bindTitlebarCss, titlebar } from '../titlebar'
 import { art, view, type View } from '../store'
 import { command, game } from '../engine/session'
+import { t } from '../i18n'
 
 watchEffect(() => bindTitlebarCss(titlebar, document.documentElement.style))
 const TITLES: Record<View, string> = {
@@ -20,8 +21,8 @@ const subtitle = computed(() => (view.value === 'game' ? (game.phase === 'paused
       <div class="area">
         <img :src="art('icon/warmux_128x128.png')" alt="" />
         <span class="name">Warmux</span>
-        <span v-if="subtitle" class="sub">{{ subtitle }}</span>
-        <button v-if="view === 'game' && game.phase === 'playing'" type="button" @click="command({ type: 'pause' })">Pause</button>
+        <span v-if="subtitle" class="sub">{{ t(subtitle) }}</span>
+        <button v-if="view === 'game' && game.phase === 'playing'" type="button" @click="command({ type: 'pause' })">{{ t('Pause') }}</button>
       </div>
     </header>
   </Teleport>

@@ -9,6 +9,7 @@ import WxTabs from '../components/WxTabs.vue'
 import WxSprite from '../components/WxSprite.vue'
 import { art, catalog, go, network, settings } from '../store'
 import { play } from '../sound'
+import { t } from '../i18n'
 
 interface Room { name: string; version: string; locked: boolean; players: number }
 
@@ -50,10 +51,10 @@ function ok() {
   <WxMenu wide ok @ok="ok">
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab === 'connect'" class="form option-page">
-        <label class="field"><span>Server address:</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
-        <label class="field"><span>Password:</span><input v-model="password" class="wx-input" type="password" /></label>
+        <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
+        <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
         <div class="head">
-          <p class="bold">Public battles</p>
+          <p class="bold">{{ t('Public battles') }}</p>
           <WxSprite src="menu/refresh.png" label="Refresh" :w="32" :h="32" @click="play('clic'); refresh()" />
         </div>
         <ul class="wx-list rooms" role="listbox" aria-label="Public battles">
@@ -67,12 +68,12 @@ function ok() {
         </ul>
       </div>
       <div v-else class="form option-page">
-        <label class="field"><span>Game name:</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
-        <label class="field"><span>Password:</span><input v-model="password" class="wx-input" type="password" /></label>
+        <label class="field"><span>{{ t('Game name:') }}</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
+        <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
       </div>
     </WxTabs>
      <ul class="msgs wx-box" aria-live="polite">
-      <li v-for="(m, i) in messages.slice(0, 6)" :key="i" :class="{ error: m.error }">{{ m.text }}</li>
+      <li v-for="(m, i) in messages.slice(0, 6)" :key="i" :class="{ error: m.error }">{{ t(m.text) }}</li>
     </ul>
   </WxMenu>
 </template>

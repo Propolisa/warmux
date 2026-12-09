@@ -95,6 +95,7 @@ class JukeBox : public Singleton<JukeBox>
   SampleCache m_cache;
 
   std::set<std::string> m_profiles_loaded;
+  std::string wanted_pl; // last playlist asked for, played once music arrives
 
   static void EndChunk(int channel);
   static void EndMusic();
@@ -124,7 +125,7 @@ public:
 
   void LoadXML(const std::string& profile);
 
-  void LoadMusicXML();
+  void LoadMusicXML(); // retried when the music arrives later (web: lazily loaded pack)
 
   bool PlayMusic(const std::string& type);
   void StopMusic();

@@ -68,11 +68,12 @@ await host.mouse.click(430, 510); await host.waitForTimeout(3000); // OK: lobby
 await guest.mouse.click(600, 89); // "Server address"
 for (let i = 0; i < 12; i++) await guest.keyboard.press('Backspace');
 await guest.keyboard.type('match');
-await guest.mouse.click(430, 510); await guest.waitForTimeout(5000); // OK: join
-await guest.mouse.click(714, 243); await guest.waitForTimeout(500); // a different team group
-await guest.mouse.click(430, 510); await guest.waitForTimeout(1500); // ready
+const lag = 20 * (delayMs + jitterMs); // lobby round trips under simulated delay
+await guest.mouse.click(430, 510); await guest.waitForTimeout(5000 + lag); // OK: join
+await guest.mouse.click(714, 243); await guest.waitForTimeout(500 + lag); // a different team group
+await guest.mouse.click(430, 510); await guest.waitForTimeout(1500 + lag); // ready
 await host.mouse.click(430, 510); // start
-await host.waitForTimeout(10_000); // loading
+await host.waitForTimeout(10_000 + lag); // loading
 
 const pages = { host, guest };
 const before = { t: Date.now(), host: await wire(host), guest: await wire(guest) };

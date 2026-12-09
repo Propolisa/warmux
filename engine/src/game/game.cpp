@@ -24,6 +24,7 @@
 #include "game/config.h"
 #include "game/game.h"
 #ifdef __EMSCRIPTEN__
+# include <emscripten.h>
 # include "web/bridge.h"
 #endif
 #include "game/game_classic.h"
@@ -74,7 +75,9 @@ bool force_refresh = false;
 
 #define MAX_WAIT_TIME_WITHOUT_MESSAGE_IN_MS   1000
 // Simulation steps run before drawing a frame at most (catching up after a hitch)
-#define MAX_STEPS_PER_FRAME                    5
+#define MAX_STEPS_PER_FRAME                    3
+// Online spectators: frames kept queued (beyond the next one) against jitter
+#define SPECTATOR_SPARE_FRAMES                 2
 
 std::string Game::current_rules = "none";
 
@@ -475,6 +478,9 @@ Game::Game()
   , request_speed(ZERO)
   , request_time(0)
   , fps(new FramePerSecond())
+  , spectator_window_start(0)
+  , spectator_min_queued(0)
+  , spectator_calm_seconds(0)
   , character_already_chosen(false)
   , m_current_turn(0)
   , waiting_for_network_text("Waiting for turn master")
@@ -687,6 +693,9 @@ void Game::CallDraw()
   Camera::GetInstance()->SetDrawing(false);
   time->SetDrawing(false);
   ASSERT(RandomSync().GetSeed() == random_state); // drawing must not change the simulation
+#ifdef __EMSCRIPTEN__
+  EM_ASM({ Module.gameTime = $0; }, time->Read()); // for playback pacing measurements
+#endif
 
   StatStart("GameDraw:flip()");
   AppWarmux::GetInstance()->video->Flip();
@@ -894,6 +903,9 @@ void Game::MainLoop()
     return;
   }
 
+  if (Network::IsConnected() && !replay->IsPlaying())
+    PaceSpectator(!Network::GetInstance()->IsTurnMaster());
+
   // Fixed-length simulation steps catch up with real time, whatever the display
   // rate, then one frame is drawn (interpolated between the last two steps) and
   // presented at the display's pace (vsync / requestAnimationFrame).
@@ -911,6 +923,28 @@ void Game::MainLoop()
   StatStart("Game:Draw()");
   CallDraw();
   StatStop("Game:Draw()");
+}
+
+// Spectators of an online game get the turn master's frames in bursts (packs,
+// network jitter). Their clock stops whenever the next frame is missing (see
+// GameTime::SetWaitingForNetwork), which delays playback just enough to absorb
+// the arrival jitter seen so far: never a jump, at worst a short freeze. To shed
+// delay no longer needed, the clock runs 10% fast once more than
+// SPECTATOR_SPARE_FRAMES stayed queued for 3 seconds in a row.
+void Game::PaceSpectator(bool spectating)
+{
+  uint queued = spectating ? ActionHandler::GetInstance()->GetQueuedFrames() : 0;
+  spectator_min_queued = std::min(spectator_min_queued, queued);
+  uint now = SDL_GetTicks();
+  if (now - spectator_window_start >= 1000) {
+    spectator_calm_seconds = (spectator_min_queued > SPECTATOR_SPARE_FRAMES) ? spectator_calm_seconds + 1 : 0;
+    spectator_min_queued = queued;
+    spectator_window_start = now;
+  }
+  bool drain = spectator_calm_seconds >= 3 && queued > SPECTATOR_SPARE_FRAMES;
+  Double speed = drain ? Double(1.1) : ONE;
+  if (GameTime::GetInstance()->GetSpeed() != speed)
+    GameTime::GetInstance()->SetSpeed(speed);
 }
 
 #ifdef WMX_LOG

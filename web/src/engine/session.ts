@@ -5,6 +5,7 @@
 import { reactive, watch } from 'vue'
 import { loadEngine, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results } from './bridge'
 import { go, settings, view } from '../store'
+import { language } from '../i18n'
 
 type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -35,12 +36,12 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   }
 }
 
-const config = () => ({ ...settings })
+const config = () => ({ ...settings, language: language.value })
 
 export function useEngine(): Promise<Engine> {
-  engine ??= loadEngine(document.getElementById('canvas') as HTMLCanvasElement, onEvent).then((e) => {
+  engine ??= loadEngine(document.getElementById('canvas') as HTMLCanvasElement, onEvent).then(async (e) => {
     game.mock = e.mock
-    e.setConfig(config())
+    await e.setConfig(config())
     Object.assign(live, e.catalog(), { ready: true })
     return e
   })
@@ -67,4 +68,4 @@ export async function command(cmd: Command) {
 /** A game mode as its file sets it, rules and weapons (null with the mock). */
 export const gameMode = async (mode: string): Promise<ModeConfig | null> => (await useEngine()).gameMode(mode)
 
-watch(settings, async () => (await engine)?.setConfig(config()), { deep: true })
+watch([settings, language], async () => (await engine)?.setConfig(config()), { deep: true })

@@ -60,6 +60,7 @@ protected:
   bool IsAnythingMoving() const;
   void MainLoop();
   bool Step();
+  void PaceSpectator(bool spectating);
   void ApplyDiseaseDamage() const;
   uint RemainingGroups() const;
   bool MenuQuitPause();
@@ -93,6 +94,11 @@ private:
 
   FramePerSecond      *fps;
 
+
+  // Online spectator pacing (see PaceSpectator)
+  uint                spectator_window_start;
+  uint                spectator_min_queued;
+  uint                spectator_calm_seconds;
 
   bool                character_already_chosen;
 

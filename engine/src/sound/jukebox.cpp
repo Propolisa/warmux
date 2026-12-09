@@ -271,6 +271,8 @@ void JukeBox::LoadMusicXML()
   // The profile is loaded
   m_profiles_loaded.insert("music");
   playing_pl = playlist.end();
+  if (!wanted_pl.empty())
+    PlayMusic(wanted_pl);
 }
 
 void JukeBox::EndMusic()
@@ -317,12 +319,15 @@ void JukeBox::NextMusic()
 
 bool JukeBox::PlayMusic(const std::string& type)
 {
+  wanted_pl = type;
   if (m_init == false || !Config::GetInstance()->GetSoundMusic())
     return false;
 
   PlayListMap::iterator it = playlist.find(type);
 
   if (it == playlist.end()) {
+    if (playlist.empty()) // no music (yet): LoadMusicXML plays wanted_pl
+      return false;
     std::cerr << "[Music] Unable to find " << type << " profile" << std::endl;
     if (type == "ingame") {
       return false;

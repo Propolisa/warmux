@@ -995,6 +995,7 @@ static void Action_Network_VerifyRandomSync(Action *a)
   MSG_DEBUG("random.verify", "Verify seed: %d (local) == %d (remote)", local_seed, remote_seed);
 
   if (local_seed != remote_seed) {
+    fprintf(stderr, "DBGNET wrong sync %u %u at %u\n", local_seed, remote_seed, GameTime::GetInstance()->Read());
     Replay *replay = Replay::GetInstance();
     if (replay->IsRecording())
       replay->SaveReplay(GetHome() + PATH_SEPARATOR "bug.wrf", "I'm bugged");

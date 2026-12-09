@@ -10,6 +10,7 @@ import WxSprite from './WxSprite.vue'
 import type { TeamSetup } from '../engine/bridge'
 import { art, catalog, PLAYER_KINDS, setup } from '../store'
 import { live } from '../engine/session'
+import { t } from '../i18n'
 
 const team = defineModel<TeamSetup>({ required: true })
 const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff0', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
@@ -40,7 +41,7 @@ function changeTeam(d: number) {
   <div class="team">
     <div class="who">
       <div class="line">
-        <button type="button" class="pic" :aria-label="`Player: ${PLAYER_LABELS[team.player]}`" :title="PLAYER_LABELS[team.player]"
+        <button type="button" class="pic" :aria-label="t(PLAYER_LABELS[team.player])" :title="t(PLAYER_LABELS[team.player])"
                 @click="team.player = cycle(PLAYER_KINDS, team.player, 1)">
           <img :src="art(`menu/player_local_${team.player}.png`)" alt="" />
         </button>
@@ -49,8 +50,8 @@ function changeTeam(d: number) {
           <img :src="info.flag ?? ''" alt="" />
         </button>
         <div class="names">
-          <p class="title team-name">{{ info.name }} Team</p>
-          <p class="bold small">Head commander</p>
+          <p class="title team-name">{{ t('%s Team', info.name) }}</p>
+          <p class="bold small">{{ t('Head commander') }}</p>
         </div>
         <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
                 @click="team.group = (team.group + 1) % 8" />

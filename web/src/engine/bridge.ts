@@ -78,7 +78,7 @@ export type Command =
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
 export interface Engine {
   readonly mock: boolean
-  setConfig(config: Config): void
+  setConfig(config: Config): void | Promise<void>
   startGame(setup: GameSetup): void | Promise<void>
   command(cmd: Command): void
   catalog(): LiveCatalog
@@ -90,14 +90,12 @@ const wantMock = () => new URLSearchParams(location.search).has('mock')
 const engineUrl = (file: string) => new URL(`engine/${file}`, document.baseURI).href
 
 /** Loads the wasm engine (lazily, on first game) or falls back to the mock. */
+// The mock stands in only when asked (?mock) or when no engine was built
+// (UI work); any other failure is shown to the player as it is.
 export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
-  if (!wantMock()) {
-    try {
-      return await loadWasm(canvas, emit)
-    } catch (err) {
-      console.info('[warmux] wasm engine unavailable, using mock:', err)
-    }
-  }
+  const packs = wantMock() ? null : await fetch(engineUrl('packs.json')).then((r) => (r.ok ? r.json() : null), () => null)
+  if (packs) return loadWasm(canvas, emit, packs.packs)
+  console.info('[warmux] no wasm engine built, using the mock')
   const { createMockEngine } = await import('./mock')
   return createMockEngine(canvas, emit)
 }
@@ -108,10 +106,7 @@ export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Pro
 // callMain; a map's pack only before the game that uses it.
 interface Pack { name: string; map?: string; size: number }
 
-async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
-  const res = await fetch(engineUrl('packs.json'))
-  if (!res.ok) throw new Error(`packs.json: ${res.status}`)
-  const packs: Pack[] = (await res.json()).packs
+async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, packs: Pack[]): Promise<Engine> {
   const { default: createWarmux } = await import(/* @vite-ignore */ engineUrl('warmux.js'))
 
   let resolveReady!: () => void
@@ -126,28 +121,36 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
   })
 
   const mounted = new Set<string>()
-  async function mount(names: string[]) {
+  async function mount(names: string[], progress: Listener = emit) {
     const todo = packs.filter((p) => names.includes(p.name) && !mounted.has(p.name))
     const total = todo.reduce((n, p) => n + p.size, 0)
     let loaded = 0
     for (const p of todo) {
-      emit('progress', { label: p.map ? 'Maps' : p.name === 'music' ? 'Sounds' : 'Data', loaded, total })
+      progress('progress', { label: p.map ? 'Maps' : 'Data', loaded, total })
       const { default: load } = await import(/* @vite-ignore */ engineUrl(`${p.name}.js`))
       await load(module)
       mounted.add(p.name)
       loaded += p.size
     }
-    emit('progress', { label: '', loaded: total, total })
+    progress('progress', { label: '', loaded: total, total })
   }
 
-  await mount(['core', 'music'])
+  await mount(['core'])
   module.callMain([])
   await ready
   const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
+  // Music is the largest pack and optional: it streams in after start, quietly,
+  // and the engine starts the playlist it was asked for once it lands.
+  mount(['music'], () => {}).then(() => call('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err))
 
   return {
     mock: false,
-    setConfig: (config) => call('wx_set_config', config),
+    async setConfig(config) {
+      // The language's catalog, and the CJK font the engine picks for ja/zh
+      // (default_language_fonts in warmux_default_config.xml), before the engine switches.
+      await mount([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])], () => {})
+      call('wx_set_config', config)
+    },
     async startGame(setup) {
       const maps = packs.filter((p) => p.map).map((p) => p.map!)
       const map = setup.map === 'random' ? maps[Math.floor(Math.random() * maps.length)] : setup.map
