@@ -40,18 +40,51 @@ can consume the same texture without touching game code.
 
 All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 
-| export                      | purpose                                                      |
-|-----------------------------|--------------------------------------------------------------|
-| `wx_catalog() -> json`      | teams, maps, game modes, current config                     |
-| `wx_set_config(json)`       | persist options (volume, language, quality, controls…)     |
-| `wx_start_game(json)`       | start a game: map, teams, game mode, `network` block         |
-| `wx_command(json)`          | in-game commands from the UI (pause, resume, quit, weapon) |
+| export                        | purpose                                                       |
+|-------------------------------|---------------------------------------------------------------|
+| `wx_catalog() -> json`        | teams, maps, game modes (incl. saved ones), custom teams      |
+| `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
+| `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
+| `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network` |
+| `wx_command(json)`            | game: pause, resume, quit, weapon; menus: save-team, delete-team, save-mode |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
-`ready`, `game-started`, `game-over` (results), `quit`, `error`, `net`.
+`ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
+(results), `quit`, `error`, `net`.
 
-Touch controls are UI buttons that dispatch ordinary `KeyboardEvent`s to the
-canvas, so the engine needs no touch-specific code for actions.
+The bridge only feeds the engine's own code paths: options go through the
+`Config` setters the native Options menu uses; teams become the
+`ConfigTeam` list the native game menu reads; the Game tab is applied by
+`web::ApplyGameRules()`, called from `GameMenu::SaveOptions()` right where
+the native `GameModeEditor::ValidGameMode()` applies its widgets; custom
+teams and saved game modes are written by `CustomTeam::Save()` and
+`GameMode::ExportToFile()` under `$HOME` (IndexedDB), so native and web
+files agree. The engine starts in the background as soon as a menu needs
+engine-side data (Teams editor, game setup), which also makes games start
+faster.
+
+**In-game menus.** The engine's pause, help and options menus are the UI's:
+`Game::MenuQuitPause()` / `MenuHelpPause()` and the options key call
+`web::ShowMenu(name)`, which emits `menu` and keeps the game waiting (network
+still polled) until `wx_command` resume or quit. So Esc, the clock of the
+control bar and the UI's pause button all lead to the same Vue pause menu.
+The UI closes its menus on Esc *release*, as the engine acts on release, so
+the key never reaches the game.
+
+**Settings.** "Resolution" is the engine's internal (software) resolution
+on the web (the canvas aspect ratio at a chosen height; "Auto" picks 480 or
+600 from the screen and CPU); "Quality" keeps its original meaning
+(`Config::SetQuality`, surface depth). "Fullscreen?" drives the browser's
+Fullscreen API. "Maximum FPS" is the engine's frame cap, as natively.
+
+**Language.** The web build has `ENABLE_NLS` off (no gettext in
+Emscripten), so v1 is English-only: the Language tab is shown and saved but
+neither the UI nor the engine is translated yet. Plan: compile `engine/po`
+to `.mo` in a `locale` pack, add a ~60-line gettext shim (`gettext`,
+`ngettext`, `bindtextdomain` over the `.mo` hash table) for Emscripten so
+`_()` works unchanged in the engine, and have `gen-catalog.mjs` turn the
+same `.po` files into per-language JSON for the Vue menus (their labels are
+the engine's msgids already).
 
 ## Online play
 
@@ -160,6 +193,39 @@ template). Local check: `npx wrangler dev`, then
 
 Native builds still use plain TCP (host:port); bridging native clients into
 relay rooms is a possible follow-up.
+
+### Network lobby: design note (not implemented)
+
+Online games still run the engine's own `NetworkMenu` lobby on the canvas
+(team choice, chat, map and game mode by the game master, ready/start). A Vue
+lobby needs a seam that does not exist yet: the lobby's state lives in its
+widgets (`TeamBox`, `NetworkTeamsSelectionBox`, `MapSelectionBox`), and the
+network code calls back into the concrete `NetworkMenu` through
+`Network::network_menu` (`AddTeamCallback`, `UpdateTeamCallback`,
+`DelTeamCallback`, `ChangeMapCallback`, `SetGameMasterCallback`,
+`ReceiveMsgCallback`, `SetMapsCallback`, `SetTeamsCallback`,
+`FindUnusedTeam`, `HasOpenTeamSlot`, in `network/` and
+`include/action_handler.cpp`). The clean way:
+
+1. Extract an abstract `Lobby` interface with those callbacks; `NetworkMenu`
+   implements it natively, `web::Lobby` on the web.
+2. `web::Lobby` keeps no rules of its own: it emits a `lobby` event with a
+   snapshot built from the engine's state (`GetTeamsList().playing_list` with
+   `IsLocal()`, player names, groups, characters, AI; the active map;
+   `Network::GetNbPlayersConnected()` / `GetNbPlayersWithState()`;
+   `IsGameMaster()`; chat lines) after each callback.
+3. `wx_command` lobby commands call what the widgets call today:
+   `ActionHandler::NewRequestTeamAction`, `ACTION_GAME_UPDATE_TEAM` /
+   `ACTION_GAME_REQUEST_TEAM_REMOVAL`, `ACTION_CHAT_MENU_MESSAGE`, the map
+   selection actions, and `NetworkMenu::signal_ok`'s ready/start sequence
+   (moved into a function both lobbies call).
+
+That touches `network/**` and `include/action_handler.cpp` (owned by the
+network work) and moves `signal_ok`'s sequencing out of a widget class, so
+it is left as a follow-up rather than forced. Both players' team colour
+boxes are black in the lobby because each player's first team asks for
+group 0 (`NetworkTeamsSelectionBox::RequestTeam`); that is the original's
+behaviour (players click the box to pick an alliance), not a web bug.
 
 ## Budgets
 
