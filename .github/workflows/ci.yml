@@ -44,7 +44,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "server\npackage.json\npackage-lock.json", filter: "blob:none" }
+        with: { sparse-checkout: "server\nengine/lib/warmux/net\npackage.json\npackage-lock.json", filter: "blob:none" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --workspace server --include-workspace-root=false && npm test --workspace server
