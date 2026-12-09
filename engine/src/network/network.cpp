@@ -403,7 +403,7 @@ void Network::SendActionToAll(const Action& a, bool lock) const
   if (a.GetType() == Action::ACTION_GAME_CALCULATE_FRAME) {
     if (!frames++)
       pack_started_at = SDL_GetTicks();
-    if (true || frames == Action::MAX_FRAMES || SDL_GetTicks() - pack_started_at >= MAX_PACK_DELAY_MS)
+    if (frames == Action::MAX_FRAMES || SDL_GetTicks() - pack_started_at >= MAX_PACK_DELAY_MS)
       SendFramesPack(lock);
     return;
   }

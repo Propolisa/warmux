@@ -50,14 +50,17 @@ addToLibrary({
       return {
         state: WxNet.CONNECTING, chunks: [], size: 0, out: [], transport: null,
         connect(transport) { this.transport = transport; this.state = WxNet.OPENED; },
-        received: 0, // simulated arrival time of the last message
+        delayed: [], // [arrival time, bytes] of simulated in-flight messages, in order
         push(bytes) {
-          const deliver = () => { this.chunks.push(bytes); this.size += bytes.length; };
           const { netSimDelayMs: delay = 0, netSimJitterMs: jitter = 0 } = Module;
-          if (!delay && !jitter) return deliver();
-          const now = performance.now();
-          this.received = Math.max(this.received, now + delay + (Math.random() * 2 - 1) * jitter);
-          setTimeout(deliver, this.received - now);
+          if (!delay && !jitter) return this.deliver(bytes);
+          const last = this.delayed.at(-1)?.[0] ?? 0;
+          this.delayed.push([Math.max(last, performance.now() + delay + (Math.random() * 2 - 1) * jitter), bytes]);
+          setTimeout(() => this.deliverDue(), Math.ceil(this.delayed.at(-1)[0] - performance.now()) + 1);
+        },
+        deliver(bytes) { this.chunks.push(bytes); this.size += bytes.length; },
+        deliverDue() { // timers may fire out of order: deliver strictly in order
+          while (this.delayed[0]?.[0] <= performance.now()) this.deliver(this.delayed.shift()[1]);
         },
         write(bytes) {
           if (!this.out.length) queueMicrotask(() => this.flush());

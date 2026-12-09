@@ -7,8 +7,10 @@
 #     and skips the download.
 #   * libxml2 (no Emscripten port): a minimal static build, tree/parser/
 #     xinclude (+ the xpath/xpointer it requires)/output only, installed into $WEB_DEPS/prefix.
-# Gettext is not built: the web build compiles without ENABLE_NLS (the engine
-# falls back to the English source strings), libcurl and fribidi are off.
+#   * fribidi (no Emscripten port), for right-to-left languages: a static meson
+#     cross build into the same prefix.
+# Gettext is not built: musl (Emscripten's libc) already implements it.
+# libcurl is off.
 #
 # Idempotent and cached: everything lives under $WEB_DEPS (default
 # engine/build-web-deps), which CI caches as a single directory.
@@ -17,6 +19,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WEB_DEPS=${WEB_DEPS:-$ROOT/engine/build-web-deps}
 LIBXML2_TAG=v2.13.9
+FRIBIDI_TAG=v1.0.16
 PORTS="sdl2 sdl2_image sdl2_mixer sdl2_ttf sdl2_gfx sdl2_net libpng zlib ogg vorbis freetype harfbuzz"
 # Port variants as linked by engine/CMakeLists.txt (keep in sync).
 EMBUILD="sdl2 sdl2_image:formats=png,jpg sdl2_mixer:formats=ogg sdl2_ttf sdl2_gfx sdl2_net libpng zlib"
@@ -71,4 +74,19 @@ if [ ! -f "$STAMP" ]; then
   cmake --build "$WEB_DEPS/build/libxml2" --target install | tail -1
   touch "$STAMP"
 fi
+# --- 4. fribidi ----------------------------------------------------------------
+STAMP=$PREFIX/.fribidi-$FRIBIDI_TAG
+if [ ! -f "$STAMP" ]; then
+  SRC=$WEB_DEPS/src/fribidi-$FRIBIDI_TAG
+  [ -d "$SRC" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch $FRIBIDI_TAG https://github.com/fribidi/fribidi.git "$SRC"
+  command -v meson >/dev/null || python3 -m pip install -q meson
+  printf '%s\n' "[binaries]" "c = 'emcc'" "ar = 'emar'" "[host_machine]" "system = 'emscripten'" \
+    "cpu_family = 'wasm32'" "cpu = 'wasm32'" "endian = 'little'" > "$WEB_DEPS/emscripten.meson"
+  meson setup --wipe "$WEB_DEPS/build/fribidi" "$SRC" --cross-file "$WEB_DEPS/emscripten.meson" \
+    --prefix "$PREFIX" --libdir lib --buildtype minsize -Ddefault_library=static \
+    -Ddocs=false -Dbin=false -Dtests=false >/dev/null
+  ninja -C "$WEB_DEPS/build/fribidi" install | tail -1
+  touch "$STAMP"
+fi
+
 echo "web deps ready: EM_CACHE=$EM_CACHE prefix=$PREFIX"

@@ -47,16 +47,20 @@ add_library(warmux_deps INTERFACE)
 
 if(EMSCRIPTEN)
   # Emscripten ports replace the system libraries (same variants as
-  # scripts/build-web-deps.sh builds into the cache). libxml2 has no port: it
-  # comes from that script's prefix, found via CMAKE_FIND_ROOT_PATH (web preset).
-  # No libcurl or fribidi on the web. Translations use musl's own gettext
-  # (libintl.h is in the sysroot), reading the .mo files of the locale-<lang>
+  # scripts/build-web-deps.sh builds into the cache). libxml2 and fribidi
+  # (right-to-left text) have no port: they come from that script's prefix,
+  # found via CMAKE_FIND_ROOT_PATH (web preset). No libcurl on the web.
+  # Translations use musl's own gettext (libintl.h is in the sysroot), reading the .mo files of the locale-<lang>
   # packs mounted at /locale (scripts/pack-data.mjs).
   set(WEB_PORTS -sUSE_SDL=2 -sUSE_SDL_IMAGE=2 -sSDL2_IMAGE_FORMATS=png,jpg
     -sUSE_SDL_MIXER=2 -sSDL2_MIXER_FORMATS=ogg -sUSE_SDL_TTF=2 -sUSE_SDL_GFX=2
     -sUSE_LIBPNG=1)
   find_package(LibXml2 REQUIRED)
-  target_link_libraries(warmux_deps INTERFACE LibXml2::LibXml2)
+  find_library(FRIBIDI_LIBRARY fribidi REQUIRED)
+  find_path(FRIBIDI_INCLUDE_DIR fribidi/fribidi.h REQUIRED)
+  target_include_directories(warmux_deps INTERFACE ${FRIBIDI_INCLUDE_DIR})
+  target_link_libraries(warmux_deps INTERFACE LibXml2::LibXml2 ${FRIBIDI_LIBRARY})
+  target_compile_definitions(warmux_deps INTERFACE USE_FRIBIDI)
   # SDL_net headers only: lib/warmux/net/web_sdlnet.cpp implements the API.
   target_compile_options(warmux_deps INTERFACE ${WEB_PORTS} -sUSE_SDL_NET=2)
   target_link_options(warmux_deps INTERFACE ${WEB_PORTS}
