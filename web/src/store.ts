@@ -22,6 +22,9 @@ export const settings = persisted<Config & { relay: string }>('warmux.settings',
   effects: 80,
   language: navigator.language.replace('-', '_'),
   quality: coarse ? 'medium' : 'high',
+  energy: true,
+  names: true,
+  wind: 100,
   touch: coarse,
   relay: '',
 })
@@ -38,6 +41,9 @@ fetch('catalog.json')
   .then((c: Catalog) => { catalog.value = c; ensureTeams(c) })
   .catch((e) => (catalogError.value = String(e)))
 
+/** URL of original art (engine/data path), preferring the upscaled copy. */
+export const art = (path: string) => catalog.value?.art[path] ?? `assets/${path}`
+
 export const PLAYER_KINDS: PlayerKind[] = ['human', 'ai', 'ai_dumb', 'ai_strong']
 export const MAX_TEAMS = 8
 
@@ -50,7 +56,7 @@ function ensureTeams(c: Catalog) {
 export function addTeam(player: PlayerKind = 'ai') {
   const used = new Set(setup.teams.map((t) => t.id))
   const team = catalog.value?.teams.find((t) => !used.has(t.id))
-  if (team) setup.teams.push({ id: team.id, player, characters: 6 })
+  if (team) setup.teams.push({ id: team.id, player, characters: 6, name: `Player ${setup.teams.length + 1}` })
 }
 
 /** Network block of the game being started (set by the Online screen). */

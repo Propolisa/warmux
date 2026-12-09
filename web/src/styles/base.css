@@ -3,40 +3,57 @@
 html, body, #app { height: 100%; margin: 0; }
 
 body {
-  font: var(--t-body) / 1.4 var(--font);
-  color: var(--c-ink);
-  background: var(--c-navy) url('/assets/ui/background.jpg') center / cover fixed;
+  font: var(--f-medium) / 1.25 var(--font);
+  color: var(--c-text);
+  background: #000;
+  overflow: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.15; }
-h1 { font-size: var(--t-hero); }
-h2 { font-size: var(--t-title); }
-h3 { font-size: var(--t-body); }
-p { margin: 0; }
-img { display: block; max-width: 100%; }
+h1, h2, h3, p { margin: 0; font-size: inherit; }
+img { display: block; }
 button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
 
-:focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
-
-.dim { color: var(--c-ink-dim); font-size: var(--t-small); }
+:focus-visible { outline: var(--border) solid var(--c-title); outline-offset: 1px; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
 
-/* Generic lists of settings rows: label left, control right. */
-.rows { display: grid; gap: var(--s-3); }
-.row {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--s-3); flex-wrap: wrap; min-height: var(--hit);
+/* Box (engine/src/gui/box.cpp): translucent white, 2px slate border, square. */
+.wx-box {
+  background: var(--c-box);
+  border: var(--border) solid var(--c-box-border);
+  padding: var(--margin);
 }
 
-select, input[type='text'], input[type='url'], input[type='password'] {
-  min-height: var(--hit); padding: 0 var(--s-3); max-width: 100%;
-  border: 1px solid var(--c-line); border-radius: var(--r-1); background: var(--c-surface-3);
+/* Label (gui/label.cpp): dark gray Ubuntu; .bold = Font::FONT_BOLD */
+.bold { font-weight: var(--bold); }
+.small { font-size: var(--f-small); }
+.title { color: var(--c-title); font-weight: var(--bold); text-shadow: var(--text-shadow); }
+
+/* TextBox (gui/text_box.cpp): 1px border, highlighted while editing. */
+.wx-input {
+  min-height: var(--hit); padding: 0 var(--margin);
+  border: 1px solid var(--c-box-border); background: transparent; color: var(--c-text);
+  font-weight: var(--bold); width: 100%;
 }
-select option { background: var(--c-navy); }
+.wx-input:focus { outline: none; background: var(--c-input-focus); color: var(--c-text-light); }
+
+/* GridBox: equal cells, wraps on narrow screens. */
+.wx-grid {
+  display: grid; gap: var(--gap); justify-content: center;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--torus) + 40 * var(--px)), 1fr));
+}
+
+/* ItemBox / SelectBox rows (gui/select_box.cpp). */
+.wx-list { list-style: none; margin: 0; padding: 0; }
+.wx-list > li > button, .wx-list > li.item {
+  display: block; width: 100%; min-height: var(--hit); padding: 2px var(--margin);
+  border: 0; background: none; text-align: left;
+}
+.wx-list > li > button:hover { background: var(--c-list-hover); }
+.wx-list > li > button[aria-selected='true'] { background: var(--c-list-selected); color: var(--c-text-light); }

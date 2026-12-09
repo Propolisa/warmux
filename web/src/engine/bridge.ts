@@ -10,25 +10,29 @@ export interface MapInfo {
   author: { name: string | null; nickname: string | null; country: string | null }
   water: string | null; mines: number
 }
-export interface GameMode {
-  id: string; rules: string; turnDuration: number; deathModeDelay: number; deathModeDamage: number
-  gravity: number; maxTeams: number; nbCharacters: number; initialEnergy: number; maxEnergy: number
-}
+export interface GameMode extends GameRules { id: string; maxTeams: number; nbCharacters: number }
 export interface KeyBinding { key: string; action: string; shift?: true; control?: true; alt?: true }
 export interface Catalog {
   version: string
+  art: Record<string, string>
   teams: Team[]; maps: MapInfo[]; gameModes: GameMode[]; keyBindings: KeyBinding[]
   languages: { code: string; name: string }[]
-  credits: { title: string; people: { name: string; nickname: string | null; description: string | null; country: string | null }[] }[]
+  credits: { title: string; sections: { title: string; people: { name: string; nickname: string | null; description: string | null; country: string | null }[] }[] }[]
 }
 
 export type PlayerKind = 'human' | 'ai' | 'ai_dumb' | 'ai_strong'
-export interface TeamSetup { id: string; player: PlayerKind; characters: number }
+export interface TeamSetup { id: string; player: PlayerKind; characters: number; name: string }
 export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string }
-export interface GameSetup { map: string; mode: string; teams: TeamSetup[]; network?: NetworkSetup }
+/** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */
+export interface GameRules {
+  rules: string; turnDuration: number; characterSwitching: string; initialEnergy: number
+  maxEnergy: number; deathModeDelay: number; deathModeDamage: number; gravity: number
+}
+export interface GameSetup { map: string; mode: string; rules?: GameRules; teams: TeamSetup[]; network?: NetworkSetup }
 
 export interface Config {
   music: number; effects: number; language: string; quality: 'low' | 'medium' | 'high'; touch: boolean
+  energy: boolean; names: boolean; wind: number
 }
 
 export interface TeamResult { id: string; name: string; energy: number; alive: boolean }

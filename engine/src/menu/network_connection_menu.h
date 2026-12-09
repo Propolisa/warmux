@@ -26,16 +26,13 @@
 #include <list>
 #include "menu.h"
 #include "network/network.h"
-#include <WARMUX_index_server.h> // for GameServerInfo
 
 // Forward declarations
 class Button;
 class TextBox;
 class PasswordBox;
 class MsgBox;
-class CheckBox;
 class MultiTabs;
-class GameListBox;
 
 class NetworkConnectionMenu : public Menu
 {
@@ -52,12 +49,6 @@ private:
   TextBox* srv_port_number;
   TextBox* srv_game_name;
   PasswordBox* srv_game_pwd;
-  CheckBox* srv_internet_server;
-
-  Button* cl_refresh_net_games;
-  Label* refresh_net_games_label;
-  GameListBox* cl_net_games_lst;
-  PasswordBox* cl_net_server_pwd;
 
   TextBox* cl_server_address;
   TextBox* cl_port_number;
@@ -65,33 +56,20 @@ private:
 
   MsgBox *msg_box;
 
-  uint m_last_click_on_games_lst;
-  uint m_Double_click_interval;
-
-  virtual void OnClickUp(const Point2i &mousePosition, int button);
-  virtual void HandleEvent(const SDL_Event& evnt);
-
   void DisplayNetError(connection_state_t conn);
 
   virtual bool signal_ok();
   virtual bool signal_cancel();
 
-  void __RefreshList();
-
   bool HostingServer(const std::string& port,
                      const std::string& game_name,
-                     const std::string& passwd,
-                     bool internet);
+                     const std::string& passwd);
   bool ConnectToClient(const std::string& srv_address,
                        const std::string& port,
                        const std::string& passwd);
 
-  static SDL_Thread* thread_refresh;
-
 public:
-  static void ThreadRefreshList();
   NetworkConnectionMenu(network_menu_action_t action);
-  ~NetworkConnectionMenu();
 };
 
 #endif
