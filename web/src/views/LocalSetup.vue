@@ -181,8 +181,9 @@ function start() {
 .weapon :deep(.value) { font-size: var(--f-medium); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
-.row { display: flex; overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
-.row > * { flex: none; width: calc(130 * var(--px)); }
+.row { display: flex; gap: var(--gap); overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
+/* As wide as the longest word of the label, so labels wrap between words */
+.row > * { flex: none; width: min-content; min-width: calc(130 * var(--px)); }
 /* Labels of the original's size (FONT_MEDIUM × zoom, as the option pages) */
 .editor .title { font-size: var(--f-option); line-height: 1; }
 .title { margin-bottom: var(--margin); }

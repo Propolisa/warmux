@@ -77,14 +77,18 @@ on the web (the canvas aspect ratio at a chosen height; "Auto" picks 480 or
 (`Config::SetQuality`, surface depth). "Fullscreen?" drives the browser's
 Fullscreen API. "Maximum FPS" is the engine's frame cap, as natively.
 
-**Language.** The web build has `ENABLE_NLS` off (no gettext in
-Emscripten), so v1 is English-only: the Language tab is shown and saved but
-neither the UI nor the engine is translated yet. Plan: compile `engine/po`
-to `.mo` in a `locale` pack, add a ~60-line gettext shim (`gettext`,
-`ngettext`, `bindtextdomain` over the `.mo` hash table) for Emscripten so
-`_()` works unchanged in the engine, and have `gen-catalog.mjs` turn the
-same `.po` files into per-language JSON for the Vue menus (their labels are
-the engine's msgids already).
+**Language.** Both the engine and the menus are translated from the same
+`engine/po` files. `scripts/pack-data.mjs` compiles each `.po` to `.mo` in
+its own `locale-<lang>` pack (mounted at `/locale`); the engine's `_()` is
+the plain gettext of musl, Emscripten's libc (`ENABLE_NLS`, with
+`setlocale(LC_MESSAGES)` in `InitI18N`, since musl ignores `$LANGUAGE`), and
+fribidi (built by `scripts/build-web-deps.sh`) reorders right-to-left text
+as natively. `web/scripts/gen-catalog.mjs` turns the same files into
+`assets/locale/<lang>.json` for the Vue menus, whose labels are the
+engine's msgids (`t()` in `web/src/i18n.ts`). The UI fetches that JSON and
+mounts the language's pack (plus `font-cjk` for Japanese and Chinese, the
+fonts `warmux_default_config.xml` assigns them) before passing the language
+to the engine, so a switch in Options applies to both at once.
 
 ## Online play
 

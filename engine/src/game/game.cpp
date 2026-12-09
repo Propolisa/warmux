@@ -820,7 +820,7 @@ void Game::MainLoop()
   ActionHandler *ah     = ActionHandler::GetInstance();
 
 #ifdef __EMSCRIPTEN__
-  for (int i = 0; i < 200; i++) NetworkThread::Poll(); // EXPERIMENT
+  NetworkThread::Poll(); // no network thread on the web
 #endif
 
   // One time honouring of the pause request - check GameTime::IsPaused to get the state
