@@ -57,7 +57,8 @@ if(EMSCRIPTEN)
     -sUSE_LIBPNG=1)
   find_package(LibXml2 REQUIRED)
   target_link_libraries(warmux_deps INTERFACE LibXml2::LibXml2)
-  target_compile_options(warmux_deps INTERFACE ${WEB_PORTS})
+  # SDL_net headers only: lib/warmux/net/web_sdlnet.cpp implements the API.
+  target_compile_options(warmux_deps INTERFACE ${WEB_PORTS} -sUSE_SDL_NET=2)
   target_link_options(warmux_deps INTERFACE ${WEB_PORTS}
     # The engine runs its own nested menu/game loops; Asyncify lets them yield
     # to the browser once per presented frame (see docs/ARCHITECTURE.md).
@@ -68,6 +69,8 @@ if(EMSCRIPTEN)
     -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=createWarmux -sENVIRONMENT=web
     -sINVOKE_RUN=0 -sFORCE_FILESYSTEM
     -lidbfs.js "SHELL:--pre-js ${PROJECT_SOURCE_DIR}/src/web/pre.js"
+    # SDL_net subset over the relay's WebSocket (lib/warmux/net/web_sdlnet.cpp)
+    "SHELL:--js-library ${PROJECT_SOURCE_DIR}/lib/warmux/net/web_socket.js"
     -sEXPORTED_RUNTIME_METHODS=callMain,FS,ccall,UTF8ToString)
   # Packs are mounted at /data (see scripts/pack-data.mjs).
   set(INSTALL_DATADIR /data/)

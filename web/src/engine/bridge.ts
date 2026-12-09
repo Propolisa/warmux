@@ -58,12 +58,12 @@ export type Command = { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; 
 export interface Engine {
   readonly mock: boolean
   setConfig(config: Config): void
-  startGame(setup: GameSetup): void
+  startGame(setup: GameSetup): void | Promise<void>
   command(cmd: Command): void
 }
 
-const ENGINE_URL = 'engine/warmux.js'
 const wantMock = () => new URLSearchParams(location.search).has('mock')
+const engineUrl = (file: string) => new URL(`engine/${file}`, document.baseURI).href
 
 /** Loads the wasm engine (lazily, on first game) or falls back to the mock. */
 export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
@@ -78,36 +78,58 @@ export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Pro
   return createMockEngine(canvas, emit)
 }
 
+// Engine build output (scripts/, see status of the WASM build): warmux.js
+// exports createWarmux; data comes in packs listed in packs.json, each pack
+// <name>.js exporting load(Module). `core` (+ `music`) must be mounted before
+// callMain; a map's pack only before the game that uses it.
+interface Pack { name: string; map?: string; size: number }
+
 async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
-  const url = new URL(ENGINE_URL, document.baseURI).href
-  const head = await fetch(url, { method: 'HEAD' })
-  if (!head.ok || !head.headers.get('content-type')?.includes('javascript')) throw new Error(`${url}: ${head.status}`)
-  const { default: createWarmux } = await import(/* @vite-ignore */ url)
+  const res = await fetch(engineUrl('packs.json'))
+  if (!res.ok) throw new Error(`packs.json: ${res.status}`)
+  const packs: Pack[] = (await res.json()).packs
+  const { default: createWarmux } = await import(/* @vite-ignore */ engineUrl('warmux.js'))
 
   let resolveReady!: () => void
   const ready = new Promise<void>((r) => (resolveReady = r))
   const module = await createWarmux({
     canvas,
-    locateFile: (path: string) => new URL(`engine/${path}`, document.baseURI).href,
-    // Emscripten's standard status line: "Downloading data... (123/456)".
-    setStatus(text: string) {
-      const m = text.match(/^(.*?)\s*\((\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)\)/)
-      if (m) emit('progress', { label: m[1], loaded: +m[2], total: +m[3] })
-    },
+    locateFile: (path: string) => engineUrl(path),
     onEngineEvent(type: EngineEvent, json?: string) {
-      const data = json ? JSON.parse(json) : undefined
       if (type === 'ready') resolveReady()
-      emit(type, data)
+      emit(type, json ? JSON.parse(json) : undefined)
     },
   })
+
+  const mounted = new Set<string>()
+  async function mount(names: string[]) {
+    const todo = packs.filter((p) => names.includes(p.name) && !mounted.has(p.name))
+    const total = todo.reduce((n, p) => n + p.size, 0)
+    let loaded = 0
+    for (const p of todo) {
+      emit('progress', { label: p.map ? 'Maps' : p.name === 'music' ? 'Sounds' : 'Data', loaded, total })
+      const { default: load } = await import(/* @vite-ignore */ engineUrl(`${p.name}.js`))
+      await load(module)
+      mounted.add(p.name)
+      loaded += p.size
+    }
+    emit('progress', { label: '', loaded: total, total })
+  }
+
+  await mount(['core', 'music'])
+  module.callMain([])
   await ready
-  const call = (name: string, arg?: unknown) =>
-    module.ccall(name, 'string', arg === undefined ? [] : ['string'], arg === undefined ? [] : [JSON.stringify(arg)])
+  const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [JSON.stringify(arg)])
 
   return {
     mock: false,
     setConfig: (config) => call('wx_set_config', config),
-    startGame: (setup) => call('wx_start_game', setup),
+    async startGame(setup) {
+      const maps = packs.filter((p) => p.map).map((p) => p.map!)
+      const map = setup.map === 'random' ? maps[Math.floor(Math.random() * maps.length)] : setup.map
+      await mount([`map-${map}`])
+      call('wx_start_game', { ...setup, map })
+    },
     command: (cmd) => call('wx_command', cmd),
   }
 }

@@ -36,7 +36,7 @@ export async function startGame(canvas: HTMLCanvasElement, setup: GameSetup) {
     const e = await engine
     game.mock = e.mock
     e.setConfig(config())
-    e.startGame(JSON.parse(JSON.stringify(setup)))
+    await e.startGame(JSON.parse(JSON.stringify(setup)))
   } catch (err) {
     engine = null
     onEvent('error', { message: String(err) })
