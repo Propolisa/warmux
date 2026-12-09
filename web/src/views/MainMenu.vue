@@ -33,17 +33,22 @@ const open = (v: View) => { play('clic'); go(v) }
 .main {
   position: fixed; inset: 0; display: grid; place-items: center;
   background: #000 var(--bg-main) center / 100% 100% no-repeat;
-  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+  padding: calc(var(--safe-t) + var(--gap)) calc(var(--safe-r) + var(--gap)) calc(var(--safe-b) + var(--gap)) calc(var(--safe-l) + var(--gap));
 }
-/* Portrait: keep the whole title visible, the plain background fills below. */
+/* Portrait: the whole picture (title, goat, penguin) on top, continued
+   below by its own bottom-edge colors, so there is no seam. */
 @media (orientation: portrait) {
-  .main { background: var(--bg-main) center top / 180% auto no-repeat, #000 var(--bg) center bottom / cover no-repeat; }
+  .main {
+    background: var(--bg-main) center top / 100% auto no-repeat,
+      linear-gradient(to right, rgb(54 80 32), rgb(87 108 67), rgb(120 137 103));
+  }
 }
+/* GridBox(2 rows, 4 columns), filled left to right. */
 .grid {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--px));
-  width: min(100%, calc(4 * 126 * var(--px) + 2 * var(--margin) + 8px));
-  border-width: calc(3 * var(--px));
+  display: grid; grid-template-columns: repeat(4, calc(120 * var(--px))); gap: calc(6 * var(--px));
+  border-width: calc(3 * var(--px)); max-width: 100%;
 }
+@media (max-width: 560px) { .grid { grid-template-columns: repeat(2, calc(120 * var(--px))); } }
 footer {
   position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 1.5vh);
   text-align: center; color: var(--c-orange); font-weight: var(--bold); text-shadow: var(--text-shadow); line-height: 1.25;

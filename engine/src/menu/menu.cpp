@@ -38,6 +38,7 @@
 #include "include/app.h"
 #include "interface/keyboard.h"
 #include "interface/mouse.h"
+#include "network/network.h"
 #include "sound/jukebox.h"
 #include "tool/resource_manager.h"
 
@@ -416,9 +417,15 @@ void Menu::HandleEvents()
   // Poll and treat events
   SDL_Event evnt;
 
-  if (!SDL_WaitEvent(&evnt)) {
+#ifdef __EMSCRIPTEN__
+  // No network thread on the web: poll it at least every frame
+  NetworkThread::Poll();
+  if (!SDL_WaitEventTimeout(&evnt, 20))
     return;
-  }
+#else
+  if (!SDL_WaitEvent(&evnt))
+    return;
+#endif
 
   do {
     // We might be set inactive while in here

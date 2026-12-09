@@ -801,6 +801,10 @@ void Game::MainLoop()
   ActionHandler *ah     = ActionHandler::GetInstance();
   Network       *net    = Network::GetInstance();
 
+#ifdef __EMSCRIPTEN__
+  NetworkThread::Poll(); // no network thread on the web
+#endif
+
   // One time honouring of the pause request - check GameTime::IsPaused to get the state
   if (request_pause == START_PAUSE) {
     time->SetPause(true);
