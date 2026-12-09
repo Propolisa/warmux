@@ -114,23 +114,13 @@ Config::Config()
   , sound_effects(true)
   , sound_frequency(44100)
   , warn_on_new_player(true)
-  , check_updates(false)
   , lefthanded_mouse(false)
   , m_network_client_host("localhost")
   , m_network_client_port(WARMUX_NETWORK_PORT)
   , m_network_server_game_name("Warmux party")
   , m_network_server_port(WARMUX_NETWORK_PORT)
-  , m_network_server_public(true)
 
   , quality(QUALITY_32BPP)
-#ifdef HAVE_FACEBOOK
-  , fb_email("")
-  , fb_save_pwd(false)
-#endif
-#ifdef HAVE_TWITTER
-  , twit_user("")
-  , twit_save_pwd(false)
-#endif
 {
   // Set audio volume
   volume_music = JukeBox::GetMaxVolume()/2;
@@ -515,7 +505,6 @@ void Config::LoadXml(const xmlNode *xml)
     if ((sub_elem = XmlReader::GetMarker(elem, "as_server"))) {
       XmlReader::ReadString(sub_elem, "game_name", m_network_server_game_name);
       XmlReader::ReadString(sub_elem, "port", m_network_server_port);
-      XmlReader::ReadBool(sub_elem, "public", m_network_server_public);
     }
 
     //=== personal teams used in last network game ===
@@ -525,24 +514,11 @@ void Config::LoadXml(const xmlNode *xml)
 
   //=== misc ===
   if ((elem = XmlReader::GetMarker(xml, "misc"))) {
-    XmlReader::ReadBool(elem, "check_updates", check_updates);
     XmlReader::ReadBool(elem, "left-handed_mouse", lefthanded_mouse);
   }
 
   //=== Social ===
   if ((elem = XmlReader::GetMarker(xml, "social"))) {
-#ifdef HAVE_FACEBOOK
-    XmlReader::ReadString(elem, "facebook_email", fb_email);
-    XmlReader::ReadBool(elem, "facebook_savepwd", fb_save_pwd);
-    if (fb_save_pwd)
-      XmlReader::ReadString(elem, "facebook_password", fb_pwd);
-#endif
-#ifdef HAVE_TWITTER
-    XmlReader::ReadString(elem, "twitter_user", twit_user);
-    XmlReader::ReadBool(elem, "twitter_savepwd", twit_save_pwd);
-    if (twit_save_pwd)
-      XmlReader::ReadString(elem, "twitter_password", twit_pwd);
-#endif
   }
 
   //=== game mode ===
@@ -673,7 +649,6 @@ bool Config::SaveXml(bool save_current_teams)
   xmlNode *net_as_server_node = xmlAddChild(net_node, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"as_server"));
   doc.WriteElement(net_as_server_node, "game_name", m_network_server_game_name);
   doc.WriteElement(net_as_server_node, "port", m_network_server_port);
-  doc.WriteElement(net_as_server_node, "public", bool2str(m_network_server_public));
 
   // personal teams used durint last network game
   xmlNode *net_teams = xmlAddChild(net_node, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"local_teams"));
@@ -681,25 +656,9 @@ bool Config::SaveXml(bool save_current_teams)
 
   //=== Misc ===
   xmlNode *misc_node = xmlAddChild(root, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"misc"));
-  doc.WriteElement(misc_node, "check_updates", bool2str(check_updates));
   doc.WriteElement(misc_node, "left-handed_mouse", bool2str(lefthanded_mouse));
 
   //=== Social ===
-#if defined(HAVE_FACEBOOK) || defined(HAVE_TWITTER)
-  xmlNode *social_node = xmlAddChild(root, xmlNewNode(NULL /* empty prefix */, (const xmlChar*)"social"));
-#endif
-#ifdef HAVE_FACEBOOK
-  doc.WriteElement(social_node, "facebook_email", fb_email);
-  doc.WriteElement(social_node, "facebook_savepwd", bool2str(fb_save_pwd));
-  if (fb_save_pwd)
-    doc.WriteElement(social_node, "facebook_password", fb_pwd);
-#endif
-#ifdef HAVE_TWITTER
-  doc.WriteElement(social_node, "twitter_user", twit_user);
-  doc.WriteElement(social_node, "twitter_savepwd", bool2str(twit_save_pwd));
-  if (twit_save_pwd)
-    doc.WriteElement(social_node, "twitter_password", twit_pwd);
-#endif
 
   //=== game mode ===
   doc.WriteElement(root, "game_mode", m_game_mode);

@@ -1,5 +1,0 @@
-file(GLOB_RECURSE WARMUX_HEADLESS_SERVER_SRCS CONFIGURE_DEPENDS *.cpp)
-add_executable(warmux-headless-server ${WARMUX_HEADLESS_SERVER_SRCS})
-target_include_directories(warmux-headless-server PRIVATE ${PROJECT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(warmux-headless-server PRIVATE warmux-server)
-install(TARGETS warmux-headless-server RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

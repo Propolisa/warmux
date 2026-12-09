@@ -73,7 +73,7 @@
 }
 
 @media (pointer: coarse) {
-  :root { --hit: 44px; --px: clamp(1.1px, calc(100vmin / 480), 1.6px); }
+  :root { --hit: 44px; --px: clamp(0.9px, calc(100vmin / 400), 1.6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

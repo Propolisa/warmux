@@ -41,7 +41,7 @@ const open = (v: View) => { play('clic'); go(v) }
 }
 .grid {
   display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--px));
-  width: min(100%, calc(4 * 120 * var(--px) + 3 * 6 * var(--px) + 2 * (var(--margin) + var(--border))));
+  width: min(100%, calc(4 * 126 * var(--px) + 2 * var(--margin) + 8px));
   border-width: calc(3 * var(--px));
 }
 footer {

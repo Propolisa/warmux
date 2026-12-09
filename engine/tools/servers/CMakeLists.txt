@@ -1,2 +1,0 @@
-add_subdirectory(game_server)
-add_subdirectory(index_server)

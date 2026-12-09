@@ -17,8 +17,6 @@ if(CCACHE_PROGRAM)
   set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
 endif()
 
-option(BUILD_SERVERS "Build the standalone game and index servers" OFF)
-
 # ---------------------------------------------------------------------------
 # Install layout (DATA_PATH overrides, e.g. for a relocatable bundle)
 # ---------------------------------------------------------------------------
@@ -79,18 +77,18 @@ else()
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(WARMUX_PKGS REQUIRED IMPORTED_TARGET
     sdl2 SDL2_image SDL2_mixer SDL2_ttf SDL2_net SDL2_gfx
-    libxml-2.0 libpng libcurl)
+    libxml-2.0 libpng)
   pkg_check_modules(FRIBIDI IMPORTED_TARGET fribidi)
 
   target_link_libraries(warmux_deps INTERFACE PkgConfig::WARMUX_PKGS)
-  target_compile_definitions(warmux_deps INTERFACE HAVE_LIBCURL)
   if(FRIBIDI_FOUND)
     target_link_libraries(warmux_deps INTERFACE PkgConfig::FRIBIDI)
     target_compile_definitions(warmux_deps INTERFACE USE_FRIBIDI)
   endif()
 
-  find_package(Intl)
-  if(Intl_FOUND)
+  option(ENABLE_NLS "Translations through gettext" ON)
+  if(ENABLE_NLS)
+    find_package(Intl REQUIRED)
     target_include_directories(warmux_deps INTERFACE ${Intl_INCLUDE_DIRS})
     target_link_libraries(warmux_deps INTERFACE ${Intl_LIBRARIES})
     target_compile_definitions(warmux_deps INTERFACE ENABLE_NLS)
@@ -108,7 +106,6 @@ target_include_directories(warmux_settings INTERFACE
   ${PROJECT_SOURCE_DIR}/lib/warmux/include
   ${PROJECT_SOURCE_DIR}/lib/fixedpoint)
 target_compile_definitions(warmux_settings INTERFACE
-  HAVE_CONFIG_H
   INSTALL_DATADIR="${INSTALL_DATADIR}"
   INSTALL_LOCALEDIR="${INSTALL_LOCALEDIR}"
   FONT_FILE="${FONT_FILE}"
@@ -125,11 +122,8 @@ add_custom_target(run
 
 add_subdirectory(lib)
 add_subdirectory(src)
-if(GETTEXT_FOUND)
+if(ENABLE_NLS AND GETTEXT_FOUND)
   add_subdirectory(po)
-endif()
-if(BUILD_SERVERS)
-  add_subdirectory(tools/servers)
 endif()
 
 install(DIRECTORY data/ DESTINATION ${DATA_DESTINATION}

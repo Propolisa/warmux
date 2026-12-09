@@ -121,24 +121,10 @@ public:
   bool GetWarnOnNewPlayer() const { return warn_on_new_player; }
   void SetWarnOnNewPlayer(bool w) { warn_on_new_player = w; }
 
-  bool GetCheckUpdates() const { return check_updates; }
-  void SetCheckUpdates(const bool check) { check_updates = check; }
 
   bool GetLeftHandedMouse() const { return lefthanded_mouse; }
   void SetLeftHandedMouse(const bool left) { lefthanded_mouse = left; }
 
-#ifdef HAVE_FACEBOOK
-  bool GetFaceBookSave() const { return fb_save_pwd; }
-  void SetFaceBookSave(bool b) { fb_save_pwd = b; }
-  void GetFaceBookCreds(std::string& email, std::string& pwd) const { email = fb_email; pwd = fb_pwd; }
-  void SetFaceBookCreds(const std::string& email, const std::string& pwd) { fb_email = email; fb_pwd = pwd; }
-#endif
-#ifdef HAVE_TWITTER
-  bool GetTwitterSave() const { return twit_save_pwd; }
-  void SetTwitterSave(bool b) { twit_save_pwd = b; }
-  void GetTwitterCreds(std::string& user, std::string& pwd) const { user = twit_user; pwd = twit_pwd; }
-  void SetTwitterCreds(const std::string& user, const std::string& pwd) { twit_user = user; twit_pwd = pwd; }
-#endif
 
   std::list<ConfigTeam> & AccessTeamList() { return teams; };
   const std::string & GetMapName() const { return map_name; };
@@ -167,8 +153,6 @@ public:
   void SetNetworkServerPort(std::string s) { m_network_server_port = s; }
   const std::string &GetNetworkServerGameName() const { return m_network_server_game_name; }
   void SetNetworkServerGameName(std::string s) { m_network_server_game_name = s; }
-  bool GetNetworkServerPublic() const { return m_network_server_public; }
-  void SetNetworkServerPublic(bool b) { m_network_server_public = b; }
 
   void SetNetworkLocalTeams();
   const std::list<ConfigTeam>& AccessNetworkTeamsList() const { return network_local_teams; };
@@ -225,7 +209,6 @@ protected:
   bool warn_on_new_player;
 
   // various settings
-  bool check_updates;
   bool lefthanded_mouse;
 
   // network previous connection as client
@@ -235,7 +218,6 @@ protected:
   // network previous connection as server
   std::string m_network_server_game_name;
   std::string m_network_server_port;
-  bool m_network_server_public;
 
   // personal teams used durint last network game
   std::list<ConfigTeam> network_local_teams;
@@ -250,16 +232,6 @@ protected:
   Quality quality;
 
   // Social stuff
-#ifdef HAVE_FACEBOOK
-  std::string fb_email;
-  bool        fb_save_pwd;
-  std::string fb_pwd;
-#endif
-#ifdef HAVE_TWITTER
-  std::string twit_user;
-  bool        twit_save_pwd;
-  std::string twit_pwd;
-#endif
 
   friend class Singleton<Config>;
   Config();

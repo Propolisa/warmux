@@ -47,12 +47,13 @@ function release(e: PointerEvent, c: TouchControl) {
   padding: calc(var(--safe-t) + 8px) calc(var(--safe-r) + 12px) calc(var(--safe-b) + 12px) calc(var(--safe-l) + 12px);
 }
 button {
-  pointer-events: auto; touch-action: none; width: var(--touch-btn); height: var(--touch-btn); padding: 22%;
+  pointer-events: auto; touch-action: none; width: var(--touch-btn); height: var(--touch-btn); padding: 0;
+  display: grid; place-items: center;
   border-radius: 50%; border: var(--border) solid var(--c-box-border); background: var(--c-touch);
   backdrop-filter: blur(2px); transition: background var(--dur), scale var(--dur);
 }
 button.down { background: var(--c-touch-active); scale: 0.94; }
-svg { width: 100%; height: 100%; fill: none; stroke: var(--c-text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+svg { width: 55%; height: 55%; fill: none; stroke: var(--c-text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .zone { position: absolute; display: grid; gap: 10px; }
 .move { left: calc(var(--safe-l) + 12px); bottom: calc(var(--safe-b) + 12px); grid-auto-flow: column; }
 .act {

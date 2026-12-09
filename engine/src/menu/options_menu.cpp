@@ -42,7 +42,6 @@
 #include "gui/picture_text_cbox.h"
 #include "gui/question.h"
 #include "gui/select_box.h"
-#include "gui/social_panel.h"
 #include "gui/spin_button_picture.h"
 #include "gui/tabs.h"
 #include "gui/text_box.h"
@@ -354,10 +353,6 @@ OptionMenu::OptionMenu() :
   opt_scroll_border_size->SetValue(config->GetScrollBorderSize());
 #endif
 
-#if defined(HAVE_FACEBOOK) || defined(HAVE_TWITTER)
-  social_panel = new SocialPanel(tabs_size.x - 10*factor, factor, true);
-  tabs->AddNewTab("unused", _("Social"), social_panel);
-#endif
 
   widgets.AddWidget(tabs);
   widgets.Pack();
@@ -409,9 +404,6 @@ void OptionMenu::SaveOptions()
   config->SetScrollBorderSize(opt_scroll_border_size->GetValue());
 #endif
 
-#if defined(HAVE_FACEBOOK) || defined(HAVE_TWITTER)
-  social_panel->Close();
-#endif
 
   // Sound settings - volume already saved
   config->SetSoundFrequency(cbox_sound_freq->GetIntValue());

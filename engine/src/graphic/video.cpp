@@ -25,6 +25,9 @@
 
 #include "game/config.h"
 #include "graphic/video.h"
+#ifdef __EMSCRIPTEN__
+# include "web/bridge.h"
+#endif
 #include "include/app.h"
 #include "include/constant.h"
 #include "interface/mouse.h"
@@ -292,6 +295,9 @@ void Video::Flip()
   SDL_RenderClear(renderer);
   SDL_RenderCopy(renderer, texture, NULL, NULL);
   SDL_RenderPresent(renderer);
+#ifdef __EMSCRIPTEN__
+  web::WaitFrame(); // hand the frame to the browser (Asyncify)
+#endif
 
   if (!exit_screenshot.empty() && SDL_GetTicks() >= exit_screenshot_time) {
     bool ok = window.ImgSave(exit_screenshot);

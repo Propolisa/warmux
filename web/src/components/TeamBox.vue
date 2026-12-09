@@ -51,8 +51,8 @@ function changeTeam(d: number) {
 </template>
 
 <style scoped>
-.team { display: flex; align-items: center; gap: var(--margin); padding: calc(4 * var(--px)); min-width: 0; }
-.who { flex: 1; min-width: 0; display: grid; gap: var(--margin); }
+.team { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--margin); padding: calc(4 * var(--px)); min-width: 0; }
+.who { flex: 1 1 calc(170 * var(--px)); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--margin); }
 .line { display: flex; align-items: center; gap: 2px; }
 .pic { flex: none; padding: 0; border: 0; background: none; min-width: var(--hit); min-height: var(--hit); display: grid; place-items: center; }
 .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); object-fit: contain; }

@@ -41,8 +41,9 @@ fetch('catalog.json')
   .then((c: Catalog) => { catalog.value = c; ensureTeams(c) })
   .catch((e) => (catalogError.value = String(e)))
 
-/** URL of original art (engine/data path), preferring the upscaled copy. */
-export const art = (path: string) => catalog.value?.art[path] ?? `assets/${path}`
+/** Absolute URL of original art (engine/data path), preferring the upscaled
+ *  copy. Absolute, so it also works inside CSS custom properties. */
+export const art = (path: string) => new URL(catalog.value?.art[path] ?? `assets/${path}`, document.baseURI).href
 
 export const PLAYER_KINDS: PlayerKind[] = ['human', 'ai', 'ai_dumb', 'ai_strong']
 export const MAX_TEAMS = 8
