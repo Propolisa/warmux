@@ -1,0 +1,104 @@
+// Drives the engine's Emscripten JS library (web_socket.js) against the relay,
+// the way web_sdlnet.cpp does, with one simulated wasm heap per "browser".
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import fs from 'node:fs';
+import { after, before, test } from 'node:test';
+import vm from 'node:vm';
+import { createRelay } from '../relay.js';
+
+const LIBRARY = new URL('../../engine/lib/warmux/net/web_socket.js', import.meta.url);
+const CLOSED = -1, CONNECTING = -2;
+
+let relay, base;
+before(async () => {
+  relay = createRelay().listen(0);
+  await once(relay, 'listening');
+  base = `ws://127.0.0.1:${relay.address().port}`;
+});
+after(() => relay.close());
+
+function browser(Module = {}) {
+  const HEAPU8 = new Uint8Array(1 << 16);
+  const context = vm.createContext({
+    Module, HEAPU8, WebSocket, URL,
+    UTF8ToString: (ptr) => new TextDecoder().decode(HEAPU8.subarray(ptr, HEAPU8.indexOf(0, ptr))),
+    addToLibrary: (lib) => { context.lib = lib; },
+  });
+  vm.runInContext(fs.readFileSync(LIBRARY, 'utf8'), context);
+  context.WxNet = context.lib.$WxNet;
+  const net = Object.fromEntries(Object.entries(context.lib)
+    .filter(([name]) => name.startsWith('wx_net_') && !name.includes('__'))
+    .map(([name, fn]) => [name.slice(7), fn]));
+  const put = (text) => (HEAPU8.set(new TextEncoder().encode(`${text}\0`), 1024), 1024);
+  return {
+    Module, ...net,
+    listen: (version) => net.listen(put(version)),
+    connect: (address) => net.connect(put(address)),
+    send: (h, text) => net.send(h, put(text), text.length),
+    recv: (h) => {
+      const n = net.recv(h, 2048, 4096);
+      return n < 0 ? n : new TextDecoder().decode(HEAPU8.subarray(2048, 2048 + n));
+    },
+  };
+}
+
+async function until(check) {
+  for (let i = 0; i < 400; i++) {
+    const value = check();
+    if (value) return value;
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  assert.fail(`timed out: ${check}`);
+}
+
+test('host accepts two browser clients and exchanges data over the relay', async () => {
+  const host = browser({ netHost: { address: `${base}/arena`, locked: true } });
+  const listener = host.listen('11.04');
+  await until(() => host.status(listener) !== CONNECTING);
+  assert.equal(host.status(listener), 0);
+
+  const alice = browser();
+  const a = alice.connect(`${base}/arena`);
+  const bob = browser({ relayUrl: base.replace('ws', 'http') });
+  const b = bob.connect('arena');
+  await until(() => alice.status(a) === 0 && bob.status(b) === 0);
+
+  await until(() => host.status(listener) === 2);
+  const [ha, hb] = [host.accept(listener), host.accept(listener)];
+  assert.equal(host.accept(listener), 0);
+
+  const rooms = await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json();
+  assert.deepEqual(rooms, [{ name: 'arena', version: '11.04', locked: true, players: 3 }]);
+
+  alice.send(a, 'hello ');
+  alice.send(a, 'host');
+  await until(() => host.status(ha) === 10);
+  assert.equal(host.recv(ha), 'hello host');
+  assert.equal(host.recv(ha), '');
+
+  host.send(hb, 'hi bob');
+  await until(() => bob.status(b) > 0);
+  assert.equal(bob.recv(b), 'hi bob');
+
+  alice.close(a);
+  await until(() => host.status(ha) === CLOSED);
+  assert.equal(host.recv(ha), CLOSED);
+  host.close(ha);
+
+  host.close(listener); // stop accepting; the room lives while bob is connected
+  const carol = browser();
+  const c = carol.connect(`${base}/arena`);
+  await until(() => carol.status(c) === CLOSED);
+
+  host.close(hb);
+  await until(() => bob.status(b) === CLOSED);
+  await until(async () => (await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json()).length === 0);
+});
+
+test('joining a missing room fails', async () => {
+  const lost = browser();
+  const h = lost.connect(`${base}/nowhere`);
+  await until(() => lost.status(h) === CLOSED);
+  assert.equal(lost.send(h, 'x'), CLOSED);
+});
