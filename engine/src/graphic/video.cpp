@@ -162,8 +162,12 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
     renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
     if (!renderer)
       return false;
+    // Vsync paces presents, unless the display has no known refresh rate
+    // (e.g. SDL's dummy driver, whose renderer claims vsync but never waits)
     SDL_RendererInfo info;
-    m_vsync = !SDL_GetRendererInfo(renderer, &info) && (info.flags & SDL_RENDERER_PRESENTVSYNC);
+    SDL_DisplayMode mode;
+    m_vsync = !SDL_GetRendererInfo(renderer, &info) && (info.flags & SDL_RENDERER_PRESENTVSYNC)
+           && !SDL_GetWindowDisplayMode(sdl_window, &mode) && mode.refresh_rate > 0;
   } else {
     SDL_SetWindowFullscreen(sdl_window, fs_flag);
     if (!__fullscreen)
