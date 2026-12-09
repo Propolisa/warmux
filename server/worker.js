@@ -1,0 +1,138 @@
+// Warmux relay on Cloudflare Workers + Durable Objects (free plan): the
+// protocol of relay.js (see protocol.js), signaling only: game data goes
+// peer-to-peer over WebRTC, so DATA frames are not relayed here. One Room
+// object per room and one Lobby object for the room list, both using the
+// WebSocket Hibernation API (no timers), so idle sockets cost no duration.
+//
+// Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
+import { CLOSE, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, frame, parseFrame, parseRoute, roomInfo, welcome }
+  from './protocol.js';
+
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+const text = (body, status = 200, type = 'text/plain') =>
+  new Response(body, { status, headers: { ...CORS, 'Content-Type': type } });
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const upgrade = request.headers.get('Upgrade') === 'websocket';
+    const ip = request.headers.get('CF-Connecting-IP') ?? '';
+    const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
+    if (url.pathname === '/healthz') return text('ok');
+    if (url.pathname === '/rooms') {
+      if (upgrade && !(await env.PEER_LIMITER.limit({ key: ip })).success) return text('too many requests', 429);
+      return lobby.fetch(request);
+    }
+    const route = upgrade && parseRoute(request.url);
+    if (!route) return text('not found', 404);
+    const limiter = route.role === 'host' ? env.HOST_LIMITER : env.PEER_LIMITER;
+    if (!(await limiter.limit({ key: ip })).success) return text('too many requests', 429);
+    const headers = new Headers(request.headers);
+    headers.set('X-Ice-Servers', JSON.stringify(await iceServers(env)));
+    return env.ROOMS.get(env.ROOMS.idFromName(route.name)).fetch(new Request(request, { headers }));
+  },
+};
+
+// Short-lived Cloudflare TURN credentials when configured, else public STUN.
+async function iceServers(env) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return STUN;
+  const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ttl: 86400 }),
+  }).catch(() => null);
+  return res?.ok ? (await res.json()).iceServers : STUN;
+}
+
+function accept(ctx, tag, attachment, welcomeText) {
+  const [client, server] = Object.values(new WebSocketPair());
+  ctx.acceptWebSocket(server, [tag]);
+  server.serializeAttachment(attachment);
+  if (welcomeText) server.send(welcomeText);
+  return new Response(null, { status: 101, webSocket: client });
+}
+
+export class Room {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+
+  host() { return this.ctx.getWebSockets('host')[0]; }
+  peer(id) { return this.ctx.getWebSockets(`peer${id}`)[0]; }
+
+  async fetch(request) {
+    const route = parseRoute(request.url);
+    const hello = welcome(JSON.parse(request.headers.get('X-Ice-Servers')), false);
+    const host = this.host();
+    if (route.role === 'host') {
+      if (host) return text('room exists', 409);
+      await this.ctx.storage.put('room', { name: route.name, version: route.version, locked: route.locked, nextId: 1 });
+      const res = accept(this.ctx, 'host', { host: true }, hello);
+      await this.publish();
+      return res;
+    }
+    if (!host) return text('no such room', 404);
+    if (this.ctx.getWebSockets().length > MAX_CLIENTS_PER_ROOM) return text('room full', 503);
+    const room = await this.ctx.storage.get('room');
+    const id = room.nextId++;
+    await this.ctx.storage.put('room', room);
+    const res = accept(this.ctx, `peer${id}`, { id }, hello);
+    host.send(frame(OPEN, id));
+    await this.publish();
+    return res;
+  }
+
+  async webSocketMessage(ws, msg) {
+    const { host, id } = ws.deserializeAttachment();
+    if (!host) {
+      if (typeof msg === 'string') this.host()?.send(frame(SIGNAL, id, msg));
+      return;
+    }
+    const f = parseFrame(typeof msg === 'string' ? new TextEncoder().encode(msg) : msg);
+    const peer = f && this.peer(f.id);
+    if (peer && f.type === SIGNAL) peer.send(new TextDecoder().decode(f.payload));
+    else if (peer && f.type === CLOSE) peer.close(1000, 'closed by host');
+  }
+
+  async webSocketClose(ws) {
+    const { host, id } = ws.deserializeAttachment();
+    try { ws.close(1000); } catch {}
+    if (host) {
+      for (const peer of this.ctx.getWebSockets()) if (peer !== ws) peer.close(1001, 'host left');
+    } else {
+      this.host()?.send(frame(CLOSE, id));
+    }
+    await this.publish(host);
+  }
+
+  async webSocketError(ws) { await this.webSocketClose(ws); }
+
+  // Tells the lobby about this room (or that it is gone).
+  async publish(gone = false) {
+    const room = await this.ctx.storage.get('room');
+    const peers = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN).length - 1;
+    const info = !gone && this.host() && roomInfo(room.name, { ...room, peers: Math.max(peers, 0) });
+    await this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby'))
+      .fetch('https://lobby/update', { method: 'POST', body: JSON.stringify({ name: room.name, info }) });
+  }
+}
+
+export class Lobby {
+  constructor(ctx) { this.ctx = ctx; }
+
+  async list() { return JSON.stringify([...(await this.ctx.storage.list({ prefix: 'room:' })).values()]); }
+
+  async fetch(request) {
+    if (new URL(request.url).pathname === '/update') {
+      const { name, info } = await request.json();
+      if (info) await this.ctx.storage.put(`room:${name}`, info);
+      else await this.ctx.storage.delete(`room:${name}`);
+      const list = await this.list();
+      for (const ws of this.ctx.getWebSockets()) ws.send(list);
+      return text('ok');
+    }
+    if (request.headers.get('Upgrade') === 'websocket') return accept(this.ctx, 'listener', {}, await this.list());
+    return text(await this.list(), 200, 'application/json');
+  }
+
+  async webSocketMessage() {}
+  async webSocketClose(ws) { try { ws.close(1000); } catch {} }
+}

@@ -20,6 +20,9 @@
  *****************************************************************************/
 
 #include "menu/game_menu.h"
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 #include "menu/game_mode_editor.h"
 #include "menu/map_selection_box.h"
 #include "menu/teams_selection_box.h"
@@ -113,6 +116,9 @@ void GameMenu::SaveOptions()
   Config::GetInstance()->Save(true);
 
   game_options->ValidGameMode();
+#ifdef __EMSCRIPTEN__
+  web::ApplyGameRules(); // the UI's Game tab
+#endif
 }
 
 bool GameMenu::signal_ok()

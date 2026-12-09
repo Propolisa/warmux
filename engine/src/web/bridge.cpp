@@ -183,45 +183,180 @@ void web::SyncConfig()
   EM_ASM(FS.syncfs(false, (e) => e && err('config sync failed', e)));
 }
 
+// Game tab overrides (game_mode_editor.cpp) of the last wx_start_game,
+// applied over the chosen mode once GameMenu has loaded it.
+static std::string game_rules = "{}";
+
+// The editable value of a weapon setting, as WeaponCfgBox shows it (ints).
+static int ElementValue(const ConfigElement* e, int* min)
+{
+  switch (e->m_type) {
+  case ConfigElement::TYPE_INT:
+    { auto el = static_cast<const IntConfigElement*>(e); *min = el->m_min; return *el->m_val; }
+  case ConfigElement::TYPE_UINT:
+    { auto el = static_cast<const UintConfigElement*>(e); *min = el->m_min; return *el->m_val; }
+  case ConfigElement::TYPE_DOUBLE:
+    { auto el = static_cast<const DoubleConfigElement*>(e); *min = el->m_min.toDouble(); return el->m_val->toDouble(); }
+  default:
+    *min = 0; return *static_cast<const BoolConfigElement*>(e)->m_val;
+  }
+}
+static void SetElementValue(ConfigElement* e, int v)
+{
+  switch (e->m_type) {
+  case ConfigElement::TYPE_INT:    *static_cast<IntConfigElement*>(e)->m_val = v; break;
+  case ConfigElement::TYPE_UINT:   *static_cast<UintConfigElement*>(e)->m_val = v; break;
+  case ConfigElement::TYPE_DOUBLE: *static_cast<DoubleConfigElement*>(e)->m_val = v; break;
+  case ConfigElement::TYPE_BOOL:   *static_cast<BoolConfigElement*>(e)->m_val = v; break;
+  }
+}
+
+void web::ApplyGameRules()
+{
+  const char* json = game_rules.c_str();
+  GameMode* mode = GameMode::GetInstance();
+  std::string rules = Str(json, "rules");
+  if (rules.empty()) return; // nothing edited: the mode's own values
+  static const char* switching[] = { "always", "within_team", "before_action", "never" };
+  mode->rules = rules;
+  for (int i = 0; i < 4; i++)
+    if (Str(json, "characterSwitching") == switching[i])
+      mode->allow_character_selection = GameMode::manual_change_character_t(i);
+  mode->duration_turn = json_num(json, "turnDuration", mode->duration_turn);
+  mode->character.init_energy = json_num(json, "initialEnergy", mode->character.init_energy);
+  mode->character.max_energy = json_num(json, "maxEnergy", mode->character.max_energy);
+  mode->duration_before_death_mode = json_num(json, "deathModeDelay", mode->duration_before_death_mode);
+  mode->damage_per_turn_during_death_mode = json_num(json, "deathModeDamage", mode->damage_per_turn_during_death_mode);
+  mode->gravity = json_num(json, "gravity", mode->gravity);
+  // weapons: {<id>: {ammo, <setting>: value}} (WeaponCfgBox::Apply)
+  for (Weapon* w : mode->GetWeaponsList()->GetList()) {
+    std::string key = "weapons." + w->GetID() + ".";
+    w->WriteInitialNbAmmo(json_num(json, (key + "ammo").c_str(), w->ReadInitialNbAmmo()));
+    for (ConfigElement* e : *w->GetConfig()) {
+      int min, v = ElementValue(e, &min);
+      if (e->m_important) SetElementValue(e, json_num(json, (key + e->m_name).c_str(), v));
+    }
+  }
+}
+
+// In-game menus (pause, help, options) are the UI's: show one and wait for
+// wx_command resume/quit. Returns true when the player quits the game.
+static enum { NO_MENU, IN_MENU, RESUMED, QUIT } menu_state = NO_MENU;
+
+bool web::ShowMenu(const char* name)
+{
+  emit("menu", ("{\"name\":" + Quote(name) + "}").c_str());
+  for (menu_state = IN_MENU; menu_state == IN_MENU; SDL_Delay(20)) {
+    NetworkThread::Poll(); // keep the connection alive, as Menu::HandleEvents does
+    SDL_PumpEvents();
+    SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  }
+  bool quit = menu_state == QUIT;
+  menu_state = NO_MENU;
+  return quit;
+}
+
 // --- exports ------------------------------------------------------------------
+static bool Bool(const char* json, const char* path, bool current)
+{
+  std::string v = Str(json, path);
+  return v.empty() ? current : v == "true";
+}
+
 extern "C" {
 
+// Engine-side data for the menus: teams, maps and game modes (built-in and
+// saved), the custom teams of the Teams editor, and the volumes.
 EMSCRIPTEN_KEEPALIVE const char* wx_catalog()
 {
   static std::string json;
   std::vector<std::string> teams, modes;
   for (Team* t : GetTeamsList().full_list) teams.push_back(t->GetId());
   for (auto& m : GameMode::ListGameModes()) modes.push_back(m.first);
+  std::string custom;
+  GetCustomTeamsList().LoadList();
+  for (CustomTeam* t : GetCustomTeamsList().GetList())
+    custom += (custom.empty() ? "" : ",") + std::string("{\"name\":") + Quote(t->GetName())
+            + ",\"characters\":" + List(t->GetCharactersNameList()) + "}";
   const Config* cfg = Config::GetConstInstance();
   json = "{\"teams\":" + List(teams) + ",\"maps\":" + List(MapsList::GetInstance()->GetAvailableMaps())
-       + ",\"gameModes\":" + List(modes) + ",\"config\":{\"music\":" + std::to_string(cfg->GetVolumeMusic())
+       + ",\"gameModes\":" + List(modes) + ",\"customTeams\":[" + custom + "]"
+       + ",\"config\":{\"music\":" + std::to_string(cfg->GetVolumeMusic())
        + ",\"effects\":" + std::to_string(cfg->GetVolumeEffects()) + "}}";
   return json.c_str();
 }
 
-// {music, effects: 0-100, quality: low|medium|high|auto}.
-// No translations on the web yet (ENABLE_NLS off).
+// Weapons of a game mode as the Game tab edits them (WeaponCfgBox):
+// [{id, name, ammo, settings: [{name, value, min, bool}]}].
+EMSCRIPTEN_KEEPALIVE const char* wx_weapons(const char* mode_name)
+{
+  static std::string json;
+  json = "[";
+  if (!GameIsRunning()) {
+    Config::GetInstance()->SetGameMode(mode_name);
+    GameMode* mode = GameMode::GetInstance();
+    mode->Load();
+    for (Weapon* w : mode->GetWeaponsList()->GetList()) {
+      std::string settings;
+      for (ConfigElement* e : *w->GetConfig()) {
+        if (!e->m_important) continue;
+        int min, v = ElementValue(e, &min);
+        settings += (settings.empty() ? "" : ",") + std::string("{\"name\":") + Quote(e->m_name)
+                  + ",\"value\":" + std::to_string(v) + ",\"min\":" + std::to_string(min)
+                  + ",\"bool\":" + (e->m_type == ConfigElement::TYPE_BOOL ? "true" : "false") + "}";
+      }
+      json += (json.size() > 1 ? "," : "") + std::string("{\"id\":") + Quote(w->GetID()) + ",\"name\":" + Quote(w->GetName())
+            + ",\"ammo\":" + std::to_string(w->ReadInitialNbAmmo()) + ",\"settings\":[" + settings + "]}";
+    }
+  }
+  json += "]";
+  return json.c_str();
+}
+
+// The Options menu (options_menu.cpp SaveOptions); every key is optional.
+// {music, effects: 0-100, musicOn, effectsOn, frequency: Hz, warnNewPlayer,
+//  wind: 0-100, multisky, energy, names, quality: low|medium|high, maxFps,
+//  resolution: internal height (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize}
+// No translations on the web yet (ENABLE_NLS off): language is the UI's.
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
   Config* cfg = Config::GetInstance();
+  JukeBox* jukebox = JukeBox::GetInstance();
   uint max = Config::GetMaxVolume();
   double music = json_num(json, "music", -1), effects = json_num(json, "effects", -1);
-  if (music >= 0) {
-    cfg->SetSoundMusic(music > 0);
-    cfg->SetVolumeMusic(uint(music * max / 100));
+  if (music >= 0) cfg->SetVolumeMusic(uint((music * max + 50) / 100));
+  if (effects >= 0) cfg->SetVolumeEffects(uint((effects * max + 50) / 100));
+  bool music_on = Bool(json, "musicOn", cfg->GetSoundMusic());
+  if (music_on != cfg->GetSoundMusic()) jukebox->ActiveMusic(music_on);
+  cfg->SetSoundEffects(Bool(json, "effectsOn", cfg->GetSoundEffects()));
+  jukebox->SetFrequency(json_num(json, "frequency", cfg->GetSoundFrequency())); // reopens audio on change
+  cfg->SetWarnOnNewPlayer(Bool(json, "warnNewPlayer", cfg->GetWarnOnNewPlayer()));
+
+  uint wind = json_num(json, "wind", cfg->GetWindParticlesPercentage());
+  if (wind != cfg->GetWindParticlesPercentage()) {
+    cfg->SetWindParticlesPercentage(wind);
+    if (GameIsRunning()) Wind::GetRef().Reset();
   }
-  if (effects >= 0) {
-    cfg->SetSoundEffects(effects > 0);
-    cfg->SetVolumeEffects(uint(effects * max / 100));
-  }
+  cfg->SetDisplayMultiLayerSky(Bool(json, "multisky", cfg->GetDisplayMultiLayerSky()));
+  cfg->SetDisplayEnergyCharacter(Bool(json, "energy", cfg->GetDisplayEnergyCharacter()));
+  cfg->SetDisplayNameCharacter(Bool(json, "names", cfg->GetDisplayNameCharacter()));
   std::string quality = Str(json, "quality");
   if (!quality.empty())
-    frame_height = quality == "low" ? 360 : quality == "medium" ? 480 : quality == "high" ? 720 : 0;
+    cfg->SetQuality(quality == "low" ? QUALITY_16BPP : quality == "medium" ? QUALITY_MIX : QUALITY_32BPP);
+  Video* video = AppWarmux::GetInstance()->video;
+  video->SetMaxFps(json_num(json, "maxFps", video->GetMaxFps()));
+  frame_height = json_num(json, "resolution", frame_height); // "Resolution": the internal one on the web
+  if (GameIsRunning()) FitVideoToCanvas();
+
+  cfg->SetLeftHandedMouse(Bool(json, "lefthanded", cfg->GetLeftHandedMouse()));
+  cfg->SetScrollOnBorder(Bool(json, "scrollOnBorder", cfg->GetScrollOnBorder()));
+  cfg->SetScrollBorderSize(json_num(json, "scrollBorderSize", cfg->GetScrollBorderSize()));
   cfg->Save();
   web::SyncConfig();
 }
 
-// {map, mode, teams: [{id, player: human|ai|ai_dumb|ai_strong, characters}], network?}
+// {map, mode, rules?: GameRules, teams: [{id, name, group, characters,
+//  player: human|ai|ai_dumb|ai_strong}], network?}
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   Config* cfg = Config::GetInstance();
@@ -234,8 +369,10 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
     std::string player = Str(json, t + "player");
     std::string ai = player == "human" ? NO_AI_NAME : player == "ai_dumb" ? DUMB_AI_NAME
                    : player == "ai_strong" ? STRONG_AI_NAME : DEFAULT_AI_NAME;
-    teams.push_back({Str(json, t + "id"), "", uint(json_num(json, (t + "characters").c_str(), 4)), ai, uint(i)});
+    teams.push_back({Str(json, t + "id"), Str(json, t + "name"), uint(json_num(json, (t + "characters").c_str(), 4)),
+                     ai, uint(json_num(json, (t + "group").c_str(), i))});
   }
+  game_rules = json; // rules and weapons: applied by ApplyGameRules
   // network: {role: host|join, relay?, room, password?}
   net.role = Str(json, "network.role");
   std::string relay = Str(json, "network.relay");
@@ -245,17 +382,39 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
   game_requested = true;
 }
 
-// {type: pause|resume|quit} or {type: weapon, id}
+// Custom teams (options_menu.cpp Teams editor), saved in the personal config
+// dir like natively: {name, characters: [10 names], previous?: old name}.
+static void SaveCustomTeam(const char* json)
+{
+  GetCustomTeamsList().LoadList();
+  std::string previous = Str(json, "previous");
+  CustomTeam* team = previous.empty() ? NULL : GetCustomTeamsList().GetByName(previous);
+  if (!team) team = new CustomTeam(Str(json, "name"));
+  team->SetName(Str(json, "name"));
+  for (uint i = 0; i < CustomTeam::MAX_CHARACTERS; i++)
+    team->SetCharacterName(i, Str(json, "characters." + std::to_string(i)));
+  team->Save();
+  if (previous.empty()) delete team; // not in the list: LoadList() reads it back
+  web::SyncConfig();
+}
+
+// {type: pause|resume|quit} or {type: weapon, id} in game;
+// {type: save-team, ...} or {type: delete-team, name} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
 {
-  if (!GameIsRunning()) return;
   std::string type = Str(json, "type");
-  if (type == "pause" || type == "resume") {
-    bool pause = type == "pause";
-    GameTime::GetInstance()->SetWaitingForUser(pause);
-    pause ? JukeBox::GetInstance()->Pause() : JukeBox::GetInstance()->Resume();
-  } else if (type == "quit") {
-    Game::GetInstance()->UserAsksForEnd();
+  if (type == "save-team") return SaveCustomTeam(json);
+  if (type == "delete-team") {
+    GetCustomTeamsList().LoadList();
+    if (CustomTeam* team = GetCustomTeamsList().GetByName(Str(json, "name"))) team->Delete();
+    return web::SyncConfig();
+  }
+  if (!GameIsRunning()) return;
+  if (type == "pause") {
+    if (menu_state == NO_MENU) Game::GetInstance()->UserAsksForMenu(); // as Esc does
+  } else if (type == "resume" || type == "quit") {
+    if (menu_state == IN_MENU) menu_state = type == "quit" ? QUIT : RESUMED;
+    else if (type == "quit") Game::GetInstance()->UserAsksForEnd();
   } else if (type == "weapon") {
     std::string id = Str(json, "id");
     for (Weapon* w : Game::GetInstance()->GetWeaponsList()->GetList())

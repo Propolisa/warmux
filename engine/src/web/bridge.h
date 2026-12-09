@@ -16,6 +16,11 @@ void GameStarted();
 void GameOver();
 // Persists the personal config dir (IndexedDB).
 void SyncConfig();
+// Applies the Game tab of the UI (rules, weapons) over the loaded game mode.
+void ApplyGameRules();
+// Shows an in-game menu of the UI ("pause", "help", "options") until the
+// player resumes; true when they quit the game instead.
+bool ShowMenu(const char* name);
 
 }
 

@@ -39,6 +39,9 @@
 #include "sound/jukebox.h"
 #include "weapon/weapons_list.h"
 #include <SDL_events.h>
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 
 
 void ManMachineInterface::Reset()
@@ -229,8 +232,12 @@ void ManMachineInterface::HandleKeyReleased(const Key_t &key)
       Interface::GetInstance()->ToggleMinimap();
       return;
     case KEY_MENU_OPTIONS_FROM_GAME: {
+#ifdef __EMSCRIPTEN__
+      web::ShowMenu("options"); // the web UI's options menu
+#else
       OptionMenu options_menu;
       options_menu.Run();
+#endif
       return;
     }
     case KEY_MOVE_CAMERA_RIGHT:

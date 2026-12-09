@@ -1,27 +1,22 @@
-// Warmux relay: game rooms over WebSocket (see docs/ARCHITECTURE.md, "Online play").
+// Warmux relay for Node: rooms, WebRTC signaling and relayed game data over one
+// port (LAN, tunnels, any small host). Protocol: protocol.js and
+// docs/ARCHITECTURE.md, "Online play".
 //
-//   WS  /host/<room>?version=<v>&locked=1   create a room; this socket carries every client
-//   WS  /join/<room>                         join a room; this socket is a plain byte stream
-//   GET /rooms                               [{ name, version, locked, players }]
-//   GET /healthz                             "ok"
-//   GET /*                                   files from `staticDir`, if given
-//
-// The host's socket multiplexes its clients. Every binary frame on it starts with
-// a 5-byte header: u8 type (OPEN | DATA | CLOSE) and u32 big-endian connection id.
+//   WS  /host/<room>, /join/<room>   see protocol.js
+//   WS  /rooms                       pushes the room list on every change
+//   GET /rooms                       [{ name, version, locked, players }]
+//   GET /healthz                     "ok"
+//   GET /*                           files from `staticDir`, if given
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
+import {
+  CLOSE, DATA, LIMITS, MAX_CLIENTS_PER_ROOM, MAX_FRAME, OPEN, RateLimiter, SIGNAL, STUN,
+  frame, parseFrame, parseRoute, roomInfo, welcome,
+} from './protocol.js';
 
-export const OPEN = 1;
-export const DATA = 2;
-export const CLOSE = 3;
-export const HEADER_SIZE = 5;
-
-const ROOM_NAME = /^[\w .-]{1,32}$/;
 const MAX_ROOMS = 1000;
-const MAX_CLIENTS_PER_ROOM = 15;
-const MAX_FRAME = 1 << 20;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript',
@@ -30,62 +25,68 @@ const MIME = {
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 };
 
-export function frame(type, id, payload = Buffer.alloc(0)) {
-  const buf = Buffer.allocUnsafe(HEADER_SIZE + payload.length);
-  buf[0] = type;
-  buf.writeUInt32BE(id, 1);
-  payload.copy(buf, HEADER_SIZE);
-  return buf;
-}
-
+// `relayData`: carry game data for peers whose WebRTC connection fails.
 // `stats`: log the messages and bytes received per second (to size hosting).
-export function createRelay({ staticDir, heartbeatMs = 30_000, stats = false } = {}) {
-  const rooms = new Map(); // name -> { host, version, locked, clients: Map<id, ws>, nextId }
+export function createRelay({ staticDir, relayData = true, iceServers = STUN, heartbeatMs = 30_000,
+  stats = false, limits = LIMITS } = {}) {
+  const rooms = new Map(); // name -> { host, version, locked, peers, clients: Map<id, ws>, nextId }
+  const listeners = new Set(); // sockets subscribed to the room list
+  const limiters = Object.fromEntries(Object.entries(limits).map(([k, n]) => [k, new RateLimiter(n)]));
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME });
+  const listRooms = () => JSON.stringify([...rooms].map(([name, room]) => roomInfo(name, room)));
+  const roomsChanged = () => { const list = listRooms(); for (const ws of listeners) ws.send(list); };
 
   const server = http.createServer((req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     const { pathname } = new URL(req.url, 'http://relay');
-    if (pathname === '/rooms') {
-      const list = [...rooms].map(([name, r]) =>
-        ({ name, version: r.version, locked: r.locked, players: 1 + r.clients.size }));
-      return reply(res, 200, JSON.stringify(list), MIME['.json']);
-    }
+    if (pathname === '/rooms') return reply(res, 200, listRooms(), MIME['.json']);
     if (pathname === '/healthz') return reply(res, 200, 'ok');
     if (staticDir) return serveStatic(res, path.resolve(staticDir), pathname);
     reply(res, 404, 'not found');
   });
 
   server.on('upgrade', (req, socket, head) => {
-    const url = new URL(req.url, 'http://relay');
-    const [, role, rawName = ''] = url.pathname.split('/');
-    const name = safeDecode(rawName);
-    const room = rooms.get(name);
-    const status = !ROOM_NAME.test(name) || (role !== 'host' && role !== 'join') ? 400
-      : role === 'host' ? (room ? 409 : rooms.size >= MAX_ROOMS ? 503 : 0)
-      : !room ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0;
+    const ip = req.socket.remoteAddress;
+    const isList = new URL(req.url, 'http://relay').pathname === '/rooms';
+    const route = isList ? { role: 'rooms' } : parseRoute(req.url);
+    const room = route && rooms.get(route.name);
+    const status = !route ? 400
+      : !limiters[route.role].allow(ip) ? 429
+      : route.role === 'host' ? (room ? 409 : rooms.size >= MAX_ROOMS ? 503 : 0)
+      : route.role === 'join' ? (!room ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0)
+      : 0;
     if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     wss.handleUpgrade(req, socket, head, (ws) => {
-      watchAlive(ws);
+      ws.alive = true;
+      ws.on('pong', () => { ws.alive = true; });
       if (stats) ws.on('message', (msg) => { received.msgs++; received.bytes += msg.length; });
-      if (role === 'host') host(ws, name, url.searchParams);
+      if (isList) {
+        listeners.add(ws);
+        ws.on('close', () => listeners.delete(ws));
+        return ws.send(listRooms());
+      }
+      ws.send(welcome(iceServers, relayData));
+      if (route.role === 'host') host(ws, route);
       else join(ws, room);
     });
   });
 
-  function host(ws, name, params) {
+  function host(ws, { name, version, locked }) {
     if (rooms.has(name)) return ws.close(4009, 'room exists');
-    const room = { host: ws, version: params.get('version') ?? '', locked: params.get('locked') === '1',
-      clients: new Map(), nextId: 1 };
+    const room = { host: ws, version, locked, peers: 0, clients: new Map(), nextId: 1 };
     rooms.set(name, room);
+    roomsChanged();
     ws.on('message', (msg, isBinary) => {
-      const client = isBinary && msg.length >= HEADER_SIZE && room.clients.get(msg.readUInt32BE(1));
+      const f = isBinary && parseFrame(msg);
+      const client = f && room.clients.get(f.id);
       if (!client) return;
-      if (msg[0] === DATA) client.send(msg.subarray(HEADER_SIZE));
-      else if (msg[0] === CLOSE) client.close(1000);
+      if (f.type === SIGNAL) client.send(Buffer.from(f.payload).toString());
+      else if (f.type === DATA && relayData) client.send(f.payload);
+      else if (f.type === CLOSE) client.close(1000);
     });
     ws.on('close', () => {
       rooms.delete(name);
+      roomsChanged();
       for (const client of room.clients.values()) client.close(1001, 'host left');
     });
   }
@@ -93,16 +94,22 @@ export function createRelay({ staticDir, heartbeatMs = 30_000, stats = false } =
   function join(ws, room) {
     const id = room.nextId++;
     room.clients.set(id, ws);
+    room.peers++;
+    roomsChanged();
     room.host.send(frame(OPEN, id));
-    ws.on('message', (msg, isBinary) => isBinary && room.host.send(frame(DATA, id, msg)));
-    ws.on('close', () => room.clients.delete(id) && room.host.send(frame(CLOSE, id)));
+    ws.on('message', (msg, isBinary) => {
+      if (!isBinary) room.host.send(frame(SIGNAL, id, msg));
+      else if (relayData) room.host.send(frame(DATA, id, msg));
+    });
+    ws.on('close', () => {
+      if (!room.clients.delete(id)) return;
+      room.peers--;
+      roomsChanged();
+      room.host.send(frame(CLOSE, id));
+    });
   }
 
   // Drop peers that stopped answering pings (closing a host also closes its room).
-  function watchAlive(ws) {
-    ws.alive = true;
-    ws.on('pong', () => { ws.alive = true; });
-  }
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.alive) ws.terminate();
@@ -132,12 +139,9 @@ function reply(res, status, body, type = 'text/plain') {
   res.writeHead(status, { 'Content-Type': type }).end(body);
 }
 
-function safeDecode(text) {
-  try { return decodeURIComponent(text); } catch { return ''; }
-}
-
 function serveStatic(res, root, pathname) {
-  let file = path.join(root, path.normalize(safeDecode(pathname)));
+  let file;
+  try { file = path.join(root, path.normalize(decodeURIComponent(pathname))); } catch { return reply(res, 400, 'bad path'); }
   if (!file.startsWith(root)) return reply(res, 403, 'forbidden');
   if (fs.statSync(file, { throwIfNoEntry: false })?.isDirectory()) file = path.join(file, 'index.html');
   fs.createReadStream(file)

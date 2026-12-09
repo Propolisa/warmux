@@ -1287,10 +1287,14 @@ bool Game::MenuQuitPause()
   Network::GetInstance()->SendActionToAll(a);
 
   bool exit = false;
+#ifdef __EMSCRIPTEN__
+  exit = web::ShowMenu("pause"); // the web UI's pause menu
+#else
   menu = new PauseMenu(exit);
   menu->Run();
   delete menu;
   menu = NULL;
+#endif
 
   GameTime::GetInstance()->SetWaitingForUser(false);
 
@@ -1308,10 +1312,14 @@ void Game::MenuHelpPause()
   Action a(Action::ACTION_ANNOUNCE_PAUSE);
   Network::GetInstance()->SendActionToAll(a);
 
+#ifdef __EMSCRIPTEN__
+  web::ShowMenu("help");
+#else
   menu = new HelpMenu();
   menu->Run();
   delete menu;
   menu = NULL;
+#endif
 
   GameTime::GetInstance()->SetWaitingForUser(false);
 
