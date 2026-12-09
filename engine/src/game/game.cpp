@@ -241,6 +241,7 @@ void Game::EndInitGameData_NetGameMaster()
   while (Network::IsConnected()
          && net->GetNbPlayersWithState(Player::STATE_READY) != net->GetNbPlayersConnected()) {
 
+    NetworkThread::Poll(); // no network thread on the web
     ActionHandler::GetInstance()->ExecFrameLessActions();
     SDL_Delay(200);
   }
@@ -254,6 +255,7 @@ void Game::EndInitGameData_NetGameMaster()
   while (Network::IsConnected()
          && net->GetNbPlayersWithState(Player::STATE_CHECKED) != net->GetNbPlayersConnected()) {
 
+    NetworkThread::Poll(); // no network thread on the web
     ActionHandler::GetInstance()->ExecFrameLessActions();
     SDL_Delay(200);
   }
@@ -277,6 +279,7 @@ void Game::EndInitGameData_NetClient()
          && !net->IsGameMaster()
          && net->GetState() == WNet::NETWORK_READY_TO_PLAY)
   {
+    NetworkThread::Poll(); // no network thread on the web
     ActionHandler::GetInstance()->ExecFrameLessActions();
     SDL_Delay(100);
   }

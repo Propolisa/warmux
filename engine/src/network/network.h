@@ -59,9 +59,12 @@ class NetworkThread
   static bool ReceiveOnce(int timeout);
   static int ThreadRun(void* no_param);
 public:
+  // No threads on the web: the main loop and every loop waiting for the
+  // network call this; it does nothing where a network thread runs.
 #ifdef __EMSCRIPTEN__
-  // No threads on the web: the main loop must call this once per frame
   static void Poll();
+#else
+  static void Poll() {}
 #endif
   static void Start();
   static void Stop() { stop_thread = true; }
