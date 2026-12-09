@@ -1,0 +1,41 @@
+<script setup lang="ts">
+// Menu (engine/src/menu/menu.cpp): stretched background, content, and the
+// OK / Cancel picture buttons centered at the bottom. Esc = cancel.
+import { onBeforeUnmount } from 'vue'
+import WxSprite from './WxSprite.vue'
+import { art, go } from '../store'
+import { play } from '../sound'
+
+const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean }>(), { bg: 'menu/background.jpg', cancel: true })
+const emit = defineEmits<{ ok: []; cancel: [] }>()
+
+function onOk() { play('ok'); emit('ok') }
+function onCancel() { play('cancel'); emit('cancel'); go('main') }
+const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.cancel && onCancel()
+addEventListener('keydown', onKey)
+onBeforeUnmount(() => removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <div class="menu" :style="{ backgroundImage: `url(${art(bg)})` }">
+    <div class="content"><slot /></div>
+    <footer v-if="ok || cancel">
+      <WxSprite v-if="ok" src="menu/validate.png" label="OK" :w="32" :h="32" vertical @click="onOk" />
+      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical @click="onCancel" />
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.menu {
+  position: fixed; inset: 0; display: flex; flex-direction: column;
+  background: #000 center / 100% 100% no-repeat;
+  padding: calc(var(--safe-t) + var(--margin)) calc(var(--safe-r) + var(--margin)) var(--safe-b) calc(var(--safe-l) + var(--margin));
+}
+@media (orientation: portrait) { .menu { background-size: cover; } }
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+footer {
+  display: flex; justify-content: center; gap: calc(48 * var(--px));
+  height: calc(40 * var(--px)); align-items: center; flex: none;
+}
+</style>
