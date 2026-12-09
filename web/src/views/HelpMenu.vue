@@ -8,7 +8,10 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import { art } from '../store'
-import { TOUCH_CONTROLS } from '../controls'
+import { TOUCH_CONTROLS, type TouchControl } from '../controls'
+import ControlArt from '../components/ControlArt.vue'
+
+const PAUSE: TouchControl = { action: 'pause', label: 'Pause', zone: 'top', icon: 'M8 5v14M16 5v14' }
 
 type Caption = [text: string, x: number, y: number, w: number]
 const FIGURES: Record<string, { img: string; size: number; captions: Caption[] }> = {
@@ -78,11 +81,10 @@ const tab = ref('ingame')
       </figure>
 
       <ul v-else-if="tab === 'touch'" class="legend">
-        <li v-for="c in TOUCH_CONTROLS" :key="c.action">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="c.icon" /></svg>
+        <li v-for="c in [...TOUCH_CONTROLS, PAUSE]" :key="c.action">
+          <span class="tile"><ControlArt :control="c" /></span>
           <span>{{ c.label }}</span>
         </li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg><span>Pause</span></li>
       </ul>
 
       <dl v-else-if="tab === 'keyboard'" class="shortkeys">
@@ -109,10 +111,9 @@ const tab = ref('ingame')
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
 }
 .legend li { display: flex; align-items: center; gap: var(--gap); font-weight: var(--bold); }
-.legend svg {
-  flex: none; width: calc(48 * var(--px)); height: calc(48 * var(--px)); padding: calc(10 * var(--px));
-  border-radius: 50%; background: var(--c-touch); border: var(--border) solid var(--c-box-border);
-  fill: none; stroke: var(--c-text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+.legend .tile {
+  flex: none; display: grid; place-items: center; width: calc(52 * var(--px)); height: calc(52 * var(--px)); padding: 3px;
+  border-radius: 22%; background: rgb(160 160 160 / 0.55); border: var(--border) solid rgb(255 255 255 / 0.8);
 }
 .shortkeys {
   display: grid; grid-template-columns: auto 1fr; gap: var(--margin) var(--gap); align-items: center; margin: 0;

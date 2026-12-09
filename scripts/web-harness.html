@@ -3,6 +3,7 @@
      debugging and scripts/web-smoke.mjs. Serve the repository root over HTTP
      and open /scripts/web-harness.html:
        ?map=<id>  map pack to mount (default: the smallest)
+       ?engine=<dir>  engine build to load (default ../web/public/engine/)
        ?menu      show the engine's own menus instead of waiting for wx_start_game
      Engine events are logged and collected in window.events. -->
 <meta charset="utf-8">
@@ -14,8 +15,8 @@
 </style>
 <canvas id="canvas" tabindex="0"></canvas>
 <script type="module">
-  const base = new URL('../web/public/engine/', location.href)
   const params = new URLSearchParams(location.search)
+  const base = new URL(params.get('engine') ?? '../web/public/engine/', location.href)
   const { packs } = await (await fetch(new URL('packs.json', base))).json()
   const map = params.get('map') ?? packs.filter((p) => p.map).sort((a, b) => a.size - b.size)[0].map
 

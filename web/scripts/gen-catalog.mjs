@@ -146,6 +146,7 @@ for (const f of readdirSync(join(data, 'menu'))) if (/\.(png|jpg)$/.test(f) && !
 for (const f of ['help_interface.png', 'help_ingame.jpg', 'help_minimap.png']) useArt(`menu/${f}`)
 for (const f of ['cancel', 'clic', 'error', 'ok']) useArt(`sound/default/misc/${f}.ogg`)
 useArt('music/menu/Divertissement_pour_flute.ogg')
+useArt('interface/not_skin/background_control_interface.png')
 useArt('font/Ubuntu-R.ttf')
 // PWA icons (public/manifest.webmanifest); the maskable one is the SVG logo
 // inset into the safe zone on the theme color.
