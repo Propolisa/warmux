@@ -86,7 +86,7 @@ addToLibrary({
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => { room.state = 0; };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
-      ws.onclose = () => {
+      ws.onclose = ws.onerror = () => {
         room.state = WxNet.CLOSED;
         for (const handle of room.conns.values()) WxNet.sockets[handle].state = WxNet.CLOSED;
         if (WxNet.room === room) WxNet.room = null;
@@ -108,7 +108,7 @@ addToLibrary({
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => { conn.state = 0; };
     ws.onmessage = (e) => conn.push(new Uint8Array(e.data));
-    ws.onclose = () => { conn.state = WxNet.CLOSED; };
+    ws.onclose = ws.onerror = () => { conn.state = WxNet.CLOSED; };
     return WxNet.add(conn);
   },
 

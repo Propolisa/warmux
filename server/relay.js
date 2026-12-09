@@ -63,7 +63,7 @@ export function createRelay({ staticDir, heartbeatMs = 30_000 } = {}) {
     const status = !ROOM_NAME.test(name) || (role !== 'host' && role !== 'join') ? 400
       : role === 'host' ? (room ? 409 : rooms.size >= MAX_ROOMS ? 503 : 0)
       : !room ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0;
-    if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\n\r\n`);
+    if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     wss.handleUpgrade(req, socket, head, (ws) => {
       watchAlive(ws);
       if (role === 'host') host(ws, name, url.searchParams);

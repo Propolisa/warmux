@@ -1,69 +1,69 @@
-/* Design tokens. Theming = swapping these values; nothing else hardcodes
-   colors, spacing, radii, type sizes, layers or motion. Palette follows the
-   original Warmux menus: navy boxes (graphism.xml border_color #2b356c,
-   defaultColorBox rgba(80,80,159,.8)) over the sky/meadow artwork, white
-   Ubuntu type, sun-yellow highlights. */
+/* Design tokens. The default theme IS the original Warmux GUI: values come
+   from engine/src/graphic/colors.h, engine/data/graphism.xml and the widget
+   code in engine/src/gui (sizes in the engine's pixels, scaled by --px).
+   Theming = swapping these values. */
 @font-face {
   font-family: 'Ubuntu';
   src: url('/assets/font/Ubuntu-R.ttf') format('truetype');
-  font-display: swap;
+  font-display: block;
 }
 
 :root {
-  color-scheme: dark;
+  /* One engine pixel. 1px at the reference 1280×720, larger on big screens
+     (the engine scales option fonts by height/420, capped), never below 1px. */
+  --px: clamp(1px, calc(100vmin / 720), 1.6px);
 
-  /* color */
-  --c-ink: #ffffff;
-  --c-ink-dim: rgb(255 255 255 / 0.72);
-  --c-navy: #2b356c;
-  --c-surface: rgb(43 53 108 / 0.86);
-  --c-surface-2: rgb(80 80 159 / 0.82);
-  --c-surface-3: rgb(255 255 255 / 0.12);
-  --c-line: rgb(255 255 255 / 0.22);
-  --c-accent: #ffd447;          /* the menu sun */
-  --c-accent-ink: #2b2100;
-  --c-danger: #e0412d;
-  --c-ok: #68aa00;               /* energy_color_67_percent */
-  --c-scrim: rgb(10 14 40 / 0.62);
-  --c-touch: rgb(20 26 60 / 0.42);
-  --c-touch-active: rgb(255 212 71 / 0.55);
+  /* colors.h */
+  --c-text: rgb(64 64 64);                    /* dark_gray_color */
+  --c-text-hover: rgb(0 0 0);                 /* black_color */
+  --c-text-light: rgb(255 255 255);           /* white_color */
+  --c-title: rgb(255 0 0);                    /* primary_red_color (current tab) */
+  --c-hover-frame: rgb(255 0 0 / 0.44);       /* c_red, ButtonPic hover */
+  --c-box: rgb(255 255 255 / 0.63);           /* defaultOptionColorBox */
+  --c-box-border: rgb(59 88 129);             /* defaultOptionColorRect */
+  --c-input-focus: rgb(200 100 100 / 0.81);   /* highlightOptionColorBox */
+  --c-list-hover: rgb(75 163 200 / 0.3);      /* defaultListColor1 */
+  --c-list-selected: rgb(0 0 153 / 0.6);      /* defaultListColor2 */
+  --c-list-item: rgb(0 0 153 / 0.3);          /* defaultListColor3 */
+  --c-orange: rgb(255 192 0);                 /* orange_color */
+  --c-version: rgb(68 120 51);                /* menu.xml label color 447833 */
+  --c-credits-box: rgb(0 0 0 / 0.78);         /* credits ScrollBox Color(0,200) */
+  --c-credits-team: rgb(255 0 0 / 0.44);      /* c_red */
+  --c-credits-section: rgb(255 255 0 / 0.44); /* c_yellow */
+  --c-annulus: rgb(4 77 134);                 /* graphism.xml annulus_progress_color */
+  --c-hud-border: rgb(43 53 108);             /* graphism.xml border_color */
+  --c-scrim: rgb(0 0 0 / 0.5);
+  --c-touch: rgb(255 255 255 / 0.35);
+  --c-touch-active: rgb(255 192 0 / 0.6);
 
-  /* spacing (fluid between phone and desktop) */
-  --s-1: clamp(4px, 0.6vmin, 6px);
-  --s-2: clamp(8px, 1.2vmin, 12px);
-  --s-3: clamp(12px, 1.8vmin, 18px);
-  --s-4: clamp(16px, 2.6vmin, 28px);
-  --s-5: clamp(24px, 4vmin, 44px);
+  /* font.h sizes */
+  --font: 'Ubuntu', sans-serif;
+  --f-tiny: calc(10 * var(--px));
+  --f-small: calc(12 * var(--px));
+  --f-medium: calc(16 * var(--px));
+  --f-big: calc(24 * var(--px));
+  --f-large: calc(32 * var(--px));
+  --f-huge: calc(40 * var(--px));
+  /* SDL_ttf synthetic bold, as Font::FONT_BOLD */
+  --bold: 700;
+  --text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 rgb(0 0 0 / 0.75);
 
-  /* radii */
-  --r-1: 8px;
-  --r-2: 14px;
-  --r-3: 22px;
-  --r-round: 999px;
-
-  /* type */
-  --font: 'Ubuntu', system-ui, sans-serif;
-  --t-small: clamp(0.8rem, 0.75rem + 0.25vw, 0.9rem);
-  --t-body: clamp(0.95rem, 0.9rem + 0.3vw, 1.1rem);
-  --t-title: clamp(1.3rem, 1.1rem + 1vw, 1.9rem);
-  --t-hero: clamp(1.6rem, 1.2rem + 2vw, 2.6rem);
-
-  /* sizes */
-  --hit: 44px;                  /* minimum hit target */
+  /* widget metrics (engine pixels) */
+  --border: calc(2 * var(--px));
+  --margin: calc(5 * var(--px));
+  --gap: calc(10 * var(--px));
+  --icon: calc(100 * var(--px));              /* ButtonPic / torus pictures */
+  --torus: calc(110 * var(--px));
+  --hit: 24px;                                /* minimum hit target (fine pointer) */
   --touch-btn: clamp(52px, 13vmin, 84px);
-  --content-max: 960px;
-  --shadow: 0 6px 24px rgb(0 0 0 / 0.35);
 
   /* layers */
   --z-canvas: 0;
   --z-touch: 10;
   --z-overlay: 20;
-  --z-toast: 30;
 
-  /* motion */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-1: 120ms;
-  --dur-2: 240ms;
+  /* motion (the original has none; kept minimal) */
+  --dur: 120ms;
 
   /* safe areas */
   --safe-t: env(safe-area-inset-top, 0px);
@@ -73,9 +73,9 @@
 }
 
 @media (pointer: coarse) {
-  :root { --hit: 52px; }
+  :root { --hit: 44px; --px: clamp(1.1px, calc(100vmin / 480), 1.6px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --dur-1: 0ms; --dur-2: 0ms; }
+  :root { --dur: 0ms; }
 }

@@ -93,7 +93,8 @@ test('host accepts two browser clients and exchanges data over the relay', async
 
   host.close(hb);
   await until(() => bob.status(b) === CLOSED);
-  await until(async () => (await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json()).length === 0);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json(), []);
 });
 
 test('joining a missing room fails', async () => {

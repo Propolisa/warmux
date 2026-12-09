@@ -629,7 +629,7 @@ Surface Tile::GetPart(const Rectanglei& rec)
   Point2i firstCell = Clamp(rec.GetPosition()>> CELL_BITS);
   Point2i lastCell = Clamp((rec.GetPosition() + rec.GetSize())>> CELL_BITS);
   Point2i i = nbCells - 1;
-  bool    force_copy = SDL_GetVideoInfo()->vfmt->BytesPerPixel>2;
+  bool    force_copy = GetMainWindow().GetBytesPerPixel()>2;
 
   for (i.y = firstCell.y; i.y <= lastCell.y; i.y++) {
     uint index = i.y*nbCells.x;

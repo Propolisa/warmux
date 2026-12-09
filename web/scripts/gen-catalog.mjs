@@ -4,7 +4,7 @@
 // web/public/assets. Runs before `vite dev` / `vite build` (see package.json).
 // Dependency-free: the XML here is simple enough for a few regexes.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFileSync, statSync } from 'node:fs'
-import { join, dirname, extname } from 'node:path'
+import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -31,6 +31,14 @@ const surface = (xml, name) => {
   const m = xml.match(new RegExp(`<surface[^>]*name="${name}"[^>]*>`))
   return m ? attr(m[0], 'file') : undefined
 }
+// UI art keeps its engine/data path under assets/; an upscaled copy in
+// public/hd/<same path> (made by the art pipeline) wins when present.
+const art = {}
+function useArt(rel) {
+  if (!existsSync(join(data, rel))) return null
+  copy(join(data, rel), join(assets, rel))
+  return (art[rel] = existsSync(join(pub, 'hd', rel)) ? `hd/${rel}` : `assets/${rel}`)
+}
 const dirs = (p) => readdirSync(p).filter((d) => statSync(join(p, d)).isDirectory()).sort()
 
 // Copy only when changed (keeps dev restarts instant).
@@ -50,9 +58,7 @@ for (const id of dirs(join(data, 'team'))) {
   const xml = read(file)
   const characters = [...xml.matchAll(/<character\b[^>]*>/g)].map((m) => attr(m[0], 'name')).filter(Boolean)
   const flagFile = ['flag64.png', 'flag.png'].find((f) => existsSync(join(data, 'team', id, f)))
-  const flag = `assets/team/${id}.png`
-  if (flagFile) copy(join(data, 'team', id, flagFile), join(pub, flag))
-  teams.push({ id, name: tag(xml, 'name') ?? id, characters, flag: flagFile ? flag : null })
+  teams.push({ id, name: tag(xml, 'name') ?? id, characters, flag: flagFile ? useArt(`team/${id}/${flagFile}`) : null })
 }
 
 // ---- maps -----------------------------------------------------------------
@@ -62,11 +68,7 @@ for (const id of dirs(join(data, 'map'))) {
   if (!existsSync(file)) continue
   const xml = read(file)
   const previewFile = surface(xml, 'preview')
-  let preview = null
-  if (previewFile && existsSync(join(data, 'map', id, previewFile))) {
-    preview = `assets/map/${id}${extname(previewFile)}`
-    copy(join(data, 'map', id, previewFile), join(pub, preview))
-  }
+  const preview = previewFile ? useArt(`map/${id}/${previewFile}`) : null
   const authorXml = tag(xml, 'author') ?? ''
   maps.push({
     id,
@@ -83,7 +85,7 @@ for (const id of dirs(join(data, 'map'))) {
     water: tag(xml, 'water') ?? null,
   })
 }
-if (existsSync(join(data, 'map', 'random_map.jpg'))) copy(join(data, 'map', 'random_map.jpg'), join(assets, 'map', 'random.jpg'))
+useArt('map/random_map.jpg')
 
 // ---- game modes -----------------------------------------------------------
 const MODE_ORDER = ['classic', 'blitz', 'unlimited']
@@ -126,7 +128,9 @@ const languages = [...optionsCpp.matchAll(/AddLanguageItem\("([^"]+)",\s*"([^"]+
 
 // ---- credits --------------------------------------------------------------
 const authorsXml = read(join(data, 'authors.xml'))
-const credits = [...authorsXml.matchAll(/<section title="([^"]*)">([\s\S]*?)<\/section>/g)].map((s) => ({
+const credits = ['team', 'contributors', 'thanks'].map((group) => ({
+  title: group.toUpperCase(),
+  sections: [...(tag(authorsXml, group) ?? '').matchAll(/<section title="([^"]*)">([\s\S]*?)<\/section>/g)].map((s) => ({
   title: unescape(s[1]),
   people: [...s[2].matchAll(/<author>([\s\S]*?)<\/author>/g)].map((a) => ({
     name: tag(a[1], 'name') ?? '',
@@ -134,24 +138,17 @@ const credits = [...authorsXml.matchAll(/<section title="([^"]*)">([\s\S]*?)<\/s
     description: tag(a[1], 'description') ?? null,
     country: tag(a[1], 'country') ?? null,
   })),
+  })),
 }))
 
-// ---- UI art: menu backgrounds, icons, font --------------------------------
-const ui = [
-  ['menu/background.jpg', 'ui/background.jpg'],
-  ['menu/background_main.jpg', 'ui/background_main.jpg'],
-  ['menu/background_loading.jpg', 'ui/background_loading.jpg'],
-  ['menu/background_network.jpg', 'ui/background_network.jpg'],
-  ...['play', 'network', 'options', 'help', 'credits', 'quit', 'backtobattle'].map((n) => [`menu/i_${n}.png`, `ui/i_${n}.png`]),
-  ...['human', 'ai', 'ai_dumb', 'ai_strong'].map((n) => [`menu/player_local_${n}.png`, `ui/player_${n}.png`]),
-  ['menu/podium.png', 'ui/podium.png'],
-  ['menu/help_shortkeys.png', 'ui/help_shortkeys.png'],
-  ['menu/help_touch_interface.png', 'ui/help_touch_interface.png'],
-  ['font/Ubuntu-R.ttf', 'font/Ubuntu-R.ttf'],
-  ['icon/warmux_128x128.png', 'ui/icon-128.png'],
-]
-for (const [src, dest] of ui) if (existsSync(join(data, src))) copy(join(data, src), join(assets, dest))
-copy(join(root, 'logo.png'), join(assets, 'ui', 'logo.png'))
+// ---- UI art, sounds, font (paths as in engine/data, see useArt) ----------
+for (const f of readdirSync(join(data, 'menu'))) if (/\.(png|jpg)$/.test(f) && !f.startsWith('help_')) useArt(`menu/${f}`)
+for (const f of ['help_interface.png', 'help_ingame.jpg', 'help_minimap.png']) useArt(`menu/${f}`)
+for (const f of ['cancel', 'clic', 'error', 'ok']) useArt(`sound/default/misc/${f}.ogg`)
+useArt('music/menu/Divertissement_pour_flute.ogg')
+useArt('font/Ubuntu-R.ttf')
+useArt('icon/warmux_128x128.png')
+copy(join(root, 'logo.png'), join(assets, 'logo.png'))
 
 function engineVersion() {
   for (const [f, re] of [['CMakeLists.txt', /set\(VERSION "([^"]+)"\)/], ['configure.ac', /AC_INIT\(\[?[^,]+\]?,\s*\[?([^\],)]+)/]]) {
@@ -163,7 +160,7 @@ function engineVersion() {
 }
 const version = engineVersion()
 
-const catalog = { version, teams, maps, gameModes, keyBindings, languages, credits }
+const catalog = { version, teams, maps, gameModes, keyBindings, languages, credits, art }
 mkdirSync(pub, { recursive: true })
 writeFileSync(join(pub, 'catalog.json'), JSON.stringify(catalog))
 console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages; ${copied} assets copied`)
