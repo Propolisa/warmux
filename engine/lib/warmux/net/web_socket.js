@@ -1,21 +1,26 @@
-// Emscripten --js-library: TCP-like stream sockets over the Warmux relay
-// (server/relay.js), used by web_sdlnet.cpp. Browsers cannot listen, so a host
-// opens one WebSocket to the relay and every client that joins its room shows
-// up here as an accepted connection multiplexed over that socket.
+// Emscripten --js-library: TCP-like stream sockets for web_sdlnet.cpp, between
+// browsers, through the Warmux relay (server/, protocol in server/protocol.js).
+// Browsers cannot listen, so a host keeps one WebSocket to the relay ("hosting
+// a room") and every peer that joins shows up here as an accepted connection.
+// Game bytes go peer-to-peer over a WebRTC DataChannel (reliable, ordered);
+// if that fails and the relay allows it, they are relayed over the WebSockets.
 //
 // Addresses are `wss://relay.host[/prefix]/<room>`; a bare `<room>` uses
 // Module.relayUrl, else the page's own origin. A host's room comes from
-// Module.netHost = { address, locked } (set by the UI before hosting).
+// Module.netHost = { address, locked } (set before hosting).
+// Writes made while the engine runs are sent as one message when it yields
+// (once per frame), or every Module.netBatchMs milliseconds if set.
 //
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
-// bytes (or pending clients, for a listener) ready, -1 once closed, -2 while
+// bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
 // still connecting.
 addToLibrary({
   $WxNet: {
-    OPEN: 1, DATA: 2, CLOSE: 3, HEADER_SIZE: 5,
-    OPENED: 0, CONNECTING: -2, CLOSED: -1,
+    OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, HEADER_SIZE: 5,
+    OPENED: 0, CLOSED: -1, CONNECTING: -2,
+    RTC_TIMEOUT_MS: 10000,
     sockets: [null],
-    room: null, // { ws, listening, pending: [handle], conns: Map<id, handle> } while hosting
+    room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome }
 
     // A binary WebSocket, or null if the address is not a valid URL
     open(url) {
@@ -39,50 +44,146 @@ addToLibrary({
       return `${origin.replace(/^http/, 'ws').replace(/\/$/, '')}/${role}/${encodeURIComponent(room)}`;
     },
 
-    // A byte stream: received chunks are queued until read.
-    stream(send, close, state = WxNet.CONNECTING) {
-      return { state, chunks: [], size: 0, send, close,
-        push(bytes) { this.chunks.push(bytes); this.size += bytes.length; } };
+    // A byte stream over a transport { send(bytes), close() } set by connect().
+    stream() {
+      return {
+        state: WxNet.CONNECTING, chunks: [], size: 0, out: [], transport: null,
+        connect(transport) { this.transport = transport; this.state = WxNet.OPENED; },
+        push(bytes) { this.chunks.push(bytes); this.size += bytes.length; },
+        write(bytes) {
+          if (!this.out.length) {
+            const batch = Module.netBatchMs | 0;
+            batch ? setTimeout(() => this.flush(), batch) : queueMicrotask(() => this.flush());
+          }
+          this.out.push(bytes);
+        },
+        flush() {
+          if (this.state !== WxNet.OPENED || !this.out.length) return;
+          const all = new Uint8Array(this.out.reduce((n, b) => n + b.length, 0));
+          this.out.reduce((at, b) => (all.set(b, at), at + b.length), 0);
+          this.out = [];
+          this.transport.send(all);
+        },
+        close() {
+          this.flush();
+          this.state = WxNet.CLOSED;
+          this.transport?.close();
+        },
+      };
     },
 
-    hostConnection(room, id) {
-      const frame = (type, bytes = new Uint8Array(0)) => {
-        const buf = new Uint8Array(WxNet.HEADER_SIZE + bytes.length);
-        new DataView(buf.buffer).setUint32(1, id);
-        buf[0] = type;
-        buf.set(bytes, WxNet.HEADER_SIZE);
-        room.ws.send(buf);
-      };
-      const conn = WxNet.stream((bytes) => frame(WxNet.DATA, bytes), () => {
-        room.conns.delete(id);
-        if (conn.state !== WxNet.CLOSED) frame(WxNet.CLOSE);
-        WxNet.closeRoomIfIdle();
-      }, WxNet.OPENED);
-      return conn;
+    // Game data over a WebRTC DataChannel
+    channelTransport(pc, channel, conn) {
+      channel.binaryType = 'arraybuffer';
+      channel.onmessage = (e) => conn.push(new Uint8Array(e.data));
+      channel.onclose = () => { conn.state = WxNet.CLOSED; };
+      return { send: (bytes) => channel.send(bytes), close: () => pc.close(), rtc: true };
+    },
+
+    peerConnection(iceServers, signal) {
+      const pc = new RTCPeerConnection({ iceServers });
+      pc.onicecandidate = (e) => e.candidate && signal({ candidate: e.candidate });
+      return pc;
+    },
+
+    // Host side: a peer of the room, from OPEN to accepted connection
+    accept(room, id, transport) {
+      const peer = room.peers.get(id);
+      if (!peer || peer.handle) return transport.close();
+      if (!room.listening) return WxNet.dropPeer(room, id);
+      peer.conn.connect(transport);
+      peer.handle = WxNet.add(peer.conn);
+      room.pending.push(peer.handle);
+    },
+
+    dropPeer(room, id) {
+      room.peers.get(id)?.pc?.close();
+      room.peers.delete(id);
+      WxNet.hostSend(room, WxNet.CLOSE, id);
+      WxNet.closeRoomIfIdle();
+    },
+
+    hostSend(room, type, id, bytes = new Uint8Array(0)) {
+      if (typeof bytes === 'string') bytes = new TextEncoder().encode(bytes);
+      const buf = new Uint8Array(WxNet.HEADER_SIZE + bytes.length);
+      buf[0] = type;
+      new DataView(buf.buffer).setUint32(1, id);
+      buf.set(bytes, WxNet.HEADER_SIZE);
+      if (room.ws.readyState === 1) room.ws.send(buf);
+    },
+
+    async onHostSignal(room, id, msg) {
+      const peer = room.peers.get(id);
+      if (!peer) return;
+      if (msg.type === 'relay' && room.welcome.relayData) {
+        WxNet.accept(room, id, {
+          send: (bytes) => WxNet.hostSend(room, WxNet.DATA, id, bytes),
+          close: () => WxNet.dropPeer(room, id),
+        });
+      } else if (msg.sdp) {
+        const pc = peer.pc = WxNet.peerConnection(room.welcome.iceServers,
+          (m) => WxNet.hostSend(room, WxNet.SIGNAL, id, JSON.stringify(m)));
+        pc.ondatachannel = ({ channel }) => {
+          const transport = WxNet.channelTransport(pc, channel, peer.conn);
+          channel.onopen = () => WxNet.accept(room, id, { ...transport, close: () => WxNet.dropPeer(room, id) });
+        };
+        await pc.setRemoteDescription(msg.sdp);
+        await pc.setLocalDescription(await pc.createAnswer());
+        WxNet.hostSend(room, WxNet.SIGNAL, id, JSON.stringify({ sdp: pc.localDescription }));
+      } else if (msg.candidate) {
+        await peer.pc?.addIceCandidate(msg.candidate);
+      }
     },
 
     onHostMessage(room, data) {
-      const msg = new Uint8Array(data);
+      if (typeof data === 'string') {
+        room.welcome = JSON.parse(data);
+        room.state = WxNet.OPENED;
+        return;
+      }
+      const type = new Uint8Array(data)[0];
       const id = new DataView(data).getUint32(1);
-      const handle = room.conns.get(id);
-      if (msg[0] === WxNet.OPEN && room.listening) {
-        room.conns.set(id, WxNet.add(WxNet.hostConnection(room, id)));
-        room.pending.push(room.conns.get(id));
-      } else if (msg[0] === WxNet.OPEN) {
-        WxNet.hostConnection(room, id).close();
-      } else if (handle && msg[0] === WxNet.DATA) {
-        WxNet.sockets[handle].push(msg.subarray(WxNet.HEADER_SIZE));
-      } else if (handle && msg[0] === WxNet.CLOSE) {
-        WxNet.sockets[handle].state = WxNet.CLOSED;
+      const payload = new Uint8Array(data, WxNet.HEADER_SIZE);
+      const peer = room.peers.get(id);
+      if (type === WxNet.OPEN) {
+        room.peers.set(id, { conn: WxNet.stream() });
+      } else if (peer && type === WxNet.SIGNAL) {
+        WxNet.onHostSignal(room, id, JSON.parse(new TextDecoder().decode(payload))).catch(() => WxNet.dropPeer(room, id));
+      } else if (peer && type === WxNet.DATA) {
+        peer.conn.push(payload);
+      } else if (peer && type === WxNet.CLOSE && !peer.conn.transport?.rtc) {
+        peer.conn.state = WxNet.CLOSED; // a DataChannel outlives the relay's view of its peer
+        if (!peer.handle) room.peers.delete(id);
       }
     },
 
     closeRoomIfIdle() {
       const room = WxNet.room;
-      if (room && !room.listening && !room.conns.size) {
+      if (room && !room.listening && ![...room.peers.values()].some((p) => p.handle && p.conn.state !== WxNet.CLOSED)) {
         WxNet.room = null;
         room.ws.close();
       }
+    },
+
+    // Joining side: WebRTC first, relayed WebSocket data as the fallback
+    async join(ws, conn, welcome) {
+      const signal = (m) => ws.send(JSON.stringify(m));
+      const relay = () => {
+        signal({ type: 'relay' });
+        conn.connect({ send: (bytes) => ws.send(bytes), close: () => ws.close() });
+      };
+      if (typeof RTCPeerConnection === 'undefined') return welcome.relayData ? relay() : ws.close();
+      const pc = conn.pc = WxNet.peerConnection(welcome.iceServers, signal);
+      const channel = pc.createDataChannel('warmux');
+      const transport = WxNet.channelTransport(pc, channel, conn);
+      channel.onopen = () => conn.connect({ ...transport, close: () => { pc.close(); ws.close(); } });
+      setTimeout(() => {
+        if (conn.state !== WxNet.CONNECTING) return;
+        pc.close();
+        welcome.relayData ? relay() : ws.close();
+      }, WxNet.RTC_TIMEOUT_MS);
+      await pc.setLocalDescription(await pc.createOffer());
+      signal({ sdp: pc.localDescription });
     },
   },
 
@@ -93,12 +194,11 @@ addToLibrary({
       const ws = WxNet.open(`${WxNet.endpoint(address, 'host')}?version=${
         encodeURIComponent(UTF8ToString(version))}&locked=${locked ? 1 : 0}`);
       if (!ws) return 0;
-      const room = WxNet.room = { ws, listening: true, pending: [], conns: new Map(), state: WxNet.CONNECTING };
-      ws.onopen = () => { room.state = WxNet.OPENED; };
+      const room = WxNet.room = { ws, listening: true, pending: [], peers: new Map(), state: WxNet.CONNECTING };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
       ws.onclose = ws.onerror = () => {
         room.state = WxNet.CLOSED;
-        for (const handle of room.conns.values()) WxNet.sockets[handle].state = WxNet.CLOSED;
+        for (const peer of room.peers.values()) if (!peer.conn.transport?.rtc) peer.conn.state = WxNet.CLOSED;
         if (WxNet.room === room) WxNet.room = null;
       };
     }
@@ -110,10 +210,15 @@ addToLibrary({
   wx_net_connect: (address) => {
     const ws = WxNet.open(WxNet.endpoint(UTF8ToString(address), 'join'));
     if (!ws) return 0;
-    const conn = WxNet.stream((bytes) => ws.send(bytes), () => ws.close());
-    ws.onopen = () => { conn.state = WxNet.OPENED; };
-    ws.onmessage = (e) => conn.push(new Uint8Array(e.data));
-    ws.onclose = ws.onerror = () => { conn.state = WxNet.CLOSED; };
+    const conn = WxNet.stream();
+    ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') return conn.push(new Uint8Array(e.data));
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'welcome') WxNet.join(ws, conn, msg).catch(() => ws.close());
+      else if (msg.sdp) conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
+      else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
+    };
+    ws.onclose = ws.onerror = () => { if (!conn.transport?.rtc) conn.state = WxNet.CLOSED; };
     return WxNet.add(conn);
   },
 
@@ -123,9 +228,7 @@ addToLibrary({
   wx_net_status__deps: ['$WxNet'],
   wx_net_status: (handle) => {
     const sock = WxNet.sockets[handle];
-    if (sock.room) {
-      return sock.room.pending.length || sock.room.state;
-    }
+    if (sock.room) return sock.room.pending.length || sock.room.state;
     return sock.size || sock.state;
   },
 
@@ -133,7 +236,7 @@ addToLibrary({
   wx_net_send: (handle, ptr, len) => {
     const sock = WxNet.sockets[handle];
     if (sock.state !== WxNet.OPENED) return WxNet.CLOSED;
-    sock.send(HEAPU8.slice(ptr, ptr + len));
+    sock.write(HEAPU8.slice(ptr, ptr + len));
     return len;
   },
 

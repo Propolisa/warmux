@@ -2,7 +2,7 @@
 // missing, or with ?mock). Draws the chosen map's preview, the teams, and the
 // keys and taps it receives. Every third shot (Space or tap) ends the game,
 // to exercise the results screen.
-import type { Engine, GameSetup, Listener, Results } from './bridge'
+import type { CustomTeam, Engine, GameSetup, Listener, Results } from './bridge'
 import { art, catalog } from '../store'
 
 export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
@@ -14,6 +14,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
   let shots = 0
   let chargeStart = 0
   const keys: string[] = []
+  let customTeams: CustomTeam[] = []
 
   const image = (src: string) => Object.assign(new Image(), { src })
 
@@ -86,8 +87,16 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
         if (loaded >= 100) { clearInterval(tick); emit('game-started', undefined) }
       }, 150)
     },
+    catalog: () => ({ gameModes: catalog.value?.gameModes.map((m) => m.id) ?? [], customTeams: [...customTeams] }),
+    weapons: () => [],
     command(cmd) {
       if (cmd.type === 'pause' || cmd.type === 'resume') paused = cmd.type === 'pause'
+      if (cmd.type === 'pause') emit('menu', { name: 'pause' })
+      if (cmd.type === 'save-team' || cmd.type === 'delete-team') {
+        const old = cmd.type === 'save-team' ? cmd.previous : cmd.name
+        customTeams = customTeams.filter((t) => t.name !== old)
+        if (cmd.type === 'save-team') customTeams.push({ name: cmd.name, characters: cmd.characters })
+      }
       if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
     },
   }

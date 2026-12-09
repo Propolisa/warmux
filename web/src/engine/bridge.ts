@@ -28,12 +28,26 @@ export interface GameRules {
   rules: string; turnDuration: number; characterSwitching: string; initialEnergy: number
   maxEnergy: number; deathModeDelay: number; deathModeDamage: number; gravity: number
 }
-export interface GameSetup { map: string; mode: string; rules?: GameRules; teams: TeamSetup[]; network?: NetworkSetup }
-
-export interface Config {
-  music: number; effects: number; language: string; quality: 'low' | 'medium' | 'high'
-  energy: boolean; names: boolean; wind: number
+/** Weapon settings of the Game tab (WeaponCfgBox): ammo and setting values by weapon id. */
+export type WeaponRules = Record<string, Record<string, number>>
+export interface GameSetup {
+  map: string; mode: string; rules?: GameRules & { weapons?: WeaponRules }; teams: TeamSetup[]; network?: NetworkSetup
 }
+
+/** Options menu values (options_menu.cpp); `resolution` is the internal height (0: auto). */
+export interface Config {
+  music: number; effects: number; musicOn: boolean; effectsOn: boolean; frequency: number; warnNewPlayer: boolean
+  language: string; quality: 'low' | 'medium' | 'high'; resolution: number; maxFps: number
+  wind: number; multisky: boolean; energy: boolean; names: boolean
+  lefthanded: boolean; scrollOnBorder: boolean; scrollBorderSize: number
+}
+
+/** Teams editor entry (team/custom_team.cpp): head commander and 10 character names. */
+export interface CustomTeam { name: string; characters: string[] }
+/** Engine-side data (wx_catalog): what the player created, as opposed to the static catalog. */
+export interface LiveCatalog { gameModes: string[]; customTeams: CustomTeam[] }
+export interface WeaponSetting { name: string; value: number; min: number; bool: boolean }
+export interface WeaponConfig { id: string; name: string; ammo: number; settings: WeaponSetting[] }
 
 export interface TeamResult { id: string; name: string; energy: number; alive: boolean }
 export interface Results { winner: string | null; teams: TeamResult[] }
@@ -46,12 +60,16 @@ export interface EngineEvents {
   quit: void
   error: { message: string }
   net: { state: string; message?: string }
+  /** The game waits in an in-game menu until `resume` or `quit`. */
+  menu: { name: 'pause' | 'help' | 'options' }
   progress: { label: string; loaded: number; total: number }
 }
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
 
-export type Command = { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; id: string }
+export type Command =
+  | { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; id: string }
+  | ({ type: 'save-team'; previous?: string } & CustomTeam) | { type: 'delete-team'; name: string }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -60,6 +78,8 @@ export interface Engine {
   setConfig(config: Config): void
   startGame(setup: GameSetup): void | Promise<void>
   command(cmd: Command): void
+  catalog(): LiveCatalog
+  weapons(mode: string): WeaponConfig[]
 }
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
@@ -119,7 +139,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
   await mount(['core', 'music'])
   module.callMain([])
   await ready
-  const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [JSON.stringify(arg)])
+  const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
 
   return {
     mock: false,
@@ -131,5 +151,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
       call('wx_start_game', { ...setup, map })
     },
     command: (cmd) => call('wx_command', cmd),
+    catalog: () => JSON.parse(call('wx_catalog', '')),
+    weapons: (mode) => JSON.parse(call('wx_weapons', mode)),
   }
 }
