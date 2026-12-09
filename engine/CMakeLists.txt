@@ -67,7 +67,7 @@ if(EMSCRIPTEN)
     # (scripts/pack-data.mjs) and then calls Module.callMain().
     -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=createWarmux -sENVIRONMENT=web
     -sINVOKE_RUN=0 -sFORCE_FILESYSTEM
-    -lidbfs.js --pre-js ${PROJECT_SOURCE_DIR}/src/web/pre.js
+    -lidbfs.js "SHELL:--pre-js ${PROJECT_SOURCE_DIR}/src/web/pre.js"
     -sEXPORTED_RUNTIME_METHODS=callMain,FS,ccall,UTF8ToString)
   # Packs are mounted at /data (see scripts/pack-data.mjs).
   set(INSTALL_DATADIR /data/)
