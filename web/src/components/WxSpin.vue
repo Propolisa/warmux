@@ -57,12 +57,12 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 .torus img { width: 100%; height: 100%; }
 .torus .picture { width: auto; height: auto; max-width: 60%; max-height: 60%; }
 .progress {
-  width: calc(70 * var(--px)); height: calc(70 * var(--px)); border-radius: 50%;
+  width: calc(var(--torus) * 70 / 110); height: calc(var(--torus) * 70 / 110); border-radius: 50%;
   background: conic-gradient(from 207.5deg, var(--c-annulus) var(--sweep), transparent 0);
   mask: radial-gradient(closest-side, transparent calc(25 / 35 * 100%), #000 calc(25 / 35 * 100% + 0.5px));
 }
 .value {
-  top: auto; bottom: calc(18 * var(--px)); height: fit-content; width: max-content;
+  top: auto; bottom: calc(var(--torus) * 18 / 110); height: fit-content; width: max-content;
   color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option);
 }
 .label { font-size: var(--f-option); text-align: center; line-height: 1.1; }

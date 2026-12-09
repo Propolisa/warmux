@@ -9,8 +9,7 @@ set -euo pipefail
 
 BIN=${BIN:-build-native-debug/src/warmux}
 SECONDS_PER_RUN=${SECONDS_PER_RUN:-60}
-OUT=$(mktemp -d)
-trap 'rm -rf "$OUT"' EXIT
+if [ -z "${OUT:-}" ]; then OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT; fi  # OUT=dir keeps logs
 
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
 export WARMUX_DATADIR=$PWD/data/ WARMUX_FONT_PATH=$PWD/data/font/Ubuntu-R.ttf
@@ -42,7 +41,6 @@ run slow 13 SDL_RENDER_VSYNC=0 &   # no vsync: Video::Flip caps at max_fps
 wait
 
 n=$(( $(wc -l < "$OUT/fast.hash") < $(wc -l < "$OUT/slow.hash") ? $(wc -l < "$OUT/fast.hash") : $(wc -l < "$OUT/slow.hash") ))
-frames() { grep -o '[0-9.]* fps' "$OUT/$1.log" | tail -1; }
 echo "fast run: $(wc -l < "$OUT/fast.hash") steps; slow run: $(wc -l < "$OUT/slow.hash") steps; comparing $n"
 if [ "$n" -gt 500 ] && cmp -s <(head -n "$n" "$OUT/fast.hash") <(head -n "$n" "$OUT/slow.hash"); then
   echo "ok: identical state digests over $n steps (last: $(sed -n "${n}p" "$OUT/fast.hash"))"

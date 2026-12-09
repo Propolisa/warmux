@@ -113,27 +113,29 @@ function start() {
       </div>
 
       <div v-else-if="setup.rules" class="editor">
-        <div class="modes">
-          <p class="title">Game mode</p>
-          <ul class="wx-list small" role="listbox" aria-label="Game mode">
-            <li v-for="id in modes" :key="id">
-              <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ capitalize(id) }}</button>
-            </li>
-          </ul>
-          <input v-model.trim="filename" class="wx-input small" aria-label="Game mode file name" />
-          <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" alt="Save" title="Save" /></button>
-        </div>
-        <div class="settings">
-          <p class="title">Settings</p>
-          <div class="row">
-            <WxSpin v-model="setup.rules.rules" label="Rules" icon="menu/timing_switch.png" :choices="RULES" />
-            <WxSpin v-model="setup.rules.turnDuration" label="Duration of a turn" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
-            <WxSpin v-model="setup.rules.characterSwitching" label="Character switching" icon="menu/timing_switch.png" :choices="SWITCHING" />
-            <WxSpin v-model="setup.rules.initialEnergy" label="Initial energy" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
-            <WxSpin v-model="setup.rules.maxEnergy" label="Max energy" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
-            <WxSpin v-model="setup.rules.deathModeDelay" label="Duration before death mode" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
-            <WxSpin v-model="setup.rules.deathModeDamage" label="Damage per turn during death mode" icon="menu/death_energy.png" :min="1" :max="20" />
-            <WxSpin v-model="setup.rules.gravity" label="Gravity" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
+        <div class="top">
+          <div class="modes">
+            <p class="title">Game mode</p>
+            <ul class="wx-list small" role="listbox" aria-label="Game mode">
+              <li v-for="id in modes" :key="id">
+                <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ capitalize(id) }}</button>
+              </li>
+            </ul>
+            <input v-model.trim="filename" class="wx-input small" aria-label="Game mode file name" />
+            <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" alt="Save" title="Save" /></button>
+          </div>
+          <div class="settings">
+            <p class="title">Settings</p>
+            <div class="row">
+              <WxSpin v-model="setup.rules.rules" label="Rules" icon="menu/timing_switch.png" :choices="RULES" />
+              <WxSpin v-model="setup.rules.turnDuration" label="Duration of a turn" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
+              <WxSpin v-model="setup.rules.characterSwitching" label="Character switching" icon="menu/timing_switch.png" :choices="SWITCHING" />
+              <WxSpin v-model="setup.rules.initialEnergy" label="Initial energy" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
+              <WxSpin v-model="setup.rules.maxEnergy" label="Max energy" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
+              <WxSpin v-model="setup.rules.deathModeDelay" label="Duration before death mode" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
+              <WxSpin v-model="setup.rules.deathModeDamage" label="Damage per turn during death mode" icon="menu/death_energy.png" :min="1" :max="20" />
+              <WxSpin v-model="setup.rules.gravity" label="Gravity" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
+            </div>
           </div>
         </div>
         <ul v-if="mode" class="weapons" aria-label="Weapons">
@@ -165,13 +167,15 @@ function start() {
 .previews img { height: calc(120 * var(--px)); max-width: none; aspect-ratio: 4 / 3; object-fit: contain; }
 .center { text-align: center; }
 /* Mode list and a scrolling row of settings on top, weapons below (GameModeEditor). */
-.editor { display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--gap); height: 100%; }
+.editor { display: flex; flex-direction: column; gap: var(--gap); height: 100%; }
+.top { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .modes { width: calc(120 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
 .save { align-self: center; padding: 0; border: var(--border) solid var(--c-box-border); background: none; }
 .save img { width: calc(64 * var(--px)); }
-.weapons { flex: 1 0 100%; height: 0; min-height: calc(200 * var(--px)); overflow-y: auto; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
+.weapons { flex: 1 0 calc(200 * var(--px)); height: 0; overflow-y: auto; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
 .weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .weapon > * { --torus: calc(70 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
+.weapon :deep(.value) { font-size: var(--f-medium); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
 .row { display: flex; overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
