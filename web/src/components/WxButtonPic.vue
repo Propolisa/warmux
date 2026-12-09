@@ -21,5 +21,5 @@ defineProps<{ icon: string; label: string }>()
 }
 .pic:hover, .pic:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
 .pic img { width: var(--icon); height: var(--icon); object-fit: contain; flex: none; }
-.pic span { line-height: 1; white-space: nowrap; }
+.pic span { line-height: 1; white-space: nowrap; font-weight: var(--bold); }
 </style>

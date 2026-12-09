@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// main_menu.cpp + data/menu.xml: 3×2 grid of picture buttons centered on
-// background_main.jpg, version and website in green at the bottom.
+// main_menu.cpp: a bordered box of picture buttons (4 per row) centered on
+// background_main.jpg, version and website in orange at the bottom.
 // (Benchmark, Replay and Quit have no meaning in a browser tab.)
 import WxButtonPic from '../components/WxButtonPic.vue'
 import { art, catalog, go, type View } from '../store'
@@ -17,15 +17,14 @@ const open = (v: View) => { play('clic'); go(v) }
 </script>
 
 <template>
-  <main class="main" :style="{ backgroundImage: `url(${art('menu/background_main.jpg')})` }">
+  <main class="main" :style="{ '--bg-main': `url(${art('menu/background_main.jpg')})`, '--bg': `url(${art('menu/background.jpg')})` }">
     <h1 class="visually-hidden">Warmux</h1>
-    <nav class="grid">
+    <nav class="grid wx-box">
       <WxButtonPic v-for="item in ITEMS" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
     </nav>
     <footer>
-      <p class="v1">Version :</p>
-      <p class="v2">{{ catalog?.version }}</p>
-      <p class="v1">http://www.warmux.org</p>
+      <p>Version {{ catalog?.version }}</p>
+      <p>www.wormux.org</p>
     </footer>
   </main>
 </template>
@@ -33,18 +32,20 @@ const open = (v: View) => { play('clic'); go(v) }
 <style scoped>
 .main {
   position: fixed; inset: 0; display: grid; place-items: center;
-  background: #000 center / 100% 100% no-repeat;
+  background: #000 var(--bg-main) center / 100% 100% no-repeat;
   padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
 }
-@media (orientation: portrait) { .main { background-size: cover; background-position: 50% 0; } }
+/* Portrait: keep the whole title visible, the plain background fills below. */
+@media (orientation: portrait) {
+  .main { background: var(--bg-main) center top / 180% auto no-repeat, #000 var(--bg) center bottom / cover no-repeat; }
+}
 .grid {
-  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(2 * var(--px));
-  width: min(100%, calc(3 * 122 * var(--px) + 8px)); min-height: calc(220 * var(--px));
+  display: flex; flex-wrap: wrap; justify-content: center; gap: calc(6 * var(--px));
+  width: min(100%, calc(4 * 120 * var(--px) + 3 * 6 * var(--px) + 2 * (var(--margin) + var(--border))));
+  border-width: calc(3 * var(--px));
 }
 footer {
-  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 2vh);
-  text-align: center; color: var(--c-version); font-weight: var(--bold); line-height: 1.6;
+  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 1.5vh);
+  text-align: center; color: var(--c-orange); font-weight: var(--bold); text-shadow: var(--text-shadow); line-height: 1.25;
 }
-.v1 { font-size: calc(16 * var(--px)); }
-.v2 { font-size: calc(17 * var(--px)); }
 </style>
