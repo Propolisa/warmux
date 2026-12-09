@@ -34,3 +34,9 @@ button, input, select { font: inherit; color: inherit; }
   display: flex; align-items: center; justify-content: space-between;
   gap: var(--s-3); flex-wrap: wrap; min-height: var(--hit);
 }
+
+select, input[type='text'], input[type='url'], input[type='password'] {
+  min-height: var(--hit); padding: 0 var(--s-3); max-width: 100%;
+  border: 1px solid var(--c-line); border-radius: var(--r-1); background: var(--c-surface-3);
+}
+select option { background: var(--c-navy); }
