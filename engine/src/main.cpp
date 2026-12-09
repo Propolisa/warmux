@@ -119,6 +119,7 @@ int AppWarmux::Main(void)
     return 0;
   }
 
+  if (getenv("TMP_REFSHOT_MENU")) choice = (MainMenu::menu_item)atoi(getenv("TMP_REFSHOT_MENU")); // TMP_REFSHOT
   do {
 #ifdef __EMSCRIPTEN__
     // The web UI owns the menus: wait for wx_start_game (web/bridge.cpp)

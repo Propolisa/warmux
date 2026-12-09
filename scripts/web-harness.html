@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Minimal page running the wasm engine without the Vue client, for engine
+     debugging and scripts/web-smoke.mjs. Serve the repository root over HTTP
+     and open /scripts/web-harness.html:
+       ?map=<id>  map pack to mount (default: the smallest)
+       ?menu      show the engine's own menus instead of waiting for wx_start_game
+     Engine events are logged and collected in window.events. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warmux engine harness</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden }
+  canvas { width: 100%; height: 100%; display: block }
+</style>
+<canvas id="canvas" tabindex="0"></canvas>
+<script type="module">
+  const base = new URL('../web/public/engine/', location.href)
+  const params = new URLSearchParams(location.search)
+  const { packs } = await (await fetch(new URL('packs.json', base))).json()
+  const map = params.get('map') ?? packs.filter((p) => p.map).sort((a, b) => a.size - b.size)[0].map
+
+  const events = (window.events = [])
+  const { default: createWarmux } = await import(new URL('warmux.js', base))
+  const Module = (window.Module = await createWarmux({
+    canvas: document.getElementById('canvas'),
+    engineMenu: params.has('menu'),
+    locateFile: (path) => new URL(path, base).href,
+    onEngineEvent(type, json) {
+      events.push({ type, data: json && JSON.parse(json) })
+      console.log('[engine]', type, json ?? '')
+    },
+  }))
+  const mount = async (name) => (await import(new URL(`${name}.js`, base))).default(Module)
+  await Promise.all(['core', `map-${map}`].map(mount))
+  window.map = map
+  Module.callMain([])
+</script>
