@@ -117,7 +117,6 @@ HelpMenu::HelpMenu()
   w->AddCaption(_("Position of bonus boxes or medkits"), 207, 400, 405);// TRANSLATORS: please be imaginative and keep it short!
   tabs->AddNewTab("unused", _("Minimap"), w);
 
-#if !defined(ANDROID) && !defined(__SYMBIAN32__)
   w = new FigureWidget(Point2i(max_w,
                                tabs->GetSizeY() - tabs->GetHeaderHeight()),
                        "help/shortkeys", (Font::font_size_t)14);
@@ -146,7 +145,6 @@ HelpMenu::HelpMenu()
   w->AddCaption(_("Center camera on character"), 386, 422, 132); // TRANSLATORS: please be imaginative and keep it short!
   w->AddCaption(_("Quickly quit game with Ctrl"), 81, 43, 132); // TRANSLATORS: please be imaginative and keep it short!
   tabs->AddNewTab("unused", _("Keyboard"), w);
-#endif
 
   tabs->AddNewTab("unused", _("Current controls"),
                   new ControlConfig(tabs->GetSize(), true));

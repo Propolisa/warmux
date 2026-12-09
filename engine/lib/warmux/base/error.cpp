@@ -26,9 +26,6 @@
 #include <WARMUX_i18n.h>
 #include <WARMUX_types.h>
 
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
 
 #ifndef _MSC_VER
 #  include <sys/types.h>
@@ -39,7 +36,7 @@ static const std::string WARMUX_VERSION = PACKAGE_VERSION;
 
 void WakeUpDebugger()
 {
-#if !defined(WIN32) && !defined(GEKKO) && !defined(__SYMBIAN32__)
+#ifndef WIN32
   kill(getpid(), SIGABRT);
 #endif
 }
@@ -69,9 +66,6 @@ void TriggerWarning(const char *filename, unsigned int line,
 {
   std::string err = FormatError(filename, line, txt);
   std::cerr << "! " << err << std::endl;
-#ifdef ANDROID
-  __android_log_print(ANDROID_LOG_WARN, "Warmux", err.c_str());
-#endif
 }
 
 void TriggerError(const char *filename, unsigned int line,
@@ -79,9 +73,6 @@ void TriggerError(const char *filename, unsigned int line,
 {
   std::string err = FormatError(filename, line, txt);
   std::cerr << "! " << err << std::endl;
-#ifdef ANDROID
-  __android_log_print(ANDROID_LOG_FATAL, "Warmux", err.c_str());
-#endif
 
   ASSERT(false);
   exit(-1);

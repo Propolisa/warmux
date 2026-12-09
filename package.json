@@ -1,0 +1,20 @@
+{
+  "name": "warmux-web",
+  "private": true,
+  "description": "Warmux in the browser: Vue shell (web/) and online relay (server/)",
+  "workspaces": [
+    "web",
+    "server"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build --workspaces --if-present",
+    "preview": "npm run preview -w web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  }
+}

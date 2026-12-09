@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Generates web/public/catalog.json (teams, maps, game modes, languages,
+// credits) from engine/data and copies only the images the menus need into
+// web/public/assets. Runs before `vite dev` / `vite build` (see package.json).
+// Dependency-free: the XML here is simple enough for a few regexes.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFileSync, statSync } from 'node:fs'
+import { join, dirname, extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const root = join(here, '..', '..')
+const data = join(root, 'engine', 'data')
+const pub = join(here, '..', 'public')
+const assets = join(pub, 'assets')
+
+const read = (p) => readFileSync(p, 'utf8').replace(/<!--[\s\S]*?-->/g, '')
+const unescape = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+const tag = (xml, name) => {
+  const m = xml.match(new RegExp(`<${name}>([\\s\\S]*?)</${name}\\s*>`))
+  return m ? unescape(m[1].trim()) : undefined
+}
+const num = (xml, name, dflt) => {
+  const v = tag(xml, name)
+  return v === undefined || Number.isNaN(Number(v)) ? dflt : Number(v)
+}
+const attr = (s, name) => {
+  const m = s.match(new RegExp(`\\b${name}="([^"]*)"`))
+  return m ? unescape(m[1]) : undefined
+}
+const surface = (xml, name) => {
+  const m = xml.match(new RegExp(`<surface[^>]*name="${name}"[^>]*>`))
+  return m ? attr(m[0], 'file') : undefined
+}
+const dirs = (p) => readdirSync(p).filter((d) => statSync(join(p, d)).isDirectory()).sort()
+
+// Copy only when changed (keeps dev restarts instant).
+let copied = 0
+function copy(src, dest) {
+  mkdirSync(dirname(dest), { recursive: true })
+  if (existsSync(dest) && statSync(dest).size === statSync(src).size) return
+  copyFileSync(src, dest)
+  copied++
+}
+
+// ---- teams ----------------------------------------------------------------
+const teams = []
+for (const id of dirs(join(data, 'team'))) {
+  const file = join(data, 'team', id, 'team.xml')
+  if (!existsSync(file)) continue
+  const xml = read(file)
+  const characters = [...xml.matchAll(/<character\b[^>]*>/g)].map((m) => attr(m[0], 'name')).filter(Boolean)
+  const flagFile = ['flag64.png', 'flag.png'].find((f) => existsSync(join(data, 'team', id, f)))
+  const flag = `assets/team/${id}.png`
+  if (flagFile) copy(join(data, 'team', id, flagFile), join(pub, flag))
+  teams.push({ id, name: tag(xml, 'name') ?? id, characters, flag: flagFile ? flag : null })
+}
+
+// ---- maps -----------------------------------------------------------------
+const maps = []
+for (const id of dirs(join(data, 'map'))) {
+  const file = join(data, 'map', id, 'config.xml')
+  if (!existsSync(file)) continue
+  const xml = read(file)
+  const previewFile = surface(xml, 'preview')
+  let preview = null
+  if (previewFile && existsSync(join(data, 'map', id, previewFile))) {
+    preview = `assets/map/${id}${extname(previewFile)}`
+    copy(join(data, 'map', id, previewFile), join(pub, preview))
+  }
+  const authorXml = tag(xml, 'author') ?? ''
+  maps.push({
+    id,
+    name: tag(xml.replace(/<author>[\s\S]*?<\/author>/, ''), 'name') ?? id,
+    preview,
+    author: {
+      name: tag(authorXml, 'name') ?? null,
+      nickname: tag(authorXml, 'nickname') ?? null,
+      country: tag(authorXml, 'country') ?? null,
+    },
+    random: num(xml, 'random', 0) === 1,
+    open: num(xml, 'is_open', 1) === 1,
+    mines: num(xml, 'nb_mine', 0),
+    water: tag(xml, 'water') ?? null,
+  })
+}
+if (existsSync(join(data, 'map', 'random_map.jpg'))) copy(join(data, 'map', 'random_map.jpg'), join(assets, 'map', 'random.jpg'))
+
+// ---- game modes -----------------------------------------------------------
+const MODE_ORDER = ['classic', 'blitz', 'unlimited']
+const gameModes = []
+for (const id of MODE_ORDER) {
+  const file = join(data, 'game_mode', `${id}.xml`)
+  if (!existsSync(file)) continue
+  const xml = read(file)
+  const energy = xml.match(/<energy\b[^>]*>/)?.[0] ?? ''
+  gameModes.push({
+    id,
+    rules: tag(xml, 'rules') ?? 'classic',
+    turnDuration: num(xml, 'duration_turn', 60),
+    deathModeDelay: num(xml, 'duration_before_death_mode', 600),
+    deathModeDamage: num(xml, 'damage_per_turn_during_death_mode', 5),
+    gravity: num(xml, 'gravity', 30),
+    maxTeams: num(xml, 'max_teams', 8),
+    nbCharacters: num(xml, 'nb_characters', 6),
+    initialEnergy: Number(attr(energy, 'initial') ?? 100),
+    maxEnergy: Number(attr(energy, 'maximum') ?? 200),
+    characterSwitching: tag(xml, 'allow_character_selection') ?? 'before_first_action',
+  })
+}
+
+// ---- default key bindings ---------------------------------------------------
+const cfg = read(join(data, 'warmux_default_config.xml'))
+const kb = cfg.match(/<section name="default_keyboard_layout">([\s\S]*?)<\/section>/)?.[1] ?? ''
+const keyBindings = [...kb.matchAll(/<bind\b[^>]*>/g)].map((m) => ({
+  key: attr(m[0], 'key'),
+  action: attr(m[0], 'action'),
+  shift: attr(m[0], 'shift') === 'true' || undefined,
+  control: attr(m[0], 'control') === 'true' || undefined,
+  alt: attr(m[0], 'alt') === 'true' || undefined,
+}))
+
+// ---- languages (same list as the native options menu) ----------------------
+const optionsCpp = readFileSync(join(root, 'engine', 'src', 'menu', 'options_menu.cpp'), 'utf8')
+const languages = [...optionsCpp.matchAll(/AddLanguageItem\("([^"]+)",\s*"([^"]+)"/g)]
+  .map((m) => ({ code: m[2], name: m[1] }))
+
+// ---- credits --------------------------------------------------------------
+const authorsXml = read(join(data, 'authors.xml'))
+const credits = [...authorsXml.matchAll(/<section title="([^"]*)">([\s\S]*?)<\/section>/g)].map((s) => ({
+  title: unescape(s[1]),
+  people: [...s[2].matchAll(/<author>([\s\S]*?)<\/author>/g)].map((a) => ({
+    name: tag(a[1], 'name') ?? '',
+    nickname: tag(a[1], 'nickname') ?? null,
+    description: tag(a[1], 'description') ?? null,
+    country: tag(a[1], 'country') ?? null,
+  })),
+}))
+
+// ---- UI art: menu backgrounds, icons, font --------------------------------
+const ui = [
+  ['menu/background.jpg', 'ui/background.jpg'],
+  ['menu/background_main.jpg', 'ui/background_main.jpg'],
+  ['menu/background_loading.jpg', 'ui/background_loading.jpg'],
+  ['menu/background_network.jpg', 'ui/background_network.jpg'],
+  ...['play', 'network', 'options', 'help', 'credits', 'quit', 'backtobattle'].map((n) => [`menu/i_${n}.png`, `ui/i_${n}.png`]),
+  ...['human', 'ai', 'ai_dumb', 'ai_strong'].map((n) => [`menu/player_local_${n}.png`, `ui/player_${n}.png`]),
+  ['menu/podium.png', 'ui/podium.png'],
+  ['menu/help_shortkeys.png', 'ui/help_shortkeys.png'],
+  ['menu/help_touch_interface.png', 'ui/help_touch_interface.png'],
+  ['font/Ubuntu-R.ttf', 'font/Ubuntu-R.ttf'],
+  ['icon/warmux_128x128.png', 'ui/icon-128.png'],
+]
+for (const [src, dest] of ui) if (existsSync(join(data, src))) copy(join(data, src), join(assets, dest))
+copy(join(root, 'logo.png'), join(assets, 'ui', 'logo.png'))
+
+function engineVersion() {
+  for (const [f, re] of [['CMakeLists.txt', /set\(VERSION "([^"]+)"\)/], ['configure.ac', /AC_INIT\(\[?[^,]+\]?,\s*\[?([^\],)]+)/]]) {
+    const p = join(root, 'engine', f)
+    const m = existsSync(p) && readFileSync(p, 'utf8').match(re)
+    if (m) return m[1]
+  }
+  return 'web'
+}
+const version = engineVersion()
+
+const catalog = { version, teams, maps, gameModes, keyBindings, languages, credits }
+mkdirSync(pub, { recursive: true })
+writeFileSync(join(pub, 'catalog.json'), JSON.stringify(catalog))
+console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages; ${copied} assets copied`)

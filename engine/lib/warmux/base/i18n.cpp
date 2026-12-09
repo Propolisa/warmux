@@ -95,29 +95,6 @@ static void I18N_SetDir(const std::string &dir)
 
 void InitI18N(const std::string &dir, const std::string &default_language)
 {
-#ifdef ANDROID
-  // Yes this is a leak
-  static char *def = NULL;
-
-  if (!def) {
-    const char *lang = getenv("LANG");
-    if (lang) {
-      def = (char*)malloc(strlen(lang)+1);
-      strcpy(def, lang);
-    } else {
-      def = (char*)malloc(1);
-      def[0] = 0;
-    }
-  }
-
-  if (default_language == "")
-    setenv("LANG", def, 1);
-  else
-    setenv("LANG", default_language.c_str(), 1);
-
-  // setlocale always return NULL
-  printf("o Locale: %s\n", getenv("LANG"));
-#else
   const char *locale = setlocale(LC_ALL, "");
 
   if (!locale) {
@@ -133,7 +110,6 @@ void InitI18N(const std::string &dir, const std::string &default_language)
 # else
   setenv("LANGUAGE", default_language.c_str(), 1);
 # endif
-#endif
 
   I18N_SetDir(dir);
 }

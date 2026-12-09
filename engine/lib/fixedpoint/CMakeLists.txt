@@ -1,11 +1,4 @@
-FILE(GLOB_RECURSE LIBFIXEDPOINT_SRCS *.cpp)
-
-INCLUDE_DIRECTORIES(
-  ${CMAKE_CURRENT_SOURCE_DIR}
-#	${CMAKE_CURRENT_SOURCE_DIR}/include
-#	${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-
-ADD_LIBRARY(libfixedpoint STATIC ${LIBFIXEDPOINT_SRCS})
-# change the prefix, so we don't end up with liblibwarmux
-SET_TARGET_PROPERTIES(libfixedpoint PROPERTIES PREFIX "")
+file(GLOB_RECURSE LIBFIXEDPOINT_SRCS CONFIGURE_DEPENDS *.cpp)
+add_library(libfixedpoint STATIC ${LIBFIXEDPOINT_SRCS})
+set_target_properties(libfixedpoint PROPERTIES PREFIX "") # not liblibfixedpoint
+target_include_directories(libfixedpoint PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

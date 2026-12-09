@@ -1,12 +1,5 @@
-FILE(GLOB_RECURSE LIBWARMUX_SRCS *.cpp)
-
-INCLUDE_DIRECTORIES(
-	${CMAKE_CURRENT_SOURCE_DIR}/include
-	${SDL_INCLUDE_DIR}
-	${PROJECT_SOURCE_DIR}/src
-  ${PROJECT_SOURCE_DIR}/lib/fixedpoint
-)
-
-ADD_LIBRARY(libwarmux STATIC ${LIBWARMUX_SRCS})
-# change the prefix, so we don't end up with liblibwarmux
-SET_TARGET_PROPERTIES(libwarmux PROPERTIES PREFIX "")
+file(GLOB_RECURSE LIBWARMUX_SRCS CONFIGURE_DEPENDS *.cpp)
+add_library(libwarmux STATIC ${LIBWARMUX_SRCS})
+set_target_properties(libwarmux PROPERTIES PREFIX "") # not liblibwarmux
+target_include_directories(libwarmux PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(libwarmux PUBLIC warmux_settings warmux_deps libfixedpoint)

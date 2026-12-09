@@ -20,9 +20,6 @@
 #include <algorithm>
 #include <iostream>
 #include <SDL_image.h>
-#ifdef ANDROID
-#  include <SDL_screenkeyboard.h>
-#endif
 
 #include <WARMUX_file_tools.h>
 
@@ -57,9 +54,7 @@ Video::Video()
   icon = IMG_Load((config->GetDataDir() + "icon/warmux_128x128.xpm").c_str());
 #endif
   // SDL_WM_SetIcon must be called before the first call to SDL_SetVideoMode
-#ifndef MAEMO
   SDL_WM_SetIcon(icon, NULL);
-#endif
 
   window.SetSurface(NULL, false);
   window.SetAutoFree(false);
@@ -175,9 +170,6 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
 #endif
 
   flags |= (__fullscreen) ? SDL_FULLSCREEN : 0;
-#ifdef __SYMBIAN32__
-  flags = 0;
-#endif
 
   window.SetSurface(SDL_SetVideoMode(width, height, bpp, flags));
   if (window.IsNull())
@@ -266,10 +258,6 @@ void Video::InitSDL()
     exit(EXIT_FAILURE);
   }
 
-#ifdef ANDROID
-  SDL_Rect r = {0,0,0,0};
-  SDL_ANDROID_SetScreenKeyboardButtonPos(SDL_ANDROID_SCREENKEYBOARD_BUTTON_TEXT, &r);
-#endif
 
   SDL_EnableUNICODE(1);
   SDLReady = true;

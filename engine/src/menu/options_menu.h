@@ -25,11 +25,7 @@
 #include "menu.h"
 #include <vector>
 
-#if defined (MAEMO) || defined(ANDROID)
-#  define USE_MISC_TAB  0
-#else
-#  define USE_MISC_TAB  1
-#endif
+#define USE_MISC_TAB  1
 
 class ButtonPic;
 class ItemBox;

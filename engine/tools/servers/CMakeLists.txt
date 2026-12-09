@@ -1,4 +1,2 @@
-IF(BUILD_SERVERS)
-    ADD_SUBDIRECTORY(game_server)
-    ADD_SUBDIRECTORY(index_server)
-ENDIF(BUILD_SERVERS)
+add_subdirectory(game_server)
+add_subdirectory(index_server)

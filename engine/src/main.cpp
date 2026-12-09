@@ -54,19 +54,10 @@
 #include "replay/replay.h"
 #include "sound/jukebox.h"
 #include "tool/stats.h"
-#ifdef MAEMO
-#include "maemo/maemo.h"
-#include "menu/pause_menu.h"
-#endif
 #ifdef WMX_LOG
 # include "include/debugmasks.h"
 #endif
-#ifdef ANDROID
-# include <android/log.h>
-# define PAUSE_LOG(fmt, ...) __android_log_print(ANDROID_LOG_INFO, "warmux", fmt, ##__VA_ARGS__ )
-#else
-# define PAUSE_LOG(fmt, ...) MSG_DEBUG("pause", fmt, ##__VA_ARGS__ )
-#endif
+#define PAUSE_LOG(fmt, ...) MSG_DEBUG("pause", fmt, ##__VA_ARGS__ )
 
 // Can be accessed by other parts of the code
 bool quit_game = false;
@@ -298,9 +289,6 @@ void AppWarmux::End() const
 
 bool AppWarmux::CheckInactive(SDL_Event& evnt)
 {
-#ifdef MAEMO
-  Maemo::Process();
-#endif
 
 #ifdef HAVE_HANDHELD
 #  define CHECK_STATE(e) e.type==SDL_ACTIVEEVENT
@@ -317,9 +305,6 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
     Network::GetInstance()->SendActionToAll(a);
 
     while (SDL_WaitEvent(&evnt)) {
-#ifdef MAEMO
-      Maemo::Process();
-#endif
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
       if (evnt.type == SDL_ACTIVEEVENT && evnt.active.gain == 1) {
         PAUSE_LOG("Active: state=%X\n", evnt.active.state);
@@ -532,23 +517,11 @@ void ParseArgs(int argc, char * argv[])
 
 extern "C" int main(int argc, char *argv[])
 {
-#if !defined(WIN32) && !defined(__SYMBIAN32__)
+#ifndef WIN32
   signal(SIGPIPE, SIG_IGN);
 #endif
 
-#ifdef GEKKO
-  // External library libfat, but let's not bother including its header
-  extern void fatInitDefault(void);
-  fatInitDefault();
-  freopen("sd:/stdout.txt", "wt", stdout);
-  freopen("sd:/stderr.txt", "wt", stderr);
-  fprintf(stdout, "Trying to force opening\n");
-#endif
 
-#ifdef __SYMBIAN32__
-  freopen("warmux_stdout.txt", "w", stdout);
-  freopen("warmux_stderr.txt", "w", stderr);
-#endif
 
   std::ios_base::sync_with_stdio(true);
 
@@ -567,9 +540,6 @@ extern "C" int main(int argc, char *argv[])
     exit(EXIT_FAILURE);
   }
 
-#ifdef MAEMO
-  Maemo::Init();
-#endif
 
 #if SDL_GFXPRIMITIVES_MAJOR>2 || SDL_GFXPRIMITIVES_MINOR>0 || SDL_GFXPRIMITIVES_MICRO>20
 #else

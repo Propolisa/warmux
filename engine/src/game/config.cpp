@@ -86,11 +86,6 @@ static std::string GetWarmuxPath()
   return ret;
 }
 #else
-#  if defined(ANDROID)
-static std::string GetWarmuxPath() { return "."; }
-#  elif defined(GEKKO)
-static std::string GetWarmuxPath() { return "sd:/apps/Warmux"; }
-#  endif
 #  include <unistd.h> // not needed by mingw
 #endif
 
@@ -197,7 +192,7 @@ Config::Config()
 #  endif
       ttf_filename = GetEnv(Constants::ENV_FONT_PATH, FONT_FILE);
   }
-#elif defined(_WIN32) || defined(ANDROID) || defined(GEKKO)
+#elif defined(_WIN32)
   std::string basepath = GetWarmuxPath();
   data_dir     = basepath + PATH_SEPARATOR "data" PATH_SEPARATOR;
 #  ifdef ENABLE_NLS
@@ -209,7 +204,7 @@ Config::Config()
   personal_config_dir = GetHome() + PATH_SEPARATOR "Warmux" PATH_SEPARATOR;
   personal_data_dir = personal_config_dir;
 
-#else //Neither WIN32, ANDROID or __APPLE__
+#else //Neither WIN32 nor __APPLE__
   data_dir     = GetEnv(Constants::ENV_DATADIR, INSTALL_DATADIR);
 #  ifdef ENABLE_NLS
   locale_dir   = GetEnv(Constants::ENV_LOCALEDIR, INSTALL_LOCALEDIR);
@@ -395,15 +390,7 @@ bool Config::DoLoading(void)
 void Config::LoadDefaultValue()
 {
   // Load default XML conf
-#ifdef ANDROID
-  m_default_config = GetDataDir() + "warmux_default_android_config.xml";
-#elif MAEMO
-  m_default_config = GetDataDir() + "warmux_default_maemo_config.xml";
-#elif __SYMBIAN32__
-  m_default_config = GetDataDir() + "warmux_default_symbian_config.xml";
-#else
   m_default_config = GetDataDir() + "warmux_default_config.xml";
-#endif
   Profile *res = GetResourceManager().LoadXMLProfile(m_default_config, true);
 
   std::cout << "o " << _("Reading the default config file") << std::endl;

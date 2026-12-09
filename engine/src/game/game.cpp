@@ -64,12 +64,6 @@
 #include <WARMUX_random.h>
 #include "tool/stats.h"
 #include "weapon/weapons_list.h"
-#ifdef ENABLE_VKEYBD
-#include "vkeybd/virtual-keyboard.h"
-#include "gui/button.h"
-using namespace Common;
-Button *openvkb_button;
-#endif
 
 // Uncomment this to get an image during the game
 // DON'T USE THIS IF YOU INTEND TO PLAY NETWORKED GAMES!
@@ -208,15 +202,6 @@ void Game::InitEverything()
   // Reset time at end of initialisation, so that the first player doesn't loose a few seconds.
   GameTime::GetInstance()->Reset();
 
-#ifdef ENABLE_VKEYBD
-  if(!VirtualKeyboard::GetInstance()->isLoaded())
-    VirtualKeyboard::GetInstance()->loadKeyboardPack("vkeybd_default");
-  VirtualKeyboard::GetInstance()->setSubmitCallback(&Chat::ProcessSendMessage);
-  Profile *res = GetResourceManager().LoadXMLProfile( "graphism.xml",false);
-  openvkb_button = new Button(res, "menu/send_txt");
-  openvkb_button->SetPosition(1,1);
-  openvkb_button->SetVisible(false);
-#endif
 
   std::cout << std::endl;
   std::cout << "[ " << _("Starting a new game") << " ]" << std::endl;
@@ -518,14 +503,10 @@ void Game::RefreshInput()
       AppWarmux::EmergencyExit();
 
     if (evnt.type == SDL_QUIT) {
-#ifdef __SYMBIAN32__
-      AppWarmux::EmergencyExit();
-#else
       std::cout << "SDL_QUIT received ===> exit TODO" << std::endl;
       UserAsksForMenu();
       std::cout << _("END OF GAME") << std::endl;
       return;
-#endif
     }
 
     // Inactive event
@@ -538,15 +519,6 @@ void Game::RefreshInput()
         ask_for_end = true;
       }
     } else {
-#ifdef ENABLE_VKEYBD
-      if (VirtualKeyboard::GetInstance()->isDisplaying())
-        if (VirtualKeyboard::GetInstance()->handleEvent(evnt))
-          continue;
-      if (evnt.type == SDL_MOUSEBUTTONUP && openvkb_button->ClickUp(Mouse::GetInstance()->GetPosition(),0)) {
-        VirtualKeyboard::GetInstance()->show(false);
-        continue;
-      }
-#endif
       // Mouse event
       if (Mouse::GetInstance()->HandleEvent(evnt))
         continue;
@@ -660,19 +632,6 @@ void Game::Draw()
   Interface::GetInstance()->Draw();
   StatStop("GameDraw:interface");
 
-#ifdef ENABLE_VKEYBD
-  // Draw virtual keyboard
-  if (Network::IsConnected()) {
-    if (ActiveTeam().IsLocalHuman())
-      openvkb_button->SetVisible(false);
-    else
-      openvkb_button->SetVisible(true);
-  }
-
-  if (VirtualKeyboard::GetInstance()->isDisplaying())
-    VirtualKeyboard::GetInstance()->handleDraw();
-  openvkb_button->Draw(Mouse::GetInstance()->GetPosition());
-#endif
 
   // Draw game messages
   StatStart("GameDraw::game_messages");

@@ -308,12 +308,6 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
     modifier_only_bits = GetModifierBits();
     return false;
   }
-#ifdef MAEMO
-  if (SDL_GetModState() & KMOD_MODE) {
-    if (basic_key_code == SDLK_LEFT) basic_key_code = SDLK_UP;
-    if (basic_key_code == SDLK_RIGHT) basic_key_code = SDLK_DOWN;
-  }
-#endif
 
   int key_code;
   int previous_modifier_bits = modifier_bits;

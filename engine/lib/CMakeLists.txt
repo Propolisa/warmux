@@ -1,3 +1,5 @@
-ADD_SUBDIRECTORY(warmux)
-ADD_SUBDIRECTORY(warmux-server)
-ADD_SUBDIRECTORY(fixedpoint)
+add_subdirectory(fixedpoint)
+add_subdirectory(warmux)
+if(BUILD_SERVERS)
+  add_subdirectory(warmux-server)
+endif()

@@ -24,23 +24,12 @@
 
 #ifdef _MSC_VER
 #  include "config_visual.h"
-#elif defined(ANDROID)
-#  include "config_android.h"
-#elif defined(__SYMBIAN32__)
-#  include "config_symbian.h"
 #elif defined(HAVE_CONFIG_H)
 #  include "config_autotools.h"
 #else
 #  error "Please add a config_${your_system}.h and include it properly"
 #endif
 
-#ifdef MAEMO
-#  define HAVE_TOUCHSCREEN
-#  define HAVE_HANDHELD
-#endif
 
-#ifdef GEKKO
-#  define HAVE_HANDHELD // Not really true, but saves memory and CPU
-#endif
 
 #endif // WARMUX_CONFIG_H

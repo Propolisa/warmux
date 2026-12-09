@@ -33,3 +33,5 @@ src/warmux
 tools/list_games/warmux-list-games
 tools/servers/game_server/warmux-server
 tools/servers/index_server/warmux-index-server
+# CMake build trees
+build-*/

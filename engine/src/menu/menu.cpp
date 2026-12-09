@@ -357,11 +357,7 @@ bool Menu::HandleGlobalEvent(const SDL_Event & evnt)
 void Menu::HandleEvent(const SDL_Event& evnt)
 {
   if (evnt.type == SDL_QUIT) {
-#if defined MAEMO || defined __SYMBIAN32__
-    AppWarmux::EmergencyExit();
-#else
     key_cancel();
-#endif
   } else if (evnt.type == SDL_KEYDOWN) {
 
     // Drop key events that are purely modifiers
