@@ -27,12 +27,9 @@
 #include <png.h>
 
 #include "graphic/surface.h"
+#include "graphic/video.h"
 #include "tool/math_tools.h"
 
-/* texturedPolygon import from SDL_gfx v2.0.15 */
-#if (SDL_GFXPRIMITIVES_MAJOR == 2) && (SDL_GFXPRIMITIVES_MINOR == 0) && (SDL_GFXPRIMITIVES_MICRO < 14)
-#include "graphic/textured_polygon.h"
-#endif /* texturedPolygon import from SDL_gfx v2.0.15 */
 
 #include "graphic/fading_effect.h"
 
@@ -93,65 +90,31 @@ void Surface::Free()
  * @param flags
  * @param useAlpha
  */
-void Surface::NewSurface(const Point2i &size, Uint32 flags, bool useAlpha)
+// Surfaces without alpha use the frame buffer format so blits onto it are
+// plain copies; surfaces with alpha all share one 32-bit format.
+static const Uint32 ALPHA_FORMAT = SDL_PIXELFORMAT_ARGB8888;
+static Uint32 ScreenFormat() { return GetMainWindow().GetSurface()->format->format; }
+
+void Surface::NewSurface(const Point2i &size, bool useAlpha)
 {
   if (autoFree)
     Free();
 
-  const SDL_PixelFormat* fmt = SDL_GetVideoSurface()->format;
-  // If no alpha, use default parameters
-  if (!useAlpha) {
-    surface = SDL_CreateRGBSurface(flags, size.x, size.y,
-                                   fmt->BitsPerPixel, fmt->Rmask, fmt->Gmask, fmt->Bmask, 0);
-  } else {
-    // Code below taken from SDL_DisplayFormatAlpha
-    // Why the default parameters to SDL_CreateRGBSurface when using 32bits are
-    // not equivalent to this !?
-    Uint32 amask = 0xff000000;
-    Uint32 rmask = 0x00ff0000;
-    Uint32 gmask = 0x0000ff00;
-    Uint32 bmask = 0x000000ff;
-
-    switch(fmt->BytesPerPixel) {
-    case 2:
-      /* For XGY5[56]5, use, AXGY8888, where {X, Y} = {R, B}.
-         For anything else (like ARGB4444) it doesn't matter
-         since we have no special code for it anyway */
-      if (fmt->Rmask == 0x1f && (fmt->Bmask==0xf800 || fmt->Bmask==0x7c00)) {
-        rmask = 0xff;
-        bmask = 0xff0000;
-      }
-      break;
-
-    case 3:
-    case 4:
-      /* Keep the video format, as long as the high 8 bits are
-         unused or alpha */
-      if (fmt->Rmask == 0xff && fmt->Bmask == 0xff0000) {
-        rmask = 0xff;
-        bmask = 0xff0000;
-      }
-      break;
-
-    default:
-      /* We have no other optimised formats right now. When/if a new
-         optimised alpha format is written, add the converter here */
-      break;
-    }
-    surface = SDL_CreateRGBSurface(flags|SDL_SRCALPHA, size.x, size.y, 32,
-                                   rmask, gmask, bmask, amask);
-  }
+  surface = SDL_CreateRGBSurfaceWithFormat(0, size.x, size.y, 0,
+                                           useAlpha ? ALPHA_FORMAT : ScreenFormat());
   if (!surface)
     Error(std::string("Can't create SDL RGB(A) surface: ") + SDL_GetError());
 }
 
-/**
- * Set the alpha value of a surface.
- *
- */
-int Surface::SetAlpha(Uint32 flags, Uint8 alpha)
+void Surface::SetBlending(bool blend)
 {
-  return SDL_SetAlpha(surface, flags, alpha);
+  SDL_SetSurfaceBlendMode(surface, blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+}
+
+void Surface::SetAlphaMod(Uint8 alpha)
+{
+  SDL_SetSurfaceAlphaMod(surface, alpha);
+  SetBlending(true);
 }
 
 /**
@@ -345,9 +308,17 @@ void Surface::MergeSurface(Surface &spr, const Point2i &pos)
   spr.Unlock();
 }
 
-int Surface::SetColorKey(Uint32 flag, Uint32 key)
+void Surface::SetColorKey(Uint32 key, bool rle)
 {
-  return SDL_SetColorKey(surface, flag, key);
+  SDL_SetColorKey(surface, SDL_TRUE, key);
+  SDL_SetSurfaceRLE(surface, rle);
+}
+
+Uint32 Surface::GetColorKey() const
+{
+  Uint32 key = 0;
+  SDL_GetColorKey(surface, &key);
+  return key;
 }
 
 void Surface::GetRGBA(Uint32 color, Uint8 &r, Uint8 &g, Uint8 &b, Uint8 &a) const
@@ -370,11 +341,6 @@ Color Surface::GetColor(Uint32 color) const
 Uint32 Surface::MapColor(const Color& color) const
 {
   return MapRGBA(color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
-}
-
-void Surface::Flip()
-{
-  SDL_Flip(surface);
 }
 
   int Surface::BoxColor(const Rectanglei &rect, const Color &color)
@@ -648,85 +614,9 @@ end:
   return ret;
 }
 
-#if SDL_GFXPRIMITIVES_MICRO > 20
-template<typename pixel>
-static void
-mirror(void *d, uint dpitch,
-       const void* s, uint spitch,
-       int w, int h)
-{
-  pixel *dst = (pixel*)d;
-  const pixel *src = ((pixel*)s)+(w-1);
-
-  dpitch /= sizeof(pixel);
-  spitch /= sizeof(pixel);
-
-  while (h--) {
-    for (int x=0; x<w; x++)
-      dst[x] = src[-x];
-    dst += dpitch;
-    src += spitch;
-  }
-}
-#endif
-
 Surface Surface::Mirror()
 {
-#if SDL_GFXPRIMITIVES_MICRO > 20
-  const SDL_PixelFormat *fmt = surface->format;
-  SDL_Surface *surf = SDL_CreateRGBSurface(surface->flags, surface->w, surface->h, fmt->BitsPerPixel,
-                                           fmt->Rmask, fmt->Gmask, fmt->Bmask, fmt->Amask);
-
-  if (SDL_MUSTLOCK(surface))
-    SDL_LockSurface(surface);
-  if (SDL_MUSTLOCK(surf))
-    SDL_LockSurface(surf);
-
-  switch (fmt->BitsPerPixel)
-  {
-  case 8:
-    mirror<Uint8>(surf->pixels, surf->pitch, surface->pixels, surface->pitch,
-                  surf->w, surf->h);
-    break;
-  case 16:
-    mirror<Uint16>(surf->pixels, surf->pitch, surface->pixels, surface->pitch,
-                   surf->w, surf->h);
-    break;
-  case 32:
-    mirror<Uint32>(surf->pixels, surf->pitch, surface->pixels, surface->pitch,
-                   surf->w, surf->h);
-    break;
-  case 24:
-    {
-      uint8_t *dst = (uint8_t*)surf->pixels;
-      const uint8_t *src = (uint8_t*)surface->pixels;
-      src += 3*(surf->w-1);
-      for (int y=0; y<surf->h; y++) {
-        for (int x=0; x<3*surf->w; x+=3) {
-          dst[x+0] = src[0-x];
-          dst[x+1] = src[1-x];
-          dst[x+2] = src[2-x];
-        }
-        dst += surf->pitch;
-        src += surface->pitch;
-      }
-      break;
-    }
-  default: fprintf(stderr, "Unsupported bpp %i\n", fmt->BitsPerPixel); exit(1);
-  }
-
-  SDL_UnlockSurface(surf);
-  SDL_UnlockSurface(surface);
-
-  if (surface->flags & SDL_SRCALPHA)
-    SDL_SetAlpha(surf, SDL_SRCALPHA, surface->format->alpha);
-  if (surface->flags & SDL_SRCCOLORKEY)
-    SDL_SetColorKey(surf, SDL_SRCCOLORKEY|SDL_RLEACCEL, surface->format->colorkey);
-
-  return Surface(surf);
-#else
   return Surface(zoomSurface(surface, -1, 1, 1)).DisplayFormatAlpha();
-#endif
 }
 
 /**
@@ -763,36 +653,25 @@ Surface Surface::RotoZoom(Double angle, Double zoomx, Double zoomy)
 
 Surface Surface::DisplayFormatAlpha()
 {
-  if (surface->format->BitsPerPixel == 24)
-    return DisplayFormat();
-
-  const SDL_PixelFormat *fo = SDL_GetVideoSurface()->format,
-                        *fi = surface->format;
-  if (fi->Rmask==fo->Rmask && fi->Bmask==fo->Bmask && fi->Amask==fo->Amask)
+  if (surface->format->format == ALPHA_FORMAT)
     return *this;
-  SDL_Surface *surf = SDL_DisplayFormatAlpha(surface);
-
+  // A colorkey is turned into transparent pixels
+  SDL_Surface *surf = SDL_ConvertSurfaceFormat(surface, ALPHA_FORMAT, 0);
   if (!surf)
     Error("Unable to convert the surface to a surface compatible with the display format with alpha.");
-
   return Surface(surf);
 }
 
 Surface Surface::DisplayFormat()
 {
-  const SDL_PixelFormat *fo = SDL_GetVideoSurface()->format,
-                        *fi = surface->format;
-  if (fi->Rmask==fo->Rmask && fi->Bmask==fo->Bmask && fi->Amask==0)
+  Uint32 format = ScreenFormat();
+  if (surface->format->format == format)
     return *this;
-
-  SDL_Surface *surf = SDL_DisplayFormat(surface);
-
+  SDL_Surface *surf = SDL_ConvertSurfaceFormat(surface, format, 0);
   if (!surf)
     Error("Unable to convert the surface to a surface compatible with the display format.");
-
   return Surface(surf);
 }
-
 
 /**
  * GetPixel.
@@ -896,9 +775,9 @@ Surface Surface::DisplayFormatColorKey(const uint32_t* data, SDL_PixelFormat *sf
                                        int w, int h, int stride,
                                        uint8_t threshold, bool rle)
 {
-  SDL_PixelFormat *fmt   = SDL_GetVideoSurface()->format;
-  uint             bpp   = fmt->BitsPerPixel==16 ? 16 : 24;
-  Surface          surf(SDL_CreateRGBSurface(SDL_SWSURFACE, w, h, bpp, 0, 0, 0, 0));
+  bool             screen16 = SDL_BYTESPERPIXEL(ScreenFormat()) == 2;
+  Surface          surf(SDL_CreateRGBSurfaceWithFormat(0, w, h, 0, screen16 ? SDL_PIXELFORMAT_RGB565
+                                                                          : SDL_PIXELFORMAT_RGB24));
   const uint32_t  *src   = data;
   int              pitch = stride>>2;
   Uint32           ckey  = SDL_MapRGB(surf.surface->format, 0xFF, 0, 0xFF);
@@ -917,10 +796,7 @@ Surface Surface::DisplayFormatColorKey(const uint32_t* data, SDL_PixelFormat *sf
   }
 
   surf.Unlock();
-  if (rle)
-    surf.SetColorKey(ckey, true);
-  else
-    surf.SetColorKey(ckey);
+  surf.SetColorKey(ckey, rle);
 
   return surf;
 }
@@ -937,8 +813,8 @@ Surface Surface::DisplayFormatColorKey(uint8_t alpha_threshold, bool rle)
 
 Surface Surface::Crop(const Rectanglei& area) const
 {
-  Surface sub(area.GetSize(), SDL_SWSURFACE, surface->format->Amask!=0);
-  SDL_SetAlpha(surface, 0, 0);
+  Surface sub(area.GetSize(), surface->format->Amask!=0);
+  SDL_SetSurfaceBlendMode(surface, SDL_BLENDMODE_NONE);
   sub.Blit(*this, -area.GetPosition());
   return sub;
 }

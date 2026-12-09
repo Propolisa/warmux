@@ -58,12 +58,11 @@ public:
    * Constructor building a surface object using the NewSurface function.
    *
    * @param size
-   * @param flags
    * @param useAlpha
    * @see NewSurface
    */
-  explicit Surface(const Point2i &size, Uint32 flags, bool useAlpha = true)
-  : surface(NULL), autoFree(true) { NewSurface(size, flags, useAlpha); }
+  explicit Surface(const Point2i &size, bool useAlpha = true)
+  : surface(NULL), autoFree(true) { NewSurface(size, useAlpha); }
   explicit Surface(const std::string &filename);
   Surface(const Surface &src);
   /**
@@ -106,8 +105,11 @@ public:
   SDL_Surface *GetSurface() { return surface; };
   const SDL_Surface *GetSurface() const { return surface; };
 
-  void NewSurface(const Point2i &size, Uint32 flags, bool useAlpha = true);
-  int SetAlpha(Uint32 flags, Uint8 alpha);
+  void NewSurface(const Point2i &size, bool useAlpha = true);
+  // Blend onto the destination (default with an alpha channel), or copy raw
+  void SetBlending(bool blend);
+  // Constant opacity applied when blitting (enables blending)
+  void SetAlphaMod(Uint8 alpha);
 
   void Lock();
   void Unlock();
@@ -125,14 +127,14 @@ public:
 
   void MergeSurface(Surface &spr, const Point2i &position);
 
-  int SetColorKey(Uint32 flag, Uint32 key);
+  void SetColorKey(Uint32 key, bool rle = false);
+  Uint32 GetColorKey() const;
 
   void GetRGBA(Uint32 color, Uint8 &r, Uint8 &g, Uint8 &b, Uint8 &a) const;
   Uint32 MapRGBA(Uint8 r, Uint8 g, Uint8 b, Uint8 a) const;
   Color GetColor(Uint32 color) const;
   Uint32 MapColor(const Color& color) const;
 
-  void Flip();
 
   int BoxColor(const Rectanglei &rect, const Color &color);
   int RectangleColor(const Rectanglei &rect, const Color &color, const uint &border_size = 1);
