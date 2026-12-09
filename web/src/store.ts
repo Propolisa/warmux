@@ -1,0 +1,66 @@
+// App state: the static catalog, persisted settings and last game setup, and
+// navigation. Navigation is the URL hash, so the phone's back button works
+// and the app runs from any static host (GitHub Pages).
+import { reactive, ref, watch } from 'vue'
+import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
+
+export const VIEWS = ['main', 'local', 'online', 'options', 'help', 'credits', 'game'] as const
+export type View = (typeof VIEWS)[number]
+
+function persisted<T extends object>(key: string, defaults: T): T {
+  let saved = {}
+  try { saved = JSON.parse(localStorage.getItem(key) ?? '{}') } catch { /* corrupt: use defaults */ }
+  const state = reactive({ ...defaults, ...saved }) as T
+  watch(state, () => localStorage.setItem(key, JSON.stringify(state)), { deep: true })
+  return state
+}
+
+const coarse = matchMedia('(pointer: coarse)').matches
+
+export const settings = persisted<Config & { relay: string }>('warmux.settings', {
+  music: 60,
+  effects: 80,
+  language: navigator.language.replace('-', '_'),
+  quality: coarse ? 'medium' : 'high',
+  touch: coarse,
+  relay: '',
+})
+// `?server=wss://relay.example` wins over the saved relay, and is remembered.
+const serverParam = new URLSearchParams(location.search).get('server')
+if (serverParam) settings.relay = serverParam
+
+export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
+
+export const catalog = ref<Catalog | null>(null)
+export const catalogError = ref('')
+fetch('catalog.json')
+  .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`catalog.json: ${r.status}`))))
+  .then((c: Catalog) => { catalog.value = c; ensureTeams(c) })
+  .catch((e) => (catalogError.value = String(e)))
+
+export const PLAYER_KINDS: PlayerKind[] = ['human', 'ai', 'ai_dumb', 'ai_strong']
+export const MAX_TEAMS = 8
+
+/** Fill / repair the saved team list against the catalog (2 teams: you vs. AI). */
+function ensureTeams(c: Catalog) {
+  const known = new Set(c.teams.map((t) => t.id))
+  setup.teams = setup.teams.filter((t) => known.has(t.id))
+  while (setup.teams.length < 2) addTeam(setup.teams.length ? 'ai' : 'human')
+}
+export function addTeam(player: PlayerKind = 'ai') {
+  const used = new Set(setup.teams.map((t) => t.id))
+  const team = catalog.value?.teams.find((t) => !used.has(t.id))
+  if (team) setup.teams.push({ id: team.id, player, characters: 6 })
+}
+
+/** Network block of the game being started (set by the Online screen). */
+export const network = ref<NetworkSetup | undefined>()
+
+// ---- navigation -------------------------------------------------------------
+const fromHash = (): View => {
+  const v = location.hash.slice(1) as View
+  return VIEWS.includes(v) && v !== 'game' ? v : 'main' // a game can't be resumed by URL
+}
+export const view = ref<View>(fromHash())
+addEventListener('hashchange', () => { view.value = location.hash === '#game' ? 'game' : fromHash() })
+export const go = (v: View) => { location.hash = v === 'main' ? '' : v }

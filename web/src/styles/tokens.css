@@ -1,0 +1,81 @@
+/* Design tokens. Theming = swapping these values; nothing else hardcodes
+   colors, spacing, radii, type sizes, layers or motion. Palette follows the
+   original Warmux menus: navy boxes (graphism.xml border_color #2b356c,
+   defaultColorBox rgba(80,80,159,.8)) over the sky/meadow artwork, white
+   Ubuntu type, sun-yellow highlights. */
+@font-face {
+  font-family: 'Ubuntu';
+  src: url('/assets/font/Ubuntu-R.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* color */
+  --c-ink: #ffffff;
+  --c-ink-dim: rgb(255 255 255 / 0.72);
+  --c-navy: #2b356c;
+  --c-surface: rgb(43 53 108 / 0.86);
+  --c-surface-2: rgb(80 80 159 / 0.82);
+  --c-surface-3: rgb(255 255 255 / 0.12);
+  --c-line: rgb(255 255 255 / 0.22);
+  --c-accent: #ffd447;          /* the menu sun */
+  --c-accent-ink: #2b2100;
+  --c-danger: #e0412d;
+  --c-ok: #68aa00;               /* energy_color_67_percent */
+  --c-scrim: rgb(10 14 40 / 0.62);
+  --c-touch: rgb(20 26 60 / 0.42);
+  --c-touch-active: rgb(255 212 71 / 0.55);
+
+  /* spacing (fluid between phone and desktop) */
+  --s-1: clamp(4px, 0.6vmin, 6px);
+  --s-2: clamp(8px, 1.2vmin, 12px);
+  --s-3: clamp(12px, 1.8vmin, 18px);
+  --s-4: clamp(16px, 2.6vmin, 28px);
+  --s-5: clamp(24px, 4vmin, 44px);
+
+  /* radii */
+  --r-1: 8px;
+  --r-2: 14px;
+  --r-3: 22px;
+  --r-round: 999px;
+
+  /* type */
+  --font: 'Ubuntu', system-ui, sans-serif;
+  --t-small: clamp(0.8rem, 0.75rem + 0.25vw, 0.9rem);
+  --t-body: clamp(0.95rem, 0.9rem + 0.3vw, 1.1rem);
+  --t-title: clamp(1.3rem, 1.1rem + 1vw, 1.9rem);
+  --t-hero: clamp(1.6rem, 1.2rem + 2vw, 2.6rem);
+
+  /* sizes */
+  --hit: 44px;                  /* minimum hit target */
+  --touch-btn: clamp(52px, 13vmin, 84px);
+  --content-max: 960px;
+  --shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+
+  /* layers */
+  --z-canvas: 0;
+  --z-touch: 10;
+  --z-overlay: 20;
+  --z-toast: 30;
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+
+  /* safe areas */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+@media (pointer: coarse) {
+  :root { --hit: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: 0ms; --dur-2: 0ms; }
+}

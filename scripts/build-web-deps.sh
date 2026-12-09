@@ -2,10 +2,11 @@
 # Builds everything the wasm engine needs that is not compiled on demand:
 #   * Emscripten ports (SDL2 + image/mixer/ttf/gfx/net, libpng, ...) into the
 #     Emscripten cache. GitHub "archive" tarballs are not reachable from every
-#     network (403), so those ports are seeded from a shallow git fetch of the
-#     very same ref; emcc then finds them unpacked and skips the download.
+#     network (403); there (or with SEED_PORTS=1) those ports are seeded from a
+#     shallow git fetch of the very same ref, and emcc then finds them unpacked
+#     and skips the download.
 #   * libxml2 (no Emscripten port): a minimal static build, tree/parser/
-#     xinclude/output only, installed into $WEB_DEPS/prefix.
+#     xinclude (+ the xpath/xpointer it requires)/output only, installed into $WEB_DEPS/prefix.
 # Gettext is not built: the web build compiles without ENABLE_NLS (the engine
 # falls back to the English source strings), libcurl and fribidi are off.
 #
@@ -24,8 +25,9 @@ EMBUILD="sdl2 sdl2_image:formats=png,jpg sdl2_mixer:formats=ogg sdl2_ttf sdl2_gf
 export EM_CACHE=${EM_CACHE:-$WEB_DEPS/emcache}
 mkdir -p "$WEB_DEPS" "$EM_CACHE"
 
-# --- 1. seed GitHub-archive ports from git -------------------------------------
-python3 - "$EMSDK/upstream/emscripten" $PORTS <<'EOF'
+# --- 1. seed GitHub-archive ports from git when archives are unreachable -------
+: "${SEED_PORTS:=$(curl -sfIL -o /dev/null https://github.com/libsdl-org/SDL/archive/refs/tags/release-2.32.10.zip && echo 0 || echo 1)}"
+[ "$SEED_PORTS" = 1 ] && python3 - "$EMSDK/upstream/emscripten" $PORTS <<'EOF'
 import os, re, shutil, subprocess, sys
 sys.path.insert(0, sys.argv[1])
 from tools import ports
@@ -59,14 +61,14 @@ PREFIX=$WEB_DEPS/prefix
 STAMP=$PREFIX/.libxml2-$LIBXML2_TAG
 if [ ! -f "$STAMP" ]; then
   SRC=$WEB_DEPS/src/libxml2-$LIBXML2_TAG
-  [ -d "$SRC" ] || git clone -q --depth 1 --branch $LIBXML2_TAG https://github.com/GNOME/libxml2.git "$SRC"
+  [ -d "$SRC" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch $LIBXML2_TAG https://github.com/GNOME/libxml2.git "$SRC"
   off() { for o in "$@"; do echo "-DLIBXML2_WITH_$o=OFF"; done; }
-  emcmake cmake -S "$SRC" -B "$WEB_DEPS/build/libxml2" -G Ninja \
+  emcmake cmake --fresh -S "$SRC" -B "$WEB_DEPS/build/libxml2" -G Ninja \
     -DCMAKE_BUILD_TYPE=MinSizeRel -DCMAKE_INSTALL_PREFIX="$PREFIX" -DBUILD_SHARED_LIBS=OFF \
     $(off C14N CATALOG DEBUG FTP HTML HTTP ICONV ICU ISO8859X LEGACY LZMA MODULES \
           PATTERN PROGRAMS PYTHON READER REGEXPS SCHEMAS SCHEMATRON TESTS THREADS \
-          THREAD_ALLOC VALID WRITER XPATH XPTR ZLIB) >/dev/null
-  cmake --build "$WEB_DEPS/build/libxml2" --target install >/dev/null
+          THREAD_ALLOC VALID WRITER ZLIB) >/dev/null
+  cmake --build "$WEB_DEPS/build/libxml2" --target install | tail -1
   touch "$STAMP"
 fi
 echo "web deps ready: EM_CACHE=$EM_CACHE prefix=$PREFIX"
