@@ -51,7 +51,7 @@
 /* <memory.h> header file. */
 #define HAVE_MEMORY_H 1
 
-/* <SDL_rotozoom.h> header file. */
+/* <SDL2_rotozoom.h> header file. */
 #define HAVE_SDL_ROTOZOOM_H 1
 
 /* <stdlib.h> header file. */

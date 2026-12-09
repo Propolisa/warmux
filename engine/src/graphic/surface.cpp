@@ -21,9 +21,9 @@
 
 #include <iostream>
 #include <SDL.h>
-#include <SDL_gfxPrimitives.h>
+#include <SDL2_gfxPrimitives.h>
 #include <SDL_image.h>
-#include <SDL_rotozoom.h>
+#include <SDL2_rotozoom.h>
 #include <png.h>
 
 #include "graphic/surface.h"

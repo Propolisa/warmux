@@ -30,7 +30,6 @@
 #include <emscripten.h>
 #include <SDL_net.h>
 #include <SDL_timer.h>
-#include <WARMUX_config.h>
 #include "extSDL_net.h"
 
 extern "C" {

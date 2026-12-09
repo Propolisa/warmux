@@ -25,7 +25,7 @@
 #endif
 
 #include <SDL.h>
-#include <SDL_gfxPrimitives.h>
+#include <SDL2_gfxPrimitives.h>
 
 #include <WARMUX_singleton.h>
 
@@ -289,7 +289,6 @@ void AppWarmux::End() const
 
 bool AppWarmux::CheckInactive(SDL_Event& evnt)
 {
-
   if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == SDL_WINDOWEVENT_MINIMIZED) {
     PAUSE_LOG("Pause: entering\n");
     JukeBox::GetInstance()->CloseDevice();

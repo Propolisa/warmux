@@ -18,6 +18,9 @@ along with XMOTO; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 =============================================================================*/
 
+// The web build implements these over the relay instead (web_sdlnet.cpp)
+#ifndef __EMSCRIPTEN__
+
 #include <errno.h>
 #ifndef WIN32
 #include <string.h>
@@ -218,3 +221,5 @@ const char * SDLNet_TryToResolveIP(IPaddress *ip)
     return formatted_ip;
   }
 }
+
+#endif // !__EMSCRIPTEN__

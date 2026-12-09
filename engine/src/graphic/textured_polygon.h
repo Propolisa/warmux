@@ -22,7 +22,7 @@
 #ifndef TEXTURED_POLYGON_H
 #define TEXTURED_POLYGON_H
 
-#include <SDL_gfxPrimitives.h>
+#include <SDL2_gfxPrimitives.h>
 
 static int gfxPrimitivesPolyAllocated = 0;
 static int *gfxPrimitivesPolyInts = NULL;

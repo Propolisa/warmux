@@ -66,4 +66,9 @@ int SDLNet_TCP_NbBytesAvailable(TCPsocket sock);
 
 const char * SDLNet_TryToResolveIP(IPaddress *ip);
 
+#ifdef __EMSCRIPTEN__
+// Connect to a relay room address such as wss://relay.host/room (web_sdlnet.cpp)
+TCPsocket WebNet_Join(const char *address);
+#endif
+
 #endif

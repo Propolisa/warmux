@@ -113,7 +113,8 @@ std::list<WSocket*>& WSocketSet::GetSockets()
 int WSocketSet::CheckActivity(int timeout)
 {
   if (sockets.empty()) {
-    SDL_Delay(timeout);
+    if (timeout)
+      SDL_Delay(timeout);
     return 0;
   }
   return SDLNet_CheckSockets(socket_set, timeout);
@@ -185,6 +186,15 @@ connection_state_t WSocket::ConnectTo(const std::string &host, const int &port)
 {
   connection_state_t r;
   WNet::Init();
+
+#ifdef __EMSCRIPTEN__
+  // On the web, host is a relay room address and port is unused
+  Lock();
+  ASSERT(socket == NULL);
+  socket = WebNet_Join(host.c_str());
+  UnLock();
+  return socket ? CONNECTED : CONN_REJECTED;
+#endif
 
 #ifndef __SYMBIAN32__
   r = WNet::CheckHost(host, port);
