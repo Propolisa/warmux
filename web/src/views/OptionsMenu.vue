@@ -2,8 +2,9 @@
 // OptionMenu (menu/options_menu.cpp): Graphics, Language, Key bindings,
 // Teams editor, Misc and Sound tabs (the relay server is set in the Network
 // Game menu). Everything is sent to the engine's Config (wx_set_config).
-// Settings apply immediately and persist, so only Cancel (= back) is shown.
-import { computed, onBeforeUnmount, ref } from 'vue'
+// As in the original, OK applies the page (and saves the edited custom team),
+// Cancel drops it; only the sound settings play live, and Cancel restores them.
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
