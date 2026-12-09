@@ -41,6 +41,7 @@ const open = (v: View) => { play('clic'); go(v) }
   .main {
     background: var(--bg-main) center top / 100% auto no-repeat,
       linear-gradient(to right, rgb(54 80 32), rgb(87 108 67), rgb(120 137 103));
+    place-items: end center; padding-bottom: calc(var(--safe-b) + 4.5em);
   }
 }
 /* GridBox(2 rows, 4 columns), filled left to right. */
