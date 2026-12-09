@@ -16,13 +16,18 @@
 #include "include/app.h"
 #include "include/action_handler.h"
 #include "map/maps_list.h"
+#include "map/wind.h"
 #include "menu/network_menu.h"
 #include "network/net_error_msg.h"
 #include "network/network.h"
 #include "sound/jukebox.h"
+#include "team/custom_team.h"
+#include "team/custom_teams_list.h"
 #include "team/team.h"
 #include "team/teams_list.h"
+#include "tool/config_element.h"
 #include "weapon/weapon.h"
+#include "weapon/weapon_cfg.h"
 #include "weapon/weapons_list.h"
 
 // --- JS helpers ---------------------------------------------------------------
