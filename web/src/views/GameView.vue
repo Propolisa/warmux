@@ -107,6 +107,7 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
   width: 36px; height: 36px; border: var(--border) solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
 }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
+@media (max-height: 500px) { .pause { place-items: end center; padding-bottom: 3vh; } }
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
 .podium { display: grid; justify-items: center; gap: var(--margin); }
 .big { font-size: var(--f-big); }
