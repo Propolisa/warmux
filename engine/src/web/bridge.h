@@ -5,7 +5,7 @@
 
 namespace web {
 
-// Yields to the browser until the next animation frame (Asyncify).
+// Yields to the browser once a frame is presented (Asyncify).
 void WaitFrame();
 // Idles until the UI calls wx_start_game. Returns false when the page asked
 // for the engine's own menus instead (Module.engineMenu).

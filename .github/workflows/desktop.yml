@@ -19,7 +19,7 @@ jobs:
             libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
             libsdl2-net-dev libsdl2-gfx-dev libxml2-dev libpng-dev gettext
       - uses: actions/cache@v4
-        with: { path: .ccache, key: ccache-native-${{ github.sha }}, restore-keys: ccache-native- }
+        with: { path: .ccache, key: "ccache-native-${{ github.sha }}", restore-keys: ccache-native- }
       - run: cmake --preset native-release && cmake --build --preset native-release
         working-directory: engine
       - run: scripts/smoke-native.sh

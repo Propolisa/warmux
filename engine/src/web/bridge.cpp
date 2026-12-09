@@ -34,9 +34,13 @@ EM_JS(void, emit, (const char* type, const char* json), {
   Module.onEngineEvent?.(UTF8ToString(type), json ? UTF8ToString(json) : undefined);
 });
 EM_JS(int, engine_menu_requested, (), { return !!Module.engineMenu; });
-EM_ASYNC_JS(void, next_animation_frame, (), {
+// Yields to the event loop with no delay (unlike setTimeout's 4 ms clamp or
+// waiting for the next vsync, which would eat into the 20 ms physics step):
+// the browser composites the new canvas content at its next refresh.
+EM_ASYNC_JS(void, yield_to_browser, (), {
   Module.frames = (Module.frames | 0) + 1; // presented frames, for fps meters
-  await new Promise(requestAnimationFrame);
+  const channel = (Module.yieldChannel ??= new MessageChannel());
+  await new Promise((resume) => { channel.port1.onmessage = resume; channel.port2.postMessage(0); });
 });
 
 static std::string Str(const char* json, const std::string& path)
@@ -69,7 +73,7 @@ static std::string List(const std::vector<std::string>& items)
 static bool game_requested = false;
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
-void web::WaitFrame() { next_animation_frame(); }
+void web::WaitFrame() { yield_to_browser(); }
 
 bool web::WaitForGame()
 {
