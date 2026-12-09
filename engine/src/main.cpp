@@ -297,9 +297,15 @@ void AppWarmux::End() const
     << " " << Constants::EMAIL << std::endl;
 }
 
+#ifdef __EMSCRIPTEN__ // a browser tab is hidden/shown, never minimized
+static const Uint8 WINDOW_INACTIVE = SDL_WINDOWEVENT_HIDDEN, WINDOW_ACTIVE = SDL_WINDOWEVENT_SHOWN;
+#else
+static const Uint8 WINDOW_INACTIVE = SDL_WINDOWEVENT_MINIMIZED, WINDOW_ACTIVE = SDL_WINDOWEVENT_RESTORED;
+#endif
+
 bool AppWarmux::CheckInactive(SDL_Event& evnt)
 {
-  if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == SDL_WINDOWEVENT_MINIMIZED) {
+  if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_INACTIVE) {
     PAUSE_LOG("Pause: entering\n");
     JukeBox::GetInstance()->CloseDevice();
     GameTime::GetInstance()->SetWaitingForUser(true);
@@ -309,7 +315,7 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
 
     while (SDL_WaitEvent(&evnt)) {
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
-      if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == SDL_WINDOWEVENT_RESTORED) {
+      if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_ACTIVE) {
         PAUSE_LOG("Active\n");
         if ((!menu || choice != MainMenu::NONE) && GameIsRunning()) {
           PAUSE_LOG("Pause: menu=%p\n", menu);
