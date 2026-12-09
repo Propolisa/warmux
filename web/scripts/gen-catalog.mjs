@@ -150,7 +150,7 @@ useArt('music/menu/Divertissement_pour_flute.ogg')
 useArt('font/Ubuntu-R.ttf')
 // PWA icons (public/manifest.webmanifest); the maskable one is the SVG logo
 // inset into the safe zone on the theme color.
-for (const f of ['warmux_128x128.png', 'warmux_256x256.png', 'warmux_512x512.png', 'warmux.svg', 'install_64x64.png']) useArt(`icon/${f}`)
+for (const f of ['warmux_128x128.png', 'warmux_192x192.png', 'warmux_256x256.png', 'warmux_512x512.png', 'warmux.svg', 'install_64x64.png']) useArt(`icon/${f}`)
 const logo = read(join(data, 'icon', 'warmux.svg')).replace(/<\?xml[^>]*>/, '')
 writeFileSync(join(assets, 'icon', 'warmux-maskable.svg'),
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b5881"/>` +
