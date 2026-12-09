@@ -42,6 +42,7 @@ Video::Video()
   , texture(NULL)
   , m_vsync(false)
   , m_last_flip(0)
+  , m_fast_presents(0)
   , exit_screenshot_time(0)
 {
   Config * config = Config::GetInstance();
@@ -162,12 +163,8 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
     renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
     if (!renderer)
       return false;
-    // Vsync paces presents, unless the display has no known refresh rate
-    // (e.g. SDL's dummy driver, whose renderer claims vsync but never waits)
     SDL_RendererInfo info;
-    SDL_DisplayMode mode;
-    m_vsync = !SDL_GetRendererInfo(renderer, &info) && (info.flags & SDL_RENDERER_PRESENTVSYNC)
-           && !SDL_GetWindowDisplayMode(sdl_window, &mode) && mode.refresh_rate > 0;
+    m_vsync = !SDL_GetRendererInfo(renderer, &info) && (info.flags & SDL_RENDERER_PRESENTVSYNC);
   } else {
     SDL_SetWindowFullscreen(sdl_window, fs_flag);
     if (!__fullscreen)
@@ -299,6 +296,9 @@ void Video::InitSDL()
 void Video::Flip()
 {
   SDL_Surface *frame = window.GetSurface();
+  static const char *dump = getenv("WX_DUMP_DIR"); static uint dump_n = 0;
+  static uint dump_from = getenv("WX_DUMP_FROM") ? atoi(getenv("WX_DUMP_FROM")) : 0;
+  if (dump && SDL_GetTicks() > dump_from && dump_n < 120) { char f[512]; snprintf(f, sizeof f, "%s/%04u.bmp", dump, dump_n++); SDL_SaveBMP(frame, f); }
   SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
   SDL_RenderClear(renderer);
   SDL_RenderCopy(renderer, texture, NULL, NULL);
@@ -306,11 +306,14 @@ void Video::Flip()
 #ifdef __EMSCRIPTEN__
   web::WaitFrame(); // hand the frame to the browser (Asyncify)
 #else
-  if (!m_vsync && m_max_delay) {
-    uint elapsed = SDL_GetTicks() - m_last_flip;
-    if (elapsed < m_max_delay)
-      SDL_Delay(m_max_delay - elapsed);
-  }
+  uint elapsed = SDL_GetTicks() - m_last_flip;
+  // Presents faster than any display refreshes: vsync is not honoured (driver
+  // settings, SDL's dummy driver)
+  m_fast_presents = elapsed < 2 ? m_fast_presents + 1 : 0;
+  if (m_fast_presents > 10)
+    m_vsync = false;
+  if (!m_vsync && elapsed < m_max_delay)
+    SDL_Delay(m_max_delay - elapsed);
   m_last_flip = SDL_GetTicks();
 #endif
 

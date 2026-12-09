@@ -37,6 +37,7 @@ class Video
   uint m_max_delay;
   bool m_vsync;       // presents wait for the display refresh
   uint m_last_flip;
+  uint m_fast_presents;
   bool SDLReady;
   bool fullscreen;
   SDL_Window *sdl_window;
