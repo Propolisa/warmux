@@ -56,7 +56,7 @@ class NetworkThread
   static SDL_Thread* thread; // network thread, where we receive data from network
   static bool stop_thread;
 
-  static bool ReceiveOnce(int timeout);
+  static int ReceiveOnce(int timeout);
   static int ThreadRun(void* no_param);
 public:
   // No threads on the web: the main loop and every loop waiting for the

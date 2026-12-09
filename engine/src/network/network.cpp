@@ -103,14 +103,17 @@ void NetworkThread::Wait()
 
 void NetworkThread::Poll()
 {
-  if (polling && !(Continue() && ReceiveOnce(0)))
-    polling = false;
+  // Handle everything already received: one packet per socket per call
+  int ready = 1;
+  while (polling && ready > 0)
+    if (!Continue() || (ready = ReceiveOnce(0)) < 0)
+      polling = false;
 }
 #else
 int NetworkThread::ThreadRun(void* /*no_param*/)
 {
   MSG_DEBUG("network.thread", "Thread created: %u", SDL_ThreadID());
-  while (Continue() && ReceiveOnce(100)) {
+  while (Continue() && ReceiveOnce(100) >= 0) {
   }
   MSG_DEBUG("network.thread", "Thread finished: %u", SDL_ThreadID());
   return 0;
@@ -133,9 +136,9 @@ void NetworkThread::Wait()
 }
 #endif
 
-// Waits up to timeout ms for activity and handles what was received.
-// Returns false once the session is over.
-bool NetworkThread::ReceiveOnce(int timeout)
+// Waits up to timeout ms for activity and handles one packet per ready socket.
+// Returns the number of ready sockets, or -1 once the session is over.
+int NetworkThread::ReceiveOnce(int timeout)
 {
   char* buffer;
   size_t packet_size;
@@ -145,7 +148,7 @@ bool NetworkThread::ReceiveOnce(int timeout)
 
   if (net->GetState() == WNet::NETWORK_PLAYING && cpu.empty()) {
     // If while playing everybody disconnected, just quit
-    return false;
+    return -1;
   }
 
   // Check forced disconnections
@@ -164,7 +167,7 @@ bool NetworkThread::ReceiveOnce(int timeout)
   if (cpu.empty() && net->IsClient()) {
     fprintf(stderr, "you are alone!\n");
     Stop();
-    return false;
+    return -1;
   }
 
   net->WaitActionSleep();
@@ -176,7 +179,7 @@ bool NetworkThread::ReceiveOnce(int timeout)
   }
   // Nothing is available (or an error)
   if (num_ready <= 0)
-    return true;
+    return 0;
 
   for (dst_cpu = cpu.begin();
        Continue() && dst_cpu != cpu.end();
@@ -212,7 +215,7 @@ bool NetworkThread::ReceiveOnce(int timeout)
       net->HandleAction(a, *dst_cpu);
     }
   }
-  return true;
+  return num_ready;
 }
 
 //-----------------------------------------------------------------------------
