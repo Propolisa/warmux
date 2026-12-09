@@ -21,7 +21,6 @@
 #include <sstream>
 #include <string>
 #include <iostream>
-#include <WARMUX_download.h>
 #include "menu/options_menu.h"
 #include "include/app.h"
 #include "include/constant.h"
@@ -227,11 +226,6 @@ OptionMenu::OptionMenu() :
   GridBox * misc_options = new GridBox(2, 2, 50*factor, false);
   Point2i misc_option_size = misc_options->GetDefaultBoxSize(tabs_size);
 
-  opt_updates =
-    new PictureTextCBox(_("Check updates online?"), "menu/ico_update",
-                        misc_option_size, true, fmedium);
-  misc_options->AddWidget(opt_updates);
-
   opt_lefthanded_mouse =
     new PictureTextCBox(_("Left-handed mouse?"), "menu/ico_lefthanded_mouse",
                         misc_option_size, true, fmedium);
@@ -355,7 +349,6 @@ OptionMenu::OptionMenu() :
 #endif
 
 #if USE_MISC_TAB
-  opt_updates->SetValue(config->GetCheckUpdates());
   opt_lefthanded_mouse->SetValue(config->GetLeftHandedMouse());
   opt_scroll_on_border->SetValue(config->GetScrollOnBorder());
   opt_scroll_border_size->SetValue(config->GetScrollBorderSize());
@@ -411,7 +404,6 @@ void OptionMenu::SaveOptions()
 
   // Misc options
 #if USE_MISC_TAB
-  config->SetCheckUpdates(opt_updates->GetValue());
   config->SetLeftHandedMouse(opt_lefthanded_mouse->GetValue());
   config->SetScrollOnBorder(opt_scroll_on_border->GetValue());
   config->SetScrollBorderSize(opt_scroll_border_size->GetValue());
@@ -478,7 +470,6 @@ void OptionMenu::SaveOptions()
 bool OptionMenu::signal_ok()
 {
   SaveOptions();
-  CheckUpdates();
   return true;
 }
 
@@ -487,32 +478,6 @@ bool OptionMenu::signal_cancel()
   Config::GetInstance()->SetVolumeMusic(initial_vol_mus);
   Config::GetInstance()->SetVolumeEffects(initial_vol_eff);
   return true;
-}
-
-void OptionMenu::CheckUpdates()
-{
-#if USE_MISC_TAB
-  if (!Config::GetInstance()->GetCheckUpdates()
-      || Constants::WARMUX_VERSION.find("svn") != std::string::npos)
-    return;
-
-  Downloader *dl = Downloader::GetInstance();
-  std::string latest_version;
-  if (dl->GetLatestVersion(latest_version)) {
-      const char  *cur_version   = Constants::GetInstance()->WARMUX_VERSION.c_str();
-      if (latest_version != cur_version) {
-        Question new_version;
-        std::string txt = Format(_("A new version %s is available, while your version is %s. "
-                                   "You may want to check whether an update is available for your OS!"),
-                                 latest_version.c_str(), cur_version);
-        new_version.Set(txt, true, 0);
-        new_version.Ask();
-      }
-  } else {
-    AppWarmux::DisplayError(Format(_("Version verification failed because: %s"),
-                                   dl->GetLastError().c_str()));
-  }
-#endif
 }
 
 uint OptionMenu::toVolume(uint level)

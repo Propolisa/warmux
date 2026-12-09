@@ -70,7 +70,6 @@ private:
 
   /* Misc options controllers */
 #if USE_MISC_TAB
-  CheckBox *opt_updates;
   CheckBox *opt_lefthanded_mouse;
   CheckBox *opt_scroll_on_border;
   SpinButtonWithPicture * opt_scroll_border_size;
@@ -115,7 +114,6 @@ private:
 
 public:
   OptionMenu();
-  static void CheckUpdates();
 };
 
 #endif

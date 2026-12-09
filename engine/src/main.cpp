@@ -102,10 +102,6 @@ int AppWarmux::Main(void)
   // Now that we are displaying a kind of 'please wait', do preload sounds
   JukeBox::GetInstance()->Init();
 
-#ifdef HAVE_LIBCURL
-  OptionMenu::CheckUpdates();
-#endif
-
   Action_Handler_Init();
 
   // Is a replay filename set so that we play it?
@@ -373,7 +369,6 @@ void PrintUsage(const char* cmd_name)
   printf("%s --size <width>x<height> : set the display resolution\n", cmd_name);
   printf("%s [-p|--play] [-g|--game-mode <game_mode>]"
          " [-s|--server] [-c|--client [ip]]\n"
-         " [-i|--index-server [ip/hostname of index server]]\n"
          " [-q|--quick-quit : exit the game immediately after first run\n"
 #ifdef WMX_LOG
          " [-d|--debug <debug_masks>|all]\n"
@@ -398,7 +393,6 @@ void ParseArgs(int argc, char * argv[])
     {"quick-quit", no_argument,       NULL, 'q'},
     {"client",     optional_argument, NULL, 'c'},
     {"server",     no_argument,       NULL, 's'},
-    {"index-server", optional_argument, NULL, 'i'},
     {"game-mode",  required_argument, NULL, 'g'},
     {"debug",      required_argument, NULL, 'd'},
     {"reset-config", no_argument,     NULL, 'r'},
@@ -407,7 +401,7 @@ void ParseArgs(int argc, char * argv[])
     {NULL,         no_argument,       NULL,  0 }
   };
 
-  while ((c = getopt_long(argc, argv, "ufhvpqc::si::g:d:rS:R:",
+  while ((c = getopt_long(argc, argv, "ufhvpqc::sg:d:rS:R:",
                           long_options, &option_index)) != -1) {
     switch (c) {
     case 'u':
@@ -455,16 +449,6 @@ void ParseArgs(int argc, char * argv[])
       choice = MainMenu::NETWORK;
       net_action = NetworkConnectionMenu::NET_HOST;
       skip_menu = true;
-      break;
-    case 'i':
-      {
-        std::string index_server_address;
-        if (optarg) index_server_address = optarg;
-        else index_server_address = "127.0.0.1";
-        printf("Using %s as address for index server. This option must be used only for debugging.\n",
-               index_server_address.c_str());
-        IndexServer::GetInstance()->SetAddress(index_server_address.c_str());
-      }
       break;
     case 'g':
       printf("Game-mode: %s\n", optarg);

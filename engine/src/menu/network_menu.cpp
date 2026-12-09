@@ -18,7 +18,6 @@
  ******************************************************************************
  * Game menu
  *****************************************************************************/
-#include <WARMUX_index_server.h>
 #include <WARMUX_team_config.h>
 
 #include "interface/mouse.h"
@@ -320,9 +319,6 @@ bool NetworkMenu::signal_ok()
     SaveOptions();
     play_ok_sound();
 
-    if (Network::GetInstance()->IsServer())
-      IndexServer::GetInstance()->Disconnect();
-
     if (Network::GetInstance()->IsGameMaster())
       GameMode::GetInstance()->Load();
 
@@ -353,8 +349,6 @@ void NetworkMenu::key_ok()
     msg_box->SendChatMsg();
     return;
   }
-
-  IndexServer::GetInstance()->Disconnect();
 
   Menu::key_ok();
 }

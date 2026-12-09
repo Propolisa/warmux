@@ -50,7 +50,6 @@
 #include <SDL_timer.h>
 #include <WARMUX_error.h>
 #include <WARMUX_i18n.h>
-#include <WARMUX_index_svr_msg.h>
 #include <WARMUX_network.h>
 #include <WARMUX_socket.h>
 #include "extSDL_net.h"

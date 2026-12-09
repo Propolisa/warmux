@@ -23,7 +23,6 @@
 #include <time.h>
 
 #include <WARMUX_debug.h>
-#include <WARMUX_download.h>
 
 #include "menu/results_menu.h"
 
