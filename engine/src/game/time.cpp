@@ -62,8 +62,7 @@ void GameTime::Increase()
 
 float GameTime::GetDrawAlpha() const
 {
-  static bool off = getenv("WX_NO_INTERP");
-  if (IsWaiting() || off)
+  if (IsWaiting())
     return 1;
   // The loop steps while real time >= current_time, so it is now in the
   // previous step's span (current_time - delta_t, current_time]

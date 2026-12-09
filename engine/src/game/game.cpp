@@ -684,7 +684,6 @@ void Game::CallDraw()
   time->SetDrawing(true);
   Camera::GetInstance()->SetDrawing(true);
   Draw();
-  if (getenv("WX_TRACE")) printf("cam %u %d %d\n", SDL_GetTicks(), Camera::GetInstance()->GetPosition().x, Camera::GetInstance()->GetPosition().y);
   Camera::GetInstance()->SetDrawing(false);
   time->SetDrawing(false);
   ASSERT(RandomSync().GetSeed() == random_state); // drawing must not change the simulation
