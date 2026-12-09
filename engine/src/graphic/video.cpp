@@ -40,6 +40,8 @@ Video::Video()
   , sdl_window(NULL)
   , renderer(NULL)
   , texture(NULL)
+  , m_vsync(false)
+  , m_last_flip(0)
   , exit_screenshot_time(0)
 {
   Config * config = Config::GetInstance();
@@ -160,6 +162,8 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
     renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
     if (!renderer)
       return false;
+    SDL_RendererInfo info;
+    m_vsync = !SDL_GetRendererInfo(renderer, &info) && (info.flags & SDL_RENDERER_PRESENTVSYNC);
   } else {
     SDL_SetWindowFullscreen(sdl_window, fs_flag);
     if (!__fullscreen)
@@ -297,6 +301,13 @@ void Video::Flip()
   SDL_RenderPresent(renderer);
 #ifdef __EMSCRIPTEN__
   web::WaitFrame(); // hand the frame to the browser (Asyncify)
+#else
+  if (!m_vsync && m_max_delay) {
+    uint elapsed = SDL_GetTicks() - m_last_flip;
+    if (elapsed < m_max_delay)
+      SDL_Delay(m_max_delay - elapsed);
+  }
+  m_last_flip = SDL_GetTicks();
 #endif
 
   if (!exit_screenshot.empty() && SDL_GetTicks() >= exit_screenshot_time) {

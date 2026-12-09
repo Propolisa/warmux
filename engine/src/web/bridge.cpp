@@ -45,11 +45,13 @@ EM_JS(void, emit, (const char* type, const char* json), {
   Module.onEngineEvent?.(UTF8ToString(type), json ? UTF8ToString(json) : undefined);
 });
 EM_JS(int, engine_menu_requested, (), { return !!Module.engineMenu; });
-// Yields to the event loop with no delay (unlike setTimeout's 4 ms clamp or
-// waiting for the next vsync, which would eat into the 20 ms physics step):
-// the browser composites the new canvas content at its next refresh.
+// Presents a frame: waits for the browser's next display refresh, the pace at
+// which the game draws (simulation steps catch up with real time in between).
+// Hidden pages get no animation frames: yield with no delay there, so that
+// online games keep running.
 EM_ASYNC_JS(void, yield_to_browser, (), {
   Module.frames = (Module.frames | 0) + 1; // presented frames, for fps meters
+  if (!document.hidden) return new Promise(requestAnimationFrame);
   const channel = (Module.yieldChannel ??= new MessageChannel());
   await new Promise((resume) => { channel.port1.onmessage = resume; channel.port2.postMessage(0); });
 });

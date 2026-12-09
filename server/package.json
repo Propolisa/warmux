@@ -1,7 +1,7 @@
 {
   "name": "@warmux/relay",
   "version": "0.1.0",
-  "description": "Warmux online relay: game rooms over one WebSocket port (LAN, tunnels, any small host)",
+  "description": "Warmux online relay: rooms + WebRTC signaling (and relayed fallback) on Node or Cloudflare Workers",
   "license": "GPL-2.0-or-later",
   "type": "module",
   "main": "relay.js",
@@ -9,15 +9,21 @@
     "warmux-relay": "cli.js"
   },
   "files": [
+    "protocol.js",
     "relay.js",
-    "cli.js"
+    "cli.js",
+    "worker.js",
+    "wrangler.toml"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "start": "node cli.js",
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "node e2e/match.mjs",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "ws": "^8.18.0"

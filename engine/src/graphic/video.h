@@ -35,6 +35,8 @@ class Video
 {
   uint m_max_fps;     // If equals to zero, it means no limit
   uint m_max_delay;
+  bool m_vsync;       // presents wait for the display refresh
+  uint m_last_flip;
   bool SDLReady;
   bool fullscreen;
   SDL_Window *sdl_window;
@@ -55,7 +57,6 @@ public:
   void SetWindowCaption(const std::string& caption) const;
   void SetMaxFps(uint max_fps);
   uint GetMaxFps() const { return m_max_fps; };
-  uint GetMaxDelay() const { return m_max_delay; };
   void AddUniqueConfigSorted(int w, int h);
 
   Video();
@@ -70,6 +71,8 @@ public:
   bool SetConfig(int width, int height, bool fullscreen);
   void ToggleFullscreen();
 
+  // Present the frame, at the display's pace (vsync, requestAnimationFrame),
+  // else at most max_fps times a second
   void Flip(void);
 
   // Mouse position in game coordinates, and the reverse

@@ -73,6 +73,8 @@
 bool force_refresh = false;
 
 #define MAX_WAIT_TIME_WITHOUT_MESSAGE_IN_MS   1000
+// Simulation steps run before drawing a frame at most (catching up after a hitch)
+#define MAX_STEPS_PER_FRAME                    5
 
 std::string Game::current_rules = "none";
 
@@ -473,8 +475,6 @@ Game::Game()
   , request_speed(ZERO)
   , request_time(0)
   , fps(new FramePerSecond())
-  , time_of_next_frame(0)
-  , time_of_next_phy_frame(0)
   , character_already_chosen(false)
   , m_current_turn(0)
   , waiting_for_network_text("Waiting for turn master")
@@ -678,10 +678,21 @@ void Game::Draw()
 
 void Game::CallDraw()
 {
+  // Draw things as they are between the last two steps (render interpolation)
+  GameTime *time = GameTime::GetInstance();
+  uint random_state = RandomSync().GetSeed();
+  time->SetDrawing(true);
+  Camera::GetInstance()->SetDrawing(true);
   Draw();
+  Camera::GetInstance()->SetDrawing(false);
+  time->SetDrawing(false);
+  ASSERT(RandomSync().GetSeed() == random_state); // drawing must not change the simulation
+
   StatStart("GameDraw:flip()");
   AppWarmux::GetInstance()->video->Flip();
   StatStop("GameDraw:flip()");
+  // How many frame by seconds ?
+  fps->Refresh();
 }
 
 void Game::PingClient() const
@@ -698,10 +709,6 @@ bool Game::Run()
   bool game_finished = false;
   isGameLaunched = true;
 
-  // Time to display the next frame
-  time_of_next_frame = 0;
-  // Time to display the compute next physic engine frame
-  time_of_next_phy_frame = 0;
   // Reset some requests
   request_time = 0;
   request_speed = ZERO;
@@ -798,11 +805,9 @@ void Game::MessageEndOfGame() const
 
 void Game::MainLoop()
 {
-  static bool    draw   = true;
   GameTime      *time   = GameTime::GetInstance();
   Replay        *replay = Replay::GetInstance();
   ActionHandler *ah     = ActionHandler::GetInstance();
-  Network       *net    = Network::GetInstance();
 
 #ifdef __EMSCRIPTEN__
   NetworkThread::Poll(); // no network thread on the web
@@ -871,11 +876,8 @@ void Game::MainLoop()
       }
 
       // Avoid freeze
-      if (refresh) {
+      if (refresh)
         CallDraw();
-        // How many frame by seconds ?
-        fps->Refresh();
-      }
     }
     JukeBox::GetInstance()->Init();
 

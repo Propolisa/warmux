@@ -59,6 +59,7 @@ protected:
 
   bool IsAnythingMoving() const;
   void MainLoop();
+  bool Step();
   void ApplyDiseaseDamage() const;
   uint RemainingGroups() const;
   bool MenuQuitPause();
@@ -92,10 +93,6 @@ private:
 
   FramePerSecond      *fps;
 
-  // Time to display the next frame
-  uint                time_of_next_frame;
-  // Time to compute the next physic engine frame
-  uint                time_of_next_phy_frame;
 
   bool                character_already_chosen;
 
