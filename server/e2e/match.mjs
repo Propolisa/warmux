@@ -21,11 +21,16 @@ const relay = createRelay({ staticDir: root, stats: true }).listen(0);
 await once(relay, 'listening');
 const base = `http://localhost:${relay.address().port}`;
 
+const problems = []; // engine errors, desyncs, disconnections
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader',
   '--disable-features=WebRtcHideLocalIpsWithMdns'] });
 async function open(name) {
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
-  page.on('console', (m) => /error|assert/i.test(m.text()) && !/Music|GL Driver/.test(m.text()) && log(`[${name}] ${m.text().slice(0, 200)}`));
+  page.on('console', (m) => {
+    if (!/error|assert|sync|disconnect/i.test(m.text()) || /Music|GL Driver/.test(m.text())) return;
+    problems.push(`[${name}] ${m.text().slice(0, 200)}`);
+    log(problems.at(-1));
+  });
   await page.addInitScript(() => {
     const Native = RTCPeerConnection;
     window.peerConnections = [];
@@ -67,7 +72,7 @@ await host.waitForTimeout(10_000); // loading
 
 const pages = { host, guest };
 const before = { t: Date.now(), host: await wire(host), guest: await wire(guest) };
-const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter'];
+const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter', ' ']; // walk, aim, jump, fire
 for (const end = Date.now() + playSeconds * 1000; Date.now() < end;) {
   for (const page of Object.values(pages)) {
     const key = keys[Math.floor(Math.random() * keys.length)];
@@ -86,6 +91,8 @@ report.relayMsgsPerSecond = Math.max(0, ...relayed.map((r) => r.msgs));
 await browser.close();
 relay.close();
 log(JSON.stringify(report, null, 1));
-const ok = report.host.messagesSentPerSecond + report.guest.messagesSentPerSecond > 10 && report.relayMsgsPerSecond < 5;
-log(ok ? 'PASS: the match runs peer-to-peer' : 'FAIL');
+// Only the turn master sends frames: both sending means the turn changed
+const ok = report.host.messagesSentPerSecond > 0 && report.guest.messagesSentPerSecond > 0
+  && report.relayMsgsPerSecond < 5 && !problems.length;
+log(ok ? 'PASS: peer-to-peer match, turns changed, no errors' : 'FAIL');
 process.exit(ok ? 0 : 1);
