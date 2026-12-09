@@ -4,11 +4,11 @@
 // config dir (custom_team/) like natively. Picking a custom team's name as a
 // player name in the game menu gives its characters these names.
 import { computed, reactive, ref } from 'vue'
-import WxSprite from './WxSprite.vue'
 import WxQuestion from './WxQuestion.vue'
 import { command, live, useEngine } from '../engine/session'
 import type { CustomTeam } from '../engine/bridge'
 import { t } from '../i18n'
+import { art } from '../store'
 
 const SIZE = 10 // CustomTeam::MAX_CHARACTERS
 useEngine()
@@ -48,8 +48,8 @@ defineExpose({ save: () => (selected.value ? save() : valid.value && saveCmd()) 
 <template>
   <div class="editor">
     <ul class="wx-list teams" role="listbox" aria-label="Custom teams">
-      <li v-for="t in live.customTeams" :key="t.name">
-        <button type="button" role="option" :aria-selected="t.name === selected" @click="select(t)">{{ t.name }}</button>
+      <li v-for="team in live.customTeams" :key="team.name">
+        <button type="button" role="option" :aria-selected="team.name === selected" @click="select(team)">{{ team.name }}</button>
       </li>
     </ul>
     <div class="wx-box info">
@@ -58,8 +58,8 @@ defineExpose({ save: () => (selected.value ? save() : valid.value && saveCmd()) 
         <label v-for="(_c, i) in form.characters" :key="i"><span>{{ i + 1 }}:</span><input v-model="form.characters[i]" class="wx-input" /></label>
       </div>
       <div class="actions">
-        <WxSprite src="menu/add_custom_team.png" label="Add team" :w="32" :h="32" @click="add" />
-        <WxSprite src="menu/del_custom_team.png" label="Delete team" :w="32" :h="32" @click="remove" />
+        <button type="button" :aria-label="t('Add team')" :title="t('Add team')" @click="add"><img :src="art('menu/add_custom_team.png')" alt="" /></button>
+        <button type="button" :aria-label="t('Delete team')" :title="t('Delete team')" @click="remove"><img :src="art('menu/del_custom_team.png')" alt="" /></button>
       </div>
     </div>
     <WxQuestion v-if="message" :message="message" @close="message = ''" />
@@ -77,6 +77,7 @@ label { display: flex; align-items: center; gap: var(--margin); }
 .names span { flex: none; width: calc(60 * var(--px)); }
 .wx-input { flex: 1; min-width: 0; }
 .actions { display: flex; }
-.actions .sprite:hover { background-position: 0 0; } /* one-frame sprites */
+.actions button { border: 0; padding: 0; background: none; min-width: var(--hit); min-height: var(--hit); }
+.actions img { width: calc(32 * var(--px)); }
 @media (max-width: 640px) { .names { grid-template-columns: minmax(0, 1fr); } .commander span { width: auto; } }
 </style>
