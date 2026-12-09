@@ -9,7 +9,8 @@
 // Module.relayUrl, else the page's own origin. A host's room comes from
 // Module.netHost = { address, locked } (set before hosting).
 // Writes made while the engine runs are sent as one message when it yields
-// (once per frame), or every Module.netBatchMs milliseconds if set.
+// (once per frame). Tests can simulate distance: Module.netSimDelayMs and
+// Module.netSimJitterMs delay what is received (order kept, like TCP/SCTP).
 //
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
 // bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
@@ -49,12 +50,17 @@ addToLibrary({
       return {
         state: WxNet.CONNECTING, chunks: [], size: 0, out: [], transport: null,
         connect(transport) { this.transport = transport; this.state = WxNet.OPENED; },
-        push(bytes) { this.chunks.push(bytes); this.size += bytes.length; },
+        received: 0, // simulated arrival time of the last message
+        push(bytes) {
+          const deliver = () => { this.chunks.push(bytes); this.size += bytes.length; };
+          const { netSimDelayMs: delay = 0, netSimJitterMs: jitter = 0 } = Module;
+          if (!delay && !jitter) return deliver();
+          const now = performance.now();
+          this.received = Math.max(this.received, now + delay + (Math.random() * 2 - 1) * jitter);
+          setTimeout(deliver, this.received - now);
+        },
         write(bytes) {
-          if (!this.out.length) {
-            const batch = Module.netBatchMs | 0;
-            batch ? setTimeout(() => this.flush(), batch) : queueMicrotask(() => this.flush());
-          }
+          if (!this.out.length) queueMicrotask(() => this.flush());
           this.out.push(bytes);
         },
         flush() {

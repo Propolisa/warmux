@@ -106,6 +106,7 @@ protected:
 #endif
 
   virtual void SendAction(const Action& a, DistantComputer* client, bool clt_as_rcver, bool lock=true) const;
+  void SendFramesPack(bool lock=true) const;
 
   void DisconnectNetwork();
 

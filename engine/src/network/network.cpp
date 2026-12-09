@@ -382,11 +382,20 @@ void Network::DisconnectNetwork()
 //-----------------------------------------------------------------------------
 
 // Frames calculated by the turn master are sent in packs of up to
-// Action::MAX_FRAMES, at most MAX_PACK_DELAY_MS late, which divides the
-// traffic of a match by about 10. Any other frame action flushes the pack
-// first, so that peers see every action in its frame.
-static const uint MAX_PACK_DELAY_MS = 200;
+// Action::MAX_FRAMES and at most MAX_PACK_DELAY_MS late (latency matters
+// more than traffic), which divides the messages of a match by 3 or more.
+// Any other frame action flushes the pack first, so that peers see every
+// action in its frame and without delay; so does the end of our turn.
+static const uint MAX_PACK_DELAY_MS = 60;
 static uint pack_started_at;
+
+void Network::SendFramesPack(bool lock) const
+{
+  if (!frames)
+    return;
+  SendAction(Action(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames), NULL, false, lock);
+  frames = 0;
+}
 
 // Send Messages
 void Network::SendActionToAll(const Action& a, bool lock) const
@@ -394,16 +403,12 @@ void Network::SendActionToAll(const Action& a, bool lock) const
   if (a.GetType() == Action::ACTION_GAME_CALCULATE_FRAME) {
     if (!frames++)
       pack_started_at = SDL_GetTicks();
-    if (frames == Action::MAX_FRAMES || SDL_GetTicks() - pack_started_at >= MAX_PACK_DELAY_MS) {
-      SendAction(Action(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames), NULL, false, lock);
-      frames = 0;
-    }
+    if (frames == Action::MAX_FRAMES || SDL_GetTicks() - pack_started_at >= MAX_PACK_DELAY_MS)
+      SendFramesPack(lock);
     return;
   }
-  if (frames && !a.IsFrameLess()) {
-    SendAction(Action(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames), NULL, false, lock);
-    frames = 0;
-  }
+  if (!a.IsFrameLess())
+    SendFramesPack(lock);
 
   MSG_DEBUG("network.traffic", "Send action %s to all remote computers",
             ActionHandler::GetActionName(a.GetType()).c_str());
@@ -555,7 +560,10 @@ void Network::SendNetworkState()
 
 bool Network::IsTurnMaster() const
 {
-  return ActiveTeam().IsLocal();
+  bool master = ActiveTeam().IsLocal();
+  if (!master)
+    SendFramesPack(); // our turn ended: peers need its last frames
+  return master;
 }
 
 void Network::SetGameMaster()
