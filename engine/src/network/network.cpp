@@ -381,37 +381,28 @@ void Network::DisconnectNetwork()
 //----------------       Action handling methods   ----------------------------
 //-----------------------------------------------------------------------------
 
+// Frames calculated by the turn master are sent in packs of up to
+// Action::MAX_FRAMES, at most MAX_PACK_DELAY_MS late, which divides the
+// traffic of a match by about 10. Any other frame action flushes the pack
+// first, so that peers see every action in its frame.
+static const uint MAX_PACK_DELAY_MS = 200;
+static uint pack_started_at;
+
 // Send Messages
 void Network::SendActionToAll(const Action& a, bool lock) const
 {
-  if (0) {
   if (a.GetType() == Action::ACTION_GAME_CALCULATE_FRAME) {
-    frames++;
-    if (frames == Action::MAX_FRAMES) {
-      Action b(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, Action::MAX_FRAMES);
-      SendAction(b, NULL, false, lock);
-      printf("Sending pack for %u frames\n", Action::MAX_FRAMES);
+    if (!frames++)
+      pack_started_at = SDL_GetTicks();
+    if (frames == Action::MAX_FRAMES || SDL_GetTicks() - pack_started_at >= MAX_PACK_DELAY_MS) {
+      SendAction(Action(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames), NULL, false, lock);
       frames = 0;
     }
     return;
   }
-  
-  if (frames>0 && !a.IsFrameLess()) {
-    // This should have arrived here
-    assert(a.GetType()!=Action::ACTION_TIME_VERIFY_SYNC ||
-           a.GetType()!=Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC);
-
-    // The clients must have seen all previous frames for this to occur
-    Action b(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames);
-    SendAction(b, NULL, false, lock);
-    printf("Sending pack for %u frames because of action '%s'\n",
-           frames, ActionHandler::GetActionName(a.GetType()).c_str());
+  if (frames && !a.IsFrameLess()) {
+    SendAction(Action(Action::ACTION_GAME_PACK_CALCULATED_FRAMES, frames), NULL, false, lock);
     frames = 0;
-  }
-
-  if (a.GetType()==Action::ACTION_TIME_VERIFY_SYNC ||
-      a.GetType()==Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC)
-    printf("Sending %u\n", (uint)a.GetType());
   }
 
   MSG_DEBUG("network.traffic", "Send action %s to all remote computers",

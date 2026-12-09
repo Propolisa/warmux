@@ -31,13 +31,14 @@ function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus(
 function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
 function quit() { play('cancel'); go('main') } // unmounting quits the engine's game
 // Esc closes the menus, as in the original (the engine handles it in game).
+// On release, like the engine: its keyup then lands in the menu, not the game.
 const onKey = (e: KeyboardEvent) => {
   if (e.key !== 'Escape' || !e.isTrusted) return
   if (game.phase === 'paused') sub.value ? back() : resume()
   else if (game.phase === 'playing' && game.mock) pause()
 }
-addEventListener('keydown', onKey)
-onBeforeUnmount(() => removeEventListener('keydown', onKey))
+addEventListener('keyup', onKey)
+onBeforeUnmount(() => removeEventListener('keyup', onKey))
 
 const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
 const winner = computed(() => team(game.results?.winner ?? null))

@@ -346,6 +346,9 @@ static void Action_Player_ChangeCharacter(Action *a)
   Camera::GetInstance()->FollowObject(c, true);
 }
 
+// A pack of frames from the turn master (see Network::SendActionToAll) is
+// queued as single frames on arrival (in NewAction), so the frame queue and
+// replays never see packs.
 static void Action_Game_Unpack(Action *a)
 {
   int nb = a->PopInt();
@@ -355,9 +358,6 @@ static void Action_Game_Unpack(Action *a)
       a->GetCreator()->ForceDisconnection();
     return;
   }
-
-  // We received actions, act as if 
-  GameTime::GetInstance()->SetWaitingForNetwork(false);
   ActionHandler::GetInstance()->AddActionsFrames(nb, a->GetCreator());
 }
 
@@ -1366,6 +1366,11 @@ void ActionHandler::ExecFrameLessActions()
 
 void ActionHandler::NewAction(Action* a, bool repeat_to_network)
 {
+  if (a->GetType() == Action::ACTION_GAME_PACK_CALCULATED_FRAMES) {
+    Action_Game_Unpack(a);
+    delete a;
+    return;
+  }
   WActionHandler::NewAction(a);
 
   if (repeat_to_network)
@@ -1378,16 +1383,15 @@ void ActionHandler::NewAction(Action* a, bool repeat_to_network)
 
 void ActionHandler::AddActionsFrames(uint nb, DistantComputer* cpu)
 {
-  ASSERT(mutex);
-  printf("Adding %u frame actions\n", nb);
-
-  // We are not locking queue because the only caller already locked it!
+  Lock();
   while (nb) {
     Action *a = new Action(Action::ACTION_GAME_CALCULATE_FRAME);
     a->SetCreator(cpu);
     queue.push_back(a);
     nb--;
   }
+  UnLock();
+  Menu::WakeUpOnCallback();
 }
 
 void ActionHandler::NewActionActiveCharacter(const Team* team, int index)

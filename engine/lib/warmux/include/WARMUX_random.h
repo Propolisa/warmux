@@ -42,6 +42,7 @@ public:
   virtual void InitRandom();
 
   void UnRandom();
+  bool IsUnrandom() const { return unrandom; }
   uint GetSeed() const { return next; }
   void SetSeed(uint seed);
 

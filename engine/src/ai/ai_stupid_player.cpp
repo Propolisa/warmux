@@ -32,6 +32,7 @@
 
 const uint MAX_GAME_TIME_USED_THINKING_IN_MS = 10000;
 const uint REAL_THINK_TIME_PER_REFRESH_IN_MS = 1;
+const uint IDEAS_PER_REFRESH_IF_UNRANDOM = 4;
 #define  MAX_GUN_DISTANCE               600.0f
 #define  MAX_SHOTGUN_DISTANCE           250.0f
 #define  MAX_SNIPER_RIFILE_DISTANCE   46000.0f // squared to int at some point => overflow!
@@ -200,8 +201,12 @@ void AIStupidPlayer::Refresh()
   if (is_thinking) {
     bool think_time_over = now >= game_time_at_turn_start + MAX_GAME_TIME_USED_THINKING_IN_MS;
     if (!think_time_over) {
+      // Reproducible games (--unrandom) think a fixed amount per step, not per real ms
+      bool reproducible = RandomLocal().IsUnrandom();
       Stopwatch stopwatch;
-      while (stopwatch.GetValue() < REAL_THINK_TIME_PER_REFRESH_IN_MS && item_iterator != items.end()) {
+      for (uint n = 0; item_iterator != items.end()
+           && (reproducible ? n < IDEAS_PER_REFRESH_IF_UNRANDOM
+                            : stopwatch.GetValue() < REAL_THINK_TIME_PER_REFRESH_IN_MS); n++) {
         CheckNextIdea();
       }
     }
