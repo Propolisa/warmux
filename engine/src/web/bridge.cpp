@@ -381,6 +381,7 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   Config* cfg = Config::GetInstance();
   cfg->SetMapName(Str(json, "map"));
+  MapsList::GetInstance()->SelectMapByName(cfg->GetMapName()); // the game menu shows the active map
   cfg->SetGameMode(Str(json, "mode"));
   std::list<ConfigTeam>& teams = cfg->AccessTeamList();
   teams.clear();

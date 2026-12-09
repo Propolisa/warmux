@@ -17,7 +17,7 @@ export const MAX_CLIENTS_PER_ROOM = 15; // the engine allows 8 players
 export const MAX_FRAME = 1 << 20;
 export const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 // Per client IP and minute
-export const LIMITS = { host: 10, join: 60, rooms: 120 };
+export const LIMITS = { host: 10, join: 60, rooms: 60 };
 
 const ROOM_NAME = /^[\w .-]{1,32}$/;
 

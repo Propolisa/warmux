@@ -913,6 +913,25 @@ void Game::MainLoop()
   StatStop("Game:Draw()");
 }
 
+#ifdef WMX_LOG
+// Digest of the simulation state, to check determinism (-d game.statehash)
+static uint StateHash()
+{
+  uint h = RandomSync().GetSeed();
+  const auto mix = [&h](int64_t v) { h = (h ^ (uint)v) * 16777619u; };
+  FOR_ALL_CHARACTERS(team, character) {
+    mix(character->GetPhysX().intValue);
+    mix(character->GetPhysY().intValue);
+    mix(character->GetEnergy());
+  }
+  for (const PhysicalObj *obj : ObjectsList::GetRef()) {
+    mix(obj->GetPhysX().intValue);
+    mix(obj->GetPhysY().intValue);
+  }
+  return h;
+}
+#endif
+
 // One simulation step; false while waiting for the network to provide it.
 bool Game::Step()
 {
@@ -986,6 +1005,7 @@ bool Game::Step()
       character->GetBody()->Build();
       character->GetBody()->RefreshSprites();
     }
+    MSG_DEBUG("game.statehash", "%u %08x", time->Read(), StateHash());
   } else {
     // Do we wait for a player who has left?
     if (ActiveTeam().IsAbandoned()) {
