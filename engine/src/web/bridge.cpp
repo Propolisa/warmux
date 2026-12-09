@@ -212,32 +212,35 @@ static void SetElementValue(ConfigElement* e, int v)
   }
 }
 
-void web::ApplyGameRules()
+// Game tab values ({rules: {..., weapons}}) over the loaded game mode.
+static void ApplyRules(const char* json)
 {
-  const char* json = game_rules.c_str();
+  auto num = [json](const std::string& key, double current) { return json_num(json, ("rules." + key).c_str(), current); };
   GameMode* mode = GameMode::GetInstance();
-  std::string rules = Str(json, "rules");
-  if (rules.empty()) return; // nothing edited: the mode's own values
+  std::string rules = Str(json, "rules.rules");
+  if (rules.empty()) return; // no Game tab: the mode's own values
   mode->rules = rules;
   for (int i = 0; i < 4; i++)
-    if (Str(json, "characterSwitching") == SWITCHING[i])
+    if (Str(json, "rules.characterSwitching") == SWITCHING[i])
       mode->allow_character_selection = GameMode::manual_change_character_t(i);
-  mode->duration_turn = json_num(json, "turnDuration", mode->duration_turn);
-  mode->character.init_energy = json_num(json, "initialEnergy", mode->character.init_energy);
-  mode->character.max_energy = json_num(json, "maxEnergy", mode->character.max_energy);
-  mode->duration_before_death_mode = json_num(json, "deathModeDelay", mode->duration_before_death_mode);
-  mode->damage_per_turn_during_death_mode = json_num(json, "deathModeDamage", mode->damage_per_turn_during_death_mode);
-  mode->gravity = json_num(json, "gravity", mode->gravity);
-  // weapons: {<id>: {ammo, <setting>: value}} (WeaponCfgBox::Apply)
+  mode->duration_turn = num("turnDuration", mode->duration_turn);
+  mode->character.init_energy = num("initialEnergy", mode->character.init_energy);
+  mode->character.max_energy = num("maxEnergy", mode->character.max_energy);
+  mode->duration_before_death_mode = num("deathModeDelay", mode->duration_before_death_mode);
+  mode->damage_per_turn_during_death_mode = num("deathModeDamage", mode->damage_per_turn_during_death_mode);
+  mode->gravity = num("gravity", mode->gravity);
+  // weapons: {<id>: {ammo, <setting>: value}}, edited values only (WeaponCfgBox::Apply)
   for (Weapon* w : mode->GetWeaponsList()->GetList()) {
     std::string key = "weapons." + w->GetID() + ".";
-    w->WriteInitialNbAmmo(json_num(json, (key + "ammo").c_str(), w->ReadInitialNbAmmo()));
+    w->WriteInitialNbAmmo(num(key + "ammo", w->ReadInitialNbAmmo()));
     for (ConfigElement* e : *w->GetConfig()) {
       int min, v = ElementValue(e, &min);
-      if (e->m_important) SetElementValue(e, json_num(json, (key + e->m_name).c_str(), v));
+      if (e->m_important) SetElementValue(e, num(key + e->m_name, v));
     }
   }
 }
+
+void web::ApplyGameRules() { ApplyRules(game_rules.c_str()); }
 
 // In-game menus (pause, help, options) are the UI's: show one and wait for
 // wx_command resume/quit. Returns true when the player quits the game.
@@ -414,7 +417,7 @@ static void SaveCustomTeam(const char* json)
 }
 
 // {type: pause|resume|quit} or {type: weapon, id} in game;
-// {type: save-team, ...} or {type: delete-team, name} in the menus.
+// {type: save-team, ...}, {type: delete-team, name} or {type: save-mode, ...} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
 {
   std::string type = Str(json, "type");
@@ -422,8 +425,9 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "save-mode") { // the Game tab's Save button: {name, mode, rules}
     if (GameIsRunning()) return;
     LoadGameMode(Str(json, "mode"));
-    game_rules = Str(json, "rules.rules").empty() ? "{}" : std::string(json);
-    ...
+    ApplyRules(json);
+    GameMode::GetInstance()->ExportToFile(Str(json, "name"));
+    return web::SyncConfig();
   }
   if (type == "delete-team") {
     GetCustomTeamsList().LoadList();
