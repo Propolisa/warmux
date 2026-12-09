@@ -75,7 +75,11 @@ private:
   Point2i FreeDegrees() const { return Point2i(HasFixedX()? 0 : 1, HasFixedY()? 0 : 1); };
   Point2i NonFreeDegrees() const { return Point2i(1, 1) - FreeDegrees(); };
   Point2i ComputeShake() const;
-  Stopwatch refresh_stopwatch;
+
+  // Render interpolation (see GameTime::GetDrawAlpha)
+  Point2i draw_from;        // position before the latest step that moved the camera
+  uint draw_from_step;      // that step
+  Point2i step_position;    // position at the current step, while a frame is drawn
 
 protected:
   friend class Singleton<Camera>;
@@ -103,6 +107,9 @@ public:
   bool IsVisible(const PhysicalObj &obj) const;
 
   void Refresh(bool ignore_user = false);
+
+  // While a frame is drawn, the camera is between its previous and current steps
+  void SetDrawing(bool drawing);
 
   Point2i GetPosition() const { return position + ComputeShake(); }
 

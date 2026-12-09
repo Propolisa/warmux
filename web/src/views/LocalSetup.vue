@@ -6,9 +6,11 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
 import TeamBox from '../components/TeamBox.vue'
+import WxQuestion from '../components/WxQuestion.vue'
 import { addTeam, art, catalog, go, MAX_TEAMS, network, setup } from '../store'
 import { play } from '../sound'
-import type { GameMode } from '../engine/bridge'
+import { command, gameMode, live, useEngine } from '../engine/session'
+import type { GameMode, ModeConfig, WeaponConfig, WeaponSetting } from '../engine/bridge'
 
 const c = computed(() => catalog.value!)
 const wide = ref(matchMedia('(min-width: 641px) and (min-height: 480px)').matches)
@@ -29,17 +31,47 @@ const maps = computed(() => [
 ])
 const selectedMap = computed(() => maps.value.find((m) => m.id === setup.map) ?? maps.value.at(-1)!)
 
-// Game mode editor: picking a mode loads its values, which stay editable.
+// Game mode editor: opening the menu or picking a mode loads the mode's
+// file (LoadGameMode), whose values stay editable for this game; the engine
+// (started in the background) adds saved modes and the weapon settings.
+useEngine()
+const modes = computed(() => [...new Set([...c.value.gameModes.map((m) => m.id), ...live.gameModes])].filter((id) => id !== 'skin_viewer'))
 const fromMode = (m: GameMode) => ({
   rules: m.rules, turnDuration: m.turnDuration, initialEnergy: m.initialEnergy, maxEnergy: m.maxEnergy,
   deathModeDelay: m.deathModeDelay, deathModeDamage: m.deathModeDamage, gravity: m.gravity,
   characterSwitching: m.characterSwitching === 'before_first_action' ? 'before_action' : m.characterSwitching,
 })
-watch(() => setup.mode, (id) => {
+const mode = ref<ModeConfig | null>(null)
+const filename = ref('')
+watch([() => setup.mode, () => live.ready], async ([id]) => {
+  filename.value = id
   const m = c.value.gameModes.find((g) => g.id === id)
-  if (m) setup.rules = fromMode(m)
-}, { immediate: !setup.rules })
+  if (m) setup.rules = fromMode(m) // at once, from the static catalog
+  const loaded = await gameMode(id)
+  if (!loaded || id !== setup.mode) return
+  const { weapons: _, ...rules } = (mode.value = loaded)
+  setup.rules = { ...rules, weapons: {} }
+}, { immediate: true })
 const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
+function saveMode() {
+  if (filename.value) command({ type: 'save-mode', name: filename.value, mode: setup.mode, rules: JSON.parse(JSON.stringify(setup.rules)) })
+}
+
+// Weapons (WeaponCfgBox): ammo and the "important" settings; the spin ranges
+// follow the mode's value as in the original.
+const findStep = (v: number) => (v *= 2) < 11 ? 1 : v < 25 ? 2 : v < 101 ? 5 : v < 251 ? 10 : v < 501 ? 25 : 50
+const weaponValue = (w: WeaponConfig, key: string, dflt: number) => setup.rules?.weapons?.[w.id]?.[key] ?? dflt
+function setWeaponValue(w: WeaponConfig, key: string, value: number) {
+  const weapons = (setup.rules!.weapons ??= {})
+  ;(weapons[w.id] ??= {})[key] = value
+}
+const settingRange = (s: WeaponSetting) => s.bool ? { min: 0, max: 1, step: 1 } : { min: s.min, max: s.value ? 2 * s.value : 10, step: findStep(s.value) }
+
+// Questions of the original (game_mode_editor.cpp WarnBlitz, game_menu.cpp signal_ok).
+const question = ref('')
+let warnedBlitz = false
+watch(() => setup.rules?.rules, (r) => { if (r === 'blitz' && !warnedBlitz) { warnedBlitz = true; question.value = BLITZ } })
+const BLITZ = 'The blitz mode does not reset the time between each team turn. A team looses when it has no players left or its time has ran out.'
 const RULES = [{ value: 'classic', label: 'Classic' }, { value: 'blitz', label: 'Blitz' }]
 const SWITCHING = [
   { value: 'always', label: 'Always' }, { value: 'within_team', label: 'Within team' },
@@ -51,6 +83,7 @@ watch([previews, tab], () => nextTick(() => previews.value?.querySelector('[aria
 
 function start() {
   if (setup.teams.length < 2) return play('error')
+  if (new Set(setup.teams.map((t) => t.group)).size < 2) return (question.value = 'Please select a group different from your opponent!')
   network.value = undefined
   go('game')
 }
@@ -83,10 +116,12 @@ function start() {
         <div class="modes">
           <p class="title">Game mode</p>
           <ul class="wx-list small" role="listbox" aria-label="Game mode">
-            <li v-for="m in c.gameModes" :key="m.id">
-              <button type="button" role="option" :aria-selected="setup.mode === m.id" @click="setup.mode = m.id">{{ capitalize(m.id) }}</button>
+            <li v-for="id in modes" :key="id">
+              <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ capitalize(id) }}</button>
             </li>
           </ul>
+          <input v-model.trim="filename" class="wx-input small" aria-label="Game mode file name" />
+          <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" alt="Save" title="Save" /></button>
         </div>
         <div class="settings">
           <p class="title">Settings</p>
@@ -101,8 +136,18 @@ function start() {
             <WxSpin v-model="setup.rules.gravity" label="Gravity" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
           </div>
         </div>
+        <ul v-if="mode" class="weapons" aria-label="Weapons">
+          <li v-for="w in mode.weapons" :key="w.id" class="weapon">
+            <div class="who"><img :src="art(c.weaponIcons[w.id] ?? '')" alt="" /><span class="bold small">{{ w.name }}</span></div>
+            <WxSpin :model-value="weaponValue(w, 'ammo', w.ammo)" label="Ammos" icon="menu/sound_effects_enable.png"
+                    :min="-1" :max="Math.max(w.ammo, 10)" @update:model-value="setWeaponValue(w, 'ammo', $event as number)" />
+            <WxSpin v-for="s in w.settings" :key="s.name" :model-value="weaponValue(w, s.name, s.value)" :label="s.name" icon="menu/i_help.png"
+                    v-bind="settingRange(s)" @update:model-value="setWeaponValue(w, s.name, $event as number)" />
+          </li>
+        </ul>
       </div>
     </WxTabs>
+    <WxQuestion v-if="question" :message="question" warning @close="question = ''" />
   </WxMenu>
 </template>
 
@@ -120,7 +165,13 @@ function start() {
 .previews img { height: calc(120 * var(--px)); max-width: none; aspect-ratio: 4 / 3; object-fit: contain; }
 .center { text-align: center; }
 .editor { display: flex; gap: var(--gap); flex-wrap: wrap; }
-.modes { width: calc(120 * var(--px)); }
+.modes { width: calc(120 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
+.save { align-self: center; padding: 0; border: var(--border) solid var(--c-box-border); background: none; }
+.save img { width: calc(64 * var(--px)); }
+.weapons { flex: 1 0 100%; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff; display: grid; gap: var(--margin); }
+.weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.weapon > * { --torus: calc(70 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
+.who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
 .title { margin-bottom: var(--margin); }
 @media (max-width: 640px) {

@@ -19,6 +19,7 @@
  * Camera : follow an object, center on it or follow mouse interaction.
  *****************************************************************************/
 
+#include <cmath>
 #include <WARMUX_debug.h>
 #include <WARMUX_random.h>
 
@@ -50,7 +51,6 @@ static const Point2f MAX_CAMERA_ACCELERATION(1.5,1.5);
 #define SPEED_REACTIVITY_CEIL       4
 #define SCROLL_KEYBOARD            20 // pixel
 #define REALTIME_FOLLOW_LIMIT      25
-#define MAX_REFRESHES_PER_SECOND  100
 
 Camera::Camera()
   : m_started_shaking(0)
@@ -69,6 +69,7 @@ Camera::Camera()
   , m_scroll_vector(0.0f, 0.0f)
   , auto_crop(true)
   , followed_object(NULL)
+  , draw_from_step(0)
 {
   pointer_used_before_scroll = Mouse::POINTER_SELECT;
 }
@@ -81,6 +82,7 @@ void Camera::Reset()
   m_begin_controlled_move_time = 0;
   m_control_mode = NO_CAMERA_CONTROL;
   SetXYabs(GetWorld().GetSize() / 2);
+  draw_from = position; // no interpolation from the previous game
 }
 
 bool Camera::HasFixedX() const
@@ -96,6 +98,11 @@ bool Camera::HasFixedY() const
 void Camera::SetXYabs(int x, int y)
 {
   Surface &window = GetMainWindow();
+  uint step = GameTime::GetInstance()->Read();
+  if (draw_from_step != step) {
+    draw_from = position;
+    draw_from_step = step;
+  }
 
   if (!HasFixedX())
     position.x = InRange_Long(x, 0, GetWorld().GetWidth() - GetSizeX());
@@ -149,10 +156,7 @@ void Camera::AutoCrop()
     target = obj_pos;
 
     if (followed_object->IsMoving()) {
-      float fps = Game::GetInstance()->GetLastFrameRate();
-      if (fps < 0.1f)
-        fps = 0.1f;
-      Double time_delta = 1000 / (Double)fps;
+      Double time_delta = GameTime::GetInstance()->GetDelta(); // camera moves once per step
       Point2d anticipation = followed_object->GetSpeed() * time_delta;
 
       //limit anticipation to screen size/3
@@ -425,18 +429,27 @@ void Camera::HandleMoveIntentions()
 
 void Camera::Refresh(bool ignore_user)
 {
-  // Refresh gets called very often when the game is paused.
-  // This "if" ensures that the camera doesn't move too fast.
-  if (refresh_stopwatch.GetValue() >= 1000 / MAX_REFRESHES_PER_SECOND) {
-    // Check if player wants the camera to move
-    if (!ignore_user) {
-      HandleMouseMovement();
-      HandleMoveIntentions();
-    }
+  // Check if player wants the camera to move
+  if (!ignore_user) {
+    HandleMouseMovement();
+    HandleMoveIntentions();
+  }
 
-    if (auto_crop && followed_object)
-      AutoCrop();
-    refresh_stopwatch.Reset();
+  if (auto_crop && followed_object)
+    AutoCrop();
+}
+
+void Camera::SetDrawing(bool drawing)
+{
+  if (!drawing) {
+    position = step_position;
+    return;
+  }
+  step_position = position;
+  if (draw_from_step == GameTime::GetInstance()->Read()) {
+    float alpha = GameTime::GetInstance()->GetDrawAlpha();
+    position.x = draw_from.x + lroundf((position.x - draw_from.x) * alpha);
+    position.y = draw_from.y + lroundf((position.y - draw_from.y) * alpha);
   }
 }
 
