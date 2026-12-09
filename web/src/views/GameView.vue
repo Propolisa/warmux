@@ -1,0 +1,119 @@
+<script setup lang="ts">
+// The game: engine canvas (owned by App.vue), touch controls, and the
+// overlays the engine's events drive — loading, pause (pause_menu.cpp),
+// results (results_menu.cpp) and errors.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import TouchControls from '../components/TouchControls.vue'
+import WxButtonPic from '../components/WxButtonPic.vue'
+import WxMenu from '../components/WxMenu.vue'
+import WxTabs from '../components/WxTabs.vue'
+import OptionsMenu from './OptionsMenu.vue'
+import HelpMenu from './HelpMenu.vue'
+import { command, game, startGame } from '../engine/session'
+import { art, catalog, go, network, settings, setup } from '../store'
+import { play } from '../sound'
+
+const canvas = () => document.getElementById('canvas') as HTMLCanvasElement
+const sub = ref<'' | 'options' | 'help'>('')
+const resultsTab = ref('podium')
+
+onMounted(() => {
+  canvas().focus()
+  startGame(canvas(), { ...setup, network: network.value })
+})
+onBeforeUnmount(() => { if (game.phase !== 'results') command({ type: 'quit' }) })
+
+function pause() { play('clic'); command({ type: 'pause' }) }
+function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
+function quit() { play('cancel'); go('main') } // unmounting quits the engine's game
+// Esc pauses (the mock has no pause menu of its own).
+const onKey = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape' || !e.isTrusted || !game.mock || sub.value) return
+  game.phase === 'paused' ? resume() : game.phase === 'playing' && pause()
+}
+addEventListener('keydown', onKey)
+onBeforeUnmount(() => removeEventListener('keydown', onKey))
+
+const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
+const winner = computed(() => team(game.results?.winner ?? null))
+const winnerPlayer = computed(() => setup.teams.find((t) => t.id === game.results?.winner)?.name)
+const percent = computed(() => (game.progress.total ? Math.round((game.progress.loaded / game.progress.total) * 100) : 0))
+</script>
+
+<template>
+  <div class="game">
+    <div v-if="game.phase === 'loading'" class="loading" :style="{ backgroundImage: `url(${art('menu/background_loading.jpg')})` }">
+      <p class="huge">loading...</p>
+      <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
+        <i :style="{ width: `${percent}%` }" />
+      </div>
+      <p class="label">{{ game.progress.label }}</p>
+    </div>
+
+    <TouchControls v-if="settings.touch && game.phase === 'playing'" @pause="pause" />
+    <button v-else-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
+
+    <div v-if="game.phase === 'paused'" class="overlay">
+      <OptionsMenu v-if="sub === 'options'" :on-cancel="() => (sub = '')" />
+      <HelpMenu v-else-if="sub === 'help'" :on-cancel="() => (sub = '')" />
+      <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
+        <nav class="wx-box grid">
+          <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" @click="resume" />
+          <WxButtonPic icon="menu/i_options.png" label="Options menu" @click="sub = 'options'" />
+          <WxButtonPic icon="menu/i_help.png" label="Help" @click="sub = 'help'" />
+          <WxButtonPic icon="menu/i_quit.png" label="Quit game" @click="quit" />
+        </nav>
+      </div>
+    </div>
+
+    <WxMenu v-if="game.phase === 'results' && game.results" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
+      <WxTabs v-model="resultsTab" :tabs="[{ id: 'podium', label: 'Podium' }, { id: 'stats', label: 'Team stats' }]">
+        <div v-if="resultsTab === 'podium'" class="podium">
+          <p class="title big">Winner</p>
+          <img v-if="winner?.flag" class="flag" :src="winner.flag" alt="" />
+          <p class="bold">{{ winner?.name ?? 'Nobody!' }}</p>
+          <p v-if="winnerPlayer" class="small">Controlled by: {{ winnerPlayer }}</p>
+          <img class="podium-img" :src="art('menu/podium.png')" alt="" />
+        </div>
+        <table v-else class="stats">
+          <tr v-for="t in game.results.teams" :key="t.id">
+            <td><img :src="team(t.id)?.flag ?? ''" alt="" /></td>
+            <td class="bold">{{ t.name }}</td>
+            <td>{{ t.energy }}</td>
+          </tr>
+        </table>
+      </WxTabs>
+    </WxMenu>
+
+    <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
+      <div class="wx-box error"><p class="title">Error</p><p>{{ game.error }}</p></div>
+    </WxMenu>
+  </div>
+</template>
+
+<style scoped>
+.overlay { position: fixed; inset: 0; z-index: var(--z-overlay); }
+.loading {
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-content: center; justify-items: center; gap: var(--gap);
+  background: #000 center / 100% 100% no-repeat; color: var(--c-text-light); text-shadow: var(--text-shadow);
+}
+@media (orientation: portrait) { .loading { background-size: cover; } }
+.huge { font-size: var(--f-huge); margin-bottom: calc(40 * var(--px)); }
+.progress { width: min(80vw, calc(400 * var(--px))); height: calc(12 * var(--px)); border: 1px solid #000; background: rgb(153 153 153 / 0.4); }
+.progress i { display: block; height: 100%; background: var(--c-annulus); transition: width var(--dur); }
+.label { font-size: var(--f-medium); font-weight: var(--bold); }
+.pause-btn {
+  position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px);
+  width: 36px; height: 36px; border: var(--border) solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
+}
+.pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
+.pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
+.podium { display: grid; justify-items: center; gap: var(--margin); }
+.big { font-size: var(--f-big); }
+.flag { width: calc(64 * var(--px)); }
+.podium-img { max-width: 60%; }
+.stats { border-collapse: collapse; margin: 0 auto; }
+.stats td { padding: 2px var(--gap); }
+.stats img { width: 32px; }
+.error { max-width: 40rem; margin: auto; }
+</style>

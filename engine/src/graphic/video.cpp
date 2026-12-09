@@ -300,10 +300,21 @@ void Video::Flip()
   }
 }
 
+// Menus only redraw on events: send one when the screenshot is due
+static Uint32 WakeUp(Uint32, void *)
+{
+  SDL_Event evnt;
+  SDL_zero(evnt);
+  evnt.type = SDL_USEREVENT;
+  SDL_PushEvent(&evnt);
+  return 0;
+}
+
 void Video::ExitWithScreenshot(const std::string& filename, uint delay_ms)
 {
   exit_screenshot = filename;
   exit_screenshot_time = SDL_GetTicks() + delay_ms;
+  SDL_AddTimer(delay_ms + 1, WakeUp, NULL);
 }
 
 Point2i Video::GetMousePosition() const

@@ -60,7 +60,7 @@ function start() {
         <div v-if="tab === 'teams'" class="teams">
           <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="2" :max="MAX_TEAMS" />
           <div class="team-grid">
-            <TeamBox v-for="(t, i) in setup.teams" :key="i" v-model="setup.teams[i]" />
+            <TeamBox v-for="(_t, i) in setup.teams" :key="i" v-model="setup.teams[i]" />
           </div>
         </div>
         <div v-if="tab === 'map' || wide" class="maps wx-box">

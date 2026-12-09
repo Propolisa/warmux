@@ -2,7 +2,7 @@
 // Game view. Exposes the game's lifecycle as reactive state for overlays.
 import { reactive, watch } from 'vue'
 import { loadEngine, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type Results } from './bridge'
-import { go, settings } from '../store'
+import { go, settings, view } from '../store'
 
 type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -22,7 +22,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'progress': game.progress = d; break
     case 'game-started': game.phase = 'playing'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
-    case 'quit': go('main'); break
+    case 'quit': if (view.value === 'game') go('main'); break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
 }
