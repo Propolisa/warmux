@@ -1,16 +1,16 @@
 <script setup lang="ts">
-// The game: engine canvas (owned by App.vue), touch controls, and the
+// The game: engine canvas (owned by App.vue; the engine draws its own
+// original touch/click control bar), a pause button, and the
 // overlays the engine's events drive — loading, pause (pause_menu.cpp),
 // results (results_menu.cpp) and errors.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import TouchControls from '../components/TouchControls.vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import OptionsMenu from './OptionsMenu.vue'
 import HelpMenu from './HelpMenu.vue'
 import { command, game, startGame } from '../engine/session'
-import { art, catalog, go, network, settings, setup } from '../store'
+import { art, catalog, go, network, setup } from '../store'
 import { play } from '../sound'
 
 const canvas = () => document.getElementById('canvas') as HTMLCanvasElement
@@ -50,8 +50,7 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
       <p class="label">{{ game.progress.label }}</p>
     </div>
 
-    <TouchControls v-if="settings.touch && game.phase === 'playing'" @pause="pause" />
-    <button v-else-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
+    <button v-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
 
     <div v-if="game.phase === 'paused'" class="overlay">
       <OptionsMenu v-if="sub === 'options'" :back="() => (sub = '')" />

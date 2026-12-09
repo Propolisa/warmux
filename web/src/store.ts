@@ -25,7 +25,6 @@ export const settings = persisted<Config & { relay: string }>('warmux.settings',
   energy: true,
   names: true,
   wind: 100,
-  touch: coarse,
   relay: '',
 })
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.

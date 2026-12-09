@@ -31,7 +31,7 @@ export interface GameRules {
 export interface GameSetup { map: string; mode: string; rules?: GameRules; teams: TeamSetup[]; network?: NetworkSetup }
 
 export interface Config {
-  music: number; effects: number; language: string; quality: 'low' | 'medium' | 'high'; touch: boolean
+  music: number; effects: number; language: string; quality: 'low' | 'medium' | 'high'
   energy: boolean; names: boolean; wind: number
 }
 
@@ -123,8 +123,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener): Promise<Engi
 
   return {
     mock: false,
-    // The web overlay replaces the engine's own touch bar.
-    setConfig: (config) => call('wx_set_config', { ...config, touch_bar: false }),
+    setConfig: (config) => call('wx_set_config', config),
     async startGame(setup) {
       const maps = packs.filter((p) => p.map).map((p) => p.map!)
       const map = setup.map === 'random' ? maps[Math.floor(Math.random() * maps.length)] : setup.map

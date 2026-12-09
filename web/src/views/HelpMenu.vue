@@ -1,20 +1,33 @@
 <script setup lang="ts">
 // HelpMenu (menu/help_menu.cpp). Figure tabs keep the original pictures with
 // the original captions as real text at the engine's coordinates (x center,
-// y center, width, in the picture's 800×480 pixels). The keyboard figure is
-// rebuilt as keycaps; "Touch controls" documents this build's overlay.
+// y center, width, in the picture's pixels; 800 wide). The keyboard figure is
+// rebuilt as keycaps. The replay tab is left out: there are no replays here.
 import { ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import { art } from '../store'
-import { TOUCH_CONTROLS, type TouchControl } from '../controls'
-import ControlArt from '../components/ControlArt.vue'
-
-const PAUSE: TouchControl = { action: 'pause', label: 'Pause', zone: 'top', icon: 'M8 5v14M16 5v14' }
-
 type Caption = [text: string, x: number, y: number, w: number]
-const FIGURES: Record<string, { img: string; size: number; captions: Caption[] }> = {
+const FIGURES: Record<string, { img: string; size: number; height?: number; captions: Caption[] }> = {
+  game: { img: 'menu/help_team_selection.jpg', size: 24, captions: [
+    ['Select number of playing teams', 216, 28, 432],
+    ['Change number of players per team', 619, 35, 362],
+    ["Click/wheelmouse to change the team.\nYou can't select the same team several times.", 167, 176, 325],
+    ['Click to let a player handle the team instead of the AI, and vice versa', 574, 187, 445],
+    ['Map author information: name, email, nickname, country', 511, 263, 557],
+    ['Click on either side of the central (selected) map or use wheelmouse to change the selected map.', 388, 324, 753],
+  ] },
+  mode: { img: 'menu/help_game_mode.jpg', size: 24, height: 430, captions: [
+    ['Experiment new game rules', 192, 70, 381],
+    ['Increase this if you are a slow player', 193, 24, 381],
+    ['When a character can be switched', 607, 24, 381],
+    ['More energy, more shots needed', 607, 70, 379],
+    ['If you like medkits,\nincrease this', 191, 361, 379],
+    ['Increase this if you like long games', 191, 407, 381],
+    ['Increase this for faster death mode end', 606, 407, 381],
+    ["The bigger the faster you'll fall!", 607, 361, 381],
+  ] },
   ingame: { img: 'menu/help_ingame.jpg', size: 32, captions: [
     ['Minimap, more details in another tab', 313, 56, 595],
     ['Interface and touch controls, more details in other tabs', 399, 334, 737],
@@ -25,6 +38,13 @@ const FIGURES: Record<string, { img: string; size: number; captions: Caption[] }
     ['Teams in decreasing order of total energy', 625, 150, 331],
     ['Current weapon and ammo left, long click to display its help.\nClick to open selection menu.', 238, 392, 474],
     ['Time left in this turn and time elapsed since game start.\nClick to pause', 639, 392, 315],
+  ] },
+  touch: { img: 'menu/help_touch_interface.png', size: 32, captions: [
+    ['Touch/click to fire / start filling weapon speed gauge', 415, 42, 707],
+    ['Touch/click the left or right arrows to move respectively left or right', 204, 150, 400],
+    ['Touch/click the left or right arrows to respectively raise or lower the aim', 597, 155, 359],
+    ['Touch/click to jump. Maintaining the touch/click to high jump.', 354, 345, 705],
+    ['Touch/click to change the weapon timer', 382, 428, 758],
   ] },
   minimap: { img: 'menu/help_minimap.png', size: 40, captions: [
     ['Area currently displayed', 205, 270, 405],
@@ -62,11 +82,12 @@ const SHORTKEYS: [string[], string][] = [
 ]
 
 const TABS = [
+  { id: 'game', label: 'Game menu' }, { id: 'mode', label: 'Game mode' },
   { id: 'ingame', label: 'Ingame display' }, { id: 'interface', label: 'Interface' },
   { id: 'touch', label: 'Touch controls' }, { id: 'minimap', label: 'Minimap' },
   { id: 'keyboard', label: 'Keyboard' }, { id: 'controls', label: 'Current controls' },
 ]
-const tab = ref('ingame')
+const tab = ref('game')
 </script>
 
 <template>
@@ -76,16 +97,9 @@ const tab = ref('ingame')
         <img :src="art(FIGURES[tab].img)" alt="" />
         <figcaption
           v-for="[text, x, y, w] in FIGURES[tab].captions" :key="text"
-          :style="{ left: `${(x / 800) * 100}%`, top: `${(y / 480) * 100}%`, width: `${(w / 800) * 100}%`, fontSize: `${FIGURES[tab].size / 8}cqw` }"
+          :style="{ left: `${(x / 800) * 100}%`, top: `${(y / (FIGURES[tab].height ?? 480)) * 100}%`, width: `${(w / 800) * 100}%`, fontSize: `${FIGURES[tab].size / 8}cqw` }"
         >{{ text }}</figcaption>
       </figure>
-
-      <ul v-else-if="tab === 'touch'" class="legend">
-        <li v-for="c in [...TOUCH_CONTROLS, PAUSE]" :key="c.action">
-          <span class="tile"><ControlArt :control="c" /></span>
-          <span>{{ c.label }}</span>
-        </li>
-      </ul>
 
       <dl v-else-if="tab === 'keyboard'" class="shortkeys">
         <template v-for="[keys, text] in SHORTKEYS" :key="text + keys">
@@ -105,15 +119,6 @@ const tab = ref('ingame')
 .figure figcaption {
   position: absolute; translate: -50% -50%; text-align: center; white-space: pre-line;
   color: var(--c-text); line-height: 1.15;
-}
-.legend {
-  list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-}
-.legend li { display: flex; align-items: center; gap: var(--gap); font-weight: var(--bold); }
-.legend .tile {
-  flex: none; display: grid; place-items: center; width: calc(52 * var(--px)); height: calc(52 * var(--px)); padding: 3px;
-  border-radius: 22%; background: rgb(160 160 160 / 0.55); border: var(--border) solid rgb(255 255 255 / 0.8);
 }
 .shortkeys {
   display: grid; grid-template-columns: auto 1fr; gap: var(--margin) var(--gap); align-items: center; margin: 0;

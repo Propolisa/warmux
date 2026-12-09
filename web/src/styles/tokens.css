@@ -33,8 +33,6 @@
   --c-annulus: rgb(4 77 134);                 /* graphism.xml annulus_progress_color */
   --c-hud-border: rgb(43 53 108);             /* graphism.xml border_color */
   --c-scrim: rgb(0 0 0 / 0.5);
-  --c-touch: rgb(255 255 255 / 0.35);
-  --c-touch-active: rgb(255 192 0 / 0.6);
 
   /* font.h sizes */
   --font: 'Ubuntu', sans-serif;
@@ -55,7 +53,6 @@
   --icon: calc(100 * var(--px));              /* ButtonPic / torus pictures */
   --torus: calc(110 * var(--px));
   --hit: 24px;                                /* minimum hit target (fine pointer) */
-  --touch-btn: clamp(52px, 13vmin, 84px);
 
   /* layers */
   --z-canvas: 0;

@@ -27,7 +27,6 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
         <WxCheck v-model="settings.energy" label="Player energy?" icon="menu/display_energy.png" />
         <WxCheck v-model="settings.names" label="Player's name?" icon="menu/display_name.png" />
         <WxSpin v-model="settings.quality" label="Quality" icon="menu/fps.png" :choices="QUALITIES" />
-        <WxCheck v-model="settings.touch" label="Touch controls?" icon="menu/left-right_mouse.png" />
       </div>
       <div v-else-if="tab === 'sound'" class="wx-grid option-page">
         <WxSpin v-model="settings.music" label="Music volume" icon="menu/music_enable.png" :min="0" :max="100" :step="5" />

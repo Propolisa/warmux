@@ -144,10 +144,9 @@ const credits = ['team', 'contributors', 'thanks'].map((group) => ({
 
 // ---- UI art, sounds, font (paths as in engine/data, see useArt) ----------
 for (const f of readdirSync(join(data, 'menu'))) if (/\.(png|jpg)$/.test(f) && !f.startsWith('help_')) useArt(`menu/${f}`)
-for (const f of ['help_interface.png', 'help_ingame.jpg', 'help_minimap.png']) useArt(`menu/${f}`)
+for (const f of ['help_team_selection.jpg', 'help_game_mode.jpg', 'help_ingame.jpg', 'help_interface.png', 'help_touch_interface.png', 'help_minimap.png']) useArt(`menu/${f}`)
 for (const f of ['cancel', 'clic', 'error', 'ok']) useArt(`sound/default/misc/${f}.ogg`)
 useArt('music/menu/Divertissement_pour_flute.ogg')
-useArt('interface/not_skin/background_control_interface.png')
 useArt('font/Ubuntu-R.ttf')
 // PWA icons (public/manifest.webmanifest); the maskable one is the SVG logo
 // inset into the safe zone on the theme color.

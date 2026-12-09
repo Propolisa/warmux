@@ -1,7 +1,7 @@
 // Stand-in engine for UI work and tests (used when engine/warmux.js is
 // missing, or with ?mock). Draws the chosen map's preview, the teams, and the
-// keys it receives — so the touch overlay can be checked end to end. Every
-// third shot ends the game, to exercise the results screen.
+// keys and taps it receives. Every third shot (Space or tap) ends the game,
+// to exercise the results screen.
 import type { Engine, GameSetup, Listener, Results } from './bridge'
 import { art, catalog } from '../store'
 
@@ -17,17 +17,22 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
 
   const image = (src: string) => Object.assign(new Image(), { src })
 
-  addEventListener('keydown', (e) => {
-    if (!setup || paused || e.repeat) return
-    keys.unshift(e.key === ' ' ? 'Space' : e.key)
+  // Space or a tap fires: hold to charge, release to shoot.
+  function press(key: string) {
+    if (!setup || paused) return
+    keys.unshift(key)
     keys.length = Math.min(keys.length, 6)
-    if (e.key === ' ') chargeStart = performance.now()
-  })
-  addEventListener('keyup', (e) => {
-    if (!setup || e.key !== ' ' || !chargeStart) return
+    if (key === 'Space' || key === 'Tap') chargeStart = performance.now()
+  }
+  function release() {
+    if (!setup || !chargeStart) return
     chargeStart = 0
     if (++shots % 3 === 0) emit('game-over', results(setup))
-  })
+  }
+  addEventListener('keydown', (e) => { if (!e.repeat) press(e.key === ' ' ? 'Space' : e.key) })
+  addEventListener('keyup', (e) => { if (e.key === ' ') release() })
+  canvas.addEventListener('pointerdown', () => press('Tap'))
+  canvas.addEventListener('pointerup', release)
 
   function results(s: GameSetup): Results {
     const teams = s.teams.map((t, i) => ({ id: t.id, name: catalog.value?.teams.find((c) => c.id === t.id)?.name ?? t.id, energy: i === 0 ? 40 + t.characters * 10 : 0, alive: i === 0 }))
@@ -53,7 +58,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
     ctx.fillRect(0, h * 0.18, w, size * 1.6)
     ctx.fillStyle = '#fff'
     ctx.fillText(`Mock engine — ${setup.map} · ${setup.mode}${paused ? ' · paused' : ''}`, w / 2, h * 0.18 + size)
-    ctx.fillText(keys.join('  ') || 'press keys or touch controls', w / 2, h * 0.55 + size * 1.8)
+    ctx.fillText(keys.join('  ') || 'press keys or tap', w / 2, h * 0.55 + size * 1.8)
     if (chargeStart) {
       const p = Math.min(1, (performance.now() - chargeStart) / 2000)
       ctx.fillStyle = '#ffd447'
