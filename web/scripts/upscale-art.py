@@ -144,7 +144,7 @@ def sheet():
 def compare():
     """Side-by-side before (nearest/bicubic-enlarged original) / after."""
     from PIL import ImageDraw
-    pairs = [('menu/background_main.jpg', 'menu/background_main.webp', (300, 40, 556, 232)),
+    pairs = [('menu/background_main.jpg', 'menu/background_main.webp', (860, 40, 1020, 160)),
              ('menu/i_network.png', 'menu/i_network.png', None),
              ('team/gnu/flag64.png', 'team/gnu/flag64.png', None),
              ('map/aquarium/preview.jpg', 'map/aquarium/preview.webp', (80, 60, 208, 156))]
@@ -189,7 +189,8 @@ def main():
         big = upscale(sess, orig)
         if scale != 4:
             big = big.resize((orig.width * scale, orig.height * scale), Image.LANCZOS)
-        dest = os.path.join(OUT, os.path.splitext(os.path.normpath(rel))[0] + '.' + fmt)
+        # repo-root logo.png -> hd/logo.png; everything else mirrors engine/data
+        dest = os.path.join(OUT, os.path.splitext(os.path.normpath(rel).lstrip('./'))[0] + '.' + fmt)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         if fmt == 'webp':
             big.save(dest, 'WEBP', quality=88, method=6)

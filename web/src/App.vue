@@ -11,6 +11,7 @@ import OptionsMenu from './views/OptionsMenu.vue'
 import HelpMenu from './views/HelpMenu.vue'
 import CreditsMenu from './views/CreditsMenu.vue'
 import GameView from './views/GameView.vue'
+import TitleBar from './components/TitleBar.vue'
 
 const VIEWS: Record<View, Component> = {
   main: MainMenu, local: LocalSetup, online: OnlineMenu, options: OptionsMenu,
@@ -20,6 +21,7 @@ const current = computed(() => VIEWS[view.value])
 </script>
 
 <template>
+  <TitleBar />
   <canvas id="canvas" v-show="view === 'game'" tabindex="0" @contextmenu.prevent />
   <p v-if="catalogError" class="fatal">Could not load game data ({{ catalogError }}).</p>
   <Transition v-else-if="catalog" name="fade" mode="out-in">

@@ -36,6 +36,7 @@ EM_JS(void, emit, (const char* type, const char* json), {
 });
 EM_JS(int, engine_menu_requested, (), { return !!Module.engineMenu; });
 EM_ASYNC_JS(void, next_animation_frame, (), {
+  Module.frames = (Module.frames | 0) + 1; // presented frames, for fps meters
   await new Promise(requestAnimationFrame);
 });
 

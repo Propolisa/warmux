@@ -1,6 +1,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 
-html, body, #app { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; }
+/* Everything lives below the installed app's title bar (0px when absent):
+   `contain` makes #app the box that position:fixed children fill. */
+#app { position: fixed; inset: var(--titlebar-h, 0px) 0 0 0; contain: layout; }
 
 body {
   font: var(--f-medium) / 1.25 var(--font);

@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+// Browser smoke test of the wasm engine (after scripts/build-web.sh): serves
+// the repository, opens scripts/web-harness.html in headless Chromium, starts
+// a local game through the bridge, plays a few seconds and measures the frame
+// rate, also on a throttled CPU (low-end phone).
+//   node scripts/web-smoke.mjs [outdir]   screenshots (+ video with VIDEO=1)
+import { createServer } from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+
+const root = path.resolve(import.meta.dirname, '..')
+const out = path.resolve(process.argv[2] ?? `${root}/engine/build-web/smoke`)
+const { chromium } = createRequire(import.meta.url)('playwright')
+fs.mkdirSync(out, { recursive: true })
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }
+const server = createServer((req, res) => {
+  const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname))
+  if (!file.startsWith(root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end()
+  res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' })
+  fs.createReadStream(file).pipe(res)
+}).listen(0)
+const url = `http://localhost:${server.address().port}/scripts/web-harness.html`
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
+const context = await browser.newContext({
+  viewport: { width: 960, height: 540 }, deviceScaleFactor: 1,
+  ...(process.env.VIDEO && { recordVideo: { dir: out, size: { width: 960, height: 540 } } }),
+})
+const page = await context.newPage()
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (m) => (m.type() === 'error' || process.env.VERBOSE) && console.log(`[page:${m.type()}]`, m.text()))
+const event = (type, timeout = 60_000) =>
+  page.waitForFunction((t) => window.events?.some((e) => e.type === t), type, { timeout, polling: 100 })
+// Frames presented by the engine per second (counted at its yield point).
+const fps = async (ms) => {
+  const n = await page.evaluate(() => Module.frames)
+  await page.waitForTimeout(ms)
+  return Math.round(((await page.evaluate(() => Module.frames)) - n) * 1000 / ms)
+}
+
+let t = Date.now()
+await page.goto(url)
+await event('ready')
+console.log(`ready in ${Date.now() - t} ms`)
+
+t = Date.now()
+await page.evaluate(() => Module.ccall('wx_start_game', null, ['string'], [JSON.stringify({
+  map: window.map, mode: 'classic',
+  teams: [{ id: 'tux', player: 'human', characters: 4 }, { id: 'firefox', player: 'ai', characters: 4 }],
+})]))
+await event('game-started')
+console.log(`game started in ${Date.now() - t} ms`)
+await page.waitForTimeout(3000)
+await page.screenshot({ path: `${out}/game.png` })
+
+// Walk and jump a bit so the frames are not idle.
+await page.locator('canvas').click()
+for (const key of ['ArrowRight', 'ArrowRight', 'Enter', 'ArrowLeft']) {
+  await page.keyboard.down(key); await page.waitForTimeout(400); await page.keyboard.up(key)
+}
+const result = { fps: await fps(3000) }
+const cdp = await context.newCDPSession(page)
+for (const rate of [4, 6]) {
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate })
+  result[`fps_cpu_x${rate}`] = await fps(3000)
+}
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+await page.screenshot({ path: `${out}/game-later.png` })
+
+await page.evaluate(() => Module.ccall('wx_command', null, ['string'], ['{"type":"quit"}']))
+await event('quit', 15_000)
+await context.close()
+await browser.close()
+server.close()
+console.log(JSON.stringify({ ...result, errors }, null, 1))
+process.exit(errors.length ? 1 : 0)

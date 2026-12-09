@@ -5,6 +5,7 @@
 import WxButtonPic from '../components/WxButtonPic.vue'
 import { art, catalog, go, type View } from '../store'
 import { play } from '../sound'
+import { install, installPrompt } from '../pwa'
 
 const ITEMS: { view: View; label: string; icon: string }[] = [
   { view: 'local', label: 'Play', icon: 'menu/i_play.png' },
@@ -22,6 +23,9 @@ const open = (v: View) => { play('clic'); go(v) }
     <nav class="grid wx-box">
       <WxButtonPic v-for="item in ITEMS" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
     </nav>
+    <button v-if="installPrompt" type="button" class="install wx-box" @click="install">
+      <img :src="art('icon/install_64x64.png')" alt="" /><span class="bold small">Install</span>
+    </button>
     <footer>
       <p>Version {{ catalog?.version }}</p>
       <p>www.wormux.org</p>
@@ -50,6 +54,12 @@ const open = (v: View) => { play('clic'); go(v) }
   border-width: calc(3 * var(--px)); max-width: 100%;
 }
 @media (max-width: 560px) { .grid { grid-template-columns: repeat(2, calc(120 * var(--px))); } }
+.install {
+  position: absolute; top: calc(var(--safe-t) + var(--gap)); right: calc(var(--safe-r) + var(--gap));
+  display: flex; align-items: center; gap: var(--margin); min-height: var(--hit); color: var(--c-text);
+}
+.install:hover { color: var(--c-text-hover); border-color: var(--c-hover-frame); }
+.install img { width: calc(24 * var(--px)); height: calc(24 * var(--px)); }
 footer {
   position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 1.5vh);
   text-align: center; color: var(--c-orange); font-weight: var(--bold); text-shadow: var(--text-shadow); line-height: 1.25;

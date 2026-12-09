@@ -119,6 +119,7 @@ int AppWarmux::Main(void)
     return 0;
   }
 
+  if (getenv("TMP_REFSHOT_ESC")) SDL_AddTimer(atoi(getenv("TMP_REFSHOT_ESC")), [](Uint32, void*) -> Uint32 { SDL_Event e; SDL_zero(e); e.type = SDL_KEYDOWN; e.key.keysym.sym = SDLK_ESCAPE; SDL_PushEvent(&e); e.type = SDL_KEYUP; SDL_PushEvent(&e); return 0; }, NULL); // TMP_REFSHOT
   if (getenv("TMP_REFSHOT_MENU")) choice = (MainMenu::menu_item)atoi(getenv("TMP_REFSHOT_MENU")); // TMP_REFSHOT
   do {
 #ifdef __EMSCRIPTEN__
