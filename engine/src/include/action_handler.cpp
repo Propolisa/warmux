@@ -20,9 +20,6 @@
  *****************************************************************************/
 
 #include <algorithm>
-#ifdef __EMSCRIPTEN__
-#  include <emscripten.h>
-#endif
 #include <iostream>
 #include <SDL_mutex.h>
 #include <WARMUX_debug.h>
