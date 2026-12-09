@@ -42,6 +42,12 @@
   --f-big: calc(24 * var(--px));
   --f-large: calc(32 * var(--px));
   --f-huge: calc(40 * var(--px));
+  /* Option pages (options_menu.cpp): FONT_MEDIUM × height/420 snapped by
+     Font::GetFixedSize, i.e. medium up to 512px tall, then large; their tab
+     titles use it capped at big. Other menus' tabs are medium. */
+  --f-option: var(--f-medium);
+  --f-option-tab: var(--f-medium);
+  --f-tab: var(--f-medium);
   /* SDL_ttf synthetic bold, as Font::FONT_BOLD */
   --bold: 700;
   --text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 rgb(0 0 0 / 0.75);
@@ -71,6 +77,10 @@
 
 @media (pointer: coarse) {
   :root { --hit: 44px; --px: clamp(0.9px, calc(100vmin / 400), 1.6px); }
+}
+
+@media (min-height: 513px) {
+  :root { --f-option: var(--f-large); --f-option-tab: var(--f-big); }
 }
 
 @media (prefers-reduced-motion: reduce) {

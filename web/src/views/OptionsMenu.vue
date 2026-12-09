@@ -30,7 +30,7 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
 </script>
 
 <template>
-  <WxMenu wide>
+  <WxMenu wide class="options">
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab === 'graphics'" class="wx-grid option-page">
         <WxSpin v-model="settings.wind" label="Wind particles?" icon="menu/display_wind_particles.png" :min="0" :max="100" :step="20" />
@@ -54,5 +54,6 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
 </template>
 
 <style scoped>
+.options { --f-tab: var(--f-option-tab); }
 .lang { font-size: var(--f-option); height: auto; }
 </style>

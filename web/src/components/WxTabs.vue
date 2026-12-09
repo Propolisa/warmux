@@ -43,7 +43,7 @@ onBeforeUnmount(() => observer.disconnect())
 .titles button {
   flex: 1 0 auto; min-width: calc(140 * var(--px)); padding: 0 var(--gap);
   border: 0; border-bottom: var(--border) solid var(--c-box-border); background: none;
-  font-size: var(--f-tab, calc(20 * var(--px))); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
+  font-size: var(--f-tab); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
 }
 .titles button[aria-selected='true'] {
   color: var(--c-title); text-shadow: var(--text-shadow);

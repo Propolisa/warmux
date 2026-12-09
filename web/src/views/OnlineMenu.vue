@@ -78,7 +78,7 @@ function ok() {
 </template>
 
 <style scoped>
-.form { display: grid; gap: var(--margin); align-content: start; height: auto; font-size: var(--f-option); }
+.form { display: grid; gap: var(--margin); align-content: start; height: auto; font-size: var(--f-option-tab); } /* network_menu: adaptive medium → big */
 .field { display: grid; grid-template-columns: minmax(7em, 1fr) 2fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 .field .wx-input { font-size: inherit; color: var(--c-text-light); text-shadow: var(--text-shadow); background: transparent; }
 .head { display: flex; align-items: center; justify-content: space-between; font-size: var(--f-medium); }

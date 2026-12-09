@@ -16,6 +16,9 @@
 #include "include/app.h"
 #include "include/action_handler.h"
 #include "map/maps_list.h"
+#include "menu/network_menu.h"
+#include "network/net_error_msg.h"
+#include "network/network.h"
 #include "sound/jukebox.h"
 #include "team/team.h"
 #include "team/teams_list.h"
@@ -97,6 +100,39 @@ static void FitVideoToCanvas()
 static bool game_requested = false;
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
+// Online game requested by wx_start_game; role is empty for a local game.
+static struct { std::string role, room, address, password; } net;
+
+EM_JS(void, set_net_host, (const char* address, int locked), {
+  Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
+});
+static void NetEvent(const std::string& state, const std::string& message = "")
+{
+  emit("net", ("{\"state\":" + Quote(state) + (message.empty() ? "" : ",\"message\":" + Quote(message)) + "}").c_str());
+}
+
+// Connects through the relay, then runs the engine's lobby (team choice,
+// chat, start) and the game, as NetworkConnectionMenu does natively.
+static void RunNetworkGame()
+{
+  GetTeamsList(); // load teams before networking starts
+  bool host = net.role == "host";
+  if (host) set_net_host(net.address.c_str(), !net.password.empty());
+  connection_state_t conn = host ? Network::ServerStart(WARMUX_NETWORK_PORT, net.room, net.password)
+                                 : Network::ClientStart(net.address, WARMUX_NETWORK_PORT, net.password);
+  if (conn != CONNECTED || !Network::IsConnected()) {
+    NetEvent("error", NetworkErrorToString(conn));
+  } else {
+    NetEvent("connected");
+    NetworkMenu lobby;
+    Network::GetInstance()->network_menu = &lobby;
+    lobby.Run();
+    Network::GetInstance()->network_menu = NULL;
+  }
+  Network::Disconnect();
+  NetEvent("disconnected");
+}
+
 void web::WaitFrame() { yield_to_browser(); }
 
 bool web::WaitForGame()
@@ -116,7 +152,10 @@ bool web::WaitForGame()
   FitVideoToCanvas();
   game_requested = false;
   game_reported = false;
-  return true;
+  if (net.role.empty())
+    return true;
+  RunNetworkGame();
+  return WaitForGame();
 }
 
 void web::GameStarted() { emit("game-started", NULL); }
@@ -177,7 +216,7 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
   web::SyncConfig();
 }
 
-// {map, mode, teams: [{id, player: human|ai|ai_dumb|ai_strong, characters}]}
+// {map, mode, teams: [{id, player: human|ai|ai_dumb|ai_strong, characters}], network?}
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   Config* cfg = Config::GetInstance();
@@ -192,6 +231,12 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
                    : player == "ai_strong" ? STRONG_AI_NAME : DEFAULT_AI_NAME;
     teams.push_back({Str(json, t + "id"), "", uint(json_num(json, (t + "characters").c_str(), 4)), ai, uint(i)});
   }
+  // network: {role: host|join, relay?, room, password?}
+  net.role = Str(json, "network.role");
+  std::string relay = Str(json, "network.relay");
+  net.room = Str(json, "network.room");
+  net.address = relay.empty() ? net.room : relay + "/" + net.room;
+  net.password = Str(json, "network.password");
   game_requested = true;
 }
 

@@ -63,9 +63,9 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 }
 .value {
   top: auto; bottom: calc(18 * var(--px)); height: fit-content; width: max-content;
-  color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option, var(--f-medium));
+  color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option);
 }
-.label { font-size: var(--f-option, var(--f-medium)); text-align: center; line-height: 1.1; }
+.label { font-size: var(--f-option); text-align: center; line-height: 1.1; }
 .half {
   position: absolute; top: 0; height: var(--torus); width: 50%; border: 0; padding: 0;
   background: none;
