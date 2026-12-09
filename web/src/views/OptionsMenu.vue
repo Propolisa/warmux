@@ -2,7 +2,7 @@
 // OptionMenu (menu/options_menu.cpp): Graphics, Sound, Language, Key
 // bindings tabs (the relay server is set in the Network Game menu).
 // Settings apply immediately and persist, so only Cancel (= back) is shown.
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
@@ -16,6 +16,16 @@ const TABS = [
 ]
 const tab = ref('graphics')
 const QUALITIES = [{ value: 'low', label: 'Low memory' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
+// "Fullscreen?" drives the browser's Fullscreen API (absent on iPhone).
+const canFullscreen = document.fullscreenEnabled
+const isFullscreen = ref(!!document.fullscreenElement)
+const syncFullscreen = () => (isFullscreen.value = !!document.fullscreenElement)
+document.addEventListener('fullscreenchange', syncFullscreen)
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', syncFullscreen))
+const fullscreen = computed({
+  get: () => isFullscreen.value,
+  set: (on) => void (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {}),
+})
 const languages = computed(() => [{ code: '', name: '(system language)' }, ...catalog.value!.languages])
 </script>
 
@@ -26,6 +36,7 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
         <WxSpin v-model="settings.wind" label="Wind particles?" icon="menu/display_wind_particles.png" :min="0" :max="100" :step="20" />
         <WxCheck v-model="settings.energy" label="Player energy?" icon="menu/display_energy.png" />
         <WxCheck v-model="settings.names" label="Player's name?" icon="menu/display_name.png" />
+        <WxCheck v-if="canFullscreen" v-model="fullscreen" label="Fullscreen?" icon="menu/fullscreen.png" />
         <WxSpin v-model="settings.quality" label="Quality" icon="menu/fps.png" :choices="QUALITIES" />
       </div>
       <div v-else-if="tab === 'sound'" class="wx-grid option-page">
