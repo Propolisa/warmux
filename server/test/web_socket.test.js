@@ -1,5 +1,7 @@
 // Drives the engine's Emscripten JS library (web_socket.js) against the relay,
 // the way web_sdlnet.cpp does, with one simulated wasm heap per "browser".
+// Node has no WebRTC, so this covers the relayed-data fallback; the WebRTC
+// path is covered by the browser match test (e2e/match.mjs).
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import fs from 'node:fs';
@@ -21,7 +23,7 @@ after(() => relay.close());
 function browser(Module = {}) {
   const HEAPU8 = new Uint8Array(1 << 16);
   const context = vm.createContext({
-    Module, HEAPU8, WebSocket, URL,
+    Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, queueMicrotask,
     UTF8ToString: (ptr) => new TextDecoder().decode(HEAPU8.subarray(ptr, HEAPU8.indexOf(0, ptr))),
     addToLibrary: (lib) => { context.lib = lib; },
   });
@@ -32,7 +34,7 @@ function browser(Module = {}) {
     .map(([name, fn]) => [name.slice(7), fn]));
   const put = (text) => (HEAPU8.set(new TextEncoder().encode(`${text}\0`), 1024), 1024);
   return {
-    Module, ...net,
+    Module, WxNet: context.WxNet, ...net,
     listen: (version) => net.listen(put(version)),
     connect: (address) => net.connect(put(address)),
     send: (h, text) => net.send(h, put(text), text.length),
@@ -74,6 +76,7 @@ test('host accepts two browser clients and exchanges data over the relay', async
   alice.send(a, 'hello ');
   alice.send(a, 'host');
   await until(() => host.status(ha) === 10);
+  assert.equal(host.WxNet.sockets[ha].chunks.length, 1, 'writes of one engine frame go out as one message');
   assert.equal(host.recv(ha), 'hello host');
   assert.equal(host.recv(ha), '');
 
