@@ -57,3 +57,11 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .wx-list > li > button:hover { background: var(--c-list-hover); }
 .wx-list > li > button[aria-selected='true'] { background: var(--c-list-selected); color: var(--c-text-light); }
+
+/* Keycaps, drawn like the beige keys of the original help figure. */
+kbd {
+  display: inline-block; min-width: 2em; padding: 0.1em 0.5em; text-align: center;
+  font: var(--bold) var(--f-small) var(--font); color: var(--c-text-hover);
+  background: linear-gradient(#f5ecb5, #d8cb7c); border: 1px solid #8a7d3a; border-radius: 0.4em;
+  box-shadow: 0 2px 0 #8a7d3a;
+}

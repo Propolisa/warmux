@@ -13,8 +13,10 @@ with alpha -> optimized PNG. Images containing small text (help_*) are left out
 (the model mangles glyphs).
 
 Usage:  pip install onnxruntime pillow numpy
-        python3 web/scripts/upscale-art.py path/to/realesrgan_anime6b.onnx
-Takes ~10 min on 4 CPU cores.
+        python3 web/scripts/upscale-art.py path/to/realesrgan_anime6b.onnx [name-filter...]
+        python3 web/scripts/upscale-art.py --sheet     # contact sheet -> docs/screenshots/art-sheet*.png
+        python3 web/scripts/upscale-art.py --compare   # before/after -> docs/screenshots/art-upscale-compare.png
+Takes a few minutes on 4 CPU cores.
 """
 import glob, os, sys
 import numpy as np
@@ -35,6 +37,11 @@ JOBS += [('menu/podium.png', 4, 'png'), ('icon/warmux_128x128.png', 2, 'png'),
          ('../../logo.png', 4, 'png'), ('map/random_map.jpg', 3, 'webp')]
 JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA}/map/*/preview.*'))]
 JOBS += [(os.path.relpath(p, DATA), 4, 'png') for p in sorted(glob.glob(f'{DATA}/team/*/flag64.png'))]
+
+# GUI images deliberately left at original resolution (text-heavy: the model
+# mangles glyphs and the WEB GUI recreates text in CSS anyway).
+KEPT = ['menu/help_shortkeys.png', 'menu/help_touch_interface.png']
+SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
 
 TILE, PAD = 192, 16
 
@@ -66,7 +73,108 @@ def upscale(sess, im):
     return Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), 'RGBA' if has_alpha else 'RGB')
 
 
+def _font(size):
+    from PIL import ImageFont
+    try:
+        return ImageFont.truetype(os.path.join(DATA, 'font', 'Ubuntu-R.ttf'), size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def _checker(w, h, s=8):
+    c = Image.new('RGB', (w, h), (255, 255, 255))
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(c)
+    for y in range(0, h, s):
+        for x in range((y // s % 2) * s, w, 2 * s):
+            d.rectangle([x, y, x + s - 1, y + s - 1], fill=(204, 204, 204))
+    return c
+
+
+def sheet():
+    """Labelled contact sheet of every GUI image (HD outputs + originals kept)."""
+    from PIL import ImageDraw
+    groups = {'menu': [], 'interface': [], 'icon': [], 'logo': [], 'flags': [], 'map previews': []}
+    files = sorted(glob.glob(f'{OUT}/**/*.*', recursive=True))
+    files += [os.path.join(DATA, k) for k in KEPT]
+    for f in files:
+        rel = os.path.relpath(f, OUT if f.startswith(OUT) else DATA)
+        top = rel.split(os.sep)[0]
+        g = {'team': 'flags', 'map': 'map previews'}.get(top, top if top in groups else 'logo')
+        label = rel + ('' if f.startswith(OUT) else '  (original, kept)')
+        groups[g].append((f, label))
+    CELL, CAP, GAP, W = 256, 30, 12, 4 * 256 + 5 * 12
+    font, hfont = _font(13), _font(22)
+    pages, page, y = [], None, 0
+
+    def new_page():
+        nonlocal page, y
+        page = Image.new('RGB', (W, 4000), (40, 40, 48)); y = GAP
+        pages.append(page)
+    new_page()
+    for g, items in groups.items():
+        if not items:
+            continue
+        rows = (len(items) + 3) // 4
+        if y + 34 + (CELL + CAP + GAP) > 4000:
+            new_page()
+        ImageDraw.Draw(page).text((GAP, y), f'{g} ({len(items)})', font=hfont, fill='white'); y += 34
+        for r in range(rows):
+            if y + CELL + CAP + GAP > 4000:
+                new_page()
+            for c, (f, label) in enumerate(items[r * 4:r * 4 + 4]):
+                im = Image.open(f); dims = f'{im.width}x{im.height}'
+                im = im.convert('RGBA'); im.thumbnail((CELL, CELL), Image.LANCZOS)
+                x = GAP + c * (CELL + GAP)
+                bg = _checker(CELL, CELL); bg.paste(im, ((CELL - im.width) // 2, (CELL - im.height) // 2), im)
+                page.paste(bg, (x, y))
+                ImageDraw.Draw(page).text((x, y + CELL + 3), f'{label}  {dims}', font=font, fill=(230, 230, 230))
+            y += CELL + CAP + GAP
+    out = []
+    for i, p in enumerate(pages):
+        # crop unused bottom of each page
+        bbox_y = 4000 if p is not pages[-1] else y
+        name = 'art-sheet.png' if len(pages) == 1 else f'art-sheet-{i + 1}.png'
+        os.makedirs(SHOTS, exist_ok=True)
+        p.crop((0, 0, W, bbox_y)).save(os.path.join(SHOTS, name), optimize=True)
+        out.append(name)
+    print('sheet:', ', '.join(out))
+
+
+def compare():
+    """Side-by-side before (nearest/bicubic-enlarged original) / after."""
+    from PIL import ImageDraw
+    pairs = [('menu/background_main.jpg', 'menu/background_main.webp', (300, 40, 556, 232)),
+             ('menu/i_network.png', 'menu/i_network.png', None),
+             ('team/gnu/flag64.png', 'team/gnu/flag64.png', None),
+             ('map/aquarium/preview.jpg', 'map/aquarium/preview.webp', (80, 60, 208, 156))]
+    S, rows, font = 400, [], _font(18)
+    for src, dst, box in pairs:
+        a = Image.open(os.path.join(DATA, src)).convert('RGBA'); b = Image.open(os.path.join(OUT, dst)).convert('RGBA')
+        if box:  # crop the same region from both
+            k = b.width / a.width
+            a = a.crop(box); b = b.crop(tuple(int(v * k) for v in box))
+        a = a.resize((S, S * a.height // a.width), Image.BICUBIC); b = b.resize(a.size, Image.LANCZOS)
+        row = Image.new('RGB', (2 * S + 30, a.height + 30), (40, 40, 48))
+        for i, im in enumerate((a, b)):
+            bg = _checker(*im.size); bg.paste(im, (0, 0), im); row.paste(bg, (10 + i * (S + 10), 25))
+        d = ImageDraw.Draw(row)
+        d.text((10, 3), f'{src}  original (bicubic)', font=font, fill='white')
+        d.text((20 + S, 3), 'Real-ESRGAN anime_6B', font=font, fill='white')
+        rows.append(row)
+    c = Image.new('RGB', (rows[0].width, sum(r.height for r in rows)), (40, 40, 48)); y = 0
+    for r in rows:
+        c.paste(r, (0, y)); y += r.height
+    os.makedirs(SHOTS, exist_ok=True)
+    c.save(os.path.join(SHOTS, 'art-upscale-compare.png'), optimize=True)
+    print('compare saved')
+
+
 def main():
+    if '--sheet' in sys.argv:
+        return sheet()
+    if '--compare' in sys.argv:
+        return compare()
     model = sys.argv[1] if len(sys.argv) > 1 else 'realesrgan_anime6b.onnx'
     opts = ort.SessionOptions(); opts.intra_op_num_threads = os.cpu_count()
     sess = ort.InferenceSession(model, opts, providers=['CPUExecutionProvider'])

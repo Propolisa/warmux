@@ -8,7 +8,7 @@ import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
 import WxCheck from '../components/WxCheck.vue'
 import { catalog, settings } from '../store'
-import { actionLabel, keyLabel } from '../engine/keys'
+import KeyBindings from '../components/KeyBindings.vue'
 
 const TABS = [
   { id: 'graphics', label: 'Graphics' }, { id: 'sound', label: 'Sound' }, { id: 'language', label: 'Language' },
@@ -38,9 +38,7 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
           <button type="button" role="option" :aria-selected="settings.language === l.code" @click="settings.language = l.code">{{ l.name }}</button>
         </li>
       </ul>
-      <table v-else-if="tab === 'keys'" class="keys">
-        <tr v-for="b in catalog!.keyBindings" :key="b.action + b.key"><td>{{ actionLabel(b.action) }}</td><td class="bold">{{ keyLabel(b) }}</td></tr>
-      </table>
+      <KeyBindings v-else-if="tab === 'keys'" />
       <label v-else class="relay">
         <span class="bold">Relay server address:</span>
         <input v-model.trim="settings.relay" class="wx-input" type="url" placeholder="wss://relay.example.org" />
@@ -51,8 +49,5 @@ const languages = computed(() => [{ code: '', name: '(system language)' }, ...ca
 </template>
 
 <style scoped>
-.keys { border-collapse: collapse; width: 100%; }
-.keys td { padding: 2px var(--margin); }
-.keys tr:nth-child(odd) { background: var(--c-list-item); color: var(--c-text-light); }
 .relay { display: grid; gap: var(--margin); max-width: 40rem; }
 </style>

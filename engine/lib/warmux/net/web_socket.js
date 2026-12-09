@@ -17,6 +17,17 @@ addToLibrary({
     sockets: [null],
     room: null, // { ws, listening, pending: [handle], conns: Map<id, handle> } while hosting
 
+    // A binary WebSocket, or null if the address is not a valid URL
+    open(url) {
+      try {
+        const ws = new WebSocket(url);
+        ws.binaryType = 'arraybuffer';
+        return ws;
+      } catch (e) {
+        return null;
+      }
+    },
+
     add(sock) {
       WxNet.sockets.push(sock);
       return WxNet.sockets.length - 1;
@@ -80,10 +91,10 @@ addToLibrary({
   wx_net_listen: (version) => {
     const { address = 'warmux', locked = false } = Module.netHost || {};
     if (!WxNet.room) {
-      const ws = new WebSocket(`${WxNet.endpoint(address, 'host')}?version=${
+      const ws = WxNet.open(`${WxNet.endpoint(address, 'host')}?version=${
         encodeURIComponent(UTF8ToString(version))}&locked=${locked ? 1 : 0}`);
+      if (!ws) return 0;
       const room = WxNet.room = { ws, listening: true, pending: [], conns: new Map(), state: WxNet.CONNECTING };
-      ws.binaryType = 'arraybuffer';
       ws.onopen = () => { room.state = 0; };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
       ws.onclose = ws.onerror = () => {
@@ -98,14 +109,9 @@ addToLibrary({
 
   wx_net_connect__deps: ['$WxNet', '$UTF8ToString'],
   wx_net_connect: (address) => {
-    let ws;
-    try {
-      ws = new WebSocket(WxNet.endpoint(UTF8ToString(address), 'join'));
-    } catch (e) {
-      return 0;
-    }
+    const ws = WxNet.open(WxNet.endpoint(UTF8ToString(address), 'join'));
+    if (!ws) return 0;
     const conn = WxNet.stream((bytes) => ws.send(bytes), () => ws.close());
-    ws.binaryType = 'arraybuffer';
     ws.onopen = () => { conn.state = 0; };
     ws.onmessage = (e) => conn.push(new Uint8Array(e.data));
     ws.onclose = ws.onerror = () => { conn.state = WxNet.CLOSED; };
