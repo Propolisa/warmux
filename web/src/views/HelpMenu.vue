@@ -102,7 +102,7 @@ const tab = ref('ingame')
 .figure img { width: 100%; height: auto; }
 .figure figcaption {
   position: absolute; translate: -50% -50%; text-align: center; white-space: pre-line;
-  color: var(--c-text); font-weight: var(--bold); line-height: 1.15;
+  color: var(--c-text); line-height: 1.15;
 }
 .legend {
   list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap);

@@ -54,8 +54,8 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
     <button v-else-if="game.phase === 'playing'" type="button" class="pause-btn" aria-label="Pause" title="Pause (Esc)" @click="pause">II</button>
 
     <div v-if="game.phase === 'paused'" class="overlay">
-      <OptionsMenu v-if="sub === 'options'" :on-cancel="() => (sub = '')" />
-      <HelpMenu v-else-if="sub === 'help'" :on-cancel="() => (sub = '')" />
+      <OptionsMenu v-if="sub === 'options'" :back="() => (sub = '')" />
+      <HelpMenu v-else-if="sub === 'help'" :back="() => (sub = '')" />
       <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
         <nav class="wx-box grid">
           <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" @click="resume" />

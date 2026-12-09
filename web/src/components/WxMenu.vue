@@ -7,12 +7,12 @@ import { art, go } from '../store'
 import { play } from '../sound'
 
 // Cancel returns to the main menu unless the parent handles it (pause menu).
-const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean; onCancel?: () => void }>(), { bg: 'menu/background.jpg', cancel: true })
+const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean; back?: () => void }>(), { bg: 'menu/background.jpg', cancel: true })
 const emit = defineEmits<{ ok: [] }>()
 
 function onOk() { play('ok'); emit('ok') }
-function cancel() { play('cancel'); props.onCancel ? props.onCancel() : go('main') }
-const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.cancel && e.isTrusted && cancel()
+function onCancel() { play('cancel'); props.back ? props.back() : go('main') }
+const onKey = (e: KeyboardEvent) => e.key === 'Escape' && props.cancel && e.isTrusted && onCancel()
 addEventListener('keydown', onKey)
 onBeforeUnmount(() => removeEventListener('keydown', onKey))
 </script>
@@ -22,7 +22,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
     <div class="content"><slot /></div>
     <footer v-if="ok || cancel">
       <WxSprite v-if="ok" src="menu/validate.png" label="OK" :w="32" :h="32" vertical @click="onOk" />
-      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical @click="cancel" />
+      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical @click="onCancel" />
     </footer>
   </div>
 </template>

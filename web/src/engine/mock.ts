@@ -3,7 +3,7 @@
 // keys it receives — so the touch overlay can be checked end to end. Every
 // third shot ends the game, to exercise the results screen.
 import type { Engine, GameSetup, Listener, Results } from './bridge'
-import { catalog } from '../store'
+import { art, catalog } from '../store'
 
 export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
   const ctx = canvas.getContext('2d')!
@@ -71,7 +71,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       keys.length = 0
       paused = false
       const c = catalog.value
-      preview = image(c?.maps.find((m) => m.id === s.map)?.preview ?? 'assets/map/random.jpg')
+      preview = image(c?.maps.find((m) => m.id === s.map)?.preview ?? art('map/random_map.jpg'))
       flags = s.teams.flatMap((t) => c?.teams.find((ct) => ct.id === t.id)?.flag ?? []).map(image)
       // Simulated pack download so the loading screen is visible.
       let loaded = 0

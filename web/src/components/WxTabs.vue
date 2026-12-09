@@ -45,6 +45,7 @@ onBeforeUnmount(() => observer.disconnect())
   font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
 }
 .titles button[aria-selected='true'] {
+  color: var(--c-title); text-shadow: var(--text-shadow);
   border: var(--border) solid var(--c-box-border); border-top: 0; border-bottom-color: transparent;
 }
 .page { flex: 1; min-height: 0; overflow: auto; padding: var(--gap); }
