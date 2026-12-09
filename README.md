@@ -30,9 +30,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit.
 npm install
 npm run dev                 # web client with a mock engine (no C++ toolchain needed)
 
-scripts/build-web-deps.sh   # once: wasm dependencies (needs emsdk on PATH)
-scripts/build-web.sh        # engine -> web/public/engine/
-scripts/pack-data.sh        # data packs -> web/public/engine/
+scripts/build-web.sh        # wasm deps (cached) + engine + data packs -> web/public/engine/
+node scripts/web-smoke.mjs  # headless browser smoke test: boots, plays, measures fps
 
 npx @warmux/relay           # or: node server/cli.js — relay on :8080
 ```

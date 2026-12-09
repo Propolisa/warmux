@@ -35,7 +35,11 @@ jobs:
             engine/build-web-deps
           key: wasm-${{ env.EM_VERSION }}-${{ hashFiles('scripts/build-web-deps.sh') }}-${{ github.sha }}
           restore-keys: wasm-${{ env.EM_VERSION }}-${{ hashFiles('scripts/build-web-deps.sh') }}-
-      - run: scripts/build-web-deps.sh && scripts/build-web.sh && scripts/pack-data.sh
+      - run: scripts/build-web.sh # deps + engine + data packs, all cached
+      - name: Browser smoke test (boots engine, plays, checks fps)
+        run: |
+          npm i --no-save --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install --with-deps chromium
+          NODE_PATH=/tmp/pw/node_modules node scripts/web-smoke.mjs
       - uses: actions/upload-artifact@v4
         with: { name: engine-web, path: web/public/engine, retention-days: 7 }
 
