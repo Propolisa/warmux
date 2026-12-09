@@ -25,13 +25,21 @@
 #include "surface.h"
 #include <WARMUX_base.h>
 
+struct SDL_Window;
+struct SDL_Renderer;
+struct SDL_Texture;
+
+// The game composes each frame in software into `window`; Flip() uploads it
+// to a streaming texture that the GPU scales to the real window size.
 class Video
 {
   uint m_max_fps;     // If equals to zero, it means no limit
   uint m_max_delay;
   bool SDLReady;
   bool fullscreen;
-  SDL_Surface *icon;
+  SDL_Window *sdl_window;
+  SDL_Renderer *renderer;
+  SDL_Texture *texture;
 
   std::list<Point2i> available_configs;
   void ComputeAvailableConfigs();
@@ -61,6 +69,10 @@ public:
   void ToggleFullscreen();
 
   void Flip(void);
+
+  // Mouse position in game coordinates, and the reverse
+  Point2i GetMousePosition() const;
+  void WarpMouse(const Point2i& pos);
 
   bool SaveScreenshot();
 };

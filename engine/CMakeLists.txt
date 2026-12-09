@@ -47,26 +47,52 @@ set(FONT_FILE ${INSTALL_DATADIR}font/Ubuntu-R.ttf)
 # ---------------------------------------------------------------------------
 add_library(warmux_deps INTERFACE)
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(WARMUX_PKGS REQUIRED IMPORTED_TARGET
-  sdl2 SDL2_image SDL2_mixer SDL2_ttf SDL2_net SDL2_gfx
-  libxml-2.0 libpng libcurl)
-pkg_check_modules(FRIBIDI IMPORTED_TARGET fribidi)
+if(EMSCRIPTEN)
+  # Emscripten ports replace the system libraries (same variants as
+  # scripts/build-web-deps.sh builds into the cache). libxml2 has no port: it
+  # comes from that script's prefix, found via CMAKE_FIND_ROOT_PATH (web preset).
+  # No libcurl, fribidi or gettext on the web: English strings, no downloads.
+  set(WEB_PORTS -sUSE_SDL=2 -sUSE_SDL_IMAGE=2 -sSDL2_IMAGE_FORMATS=png,jpg
+    -sUSE_SDL_MIXER=2 -sSDL2_MIXER_FORMATS=ogg -sUSE_SDL_TTF=2 -sUSE_SDL_GFX=2
+    -sUSE_LIBPNG=1)
+  find_package(LibXml2 REQUIRED)
+  target_link_libraries(warmux_deps INTERFACE LibXml2::LibXml2)
+  target_compile_options(warmux_deps INTERFACE ${WEB_PORTS})
+  target_link_options(warmux_deps INTERFACE ${WEB_PORTS}
+    # The engine runs its own nested menu/game loops; Asyncify lets them yield
+    # to the browser once per presented frame (see docs/ARCHITECTURE.md).
+    -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1MB
+    -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB
+    # ES module factory `createWarmux(Module)`; the UI mounts data packs
+    # (scripts/pack-data.mjs) and then calls Module.callMain().
+    -sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=createWarmux -sENVIRONMENT=web
+    -sINVOKE_RUN=0 -sFORCE_FILESYSTEM -lidbfs.js
+    -sEXPORTED_RUNTIME_METHODS=callMain,FS,ccall,UTF8ToString)
+  # Packs are mounted at /data (see scripts/pack-data.mjs).
+  set(INSTALL_DATADIR /data/)
+  set(FONT_FILE /data/font/Ubuntu-R.ttf)
+else()
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(WARMUX_PKGS REQUIRED IMPORTED_TARGET
+    sdl2 SDL2_image SDL2_mixer SDL2_ttf SDL2_net SDL2_gfx
+    libxml-2.0 libpng libcurl)
+  pkg_check_modules(FRIBIDI IMPORTED_TARGET fribidi)
 
-target_link_libraries(warmux_deps INTERFACE PkgConfig::WARMUX_PKGS)
-target_compile_definitions(warmux_deps INTERFACE HAVE_LIBCURL)
-if(FRIBIDI_FOUND)
-  target_link_libraries(warmux_deps INTERFACE PkgConfig::FRIBIDI)
-  target_compile_definitions(warmux_deps INTERFACE USE_FRIBIDI)
-endif()
+  target_link_libraries(warmux_deps INTERFACE PkgConfig::WARMUX_PKGS)
+  target_compile_definitions(warmux_deps INTERFACE HAVE_LIBCURL)
+  if(FRIBIDI_FOUND)
+    target_link_libraries(warmux_deps INTERFACE PkgConfig::FRIBIDI)
+    target_compile_definitions(warmux_deps INTERFACE USE_FRIBIDI)
+  endif()
 
-find_package(Intl)
-if(Intl_FOUND)
-  target_include_directories(warmux_deps INTERFACE ${Intl_INCLUDE_DIRS})
-  target_link_libraries(warmux_deps INTERFACE ${Intl_LIBRARIES})
-  target_compile_definitions(warmux_deps INTERFACE ENABLE_NLS)
+  find_package(Intl)
+  if(Intl_FOUND)
+    target_include_directories(warmux_deps INTERFACE ${Intl_INCLUDE_DIRS})
+    target_link_libraries(warmux_deps INTERFACE ${Intl_LIBRARIES})
+    target_compile_definitions(warmux_deps INTERFACE ENABLE_NLS)
+  endif()
+  find_package(Gettext) # msgfmt/msgmerge for translations, optional
 endif()
-find_package(Gettext) # msgfmt/msgmerge for translations, optional
 # ---------------------------------------------------------------------------
 
 # Compile settings shared by every warmux target

@@ -72,12 +72,7 @@ void Chat::Show()
 
 void Chat::ShowInput()
 {
-  if (!check_input) {
-    check_input = true;
-
-    /* Enable key repeat when chatting :) */
-    SDL_EnableKeyRepeat(SDL_DEFAULT_REPEAT_DELAY, SDL_DEFAULT_REPEAT_INTERVAL);
-  }
+  check_input = true;
 
   if (!input) {
     input = new Text("", c_white);
@@ -134,25 +129,24 @@ void Chat::CloseInput()
 
   input->SetText("");
   cursor_pos = 0;
-
-  // Disable key repeat during the game!
-  SDL_EnableKeyRepeat(0, 0);
 }
 
 void Chat::HandleKeyPressed(const SDL_Event& evnt)
 {
-  SDL_KeyboardEvent kbd_event = evnt.key;
-  SDL_keysym key = kbd_event.keysym;
   std::string txt = input->GetText();
 
-  if (TextHandle(txt, cursor_pos, key))
+  if (evnt.type == SDL_TEXTINPUT) {
+    TextInsert(txt, cursor_pos, evnt.text.text);
     input->SetText(txt);
+  } else if (TextHandle(txt, cursor_pos, evnt.key.keysym)) {
+    input->SetText(txt);
+  }
 }
 
 void Chat::HandleKeyReleased(const SDL_Event& evnt)
 {
   SDL_KeyboardEvent kbd_event = evnt.key;
-  SDL_keysym key = kbd_event.keysym;
+  SDL_Keysym key = kbd_event.keysym;
   std::string txt = input->GetText();
 
   switch (key.sym) {

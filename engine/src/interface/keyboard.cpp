@@ -95,6 +95,7 @@ Keyboard::Keyboard()
   // Registring SDL event
   RegisterEvent(SDL_KEYDOWN);
   RegisterEvent(SDL_KEYUP);
+  RegisterEvent(SDL_TEXTINPUT);
 }
 
 void Keyboard::SetDefaultConfig()
@@ -248,6 +249,15 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
   if (!IsRegistredEvent(evnt.type))
     return false;
 
+  //Handle input text for Chat session in Network game
+  if (Game::GetInstance()->chatsession.CheckInput()) {
+    if (evnt.type == SDL_KEYUP)
+      Game::GetInstance()->chatsession.HandleKeyReleased(evnt);
+    else
+      Game::GetInstance()->chatsession.HandleKeyPressed(evnt);
+    return false;
+  }
+
   Key_Event_t event_type;
   switch(evnt.type) {
   case SDL_KEYDOWN:
@@ -257,15 +267,6 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
     event_type = KEY_RELEASED;
     break;
   default:
-    return false;
-  }
-
-  //Handle input text for Chat session in Network game
-  if (Game::GetInstance()->chatsession.CheckInput()) {
-    if (event_type == KEY_PRESSED)
-      Game::GetInstance()->chatsession.HandleKeyPressed(evnt);
-    else if (event_type == KEY_RELEASED)
-      Game::GetInstance()->chatsession.HandleKeyReleased(evnt);
     return false;
   }
 
