@@ -8,8 +8,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$ROOT/web/public/engine}
 export WEB_DEPS=$ROOT/engine/build-web-deps   # the web preset expects it here
 "$ROOT/scripts/build-web-deps.sh"
-export EM_CACHE=$WEB_DEPS/emcache EMSDK_QUIET=1
-[ -n "${EMSDK:-}" ] || source "${EMSDK_DIR:-/opt/emsdk}/emsdk_env.sh"
+[ -n "${EMSDK:-}" ] || EMSDK_QUIET=1 source "${EMSDK_DIR:-/opt/emsdk}/emsdk_env.sh"
+export EM_CACHE=$WEB_DEPS/emcache # after emsdk_env.sh, which unsets it
 
 cd "$ROOT/engine"
 [ -f build-web/build.ninja ] || cmake --preset web

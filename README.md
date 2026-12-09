@@ -37,7 +37,7 @@ scripts/pack-data.sh        # data packs -> web/public/engine/
 npx @warmux/relay           # or: node server/cli.js — relay on :8080
 ```
 
-Native desktop build:
+Desktop build (optional; the web app is installable as a PWA):
 
 ```sh
 cd engine && cmake --preset native-release && cmake --build --preset native-release

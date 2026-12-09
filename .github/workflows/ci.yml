@@ -1,5 +1,6 @@
-# One pipeline: wasm build, web client, relay (native build is opt-in) — then Pages deploy
-# from master. Every job checks out only the paths it needs (the repo carries
+# The web pipeline: wasm engine, web client (an installable PWA), relay — then
+# Pages deploy from master. The desktop build lives in desktop.yml (on demand).
+# Every job checks out only the paths it needs (the repo carries
 # ~5 GB of historical archives under old/), and caches toolchains so warm runs
 # stay well under five minutes.
 name: ci
@@ -8,11 +9,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-    inputs:
-      native:
-        description: Also build and smoke-test the native desktop engine
-        type: boolean
-        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -23,25 +19,6 @@ env:
   CCACHE_DIR: ${{ github.workspace }}/.ccache
 
 jobs:
-  native: # optional: run manually via "Run workflow" with native=true
-    if: inputs.native
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: engine, filter: "blob:none" }
-      - run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ninja-build ccache \
-            libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
-            libsdl2-net-dev libsdl2-gfx-dev libxml2-dev libpng-dev libcurl4-openssl-dev gettext
-      - uses: actions/cache@v4
-        with: { path: .ccache, key: ccache-native-${{ github.sha }}, restore-keys: ccache-native- }
-      - run: cmake --preset native-release && cmake --build --preset native-release
-        working-directory: engine
-      - run: scripts/smoke-native.sh
-        working-directory: engine
-
   wasm:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

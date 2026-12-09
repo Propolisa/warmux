@@ -1,0 +1,29 @@
+# Desktop (native SDL2) build, on demand only, so it never delays web deploys.
+# Produces a Linux tarball (binary + data) as a workflow artifact.
+name: desktop
+
+on: workflow_dispatch
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: engine, filter: "blob:none" }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ninja-build ccache \
+            libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
+            libsdl2-net-dev libsdl2-gfx-dev libxml2-dev libpng-dev gettext
+      - uses: actions/cache@v4
+        with: { path: .ccache, key: ccache-native-${{ github.sha }}, restore-keys: ccache-native- }
+      - run: cmake --preset native-release && cmake --build --preset native-release
+        working-directory: engine
+      - run: scripts/smoke-native.sh
+        working-directory: engine
+      - run: tar -czf warmux-linux.tar.gz -C engine build-native-release/src/warmux data
+      - uses: actions/upload-artifact@v4
+        with: { name: warmux-linux, path: warmux-linux.tar.gz, retention-days: 14 }
