@@ -1,4 +1,7 @@
 file(GLOB_RECURSE WARMUX_SRCS CONFIGURE_DEPENDS *.cpp)
+if(NOT EMSCRIPTEN)
+  list(FILTER WARMUX_SRCS EXCLUDE REGEX "/web/") # JS bridge, web build only
+endif()
 set(WARMUX_SRCS ${WARMUX_SRCS} PARENT_SCOPE) # scanned by po/ for translatable strings
 
 add_executable(warmux ${WARMUX_SRCS})

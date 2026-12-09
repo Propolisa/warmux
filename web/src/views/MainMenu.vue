@@ -1,70 +1,50 @@
 <script setup lang="ts">
-// engine/src/menu/main_menu.cpp: Play, Network game, Options, Help, Credits
-// (Quit and Benchmark make no sense in a browser tab).
-import { catalog, go, type View } from '../store'
+// main_menu.cpp + data/menu.xml: 3×2 grid of picture buttons centered on
+// background_main.jpg, version and website in green at the bottom.
+// (Benchmark, Replay and Quit have no meaning in a browser tab.)
+import WxButtonPic from '../components/WxButtonPic.vue'
+import { art, catalog, go, type View } from '../store'
+import { play } from '../sound'
 
 const ITEMS: { view: View; label: string; icon: string }[] = [
-  { view: 'local', label: 'Play', icon: 'i_play' },
-  { view: 'online', label: 'Play online', icon: 'i_network' },
-  { view: 'options', label: 'Options', icon: 'i_options' },
-  { view: 'help', label: 'Help', icon: 'i_help' },
-  { view: 'credits', label: 'Credits', icon: 'i_credits' },
+  { view: 'local', label: 'Play', icon: 'menu/i_play.png' },
+  { view: 'online', label: 'Network Game', icon: 'menu/i_network.png' },
+  { view: 'options', label: 'Options', icon: 'menu/i_options.png' },
+  { view: 'help', label: 'Help', icon: 'menu/i_help.png' },
+  { view: 'credits', label: 'Credits', icon: 'menu/i_credits.png' },
 ]
+const open = (v: View) => { play('clic'); go(v) }
 </script>
 
 <template>
-  <main class="main">
-    <h1 class="logo"><img src="assets/ui/logo.png" alt="" />Warmux</h1>
-    <nav>
-      <button v-for="(item, i) in ITEMS" :key="item.view" type="button" :class="{ hero: i === 0 }" @click="go(item.view)">
-        <img :src="`assets/ui/${item.icon}.png`" alt="" />
-        <span>{{ item.label }}</span>
-      </button>
+  <main class="main" :style="{ backgroundImage: `url(${art('menu/background_main.jpg')})` }">
+    <h1 class="visually-hidden">Warmux</h1>
+    <nav class="grid">
+      <WxButtonPic v-for="item in ITEMS" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
     </nav>
-    <p class="version dim">Version {{ catalog?.version }}</p>
+    <footer>
+      <p class="v1">Version :</p>
+      <p class="v2">{{ catalog?.version }}</p>
+      <p class="v1">http://www.warmux.org</p>
+    </footer>
   </main>
 </template>
 
 <style scoped>
 .main {
-  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  gap: var(--s-3);
-  padding: calc(var(--safe-t) + var(--s-4)) calc(var(--safe-r) + var(--s-3)) calc(var(--safe-b) + var(--s-2)) calc(var(--safe-l) + var(--s-3));
-  background: url('/assets/ui/background.jpg') center bottom / cover;
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: #000 center / 100% 100% no-repeat;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
 }
-.logo {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s-1);
-  font-size: var(--t-hero); letter-spacing: 0.04em; text-shadow: 0 3px 10px rgb(0 0 0 / 0.45);
+@media (orientation: portrait) { .main { background-size: cover; background-position: 50% 0; } }
+.grid {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: calc(2 * var(--px));
+  width: min(100%, calc(3 * 122 * var(--px) + 8px)); min-height: calc(220 * var(--px));
 }
-.logo img { width: clamp(96px, 26vmin, 180px); filter: drop-shadow(0 6px 12px rgb(0 0 0 / 0.35)); }
-
-/* Landscape: the original artwork already carries the WARMUX title. */
-@media (orientation: landscape) {
-  .main { background-image: url('/assets/ui/background_main.jpg'); background-position: center top; justify-content: flex-end; }
-  .logo { visibility: hidden; position: absolute; }
+footer {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 2vh);
+  text-align: center; color: var(--c-version); font-weight: var(--bold); line-height: 1.6;
 }
-
-nav {
-  display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-2);
-  width: min(100%, 26rem);
-}
-@media (orientation: landscape) {
-  nav { grid-template-columns: repeat(5, 1fr); width: min(100%, 52rem); }
-}
-button {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1);
-  min-height: calc(var(--hit) * 2); padding: var(--s-2);
-  border: 1px solid var(--c-line); border-radius: var(--r-2);
-  background: var(--c-surface); box-shadow: var(--shadow); backdrop-filter: blur(4px);
-  font-weight: 700; cursor: pointer; touch-action: manipulation;
-  transition: transform var(--dur-1) var(--ease), background var(--dur-1);
-}
-button:hover { background: var(--c-surface-2); }
-button:active { transform: scale(0.96); }
-button img { width: clamp(44px, 11vmin, 72px); aspect-ratio: 1; }
-button.hero { grid-column: 1 / -1; flex-direction: row; gap: var(--s-3); background: var(--c-accent); color: var(--c-accent-ink); font-size: var(--t-title); }
-@media (orientation: landscape) {
-  button.hero { grid-column: auto; flex-direction: column; font-size: inherit; gap: var(--s-1); }
-}
-.version { align-self: flex-end; }
+.v1 { font-size: calc(16 * var(--px)); }
+.v2 { font-size: calc(17 * var(--px)); }
 </style>

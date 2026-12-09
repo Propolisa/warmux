@@ -21,7 +21,7 @@ export interface Catalog {
 }
 
 export type PlayerKind = 'human' | 'ai' | 'ai_dumb' | 'ai_strong'
-export interface TeamSetup { id: string; player: PlayerKind; characters: number; name: string }
+export interface TeamSetup { id: string; player: PlayerKind; characters: number; name: string; group: number }
 export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string }
 /** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */
 export interface GameRules {

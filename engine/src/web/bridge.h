@@ -10,6 +10,8 @@ void WaitFrame();
 // Idles until the UI calls wx_start_game. Returns false when the page asked
 // for the engine's own menus instead (Module.engineMenu).
 bool WaitForGame();
+// The game loop starts (loading is over).
+void GameStarted();
 // Reports the results of the finished game to the UI.
 void GameOver();
 // Persists the personal config dir (IndexedDB).

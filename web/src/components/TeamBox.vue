@@ -1,0 +1,64 @@
+<script setup lang="ts">
+// TeamBox (menu/team_box.cpp): player type, team logo (click / wheel to
+// change team, never one already playing), "<Team> Team" / Head commander,
+// alliance color, player name, and the number of characters.
+import { computed } from 'vue'
+import WxSpin from './WxSpin.vue'
+import type { TeamSetup } from '../engine/bridge'
+import { art, catalog, PLAYER_KINDS, setup } from '../store'
+
+const team = defineModel<TeamSetup>({ required: true })
+const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff0', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
+const PLAYER_LABELS = { human: 'Human', ai: 'AI', ai_dumb: 'Dumb AI', ai_strong: 'Strong AI' }
+
+const info = computed(() => catalog.value!.teams.find((t) => t.id === team.value.id)!)
+const cycle = <T,>(list: readonly T[], current: T, d: number) => list[(list.indexOf(current) + d + list.length) % list.length]
+
+function changeTeam(d: number) {
+  const used = new Set(setup.teams.map((t) => t.id))
+  const ids = catalog.value!.teams.map((t) => t.id)
+  let id = team.value.id
+  do id = cycle(ids, id, d)
+  while (used.has(id) && id !== team.value.id)
+  team.value.id = id
+  team.value.characters = Math.min(team.value.characters, info.value.characters.length)
+}
+</script>
+
+<template>
+  <div class="team">
+    <div class="who">
+      <div class="line">
+        <button type="button" class="pic" :aria-label="`Player: ${PLAYER_LABELS[team.player]}`" :title="PLAYER_LABELS[team.player]"
+                @click="team.player = cycle(PLAYER_KINDS, team.player, 1)">
+          <img :src="art(`menu/player_local_${team.player}.png`)" alt="" />
+        </button>
+        <button type="button" class="pic" :aria-label="`Team: ${info.name} (change)`"
+                @click="changeTeam(1)" @contextmenu.prevent="changeTeam(-1)" @wheel.prevent="changeTeam($event.deltaY > 0 ? 1 : -1)">
+          <img :src="info.flag ?? ''" alt="" />
+        </button>
+        <div class="names">
+          <p class="bold">{{ info.name }} Team</p>
+          <p class="bold small">Head commander</p>
+        </div>
+        <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
+                @click="team.group = (team.group + 1) % 8" />
+      </div>
+      <input v-model="team.name" class="wx-input small" aria-label="Player name" />
+    </div>
+    <WxSpin v-model="team.characters" class="count" label="Number of characters" icon="menu/i_play.png" :min="1" :max="Math.min(10, info.characters.length)" />
+  </div>
+</template>
+
+<style scoped>
+.team { display: flex; align-items: center; gap: var(--margin); padding: calc(4 * var(--px)); min-width: 0; }
+.who { flex: 1; min-width: 0; display: grid; gap: var(--margin); }
+.line { display: flex; align-items: center; gap: 2px; }
+.pic { flex: none; padding: 0; border: 0; background: none; min-width: var(--hit); min-height: var(--hit); display: grid; place-items: center; }
+.pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); object-fit: contain; }
+.names { flex: 1; min-width: 0; }
+.names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.group { flex: none; width: calc(60 * var(--px)); height: calc(40 * var(--px)); border: 0; }
+.count { flex: none; width: calc(120 * var(--px)); }
+.count :deep(.label) { font-size: var(--f-small); }
+</style>

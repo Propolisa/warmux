@@ -108,7 +108,7 @@ void TorusCache::Refresh(float angle, float open)
     m_torus = NULL;
   }
   if (!m_torus) {
-    m_torus = new Surface(Point2i(m_big_r*2+2, m_big_r*2+2), 0, true);
+    m_torus = new Surface(Point2i(m_big_r*2+2, m_big_r*2+2), true);
     m_torus->SetBlending(false); // Overwrite all
 
     Polygon *poly = PolygonGenerator::GeneratePartialTorus(m_big_r * 2, m_small_r * 2, 30,

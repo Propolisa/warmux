@@ -25,7 +25,6 @@
 #endif
 
 #include <SDL.h>
-#include <SDL2_gfxPrimitives.h>
 
 #include <WARMUX_singleton.h>
 
@@ -54,6 +53,9 @@
 #include "replay/replay.h"
 #include "sound/jukebox.h"
 #include "tool/stats.h"
+#ifdef __EMSCRIPTEN__
+# include "web/bridge.h"
+#endif
 #ifdef WMX_LOG
 # include "include/debugmasks.h"
 #endif
@@ -113,6 +115,13 @@ int AppWarmux::Main(void)
   }
 
   do {
+#ifdef __EMSCRIPTEN__
+    // The web UI owns the menus: wait for wx_start_game (web/bridge.cpp)
+    if (choice == MainMenu::NONE && web::WaitForGame()) {
+      choice = MainMenu::PLAY;
+      skip_menu = true;
+    }
+#endif
     if (choice == MainMenu::NONE) {
       MainMenu main_menu;
       SetCurrentMenu(&main_menu);
@@ -517,16 +526,6 @@ extern "C" int main(int argc, char *argv[])
     exit(EXIT_FAILURE);
   }
 
-
-#if SDL_GFXPRIMITIVES_MAJOR>2 || SDL_GFXPRIMITIVES_MINOR>0 || SDL_GFXPRIMITIVES_MICRO>20
-#else
-  // The packager/people compiling WarMUX might choose to ignore the warning
-  // from configure, but the users of the binary should still be warned
-  // about potential problems
-  fprintf(stderr, "The version of SDL_gfx on your computer, %i.%i.%i, is known to cause crashes\n"
-          "Please update it or ask to have it updated!\n",
-          SDL_GFXPRIMITIVES_MAJOR, SDL_GFXPRIMITIVES_MINOR, SDL_GFXPRIMITIVES_MICRO);
-#endif
 
   AppWarmux::GetInstance()->Main();
   delete AppWarmux::GetInstance();

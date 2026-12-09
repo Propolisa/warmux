@@ -24,7 +24,6 @@
 #include <SDL2_gfxPrimitives.h>
 #include <SDL_image.h>
 #include <SDL2_rotozoom.h>
-#include <png.h>
 
 #include "graphic/surface.h"
 #include "graphic/video.h"
@@ -343,14 +342,36 @@ Uint32 Surface::MapColor(const Color& color) const
   return MapRGBA(color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
-  int Surface::BoxColor(const Rectanglei &rect, const Color &color)
+// SDL2_gfx only draws through an SDL_Renderer: wrap the surface in a software
+// renderer for the duration of one primitive, honouring its clip rectangle.
+class SurfaceRenderer
+{
+  SDL_Surface *surface;
+  SDL_Rect clip;
+  SDL_Renderer *renderer;
+public:
+  explicit SurfaceRenderer(SDL_Surface *s) : surface(s)
+  {
+    SDL_GetClipRect(surface, &clip);
+    renderer = SDL_CreateSoftwareRenderer(surface);
+    SDL_RenderSetClipRect(renderer, &clip);
+  }
+  ~SurfaceRenderer()
+  {
+    SDL_DestroyRenderer(renderer);
+    SDL_SetClipRect(surface, &clip);
+  }
+  operator SDL_Renderer*() const { return renderer; }
+};
+
+int Surface::BoxColor(const Rectanglei &rect, const Color &color)
 {
   if (rect.IsSizeZero())
     return 0;
 
   Point2i ptBR = rect.GetBottomRightPoint();
 
-  return boxRGBA(surface, rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return boxRGBA(SurfaceRenderer(surface), rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::RectangleColor(const Rectanglei &rect, const Color &color,
@@ -362,25 +383,25 @@ int Surface::RectangleColor(const Rectanglei &rect, const Color &color,
   Point2i ptBR = rect.GetBottomRightPoint();
 
   if (border_size == 1)
-    return rectangleRGBA(surface, rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+    return rectangleRGBA(SurfaceRenderer(surface), rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 
   // top border
-  boxRGBA (surface,
+  boxRGBA(SurfaceRenderer(surface),
            rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), rect.GetPositionY()+border_size,
            color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 
   // bottom border
-  boxRGBA (surface,
+  boxRGBA(SurfaceRenderer(surface),
            rect.GetPositionX(), ptBR.GetY() - border_size, ptBR.GetX(), ptBR.GetY(),
            color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 
   // left border
-  boxRGBA (surface,
+  boxRGBA(SurfaceRenderer(surface),
            rect.GetPositionX(), rect.GetPositionY() + border_size, rect.GetPositionX()+border_size, ptBR.GetY()-border_size,
            color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 
   // right border
-  boxRGBA (surface,
+  boxRGBA(SurfaceRenderer(surface),
            ptBR.GetX() - border_size, rect.GetPositionY() + border_size, ptBR.GetX(), ptBR.GetY()-border_size,
            color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 
@@ -389,51 +410,63 @@ int Surface::RectangleColor(const Rectanglei &rect, const Color &color,
 
 int Surface::VlineColor(const uint &x, const uint &y1, const uint &y2, const Color &color)
 {
-  return vlineRGBA(surface, x, y1, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return vlineRGBA(SurfaceRenderer(surface), x, y1, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::HlineColor(const uint &x1, const uint &x2, const uint &y, const Color &color)
 {
-  return hlineRGBA(surface, x1, x2, y, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return hlineRGBA(SurfaceRenderer(surface), x1, x2, y, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::LineColor(const uint &x1, const uint &x2, const uint &y1, const uint &y2, const Color &color)
 {
-  return lineRGBA(surface, x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return lineRGBA(SurfaceRenderer(surface), x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::AALineColor(const uint &x1, const uint &x2, const uint &y1, const uint &y2, const Color &color)
 {
-  return aalineRGBA(surface, x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return aalineRGBA(SurfaceRenderer(surface), x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::AAFadingLineColor(const uint &x1, const uint &x2, const uint &y1, const uint &y2, const Color &color1, const Color &color2)
 {
-  return aafadingLineColor(surface, x1, y1, x2, y2,color1.GetColor(), color2.GetColor());
+  // Approximated by segments of interpolated colors
+  const int steps = 16;
+  SurfaceRenderer renderer(surface);
+  for (int i = 0; i < steps; i++) {
+    Color c(color1.GetRed()   + (color2.GetRed()   - color1.GetRed())   * i / steps,
+            color1.GetGreen() + (color2.GetGreen() - color1.GetGreen()) * i / steps,
+            color1.GetBlue()  + (color2.GetBlue()  - color1.GetBlue())  * i / steps,
+            color1.GetAlpha() + (color2.GetAlpha() - color1.GetAlpha()) * i / steps);
+    aalineRGBA(renderer, x1 + ((int)x2 - (int)x1) * i / steps, y1 + ((int)y2 - (int)y1) * i / steps,
+               x1 + ((int)x2 - (int)x1) * (i+1) / steps, y1 + ((int)y2 - (int)y1) * (i+1) / steps,
+               c.GetRed(), c.GetGreen(), c.GetBlue(), c.GetAlpha());
+  }
+  return 0;
 }
 
 int Surface::CircleColor(const uint &x, const uint &y, const uint &rad, const Color &color)
 {
-  return circleRGBA(surface, x, y, rad, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return circleRGBA(SurfaceRenderer(surface), x, y, rad, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::FilledCircleColor(const uint &x, const uint &y, const uint &rad, const Color &color)
 {
-  return filledCircleRGBA(surface, x, y, rad, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return filledCircleRGBA(SurfaceRenderer(surface), x, y, rad, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::PieColor(const uint &x, const uint &y, const uint &rad, const int &start, const int &end, const Color &color)
 {
-  return pieRGBA(surface, x, y, rad, start, end, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return pieRGBA(SurfaceRenderer(surface), x, y, rad, start, end, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::FilledPieColor(const uint &x, const uint &y, const uint &rad, const int &start, const int &end, const Color &color)
 {
-  return filledPieRGBA(surface, x, y, rad, start, end, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return filledPieRGBA(SurfaceRenderer(surface), x, y, rad, start, end, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::AAPolygonColor(const Sint16 * vx, const Sint16 * vy, const int n, const Color & color) {
-  return aapolygonRGBA(surface, vx, vy, n, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return aapolygonRGBA(SurfaceRenderer(surface), vx, vy, n, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::AAPolygonColor(std::list<Point2i> polygon, const Color & color)
@@ -446,7 +479,7 @@ int Surface::AAPolygonColor(std::list<Point2i> polygon, const Color & color)
     vx[i] = point->x;
     vy[i] = point->y;
   }
-  int result = aapolygonRGBA(surface, vx, vy, polygon.size(), color.GetRed(),
+  int result = aapolygonRGBA(SurfaceRenderer(surface), vx, vy, polygon.size(), color.GetRed(),
                              color.GetGreen(), color.GetBlue(), color.GetAlpha());
   delete[] vx;
   delete[] vy;
@@ -456,7 +489,7 @@ int Surface::AAPolygonColor(std::list<Point2i> polygon, const Color & color)
 int Surface::FilledPolygon(const Sint16 * vx, const Sint16 * vy, const int n, const Color & color)
 {
   // Internal static leak in sdl_gfx
-  return filledPolygonRGBA(surface, vx, vy, n, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  return filledPolygonRGBA(SurfaceRenderer(surface), vx, vy, n, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::FilledPolygon(std::list<Point2i> polygon, const Color & color)
@@ -469,7 +502,7 @@ int Surface::FilledPolygon(std::list<Point2i> polygon, const Color & color)
     vx[i] = point->x;
     vy[i] = point->y;
   }
-  int result = filledPolygonRGBA(surface, vx, vy, polygon.size(), color.GetRed(),
+  int result = filledPolygonRGBA(SurfaceRenderer(surface), vx, vy, polygon.size(), color.GetRed(),
                                  color.GetGreen(), color.GetBlue(), color.GetAlpha());
   delete[] vx;
   delete[] vy;
@@ -478,7 +511,7 @@ int Surface::FilledPolygon(std::list<Point2i> polygon, const Color & color)
 
 int Surface::TexturedPolygon(const Sint16 * vx, const Sint16 * vy, const int n, const Surface *texture, const int texture_dx, const int texture_dy)
 {
-  return texturedPolygon(surface, vx, vy, n, texture->surface, texture_dx, texture_dy);
+  return texturedPolygon(SurfaceRenderer(surface), vx, vy, n, texture->surface, texture_dx, texture_dy);
 }
 
 int Surface::TexturedPolygon(std::list<Point2i> polygon, const Surface * texture)
@@ -491,7 +524,7 @@ int Surface::TexturedPolygon(std::list<Point2i> polygon, const Surface * texture
     vx[i] = point->x;
     vy[i] = point->y;
   }
-  int result = texturedPolygon(surface, vx, vy, polygon.size(), texture->surface, 0, 0);
+  int result = texturedPolygon(SurfaceRenderer(surface), vx, vy, polygon.size(), texture->surface, 0, 0);
   delete[] vx;
   delete[] vy;
   return result;
@@ -551,67 +584,10 @@ int Surface::ImgLoad(const std::string& filename)
  */
 bool Surface::ImgSave(const std::string& filename, bool bmp)
 {
-  if (bmp) {
-    return (surface) ? SDL_SaveBMP(surface, filename.c_str())==0 : false;
-  }
-
-  FILE            *f        = NULL;
-  png_structp      png_ptr  = NULL;
-  png_infop        info_ptr = NULL;
-  SDL_PixelFormat *spr_fmt  = surface->format;
-  bool             ret      = false;
-  Uint8           *tmp_line = NULL;
-
-  // Creating a png ...
-  png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-  if (png_ptr == NULL) // Structure and ...
-    return 1;
-  info_ptr = png_create_info_struct(png_ptr);
-  if (info_ptr == NULL) // Information.
-    goto end;
-
-  // Opening a new file
-  f = fopen(filename.c_str(), "wb");
-  if (f == NULL)
-    goto end;
-
-  png_init_io(png_ptr, f); // Associate png struture with a file
-  png_set_IHDR(png_ptr, info_ptr, surface->w, surface->h, 8,
-               PNG_COLOR_TYPE_RGB_ALPHA,      PNG_INTERLACE_NONE,
-               PNG_COMPRESSION_TYPE_DEFAULT,  PNG_FILTER_TYPE_DEFAULT);
-  png_set_compression_level(png_ptr, Z_BEST_COMPRESSION);
-
-  // Creating the png file
-  png_write_info(png_ptr, info_ptr);
-
-  tmp_line = new Uint8[surface->w * spr_fmt->BytesPerPixel];
-  Lock();
-  for (int y = 0; y < surface->h; y++) {
-    for (int x = 0; x < surface->w; x++) {
-      Uint8   r, g, b, a;
-      // Retrieving a pixel of sprite to merge
-      Uint32  spr_pix = ((Uint32*)surface->pixels)[y * surface->w  + x];
-
-      // Retreiving each chanel of the pixel using pixel format
-      SDL_GetRGBA(spr_pix, surface->format, &r, &g, &b, &a);
-      tmp_line[x * spr_fmt->BytesPerPixel + 0] = r;
-      tmp_line[x * spr_fmt->BytesPerPixel + 1] = g;
-      tmp_line[x * spr_fmt->BytesPerPixel + 2] = b;
-      tmp_line[x * spr_fmt->BytesPerPixel + 3] = a;
-    }
-    png_write_row(png_ptr, (Uint8 *)tmp_line);
-  }
-  Unlock();
-  delete[] tmp_line;
-  png_write_flush(png_ptr);
-  png_write_end(png_ptr, info_ptr);
-  ret = true;
-
-end:
-  if (info_ptr) png_destroy_info_struct(png_ptr, &info_ptr);
-  if (png_ptr) png_destroy_write_struct(&png_ptr, NULL);
-  if (f) fclose(f);
-  return ret;
+  if (!surface)
+    return false;
+  return (bmp ? SDL_SaveBMP(surface, filename.c_str())
+              : IMG_SavePNG(surface, filename.c_str())) == 0;
 }
 
 Surface Surface::Mirror()

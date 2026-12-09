@@ -56,7 +56,7 @@ function ensureTeams(c: Catalog) {
 export function addTeam(player: PlayerKind = 'ai') {
   const used = new Set(setup.teams.map((t) => t.id))
   const team = catalog.value?.teams.find((t) => !used.has(t.id))
-  if (team) setup.teams.push({ id: team.id, player, characters: 6, name: `Player ${setup.teams.length + 1}` })
+  if (team) setup.teams.push({ id: team.id, player, characters: 6, name: `Player ${setup.teams.length + 1}`, group: setup.teams.length })
 }
 
 /** Network block of the game being started (set by the Online screen). */

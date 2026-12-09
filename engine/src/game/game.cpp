@@ -23,6 +23,9 @@
 #include "character/character.h"
 #include "game/config.h"
 #include "game/game.h"
+#ifdef __EMSCRIPTEN__
+# include "web/bridge.h"
+#endif
 #include "game/game_classic.h"
 #include "game/game_blitz.h"
 #include "game/game_time.h"
@@ -700,6 +703,9 @@ bool Game::Run()
   request_time = 0;
   request_speed = ZERO;
 
+#ifdef __EMSCRIPTEN__
+  web::GameStarted();
+#endif
   // loop until game is finished
   do {
     ask_for_menu = false;
@@ -768,12 +774,16 @@ void Game::MessageEndOfGame() const
   JukeBox::GetInstance()->StopAll();
 
   extern bool quit_game;
+#ifdef __EMSCRIPTEN__
+  web::GameOver(); // the web UI shows the results
+#else
   if (!benching && !ask_for_end && !quit_game) {
     std::vector<TeamResults*>* results_list = TeamResults::createAllResults();
     ResultsMenu menu(*results_list, disconnected);
     menu.Run();
     TeamResults::deleteAllResults(results_list);
   }
+#endif
 
   Replay *replay = Replay::GetInstance();
   if (replay->IsRecording()) {
