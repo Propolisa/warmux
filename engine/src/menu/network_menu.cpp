@@ -21,6 +21,7 @@
 #include <WARMUX_index_server.h>
 #include <WARMUX_team_config.h>
 
+#include "interface/mouse.h"
 #include "menu/network_menu.h"
 
 #include "menu/game_mode_editor.h"

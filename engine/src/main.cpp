@@ -220,7 +220,7 @@ void AppWarmux::DisplayLoadingPicture()
   text2.DrawCenter(windowCenter
                    + Point2i(0, Font::GetInstance(Font::FONT_HUGE, Font::FONT_BOLD)->GetHeight() + 20));
 
-  video->window.Flip();
+  video->Flip();
 }
 
 void AppWarmux::RefreshDisplay()
@@ -290,14 +290,8 @@ void AppWarmux::End() const
 bool AppWarmux::CheckInactive(SDL_Event& evnt)
 {
 
-#ifdef HAVE_HANDHELD
-#  define CHECK_STATE(e) e.type==SDL_ACTIVEEVENT
-#else
-#  define CHECK_STATE(e) e.type==SDL_ACTIVEEVENT && e.active.state&SDL_APPACTIVE
-#endif
-
-  if (CHECK_STATE(evnt) && evnt.active.gain == 0) {
-    PAUSE_LOG("Pause: entering, state=%X\n", evnt.active.state);
+  if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == SDL_WINDOWEVENT_MINIMIZED) {
+    PAUSE_LOG("Pause: entering\n");
     JukeBox::GetInstance()->CloseDevice();
     GameTime::GetInstance()->SetWaitingForUser(true);
 
@@ -306,8 +300,8 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
 
     while (SDL_WaitEvent(&evnt)) {
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
-      if (evnt.type == SDL_ACTIVEEVENT && evnt.active.gain == 1) {
-        PAUSE_LOG("Active: state=%X\n", evnt.active.state);
+      if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == SDL_WINDOWEVENT_RESTORED) {
+        PAUSE_LOG("Active\n");
         if ((!menu || choice != MainMenu::NONE) && GameIsRunning()) {
           PAUSE_LOG("Pause: menu=%p\n", menu);
           choice = MainMenu::NONE;
