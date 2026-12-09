@@ -295,6 +295,9 @@ void Video::InitSDL()
 void Video::Flip()
 {
   SDL_Surface *frame = window.GetSurface();
+  static const char *dump = getenv("WX_DUMP_DIR"); static uint dump_n = 0;
+  static uint dump_from = getenv("WX_DUMP_FROM") ? atoi(getenv("WX_DUMP_FROM")) : 0;
+  if (dump && SDL_GetTicks() > dump_from && dump_n < 120) { char f[512]; snprintf(f, sizeof f, "%s/%04u.bmp", dump, dump_n++); SDL_SaveBMP(frame, f); }
   SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
   SDL_RenderClear(renderer);
   SDL_RenderCopy(renderer, texture, NULL, NULL);

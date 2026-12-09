@@ -1305,37 +1305,12 @@ static bool IsFrameAction(const Action* a)
   return a->GetType() == Action::ACTION_GAME_CALCULATE_FRAME;
 }
 
-// Frames from a remote turn master arrive in bursts (packs, network jitter).
-// A jitter buffer keeps their playback steady: after running dry, play resumes
-// once `prebuffer` frames are queued. Each underrun deepens it by one frame
-// (20 ms); it shrinks again after UNDERRUN_FREE_FRAMES without underruns, so
-// it settles at the measured jitter. Running dry after a local frame is a
-// change of turn master, not an underrun.
-static const uint UNDERRUN_FREE_FRAMES = 500;
-static uint prebuffer = 1;
-static bool starved = false;
-static bool remote_frames = false;
-static uint frames_since_underrun = 0;
-
-static bool FramesReady(uint queued)
+uint ActionHandler::GetQueuedFrames()
 {
-  if (queued && !(starved && queued < prebuffer)) {
-    starved = false;
-    if (++frames_since_underrun >= UNDERRUN_FREE_FRAMES && prebuffer > 1) {
-      prebuffer--;
-      frames_since_underrun = 0;
-    }
-    return true;
-  }
-  if (!starved && remote_frames) { // a new underrun
-    starved = true;
-    prebuffer = std::min(prebuffer + 1, Action::MAX_FRAMES);
-    frames_since_underrun = 0;
-#ifdef __EMSCRIPTEN__
-    EM_ASM({ Module.netUnderruns = (Module.netUnderruns | 0) + 1; Module.netPrebuffer = $0; }, prebuffer);
-#endif
-  }
-  return false;
+  Lock();
+  uint frames = std::count_if(queue.begin(), queue.end(), IsFrameAction);
+  UnLock();
+  return frames;
 }
 
 bool ActionHandler::ExecActionsForOneFrame()
@@ -1343,7 +1318,7 @@ bool ActionHandler::ExecActionsForOneFrame()
   ASSERT(GameIsRunning());
 
   Lock();
-  if (!FramesReady(std::count_if(queue.begin(), queue.end(), IsFrameAction))) {
+  if (std::find_if(queue.begin(), queue.end(), IsFrameAction) == queue.end()) {
     UnLock();
     return false;
   }
@@ -1354,8 +1329,6 @@ bool ActionHandler::ExecActionsForOneFrame()
   while (it != queue.end()) {
     Action * a = (*it);
     bool complete = IsFrameAction(a);
-    if (complete)
-      remote_frames = a->GetCreator() != NULL;
 
     // Do it first, else Exec will strip its content!
     if (replay->IsRecording())

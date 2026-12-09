@@ -51,6 +51,7 @@ public:
 
   void ExecFrameLessActions();
   bool ExecActionsForOneFrame();
+  uint GetQueuedFrames(); // complete frames ready to run
   void AddActionsFrames(uint nb, DistantComputer* cpu);
 };
 
