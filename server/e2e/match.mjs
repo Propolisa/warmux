@@ -3,14 +3,15 @@
 // web/public/engine/): serves the repository with the relay, hosts and joins a
 // room through the engine's own menus, plays for a while and reports traffic:
 // relay messages/bytes per second and WebRTC bytes on the wire (getStats).
-//   node server/e2e/match.mjs [playSeconds=60] [batchMs=0]
+//   node server/e2e/match.mjs [playSeconds=60] [delayMs=0] [jitterMs=0]
+// delayMs/jitterMs simulate a one-way network delay on every received message.
 // Exits non-zero unless both engines reached the game over a DataChannel.
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { createRelay } from '../relay.js';
 
-const [playSeconds = 60, batchMs = 0] = process.argv.slice(2).map(Number);
+const [playSeconds = 60, delayMs = 0, jitterMs = 0] = process.argv.slice(2).map(Number);
 const root = path.resolve(import.meta.dirname, '../..');
 const { chromium } = createRequire(`${root}/package.json`)('playwright');
 
@@ -40,7 +41,10 @@ async function open(name) {
   });
   await page.goto(`${base}/scripts/web-harness.html?menu&map=abyss`);
   await page.waitForFunction(() => window.events?.some((e) => e.type === 'ready'));
-  await page.evaluate((batch) => { Module.netHost = { address: 'match' }; Module.netBatchMs = batch; }, batchMs);
+  await page.evaluate(([delay, jitter]) => {
+    Module.netHost = { address: 'match' };
+    Object.assign(Module, { netSimDelayMs: delay, netSimJitterMs: jitter });
+  }, [delayMs, jitterMs]);
   await page.waitForTimeout(1500);
   await page.mouse.click(409, 215); // main menu: Network Game
   await page.waitForTimeout(1500);
@@ -80,7 +84,7 @@ for (const end = Date.now() + playSeconds * 1000; Date.now() < end;) {
   }
 }
 const seconds = (Date.now() - before.t) / 1000;
-const report = { seconds: Math.round(seconds), batchMs }, sent = {};
+const report = { seconds: Math.round(seconds), delayMs, jitterMs }, sent = {};
 for (const [name, page] of Object.entries(pages)) {
   const now = await wire(page);
   sent[name] = now.messagesSent - before[name].messagesSent;
