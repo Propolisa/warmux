@@ -694,7 +694,8 @@ void Game::CallDraw()
   time->SetDrawing(false);
   ASSERT(RandomSync().GetSeed() == random_state); // drawing must not change the simulation
 #ifdef __EMSCRIPTEN__
-  EM_ASM({ Module.gameTime = $0; }, time->Read()); // for playback pacing measurements
+  // Game time shown by this frame, for playback pacing measurements
+  EM_ASM({ Module.gameTime = $0; }, time->Read() - time->GetDelta() * (1 - time->GetDrawAlpha()));
 #endif
 
   StatStart("GameDraw:flip()");

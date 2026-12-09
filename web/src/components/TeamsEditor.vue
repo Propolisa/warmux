@@ -3,7 +3,7 @@
 // head commander and 10 character names, saved by the engine in its personal
 // config dir (custom_team/) like natively. Picking a custom team's name as a
 // player name in the game menu gives its characters these names.
-import { computed, onBeforeUnmount, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import WxSprite from './WxSprite.vue'
 import WxQuestion from './WxQuestion.vue'
 import { command, live, useEngine } from '../engine/session'
@@ -41,8 +41,8 @@ function remove() {
   load()
   message.value = 'Team deleted'
 }
-// Leaving the tab keeps what was typed, as the original's OK does.
-onBeforeUnmount(() => (selected.value ? save() : valid.value && saveCmd()))
+// The Options menu's OK saves what was typed (OptionMenu::SaveOptions).
+defineExpose({ save: () => (selected.value ? save() : valid.value && saveCmd()) })
 </script>
 
 <template>
