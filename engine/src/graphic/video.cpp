@@ -27,34 +27,21 @@
 #include "graphic/video.h"
 #include "include/app.h"
 #include "include/constant.h"
+#include "interface/mouse.h"
 #include "map/camera.h"
 
 
 Video::Video()
-  :SDLReady(false)
+  : SDLReady(false)
   , fullscreen(false)
-  , icon(NULL)
+  , sdl_window(NULL)
+  , renderer(NULL)
+  , texture(NULL)
 {
-  SetMaxFps(50);
-
   Config * config = Config::GetInstance();
   SetMaxFps(config->GetMaxFps());
 
   InitSDL();
-
-#ifdef WIN32
-  // The SDL manual of SDL_WM_SetIcon states that "Win32 icons must be 32x32.":
-  icon = IMG_Load((config->GetDataDir() + "icon\\warmux.xpm").c_str());
-#elif !defined(ANDROID)
-  // The icon must be larger then 32x32 pixels as some desktops display
-  // larger icons. For example on a mac system, the icon is displayed
-  // in a resolution of 64x64 pixels.
-  // The even higher resolution allows the system to scale the icon down
-  // to an anti-aliased version.
-  icon = IMG_Load((config->GetDataDir() + "icon/warmux_128x128.xpm").c_str());
-#endif
-  // SDL_WM_SetIcon must be called before the first call to SDL_SetVideoMode
-  SDL_WM_SetIcon(icon, NULL);
 
   window.SetSurface(NULL, false);
   window.SetAutoFree(false);
@@ -77,15 +64,23 @@ Video::Video()
   }
   AddUniqueConfigSorted(window.GetWidth(), window.GetHeight());
 
+  SDL_Surface *icon = IMG_Load((config->GetDataDir() + "icon/warmux_128x128.xpm").c_str());
+  if (icon) {
+    SDL_SetWindowIcon(sdl_window, icon);
+    SDL_FreeSurface(icon);
+  }
   SetWindowCaption(std::string("WarMUX ") + Constants::WARMUX_VERSION);
 }
 
 Video::~Video()
 {
-  if (icon) {
-    SDL_FreeSurface(icon);
-    icon = NULL;
-  }
+  window.Free();
+  if (texture)
+    SDL_DestroyTexture(texture);
+  if (renderer)
+    SDL_DestroyRenderer(renderer);
+  if (sdl_window)
+    SDL_DestroyWindow(sdl_window);
   if (SDLReady) {
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     SDLReady = false;
@@ -129,20 +124,11 @@ void Video::AddUniqueConfigSorted(int w, int h)
 
 void Video::ComputeAvailableConfigs()
 {
-  //Generate video mode list
-  SDL_Rect **modes;
-
-  // Get available fullscreen modes
-  modes = SDL_ListModes(NULL, SDL_FULLSCREEN|SDL_SWSURFACE);
-
-  // Check is there are any modes available
-  if (modes != NULL){
-    // We also had the current window resolution if it is not already in the list!
-    for (int i=0;modes[i];++i) {
-      if (modes[i]->w>=480 && modes[i]->h>=320) {
-        AddUniqueConfigSorted(modes[i]->w, modes[i]->h);
-      }
-    }
+  // Fullscreen modes of the first display
+  for (int i = 0; i < SDL_GetNumDisplayModes(0); i++) {
+    SDL_DisplayMode mode;
+    if (!SDL_GetDisplayMode(0, i, &mode) && mode.w >= 480 && mode.h >= 320)
+      AddUniqueConfigSorted(mode.w, mode.h);
   }
 
   // If biggest resolution is big enough, we propose standard resolutions
@@ -156,24 +142,50 @@ void Video::ComputeAvailableConfigs()
 
 bool Video::__SetConfig(const int width, const int height, const bool _fullscreen)
 {
-  int flags = SDL_SWSURFACE;
 #ifdef HAVE_HANDHELD
-  int bpp   = 16;
+  bool depth32 = false;
 #else
-  int bpp   = Config::GetInstance()->GetQuality()==QUALITY_32BPP ? 32 : 16;
+  bool depth32 = Config::GetInstance()->GetQuality()==QUALITY_32BPP;
 #endif
+  Uint32 format = depth32 ? SDL_PIXELFORMAT_RGB888 : SDL_PIXELFORMAT_RGB565;
 
 #ifdef HAVE_TOUCHSCREEN
   bool __fullscreen = true;
 #else
   bool __fullscreen = _fullscreen;
 #endif
+  Uint32 fs_flag = __fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 
-  flags |= (__fullscreen) ? SDL_FULLSCREEN : 0;
+  if (!sdl_window) {
+    sdl_window = SDL_CreateWindow("", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                                  width, height, SDL_WINDOW_RESIZABLE | fs_flag);
+    if (!sdl_window)
+      return false;
+    renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
+    if (!renderer)
+      return false;
+  } else {
+    SDL_SetWindowFullscreen(sdl_window, fs_flag);
+    if (!__fullscreen)
+      SDL_SetWindowSize(sdl_window, width, height);
+  }
 
-  window.SetSurface(SDL_SetVideoMode(width, height, bpp, flags));
-  if (window.IsNull())
+  SDL_Texture *new_texture = SDL_CreateTexture(renderer, format, SDL_TEXTUREACCESS_STREAMING,
+                                               width, height);
+  SDL_Surface *new_surface = SDL_CreateRGBSurfaceWithFormat(0, width, height, 0, format);
+  if (!new_texture || !new_surface) {
+    if (new_texture)
+      SDL_DestroyTexture(new_texture);
+    SDL_FreeSurface(new_surface);
     return false;
+  }
+
+  if (texture)
+    SDL_DestroyTexture(texture);
+  texture = new_texture;
+  window.SetSurface(new_surface);
+  // The GPU scales (and letterboxes) the game frame to the window
+  SDL_RenderSetLogicalSize(renderer, width, height);
 
   fullscreen = __fullscreen;
 
@@ -234,18 +246,36 @@ bool Video::SetConfig(const int width, const int height, const bool _fullscreen)
 
 void Video::ToggleFullscreen()
 {
-#ifndef WIN32
-  SDL_WM_ToggleFullScreen(window.GetSurface());
   fullscreen = !fullscreen;
-#else
-  SetConfig(window.GetWidth(), window.GetHeight(), !fullscreen);
-  AppWarmux::GetInstance()->RefreshDisplay();
-#endif
+  SDL_SetWindowFullscreen(sdl_window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
 }
 
 void Video::SetWindowCaption(const std::string& caption) const
 {
-  SDL_WM_SetCaption(caption.c_str(), NULL);
+  SDL_SetWindowTitle(sdl_window, caption.c_str());
+}
+
+// SDL2 reports the wheel as SDL_MOUSEWHEEL, but the GUI expects a click of
+// the wheel "buttons" at the pointer position.
+static int WheelToButtons(void *, SDL_Event *evnt)
+{
+  if (evnt->type != SDL_MOUSEWHEEL)
+    return 1;
+  if (evnt->wheel.y) {
+    Point2i pos = AppWarmux::GetInstance()->video->GetMousePosition();
+    SDL_Event click;
+    SDL_zero(click);
+    click.button.button = evnt->wheel.y > 0 ? Mouse::BUTTON_WHEELUP : Mouse::BUTTON_WHEELDOWN;
+    click.button.x = pos.x;
+    click.button.y = pos.y;
+    click.type = SDL_MOUSEBUTTONDOWN;
+    click.button.state = SDL_PRESSED;
+    SDL_PushEvent(&click);
+    click.type = SDL_MOUSEBUTTONUP;
+    click.button.state = SDL_RELEASED;
+    SDL_PushEvent(&click);
+  }
+  return 0;
 }
 
 void Video::InitSDL()
@@ -258,14 +288,33 @@ void Video::InitSDL()
     exit(EXIT_FAILURE);
   }
 
-
-  SDL_EnableUNICODE(1);
+  SDL_SetEventFilter(WheelToButtons, NULL);
   SDLReady = true;
 }
 
 void Video::Flip()
 {
-  window.Flip();
+  SDL_Surface *frame = window.GetSurface();
+  SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
+  SDL_RenderClear(renderer);
+  SDL_RenderCopy(renderer, texture, NULL, NULL);
+  SDL_RenderPresent(renderer);
+}
+
+Point2i Video::GetMousePosition() const
+{
+  int x, y;
+  float lx, ly;
+  SDL_GetMouseState(&x, &y);
+  SDL_RenderWindowToLogical(renderer, x, y, &lx, &ly);
+  return Point2i(lx, ly);
+}
+
+void Video::WarpMouse(const Point2i& pos)
+{
+  int x, y;
+  SDL_RenderLogicalToWindow(renderer, pos.x, pos.y, &x, &y);
+  SDL_WarpMouseInWindow(sdl_window, x, y);
 }
 
 bool Video::SaveScreenshot()

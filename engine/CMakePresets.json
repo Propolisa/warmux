@@ -19,10 +19,22 @@
       "inherits": "native-base",
       "displayName": "Native (Release)",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "web",
+      "displayName": "WebAssembly (Emscripten; deps from scripts/build-web-deps.sh)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-web",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_FIND_ROOT_PATH": "${sourceDir}/build-web-deps/prefix"
+      }
     }
   ],
   "buildPresets": [
     { "name": "native-debug",   "configurePreset": "native-debug" },
-    { "name": "native-release", "configurePreset": "native-release" }
+    { "name": "native-release", "configurePreset": "native-release" },
+    { "name": "web",            "configurePreset": "web" }
   ]
 }
