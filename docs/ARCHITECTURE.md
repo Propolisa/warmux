@@ -92,8 +92,9 @@ Blocking waits use `emscripten_sleep` (Asyncify). There is no network thread
 on the web: the main loop calls `NetworkThread::Poll()` once per frame.
 
 ```sh
-npx @warmux/relay --static web/dist           # LAN: play at http://<lan-ip>:8080, join ws://<lan-ip>:8080/<room>
-npx @warmux/relay & npx localtunnel --port 8080  # internet: join wss://<name>.loca.lt/<room>
+node server/cli.js --static web/dist   # LAN: open http://<lan-ip>:8080, rooms at ws://<lan-ip>:8080/<room>
+npx localtunnel --port 8080            # internet: rooms at wss://<name>.loca.lt/<room>
+PORT=3000 node server/cli.js           # any VPS / free Node host ($PORT)
 ```
 
 Native builds still use plain TCP (host:port); bridging native clients into

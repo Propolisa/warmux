@@ -34,7 +34,7 @@ scripts/build-web-deps.sh   # once: wasm dependencies (needs emsdk on PATH)
 scripts/build-web.sh        # engine -> web/public/engine/
 scripts/pack-data.sh        # data packs -> web/public/engine/
 
-npx @warmux/relay           # or: node server/index.js — relay on :8080
+npx @warmux/relay           # or: node server/cli.js — relay on :8080
 ```
 
 Native desktop build:
@@ -47,7 +47,7 @@ cd engine && cmake --preset native-release && cmake --build --preset native-rele
 
 The relay is a single Node process on one port; it works anywhere WebSockets do:
 
-* **LAN:** `node server/index.js --static web/dist`, then open `http://<lan-ip>:8080`.
+* **LAN:** `node server/cli.js --static web/dist`, then open `http://<lan-ip>:8080`.
 * **Tunnel:** run the relay, then `npx localtunnel --port 8080` (or cloudflared);
   share `https://<name>.loca.lt` as the server address.
 * **VPS / free Node hosts:** deploy `server/` and set `PORT`.
