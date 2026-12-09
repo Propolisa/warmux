@@ -15,6 +15,9 @@ body {
 }
 
 h1, h2, h3, p { margin: 0; font-size: inherit; }
+/* Each text takes its own direction (Hebrew, Persian) in a left-to-right
+   layout, as the engine's fribidi-reordered labels. */
+body * { unicode-bidi: plaintext; }
 img { display: block; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }

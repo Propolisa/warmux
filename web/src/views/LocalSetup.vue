@@ -177,7 +177,7 @@ function start() {
   display: grid; align-content: start; gap: var(--margin);
   scrollbar-color: rgb(128 128 128) rgb(64 64 64); /* ScrollBox: gray thumb on a dark track */ }
 .weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
-.weapon > * { --torus: calc(70 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
+.weapon > * { --torus: calc(100 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
 .weapon :deep(.value) { font-size: var(--f-medium); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
 .settings { flex: 1; min-width: min(100%, 300px); }
