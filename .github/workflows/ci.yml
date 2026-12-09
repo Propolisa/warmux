@@ -1,0 +1,92 @@
+# One pipeline: native build, wasm build, web client, relay — then Pages deploy
+# from master. Every job checks out only the paths it needs (the repo carries
+# ~5 GB of historical archives under old/), and caches toolchains so warm runs
+# stay well under five minutes.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EM_VERSION: 7.0.4 # pinned emscripten; bump deliberately
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: engine, filter: "blob:none" }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ninja-build ccache \
+            libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
+            libsdl2-net-dev libsdl2-gfx-dev libxml2-dev libpng-dev libcurl4-openssl-dev gettext
+      - uses: actions/cache@v4
+        with: { path: .ccache, key: ccache-native-${{ github.sha }}, restore-keys: ccache-native- }
+      - run: cmake --preset native-release && cmake --build --preset native-release
+        working-directory: engine
+      - run: scripts/smoke-native.sh
+        working-directory: engine
+
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "engine\nscripts", filter: "blob:none" }
+      - uses: mymindstorm/setup-emsdk@v14
+        with: { version: "${{ env.EM_VERSION }}", actions-cache-folder: emsdk-cache }
+      - run: sudo apt-get install -y -qq --no-install-recommends ninja-build ccache
+      - uses: actions/cache@v4
+        with:
+          path: |
+            .ccache
+            engine/build-web-deps
+          key: wasm-${{ env.EM_VERSION }}-${{ hashFiles('scripts/build-web-deps.sh') }}-${{ github.sha }}
+          restore-keys: wasm-${{ env.EM_VERSION }}-${{ hashFiles('scripts/build-web-deps.sh') }}-
+      - run: scripts/build-web-deps.sh && scripts/build-web.sh && scripts/pack-data.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: engine-web, path: web/public/engine, retention-days: 7 }
+
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "server\npackage.json\npackage-lock.json", filter: "blob:none" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --workspace server --include-workspace-root=false && npm test --workspace server
+
+  web:
+    needs: wasm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "web\nserver\nengine/data\npackage.json\npackage-lock.json", filter: "blob:none" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-web, path: web/public/engine }
+      - run: npm ci && npm run build --workspace web
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web/dist }
+
+  deploy:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    needs: [native, relay, web]
+    runs-on: ubuntu-24.04
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

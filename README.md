@@ -1,25 +1,59 @@
 # Warmux
 
-warmux was a worms free opensource clone project.
+![logo](logo.png)
 
-![logo](https://raw.githubusercontent.com/yeKcim/warmux/master/logo.png)
+Warmux (formerly Wormux) is a free, open-source, turn-based artillery game:
+teams of cartoon mascots blow each other up on destructible maps. The original
+project died around 2011; this repository keeps it alive and brings it to the
+browser, desktop and phone alike.
 
-It's a dead project, website is down ([wayback machine](http://web.archive.org/web/20120304160644/http://www.wormux.org/phpboost/news/news.php)), code was nowhere(?), so I decided to clone the project here.
+**Play:** open the GitHub Pages site for this repository. Local games need
+nothing else. For online games, point the client at any relay server with
+`?server=wss://your-relay.example`.
+
+## Repository layout
+
+| path       | what                                                                  |
+|------------|-----------------------------------------------------------------------|
+| `engine/`  | C++ game engine (SDL2) and game data; builds native or WebAssembly   |
+| `web/`     | Vite + Vue 3 client: menus, settings, touch controls, game canvas    |
+| `server/`  | Tiny Node relay for online games (rooms over WebSocket)              |
+| `scripts/` | Build and packaging entry points shared by humans and CI             |
+| `docs/`    | Architecture and contributor notes                                    |
+| `old/`, `community_*`, `data-src/` | Historical archives and art sources (not built) |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the pieces fit.
+
+## Quick start
+
+```sh
+npm install
+npm run dev                 # web client with a mock engine (no C++ toolchain needed)
+
+scripts/build-web-deps.sh   # once: wasm dependencies (needs emsdk on PATH)
+scripts/build-web.sh        # engine -> web/public/engine/
+scripts/pack-data.sh        # data packs -> web/public/engine/
+
+npx @warmux/relay           # or: node server/index.js — relay on :8080
+```
+
+Native desktop build:
+
+```sh
+cd engine && cmake --preset native-release && cmake --build --preset native-release
+```
+
+## Hosting a relay
+
+The relay is a single Node process on one port; it works anywhere WebSockets do:
+
+* **LAN:** `node server/index.js --static web/dist`, then open `http://<lan-ip>:8080`.
+* **Tunnel:** run the relay, then `npx localtunnel --port 8080` (or cloudflared);
+  share `https://<name>.loca.lt` as the server address.
+* **VPS / free Node hosts:** deploy `server/` and set `PORT`.
 
 ## Contributors
 
-Contributors was: Lami, Haypo, Gentildemon, Lodesi, Kurosu, ZeOlive, FUZxxl, Stryco, Eyerouge, yeKcim,…
-
-## Last screenshots
-
-![screenshot1](https://raw.githubusercontent.com/yeKcim/warmux/master/screenshots/warmux_end__A.png)
-
-![screenshot2](https://raw.githubusercontent.com/yeKcim/warmux/master/screenshots/warmux_end__B.png)
-
-![screenshot3](https://raw.githubusercontent.com/yeKcim/warmux/master/screenshots/warmux11.01.png)
-
-![characters](https://raw.githubusercontent.com/yeKcim/warmux/master/screenshots/warmux%2011.04%20characters.png)
-
-## Last mockup
-
-![interface mockup](https://raw.githubusercontent.com/yeKcim/warmux/master/last_mockup_interface.png)
+Original authors: Lami, Haypo, Gentildemon, Lodesi, Kurosu, ZeOlive, FUZxxl,
+Stryco, Eyerouge, yeKcim and many more (see `engine/AUTHORS`). Code is GPL-2.0+;
+see `LICENSE`.
