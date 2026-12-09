@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // TeamBox (menu/team_box.cpp): player type, team logo (click / wheel to
 // change team, never one already playing), "<Team> Team" / Head commander,
-// alliance color, player name, and the number of characters.
+// alliance color, player name (« » pick a custom team of the Teams editor:
+// its head commander, shown in yellow, names the characters), and the
+// number of characters.
 import { computed } from 'vue'
 import WxSpin from './WxSpin.vue'
+import WxSprite from './WxSprite.vue'
 import type { TeamSetup } from '../engine/bridge'
 import { art, catalog, PLAYER_KINDS, setup } from '../store'
+import { live } from '../engine/session'
 
 const team = defineModel<TeamSetup>({ required: true })
 const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff0', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
@@ -13,6 +17,13 @@ const PLAYER_LABELS = { human: 'Human', ai: 'AI', ai_dumb: 'Dumb AI', ai_strong:
 
 const info = computed(() => catalog.value!.teams.find((t) => t.id === team.value.id)!)
 const cycle = <T,>(list: readonly T[], current: T, d: number) => list[(list.indexOf(current) + d + list.length) % list.length]
+
+const customNames = computed(() => live.customTeams.map((t) => t.name))
+const isCustom = computed(() => customNames.value.includes(team.value.name))
+function changeCustomTeam(d: number) {
+  const names = customNames.value
+  team.value.name = isCustom.value ? cycle(names, team.value.name, d) : names[d > 0 ? 0 : names.length - 1]
+}
 
 function changeTeam(d: number) {
   const used = new Set(setup.teams.map((t) => t.id))
@@ -44,7 +55,11 @@ function changeTeam(d: number) {
         <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
                 @click="team.group = (team.group + 1) % 8" />
       </div>
-      <input v-model="team.name" class="wx-input small" aria-label="Player name" />
+      <div class="line">
+        <WxSprite v-if="customNames.length" src="menu/left.png" label="Previous custom team" :w="20" :h="20" @click="changeCustomTeam(-1)" />
+        <input v-model="team.name" class="wx-input small" :class="{ custom: isCustom }" aria-label="Player name" />
+        <WxSprite v-if="customNames.length" src="menu/right.png" label="Next custom team" :w="20" :h="20" @click="changeCustomTeam(1)" />
+      </div>
     </div>
     <WxSpin v-model="team.characters" class="count" label="Number of characters" icon="menu/i_play.png" :min="1" :max="Math.min(10, info.characters.length)" />
   </div>
@@ -61,5 +76,6 @@ function changeTeam(d: number) {
 .names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group { flex: none; width: calc(60 * var(--px)); height: calc(40 * var(--px)); border: 0; }
 .count { flex: none; width: calc(120 * var(--px)); }
+.custom { color: rgb(255 255 0 / 0.44); } /* c_yellow */
 .count :deep(.label) { font-size: var(--f-small); }
 </style>

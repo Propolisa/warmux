@@ -888,128 +888,113 @@ void Game::MainLoop()
   // Generally linked to replay: do minimal refresh
   if (replay->IsPlaying() && time->IsPaused()) {
     RefreshInput();
-    if (time_of_next_frame < SDL_GetTicks()) {
-      //printf("Drawing as %u < %u\n", time_of_next_frame, SDL_GetTicks());
-      CallDraw();
-      // How many frame by seconds ?
-      fps->Refresh();
-      uint frame_length =  AppWarmux::GetInstance()->video->GetMaxDelay();
-      time_of_next_frame = time_of_next_frame + frame_length;
-
-      // The rate at which frames are calculated may differ over time.
-      // This if statement assures that time_of_next_frame does not get to far behind
-      // as else it would increase the game speed later.
-      if (time_of_next_frame < SDL_GetTicks())
-        time_of_next_frame = SDL_GetTicks();
-    }
-
+    CallDraw();
     return;
   }
 
-  if (!time->IsWaitingForUser()) {
-    // If we are waiting for the network then we have already done those steps.
-    if (!time->IsWaitingForNetwork()) {
-      time->Increase();
+  // Fixed-length simulation steps catch up with real time, whatever the display
+  // rate, then one frame is drawn (interpolated between the last two steps) and
+  // presented at the display's pace (vsync / requestAnimationFrame).
+  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME;
+  for (uint steps = 0; steps < max_steps && !time->IsWaitingForUser(); steps++) {
+    if (!time->IsWaitingForNetwork() && !time->CanBeIncreased())
+      break;
+    if (!Step())
+      break; // waiting for the network: try again next frame
+  }
+  // Too slow to keep up: slow the game down rather than fall further behind
+  if (!time->IsWaiting() && time->CanBeIncreased())
+    time->Resynch();
 
-      // Refresh clock value
-      RefreshClock();
+  StatStart("Game:Draw()");
+  CallDraw();
+  StatStop("Game:Draw()");
+}
 
-      // For example the switch of characters can make it necessary to rebuild the body.
-      // If no cacluate frame action is sheduled the frame calculation will be skipped
-      // and the bodies don't get build.
-      // As the draw method needs builded characters we need to build here
-      FOR_ALL_CHARACTERS(team,character) {
-        character->GetBody()->Build();
-        character->GetBody()->RefreshSprites();
-      }
+// One simulation step; false while waiting for the network to provide it.
+bool Game::Step()
+{
+  GameTime      *time   = GameTime::GetInstance();
+  Replay        *replay = Replay::GetInstance();
+  ActionHandler *ah     = ActionHandler::GetInstance();
+  Network       *net    = Network::GetInstance();
 
-      if (!replay->IsPlaying() && net->IsTurnMaster()) {
-        if (!net->HasPendingFrames()) {
-        // The action which verifies the random seed must be the first action scheduled!
-        // Otherwise the following could happen:
-        // 1. Action C gets scheduled which draws values from the random source.
-        // 2. Action V gets scheduled which verifies that random seed is X.
-        // 3. Action C gets executed: As a result the random seed has changed to another value Y.
-        // 4. Action V gets executed: It fails as the random seed is no longer X but Y.
-          RandomSync().Verify();
+  // If we are waiting for the network then we have already done those steps.
+  if (!time->IsWaitingForNetwork()) {
+    time->Increase();
 
-  #ifdef DEBUG
-          ah->NewAction( new Action(Action::ACTION_TIME_VERIFY_SYNC, time->Read()) );
-  #endif
-        }
-      }
+    // Refresh clock value
+    RefreshClock();
 
-      if (time->Read() % 4096 == 20 && net->IsGameMaster())
-        PingClient();
+    // For example the switch of characters can make it necessary to rebuild the body.
+    // If no cacluate frame action is sheduled the frame calculation will be skipped
+    // and the bodies don't get build.
+    // As the draw method needs builded characters we need to build here
+    FOR_ALL_CHARACTERS(team,character) {
+      character->GetBody()->Build();
+      character->GetBody()->RefreshSprites();
     }
-    StatStart("Game:RefreshInput()");
-    RefreshInput();
-    StatStop("Game:RefreshInput()");
-    if (draw)
-      ActiveTeam().RefreshAI();
-    ah->ExecFrameLessActions();
 
-    bool is_turn_master = net->IsTurnMaster();
-    if (is_turn_master) {
-      time->SetWaitingForNetwork(false);
-      Action *a = new Action(Action::ACTION_GAME_CALCULATE_FRAME);
-      ah->NewAction(a);
-    }
-    bool actions_executed = ah->ExecActionsForOneFrame();
-    ASSERT(actions_executed || !is_turn_master);
-    time->SetWaitingForNetwork(!actions_executed);
+    if (!replay->IsPlaying() && net->IsTurnMaster()) {
+      if (!net->HasPendingFrames()) {
+      // The action which verifies the random seed must be the first action scheduled!
+      // Otherwise the following could happen:
+      // 1. Action C gets scheduled which draws values from the random source.
+      // 2. Action V gets scheduled which verifies that random seed is X.
+      // 3. Action C gets executed: As a result the random seed has changed to another value Y.
+      // 4. Action V gets executed: It fails as the random seed is no longer X but Y.
+        RandomSync().Verify();
 
-    if (actions_executed) {
-      StatStart("Game:RefreshObject()");
-      RefreshObject();
-      StatStop("Game:RefreshObject()");
-
-      // Refresh the map
-      GetWorld().Refresh();
-
-      // Build the characters if necessary so that it does not need to happen while drawing.
-      // The build can become necessary again when for example weapons change the movement.
-      FOR_ALL_CHARACTERS(team,character) {
-        character->GetBody()->Build();
-        character->GetBody()->RefreshSprites();
-      }
-    } else {
-      SDL_Delay(1);
-      // Do we wait for a player who has left?
-      if (ActiveTeam().IsAbandoned()) {
-        const std::string & team_id = ActiveTeam().GetId();
-        GetTeamsList().DelTeam(team_id);
-        if (net->network_menu)
-          net->network_menu->DelTeamCallback(team_id);
+#ifdef DEBUG
+        ah->NewAction( new Action(Action::ACTION_TIME_VERIFY_SYNC, time->Read()) );
+#endif
       }
     }
 
+    if (time->Read() % 4096 == 20 && net->IsGameMaster())
+      PingClient();
+  }
+  StatStart("Game:RefreshInput()");
+  RefreshInput();
+  StatStop("Game:RefreshInput()");
+  ActiveTeam().RefreshAI();
+  ah->ExecFrameLessActions();
+
+  bool is_turn_master = net->IsTurnMaster();
+  if (is_turn_master) {
+    time->SetWaitingForNetwork(false);
+    Action *a = new Action(Action::ACTION_GAME_CALCULATE_FRAME);
+    ah->NewAction(a);
+  }
+  bool actions_executed = ah->ExecActionsForOneFrame();
+  ASSERT(actions_executed || !is_turn_master);
+  time->SetWaitingForNetwork(!actions_executed);
+
+  if (actions_executed) {
+    StatStart("Game:RefreshObject()");
+    RefreshObject();
+    StatStop("Game:RefreshObject()");
+
+    // Refresh the map
+    GetWorld().Refresh();
+
+    // Build the characters if necessary so that it does not need to happen while drawing.
+    // The build can become necessary again when for example weapons change the movement.
+    FOR_ALL_CHARACTERS(team,character) {
+      character->GetBody()->Build();
+      character->GetBody()->RefreshSprites();
+    }
+  } else {
+    // Do we wait for a player who has left?
+    if (ActiveTeam().IsAbandoned()) {
+      const std::string & team_id = ActiveTeam().GetId();
+      GetTeamsList().DelTeam(team_id);
+      if (net->network_menu)
+        net->network_menu->DelTeamCallback(team_id);
+    }
   }
 
-  if (!force_refresh) {
-    // try to adjust to max Frame by seconds
-    draw = time_of_next_frame < SDL_GetTicks();
-    // Only display if the physic engine isn't much too late
-    draw = draw && time->CanDraw();
-  }
-
-  if (draw) {
-    StatStart("Game:Draw()");
-    CallDraw();
-    // How many frame by seconds ?
-    fps->Refresh();
-    StatStop("Game:Draw()");
-    uint frame_length =  AppWarmux::GetInstance()->video->GetMaxDelay();
-    time_of_next_frame = time_of_next_frame + frame_length;
-
-    // The rate at which frames are calculated may differ over time.
-    // This if statement assures that time_of_next_frame does not get to far behind
-    // as else it would increase the game speed later.
-    if (time_of_next_frame < SDL_GetTicks())
-      time_of_next_frame = SDL_GetTicks();
-  }
-  if (!time->IsWaiting())
-    time->LetRealTimePassUntilFrameEnd();
+  return actions_executed;
 }
 
 bool Game::NewBox()
