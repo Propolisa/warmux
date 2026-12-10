@@ -292,6 +292,11 @@ static std::string Fraction(int part, int whole)
   snprintf(s, sizeof s, "%.3f", whole ? part / double(whole) : 0.0);
   return s;
 }
+// A jump of the game mode, facing right: [strength, angle in degrees, y down] (Character::Jump).
+static std::string Jump(int strength, Double angle)
+{
+  return "[" + std::to_string(strength) + "," + std::to_string(uround(angle * 180 / PI)) + "]";
+}
 static void ReportTurn()
 {
   static std::string last;
@@ -299,9 +304,13 @@ static void ReportTurn()
   if (GameIsRunning()) {
     const Interface* hud = Interface::GetInstance();
     const Surface& window = AppWarmux::GetInstance()->video->window;
+    const GameMode::s_character& c = GameMode::GetInstance()->character;
     turn = std::string("{\"mine\":") + (MyTurn() ? "true" : "false") + ",\"weapon\":" + Quote(ActiveTeam().GetWeapon().GetID())
          + ",\"menu\":" + (hud->weapons_menu.IsDisplayed() ? "true" : "false")
-         + ",\"bar\":[" + Fraction(hud->GetWidth(), window.GetWidth()) + "," + Fraction(hud->GetMenuHeight(), window.GetHeight()) + "]}";
+         + ",\"bar\":[" + Fraction(hud->GetWidth(), window.GetWidth()) + "," + Fraction(hud->GetMenuHeight(), window.GetHeight()) + "]"
+         + ",\"facing\":" + (ActiveCharacter().GetDirection() == DIRECTION_LEFT ? "-1" : "1")
+         + ",\"jumps\":{\"jump\":" + Jump(c.jump_strength, c.jump_angle) + ",\"high_jump\":" + Jump(c.super_jump_strength, c.super_jump_angle)
+         + ",\"back_jump\":" + Jump(c.back_jump_strength, c.back_jump_angle) + "}}";
   }
   if (turn != last) emit("turn", (last = turn).c_str());
 }

@@ -6,6 +6,7 @@
 
 import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
 import { sink } from '../hud/frame'
+import type { Jump, JumpAction } from '../touch/jumps'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
@@ -171,7 +172,8 @@ export interface HudTime { turn: number | null; total: number; emergency: boolea
 /** category: 1 heavy, 2 rifle, 3 throw, 4 special, 5 duel, 6 move, 7 tool; `wait`: turns before a weapon with no ammo comes. */
 export interface MenuWeapon { id: string; name: string; category: number; ammo: number; wait: number | null }
 export type WeaponsMenuState = { open: false } | { open: true; current: string; usable: boolean; weapons: MenuWeapon[] }
-export interface Turn { mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number] }
+/** facing: the active character's (-1 left, 1 right); jumps: the game mode's (touch/jumps.ts). */
+export interface Turn { mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number]; facing: -1 | 1; jumps: Record<JumpAction, Jump> }
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
 

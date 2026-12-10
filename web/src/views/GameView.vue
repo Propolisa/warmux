@@ -212,7 +212,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .label { font-size: var(--f-medium); font-weight: var(--bold); }
 .pause-btn {
   position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px);
-  width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: var(--border) solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
+  width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: 1px solid var(--c-touch-edge); border-radius: 50%;
+  background: var(--c-touch); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
 }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
 @media (max-height: 500px) { .pause { place-items: end center; padding-bottom: 3vh; } }

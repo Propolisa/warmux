@@ -4,6 +4,7 @@
 // to exercise the results screen.
 import type { Command, CustomTeam, Engine, GameSetup, Listener, Lobby, MenuWeapon, Results } from './bridge'
 import { art, catalog } from '../store'
+import { DEFAULT_JUMPS } from '../touch/jumps'
 
 export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
   const ctx = canvas.getContext('2d')!
@@ -156,7 +157,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
         if (++step > labels.length) {
           clearInterval(tick)
           emit('game-started', undefined)
-          emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0] })
+          emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0], facing: 1, jumps: DEFAULT_JUMPS })
           hudState(s)
           return
         }

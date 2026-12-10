@@ -35,6 +35,13 @@
   --c-scrim: rgb(0 0 0 / 0.5);
   --c-tick: rgb(82 212 11);                   /* menu/validate's green tick (52d40b) */
   --c-tick-shade: rgb(58 146 10);             /* its shade (3a920a) */
+  /* The touch controls: the original touch bar's translucent white and grey. */
+  --c-touch: rgb(255 255 255 / 0.6);
+  --c-touch-edge: rgb(124 124 124);
+  --c-touch-knob: rgb(214 214 214);
+  --c-touch-on: rgb(255 192 0 / 0.85);        /* orange_color, pressed */
+  --c-jump: rgb(60 140 200);                  /* its jump arrows' blue */
+  --touch-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 
   /* font.h sizes */
   --font: 'Ubuntu', sans-serif;

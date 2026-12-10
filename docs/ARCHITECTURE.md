@@ -92,7 +92,7 @@ Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 (`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `away` (who the game waits for, see "Away players"), `vote`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
-open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
+open, bottom bar size, the active character's facing, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
 `Config` setters the native Options menu uses; teams become the
@@ -197,7 +197,9 @@ bindings don't matter), and the battlefield keeps the engine's own gestures
 (SDL turns touches into mouse events): tap to target, drag to pan, double-tap
 to drop a bonus box, and touch-and-hold for the weapons menu (`Mouse`, for
 touches only). Coach marks (`coach.ts`) walk new players through them and
-hint at what they never did when they hesitate.
+hint at what they never did when they hesitate. The jump buttons draw each
+jump's flight (`jumps.ts`: the game mode's strength and angle, a parabola under
+gravity, one scale for the three), mirrored while the character faces left.
 
 **Analog input** (`web/src/input`). The engine walks and aims at two speeds
 (normal, and the "slowly" actions at a tenth), so the touch joysticks

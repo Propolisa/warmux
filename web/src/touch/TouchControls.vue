@@ -12,6 +12,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import CoachMark from './CoachMark.vue'
 import Joystick from './Joystick.vue'
+import { BOX, DEFAULT_JUMPS, jumpArcs, type Arc } from './jumps'
 import { did, gameEnded, input, offerWalkthrough, startWalkthrough, watchHesitation, type Deed } from './coach'
 import { Axis, split } from '../input/axis'
 import { moreSheet as sheet, pad } from '../input/gamepad'
@@ -69,14 +70,16 @@ function steer(walkBy: number | null, aimBy: number | null) {
 const oneStick = (x: number, y: number) => steer(...split([x, y]))
 
 // Hold buttons: an action pressed per finger, released when it lifts.
-interface Key { action: string; label: string; coach: string; tile: number; deed?: Deed }
-// Their pictures are the buttons of the original touch bar
-// (interface/not_skin/background_control_interface.png): x of each 56px tile.
-const actions = computed((): (Key & { cls: string })[] => [
-  { cls: 'fire', action: 'shoot', label: t('Shoot'), coach: 'fire', tile: 546, deed: 'fire' },
-  { cls: 'jump', action: 'jump', label: t('Jump'), coach: 'jump', tile: 120 },
-  { cls: 'high', action: 'high_jump', label: t('High jump'), coach: 'jump', tile: 120 },
-  { cls: 'back', action: 'back_jump', label: t('Back jump'), coach: 'jump', tile: 120 },
+interface Key { action: string; label: string; coach: string; deed?: Deed }
+// Fire shows the original touch bar's button, the jumps their flight (jumps.ts),
+// turned the way the active character faces.
+const arcs = computed(() => jumpArcs(game.turn?.jumps ?? DEFAULT_JUMPS))
+const facingLeft = computed(() => game.turn?.facing === -1)
+const actions = computed((): (Key & { cls: string; arc?: Arc })[] => [
+  { cls: 'fire', action: 'shoot', label: t('Shoot'), coach: 'fire', deed: 'fire' },
+  { cls: 'jump', action: 'jump', label: t('Jump'), coach: 'jump', arc: arcs.value.jump },
+  { cls: 'high', action: 'high_jump', label: t('High jump'), coach: 'jump', arc: arcs.value.high_jump },
+  { cls: 'back', action: 'back_jump', label: t('Back jump'), coach: 'jump', arc: arcs.value.back_jump },
 ])
 const held = reactive(new Map<number, string>()) // pointerId → action
 const isHeld = (k: Key) => [...held.values()].includes(k.action)
@@ -170,22 +173,29 @@ onBeforeUnmount(() => {
 
       <Joystick
         v-if="twoSticks" class="stick left" :class="{ off: aside }" data-coach="move"
-        :arrows="['left', 'right']" @move="(x) => steer(x, null)"
+        @move="(x) => steer(x, null)"
       />
       <Joystick
         v-else class="stick left" :class="{ off: aside }" data-coach="move aim"
-        :arrows="['up', 'left', 'right', 'down']" @move="oneStick"
+        @move="oneStick"
       />
       <Joystick
         v-if="twoSticks" class="stick right" :class="{ off: aside }" data-coach="aim"
-        :arrows="['up', 'down']" @move="(_, y) => steer(null, y)"
+        @move="(_, y) => steer(null, y)"
       />
 
-      <div class="actions" :class="{ off: aside }">
+      <div class="actions" :class="{ off: aside, mirrored: facingLeft }">
         <button
           v-for="k in actions" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" :data-coach="k.coach"
           :aria-label="k.label" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
-        ><i class="tile" :style="{ '--x': k.tile }" /></button>
+        >
+          <svg v-if="k.arc" class="arc" :viewBox="`0 0 ${BOX} ${BOX}`" aria-hidden="true">
+            <g v-for="layer in ['edge', 'ink']" :key="layer" :class="layer">
+              <path :d="k.arc.d" /><polygon :points="k.arc.head" /><circle :cx="k.arc.from[0]" :cy="k.arc.from[1]" r="3" />
+            </g>
+          </svg>
+          <i v-else class="tile" />
+        </button>
         <div class="weapon" data-coach="weapon">
           <button type="button" class="ctl small" :aria-label="t('Decrease explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: false })"><b>−</b></button>
           <button type="button" class="ctl" :aria-label="t('Weapons')" @pointerdown.prevent @click="weaponsMenu">
@@ -232,12 +242,12 @@ onBeforeUnmount(() => {
 
 /* A round button on the translucent white of the original bar. */
 .ctl {
-  display: grid; place-items: center; width: var(--b); height: var(--b); padding: 0; overflow: hidden; isolation: isolate;
-  border: 1px solid rgb(124 124 124); border-radius: 50%; touch-action: none;
-  background: rgb(255 255 255 / 0.6); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  display: grid; place-items: center; width: var(--b); height: var(--b); padding: 0; overflow: hidden;
+  border: 1px solid var(--c-touch-edge); border-radius: 50%; touch-action: none;
+  background: var(--c-touch); box-shadow: var(--touch-shadow);
   color: var(--c-text); font-weight: var(--bold); transition: scale var(--dur), background-color var(--dur);
 }
-.ctl:active, .ctl.on { background-color: rgb(255 192 0 / 0.85); scale: 0.94; }
+.ctl:active, .ctl.on { background-color: var(--c-touch-on); scale: 0.94; }
 .ctl.small { --b: max(var(--hit), 44px); }
 .ctl b { font-size: calc(var(--b) * 0.45); line-height: 1; }
 .ctl img { width: 70%; height: 70%; object-fit: contain; }
@@ -261,9 +271,20 @@ onBeforeUnmount(() => {
 .fire { --b: var(--fire); right: 0; bottom: 0; }
 .jump { right: calc(var(--fire) / 2 + var(--r) - var(--b) / 2); bottom: calc((var(--fire) - var(--b)) / 2); }
 .high { right: calc(var(--fire) / 2 + var(--r) * 0.7071 - var(--b) / 2); bottom: calc(var(--fire) / 2 + var(--r) * 0.7071 - var(--b) / 2); }
-.high .tile { rotate: -65deg; }
 .back { right: calc((var(--fire) - var(--b)) / 2); bottom: calc(var(--fire) / 2 + var(--r) - var(--b) / 2); }
-.back .tile { scale: -1 1; }
+/* Fire: its 56px tile of the original bar (the HD art, its panel cut away). */
+.tile {
+  --t: calc(var(--b) * 0.8);
+  width: var(--t); height: var(--t); pointer-events: none;
+  background: var(--art) calc(546 * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
+}
+/* A jump's flight in the Warmux way: blue, outlined; mirrored as the character faces. */
+.arc { width: 72%; height: 72%; overflow: visible; pointer-events: none; transition: scale var(--dur); }
+.mirrored .arc { scale: -1 1; }
+.arc g { stroke-linecap: round; stroke-linejoin: round; }
+.arc path { fill: none; }
+.edge { stroke: var(--c-hud-border); fill: var(--c-hud-border); stroke-width: 15; }
+.ink { stroke: var(--c-jump); fill: var(--c-jump); stroke-width: 8; }
 .weapon { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 4px; }
 
 .off { opacity: 0; pointer-events: none; transition: opacity var(--dur); }
@@ -284,12 +305,3 @@ onBeforeUnmount(() => {
 .sheet .step img { margin: auto; }
 </style>
 
-<style>
-/* A tile of the original bar (its middle 56px square), its white multiplied
-   away; here and in the sticks' arrows (Joystick.vue). */
-.touch .tile {
-  --t: calc(var(--b) * 0.8);
-  width: var(--t); height: var(--t); mix-blend-mode: multiply; pointer-events: none;
-  background: var(--art) calc(var(--x) * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
-}
-</style>
