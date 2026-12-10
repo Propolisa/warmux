@@ -1,34 +1,35 @@
 // Linked with --pre-js (engine/CMakeLists.txt). Keeps the personal config and
 // data dirs ($HOME/.config/wormux, $HOME/.local/share/wormux) in IndexedDB;
 // web/bridge.cpp writes them back after each change (web::SyncConfig).
-// The database is named for the game, as everything Warmux keeps in the browser: project sites on one origin
-// (propolisa.github.io) share their storage.
-const HOME = "/home/web_user", getDB = IDBFS.getDB;
-IDBFS.getDB = (name, callback) => getDB("warmux:" + name, callback);
+const HOME = "/home/web_user", STORE = "FILE_DATA";
 
 // The config kept under the old name, moved once; the old database goes only after the copy is written.
-const adopt = (done) => (indexedDB.databases?.() ?? Promise.resolve([])).then((dbs) => {
+const adopt = (getDB, done) => (indexedDB.databases?.() ?? Promise.resolve([])).then((dbs) => {
   if (!dbs.some((d) => d.name === HOME)) return done();
   getDB(HOME, (e, from) => {
     if (e) return done();
     IDBFS.getDB(HOME, (e, to) => {
       if (e) return done();
-      const store = from.transaction(IDBFS.DB_STORE_NAME).objectStore(IDBFS.DB_STORE_NAME), keys = store.getAllKeys(), values = store.getAll();
+      const store = from.transaction(STORE).objectStore(STORE), keys = store.getAllKeys(), values = store.getAll();
       values.onerror = () => done();
       values.onsuccess = () => {
-        const write = to.transaction(IDBFS.DB_STORE_NAME, "readwrite");
-        keys.result.forEach((key, i) => write.objectStore(IDBFS.DB_STORE_NAME).put(values.result[i], key));
+        const write = to.transaction(STORE, "readwrite");
+        keys.result.forEach((key, i) => write.objectStore(STORE).put(values.result[i], key));
         write.onerror = () => done();
-        write.oncomplete = () => { from.close(); delete IDBFS.dbs[HOME]; indexedDB.deleteDatabase(HOME); done(); };
+        write.oncomplete = () => { from.close(); IDBFS.dbs.delete(HOME); indexedDB.deleteDatabase(HOME); done(); };
       };
     });
   });
 }, () => done());
 
 Module.preRun = [].concat(Module.preRun || [], () => {
+  // The database is named for the game, as everything Warmux keeps in the browser: project sites on one origin
+  // (propolisa.github.io) share their storage. (IDBFS exists from here on, not when this file starts.)
+  const getDB = IDBFS.getDB;
+  IDBFS.getDB = (name, callback) => getDB("warmux:" + name, callback);
   FS.mount(IDBFS, {}, HOME); // $HOME
   addRunDependency('idbfs');
-  adopt(() => FS.syncfs(true, (e) => {
+  adopt(getDB, () => FS.syncfs(true, (e) => {
     if (e) err('restoring the saved config failed', e);
     removeRunDependency('idbfs');
   }));
