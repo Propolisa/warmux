@@ -29,6 +29,7 @@
 // bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
 // still connecting.
 addToLibrary({
+  $WxNet__postset: 'WxNet.makeCertificate();',
   $WxNet: {
     OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, HEADER_SIZE: 5,
     OPENED: 0, CLOSED: -1, CONNECTING: -2,
@@ -148,8 +149,18 @@ addToLibrary({
     },
     PING: new Uint8Array([0]),
 
+    // One DTLS certificate, made at startup, for every connection: a browser
+    // making one per connection can fail under load ("Fingerprint provided but
+    // no identity available"), and making it costs each connection time.
+    certificate: undefined,
+    makeCertificate() {
+      if (typeof RTCPeerConnection === 'undefined') return;
+      RTCPeerConnection.generateCertificate({ name: 'ECDSA', namedCurve: 'P-256' })
+        .then((c) => (WxNet.certificate = c), (e) => console.warn(`[warmux] certificate: ${e}`));
+    },
     peerConnection(iceServers, signal) {
-      const pc = new RTCPeerConnection({ iceServers });
+      const certificates = WxNet.certificate && [WxNet.certificate];
+      const pc = new RTCPeerConnection({ iceServers, certificates });
       pc.onicecandidate = (e) => e.candidate && signal({ candidate: e.candidate });
       return pc;
     },
