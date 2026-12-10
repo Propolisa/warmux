@@ -103,7 +103,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
     const master = s.network!.role === 'host'
     const me = s.network!.nickname || 'me'
     lobby = {
-      master, server: master, waiting: false, mode: s.mode, rules: { ...catalog.value!.gameModes[0], ...s.rules, weapons: [] }, maxTeams: 7, map: s.map === 'random' ? catalog.value?.maps[0]?.id ?? '' : s.map,
+      master, server: master, waiting: false, mode: s.mode, rules: { ...catalog.value!.gameModes[0], ...s.rules, weapons: [] }, room: { wait: true, timeout: 0 }, maxTeams: 7, map: s.map === 'random' ? catalog.value?.maps[0]?.id ?? '' : s.map,
       maps: catalog.value?.maps.map((m) => m.id) ?? [], choices: teams.map((t) => t.id),
       teams: [{ id: teams[0]?.id ?? '', name: teams[0]?.name ?? '', player: me, group: 0, characters: 6, ai: 'none', local: true },
         { id: teams[1]?.id ?? '', name: teams[1]?.name ?? '', player: 'Friend', group: 1, characters: 6, ai: 'none', local: false }],
@@ -117,7 +117,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
     const l = lobby!
     if (cmd.type === 'lobby-chat') l.chat.push({ text: `${l.players[0].name}> ${cmd.text}`, color: '#ffffff' })
     if (cmd.type === 'lobby-map' && l.master) l.map = cmd.id
-    if (cmd.type === 'lobby-rules' && l.master) Object.assign(l, { mode: cmd.mode, rules: { ...l.rules, ...cmd.rules, weapons: [] } })
+    if (cmd.type === 'lobby-rules' && l.master) Object.assign(l, { mode: cmd.mode, rules: { ...l.rules, ...cmd.rules, weapons: [] }, room: cmd.room ?? l.room })
     if (cmd.type === 'lobby-team') {
       const t = l.teams.find((t) => t.id === cmd.team && t.local)
       if (t) Object.assign(t, { group: cmd.group ?? t.group, characters: cmd.characters ?? t.characters, player: cmd.player || t.player },
@@ -179,6 +179,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       if (cmd.type === 'weapons-menu' || cmd.type === 'wheel' || cmd.type === 'cycle-weapon') press(cmd.type)
       if (cmd.type === 'quit') { setup = null; if (lobby) emit('net', { state: 'disconnected', message: 'left' }); lobby = null; emit('quit', undefined) }
       if (lobby && cmd.type.startsWith('lobby-')) lobbyCommand(cmd)
+      if (cmd.type === 'vote') emit('vote', { voter: 1, kind: cmd.kind, target: cmd.target })
       mockHud(cmd)
     },
   }

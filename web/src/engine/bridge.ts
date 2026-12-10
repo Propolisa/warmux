@@ -38,12 +38,19 @@ export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: stri
  *  `teams`: every player's teams; `choices`: the teams one may switch to;
  *  `maps`: what the master may pick; `maxTeams` per player. */
 export interface Lobby {
-  master: boolean; server: boolean; waiting: boolean; mode: string; rules: ModeConfig; maxTeams: number
+  master: boolean; server: boolean; waiting: boolean; mode: string; rules: ModeConfig; room: RoomOptions; maxTeams: number
   teams: LobbyTeam[]; choices: string[]; map: string; maps: string[]
   players: LobbyPlayer[]; chat: { text: string; color: string }[]
 }
 export interface LobbyTeam { id: string; name: string; player: string; group: number; characters: number; ai: string; local: boolean }
 export interface LobbyPlayer { id: number; name: string; ready: boolean; master: boolean; me: boolean; teams: string[] }
+/** The room's options (network/away.h): wait for away players, `timeout` minutes at most (0: as long as they are away). */
+export interface RoomOptions { wait: boolean; timeout: number }
+/** Players away from the network game (network/away.cpp): `for` ms so far,
+ *  `out` once their teams sit out (no longer waited for). */
+export interface Away { wait: boolean; timeout: number; players: { id: number; name: string; team: string; for: number; out: boolean }[] }
+/** A ballot of a vote to kick `target` out (web/src/engine/vote.ts). */
+export interface Ballot { voter: number; kind: 'start' | 'yes' | 'no' | 'kicked' | 'kept'; target: number }
 /** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */
 export interface GameRules {
   rules: string; turnDuration: number; characterSwitching: string; initialEnergy: number
@@ -104,6 +111,10 @@ export interface EngineEvents {
   'need-music': { file: string }
   /** A player left the network game (`name`: as the engine names them). */
   'peer-left': { name: string }
+  /** Who is away from the network game, on change (an empty list once nobody is). */
+  away: Away
+  /** A ballot of a vote to kick a player out, ours included. */
+  vote: Ballot
   /** The game waits in an in-game menu until `resume` or `quit`. */
   menu: { name: 'pause' | 'help' | 'options' }
   /** Boot phases after the downloads: unpacking the core data, then the engine starting (until `ready`). */
@@ -192,7 +203,9 @@ export type Command =
   // characters, player name), the master's map and Game tab. A map's pack is mounted.
   | { type: 'lobby-chat'; text: string } | { type: 'lobby-leave' | 'lobby-ready' } | { type: 'lobby-teams'; count: number }
   | { type: 'lobby-team'; team: string; id?: string; group?: number; characters?: number; player?: string }
-  | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules'] } | { type: 'map-ready'; id: string }
+  | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules']; room?: RoomOptions } | { type: 'map-ready'; id: string }
+  // A vote to kick a player out (any time online): start one, vote, or (the host) tell its result.
+  | { type: 'vote'; kind: Ballot['kind']; target: number }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

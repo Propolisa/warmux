@@ -3,7 +3,8 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { computed, reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { onBallot } from './vote'
 import { watch as watchDownloads } from './loader'
 import { art, catalog, go, network, settings, view } from '../store'
 import { language, t } from '../i18n'
@@ -47,7 +48,13 @@ export const game = reactive({
   migration: null as { from: string; heir: boolean } | null,
   /** The host's name while its link is silent (it dropped: it may come back), else ''. */
   hostAway: '',
+  /** Who is away from the match (`at`: when we heard, ms), null when nobody. */
+  away: null as (Away & { at: number }) | null,
 })
+
+/** The players of the network game (the lobby's; in a match, those who left aside), and us. */
+export const players = computed(() => (game.lobby?.players ?? []).filter((p) => game.phase === 'lobby' || !game.left.some((l) => l.name === p.name)))
+export const me = computed(() => game.lobby?.players.find((p) => p.me))
 
 /** Who hosts the network game since its host left ('' if it did not). */
 // The game has the keyboard only while a match is played: elsewhere Tab, Enter
@@ -111,6 +118,8 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
       break
     case 'need-map': mountMap((d as EngineEvents['need-map']).id); break
     case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name, at: Date.now() }); break
+    case 'away': game.away = (d as Away).players.length ? { ...(d as Away), at: Date.now() } : null; break
+    case 'vote': onVote(d); break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
     case 'quit': if (view.value === 'game') go(game.watching ? 'replay' : game.network ? 'online' : 'main'); break
@@ -127,6 +136,14 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'energy': game.energy = (d as EngineEvents['energy']).value; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
+}
+
+// A ballot of a vote to kick (vote.ts). Voted out, we leave as by Quit (GameView), and are told why.
+function onVote(b: EngineEvents['vote']) {
+  onBallot(b, game.lobby?.players.find((p) => p.master)?.id ?? -1)
+  if (b.kind !== 'kicked' || b.target !== me.value?.id) return
+  Object.assign(game, { leaving: true, netMessage: t('You were voted out. No hard feelings!') })
+  if (view.value === 'game') go('online')
 }
 
 const mountMap = (map: string) => useEngine().then((e) => e.mountMap(map)).catch((err) => console.warn('[warmux] map pack:', err))
@@ -186,7 +203,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null, hostAway: '' })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null, hostAway: '', away: null })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

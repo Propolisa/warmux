@@ -11,12 +11,14 @@
 //   D-pad        up/down: the weapon's timer or angle; left/right: careful steps
 //   L3 / R3      center the camera
 //   Start        pause (resume in the pause menu);  View  the "more" sheet
+//   LT           to the vote to kick running, if any (VotePrompt): A votes, B back to the game
 // The touch controls hide while a controller is in use (pad.inUse), until the
 // screen is touched again.
 import { reactive, ref, watch } from 'vue'
 import { Axis, deflection, split } from './axis'
 import { activate, back, hasScope, navigate, switchTab, type Dir } from './spatial'
 import { command, game } from '../engine/session'
+import { vote } from '../engine/vote'
 import { hud } from '../hud/hud'
 import { settings, view } from '../store'
 import { coach, did, input, nextStep } from '../touch/coach'
@@ -146,6 +148,7 @@ function play(gp: Gamepad, down: boolean[], pressed: (b: number) => boolean, rel
   if (pressed(BUTTON.L3) || pressed(BUTTON.R3)) { key('center', true); key('center', false) }
   if (pressed(BUTTON.START)) command({ type: 'pause' })
   if (pressed(BUTTON.VIEW)) moreSheet.value = true
+  if (pressed(BUTTON.LT) && vote.current) vote.focused = true
 }
 
 function poll(now: number) {

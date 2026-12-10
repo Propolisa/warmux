@@ -5,16 +5,24 @@
 // (LoadGameMode), whose values stay editable for this game; the engine
 // (started in the background) adds saved modes and the weapon settings.
 // `shown`: another's mode and values (a network game's host), read-only.
+// `room`: a network game's options beside them (whether and how long to wait
+// for away players, network/away.h), as editable as the rest.
 import { computed, ref, watch } from 'vue'
 import WxSpin from './WxSpin.vue'
+import WxCheckbox from './WxCheckbox.vue'
 import WxQuestion from './WxQuestion.vue'
 import { art, catalog, setup } from '../store'
 import { play } from '../sound'
 import { command, gameMode, live } from '../engine/session'
 import { language, t } from '../i18n'
-import type { GameRules, ModeConfig, WeaponConfig, WeaponSetting } from '../engine/bridge'
+import type { GameRules, ModeConfig, RoomOptions, WeaponConfig, WeaponSetting } from '../engine/bridge'
 
 const props = defineProps<{ shown?: { mode: string; config: ModeConfig } }>()
+const room = defineModel<RoomOptions>('room')
+// Unlimited by default; once given up on, after 1-10 minutes (3 at first).
+const giveUp = computed({ get: () => !!room.value?.timeout, set: (on: boolean) => (room.value!.timeout = on ? 3 : 0) })
+const minutes = computed({ get: () => String(room.value?.timeout || 3), set: (m: number | string) => (room.value!.timeout = Number(m)) })
+const MINUTES = computed(() => Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: t('%s min', i + 1) })))
 
 const c = computed(() => catalog.value!)
 const modeId = computed(() => props.shown?.mode ?? setup.mode)
@@ -90,6 +98,15 @@ const switching = computed(() => [
           <WxSpin v-model="rules.deathModeDelay" :label="t('Duration before death mode')" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
           <WxSpin v-model="rules.deathModeDamage" :label="t('Damage per turn during death mode')" icon="menu/death_energy.png" :min="1" :max="20" />
           <WxSpin v-model="rules.gravity" :label="t('Gravity')" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
+          <div v-if="room" class="room">
+            <WxCheckbox v-model="room.wait" :label="t('Wait for paused players')" />
+            <fieldset :disabled="!room.wait">
+              <WxCheckbox v-model="giveUp" :label="t('Give up waiting after')" />
+              <fieldset :disabled="!giveUp" class="dial">
+                <WxSpin v-model="minutes" :label="t('Give up waiting after')" icon="menu/timing_end_turn.png" :choices="MINUTES" />
+              </fieldset>
+            </fieldset>
+          </div>
         </div>
       </div>
     </div>
@@ -125,6 +142,14 @@ const switching = computed(() => [
 .row { display: flex; gap: var(--gap); overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
 /* As wide as the longest word of the label, so labels wrap between words */
 .row > * { flex: none; width: min-content; min-width: calc(130 * var(--px)); }
+/* The room's options: two checkboxes, the dial of the second under it (its label is the checkbox's). */
+.row > .room { width: calc(230 * var(--px)); display: grid; align-content: center; gap: var(--margin); font-size: var(--f-small); }
+.room fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--margin); }
+.room fieldset[disabled] { opacity: 0.5; }
+.room fieldset[disabled] fieldset[disabled] { opacity: 1; }
+.dial { justify-items: center; }
+.dial .spin { min-height: 0; }
+.dial :deep(.label) { display: none; }
 /* Labels of the original's size (FONT_MEDIUM × zoom, as the option pages) */
 .title { font-size: var(--f-option); line-height: 1; margin-bottom: var(--margin); }
 </style>

@@ -16,6 +16,7 @@ import { energyColor, hud } from './hud'
 import { character, F, LABEL, onFrame, view } from './frame'
 import { labelShift } from './labels'
 import Minimap from './Minimap.vue'
+import { game } from '../engine/session'
 import { t } from '../i18n'
 
 const root = ref<HTMLElement>()
@@ -115,7 +116,7 @@ function update(d: Float32Array) {
       </ol>
       <p v-if="ov.author" class="author">{{ ov.author[0] }}<br />{{ ov.author[1] }}</p>
       <p v-if="ov.fps" class="fps">{{ ov.fps }}</p>
-      <p v-if="ov.waiting" class="waiting" role="status">{{ ov.waiting }}</p>
+      <p v-if="ov.waiting && !game.away" class="waiting" role="status">{{ ov.waiting }}</p>
       <Transition name="help">
         <div v-if="ov.help" class="help" :style="{ '--bg': `url(${art('interface/not_skin/background_help.png')})` }" role="note">
           <img v-if="helpIcon" :src="helpIcon" alt="" draggable="false" />

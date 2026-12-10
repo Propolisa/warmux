@@ -6,15 +6,17 @@
 // ready state, the chat, and OK: a client validates, the master starts. Rules
 // stay in the engine (it answers with chat lines and questions); Cancel leaves
 // the game.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
 import InviteLink from '../components/InviteLink.vue'
 import MapPicker from '../components/MapPicker.vue'
 import GameModeEditor from '../components/GameModeEditor.vue'
-import type { Lobby, LobbyTeam } from '../engine/bridge'
+import VoteIcon from '../components/VoteIcon.vue'
+import type { Lobby, LobbyTeam, RoomOptions } from '../engine/bridge'
 import { command, hostNotice } from '../engine/session'
+import { vote } from '../engine/vote'
 import { art, catalog, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
@@ -53,7 +55,11 @@ const maxCharacters = (team: LobbyTeam) => Math.min(10, info(team.id)?.character
 
 // The master's map and Game tab (its game setup) reach every player at once.
 const map = computed({ get: () => l.value.map, set: (id: string) => send({ type: 'lobby-map', id }) })
-watch(() => l.value.master && [setup.mode, setup.rules], (master) => master && send({ type: 'lobby-rules', mode: setup.mode, rules: JSON.parse(JSON.stringify(setup.rules ?? null)) }), { deep: true })
+// The room's options (Game tab) start as the engine has them; a client's follow the master's.
+const room = reactive<RoomOptions>({ ...props.lobby.room })
+watch(() => !l.value.master && l.value.room, (r) => r && Object.assign(room, r), { deep: true })
+watch(() => l.value.master && [setup.mode, setup.rules, room], (master) => master && send({ type: 'lobby-rules', mode: setup.mode, rules: JSON.parse(JSON.stringify(setup.rules ?? null)), room: { ...room } }), { deep: true })
+const kick = (id: number) => { play('clic'); send({ type: 'vote', kind: 'start', target: id }) }
 
 const others = computed(() => l.value.players.filter((p) => !p.me))
 const readyCount = computed(() => others.value.filter((p) => p.ready).length)
@@ -107,7 +113,7 @@ function ok() { send({ type: 'lobby-ready' }) }
         </div>
         <MapPicker v-if="tab === 'map' || wide" v-model="map" :maps="l.maps" :disabled="!l.master" />
       </div>
-      <GameModeEditor v-else :shown="l.master ? undefined : { mode: l.mode, config: l.rules }" />
+      <GameModeEditor v-else v-model:room="room" :shown="l.master ? undefined : { mode: l.mode, config: l.rules }" />
     </WxTabs>
 
     <div class="bottom">
@@ -125,6 +131,7 @@ function ok() { send({ type: 'lobby-ready' }) }
             <span class="bold">{{ p.name }}</span>
             <span class="small">{{ p.master ? t('(host)') : p.ready ? t('ready') : t('not ready') }}</span>
             <img v-for="id in p.teams" :key="id" class="flag" :src="info(id)?.flag ?? ''" :alt="info(id)?.name ?? id" :title="info(id)?.name ?? id" />
+            <button v-if="!p.me" type="button" class="kick" :disabled="!!vote.current" :aria-label="t('Vote to kick %s', p.name)" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /></button>
           </li>
         </ul>
         <p v-if="l.master" class="small bold ready-count" role="status">{{ t('%s / %s ready', readyCount, others.length) }}</p>
@@ -182,9 +189,17 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .mode { font-size: var(--f-medium); }
 .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(120 * var(--px))), 1fr)); }
 .players li { display: flex; align-items: center; gap: var(--margin); min-width: 0; }
-.players li .bold { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Short of room (phones), the status gives way before the name. */
+.players li .bold, .players li .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players li .bold { min-width: min(3em, 100%); }
+.players li .small { min-width: 0; flex-shrink: 4; }
 .players .me .bold { color: var(--c-title); }
 .players .flag { width: calc(18 * var(--px)); height: calc(18 * var(--px)); object-fit: contain; }
+/* A thumb down beside each other player: start a vote to kick them out (VotePrompt). */
+.kick { flex: none; margin-left: auto; padding: 0; border: 0; background: none; width: max(24px, calc(26 * var(--px))); height: max(24px, calc(26 * var(--px))); display: grid; place-items: center; opacity: 0.6; }
+.kick svg { width: calc(22 * var(--px)); min-width: 18px; }
+.kick:hover:not(:disabled), .kick:focus-visible { opacity: 1; scale: 1.15; outline: none; }
+.kick:disabled { opacity: 0.25; }
 .log .host-notice { color: var(--c-title); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: rgb(200 60 60); flex: none; }
 .dot.ready { background: rgb(60 200 60); }

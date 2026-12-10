@@ -14,6 +14,9 @@ import TouchControls from '../touch/TouchControls.vue'
 import GameHud from '../hud/GameHud.vue'
 import WeaponsMenu from '../hud/WeaponsMenu.vue'
 import WorldOverlay from '../hud/WorldOverlay.vue'
+import AwayBanner from '../components/AwayBanner.vue'
+import VotePrompt from '../components/VotePrompt.vue'
+import PlayersMenu from '../components/PlayersMenu.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
@@ -130,16 +133,18 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <div v-else-if="game.phase === 'lobby'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_network.jpg')})` }">
       <p class="label" role="status">{{ hostNotice || t('Connecting to %s...', network?.room ?? '') }}</p>
     </div>
-    <!-- The host dropped: it may come back (web_socket.js); the player may not wait. -->
-    <div v-if="game.hostAway" class="left-notice host-away wx-box" role="alert">
-      <img :src="art('menu/warning.png')" alt="" />
-      <p>{{ t('%s lost connection: waiting for them to come back...', game.hostAway) }}</p>
-      <button type="button" class="bold" @click="leaveLobby">{{ t('Quit') }}</button>
+    <!-- Top centre, over the game and the lobby, not in their way: who is away
+         (the host dropped: it may come back; the player may not wait), who
+         left, a vote to kick. -->
+    <div class="notices">
+      <AwayBanner @quit="leaveLobby" />
+      <div v-if="leftNotice.length && !game.hostAway && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box" role="alert">
+        <img :src="art('menu/warning.png')" alt="" />
+        <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
+      </div>
+      <VotePrompt v-if="game.network" />
     </div>
-    <div v-else-if="leftNotice.length && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box" role="alert">
-      <img :src="art('menu/warning.png')" alt="" />
-      <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
-    </div>
+    <PlayersMenu v-if="game.network && game.phase === 'playing'" />
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" data-label-avoid :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
     <template v-if="game.phase === 'playing' || game.phase === 'paused'">
@@ -220,20 +225,17 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .stats td { padding: 2px var(--gap); }
 .stats img { width: 32px; }
 .error { max-width: 40rem; margin: auto; }
-/* A player left the network game: top centre, over the game, not in its way. */
+/* The network game's notices: top centre, over the game and the lobby, clicks
+   passing through but for their buttons. */
+.notices {
+  position: fixed; z-index: calc(var(--z-overlay) + 2); top: calc(var(--safe-t) + 8px); left: 50%; translate: -50% 0;
+  display: flex; flex-direction: column; align-items: center; gap: var(--margin); pointer-events: none; width: max-content; max-width: 92vw;
+}
 .left-notice {
-  position: fixed; z-index: calc(var(--z-overlay) + 1); top: calc(var(--safe-t) + 8px); left: 50%; translate: -50% 0;
-  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--gap); pointer-events: none;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--gap);
   font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow);
 }
 .left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
-/* Over the lobby too: solid, to be read over its text. */
-.host-away { pointer-events: auto; z-index: calc(var(--z-overlay) + 2); max-width: min(90vw, 36em); background: rgb(59 88 129 / 0.92); }
-.host-away button {
-  justify-self: center; min-height: var(--hit); margin-top: var(--margin); padding: 2px var(--gap);
-  border: 1px solid var(--c-text-light); background: none; color: var(--c-text-light);
-}
-.host-away button:hover, .host-away button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-hover-frame); outline: none; }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
 .save-replay {
   display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);
