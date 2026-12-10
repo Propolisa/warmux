@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
     :style="{ '--art': `url(${art('interface/not_skin/background_control_interface.png')})`, '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
   >
     <template v-if="shown">
-      <nav class="top" data-coach="top">
+      <nav class="top" data-coach="top" data-label-avoid>
         <button type="button" class="ctl small" :aria-label="t('More')" :aria-expanded="sheet" @pointerdown.prevent @click="sheet = !sheet"><b>⋯</b></button>
         <button type="button" class="ctl small" :aria-label="t('Center on active character')" @pointerdown.prevent @click="tap('center')"><b>⌖</b></button>
         <button v-if="mine" type="button" class="ctl small" :aria-label="t('Next character')" @pointerdown.prevent @click="tap('next_character')">

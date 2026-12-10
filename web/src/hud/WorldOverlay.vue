@@ -5,17 +5,22 @@
 // author (Map::DrawAuthorName), the weapon help (WeaponHelp), the strength
 // bar (WeaponStrengthBar), the fps counter and the network wait.
 // Labels follow the world: sized in frame pixels (--fp, CSS px per frame
-// pixel) and moved each frame without reactivity. The rest is screen UI,
-// sized like the HUD (--u).
+// pixel) and moved each frame without reactivity. They stay readable at the
+// top of the screen: held under its top edge and under the controls there
+// (the minimap, the pause and top buttons: [data-label-avoid]) while their
+// character is below them, faded out while it is behind them. The rest is
+// screen UI, sized like the HUD (--u).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { art, catalog } from '../store'
 import { energyColor, hud } from './hud'
 import { character, F, LABEL, onFrame, view } from './frame'
+import { labelShift } from './labels'
 import Minimap from './Minimap.vue'
 
 const root = ref<HTMLElement>()
 const labels = ref<HTMLElement>()
 const strength = ref<HTMLElement>()
+const safeProbe = ref<HTMLElement>()
 const ov = computed(() => hud.overlay)
 const helpIcon = computed(() => {
   const id = ov.value?.help?.id
@@ -27,6 +32,24 @@ let fp = 0, off = () => {}
 onMounted(() => { off = onFrame(update) })
 onBeforeUnmount(() => off())
 
+// What labels keep clear of, in page px: the safe area's top, and the
+// controls' rectangles (refreshed four times a second, not every frame).
+let safeTop = 0, avoid: DOMRect[] = [], avoidAt = 0
+function obstacles(now: number) {
+  if (now - avoidAt < 250) return
+  avoidAt = now
+  safeTop = safeProbe.value?.getBoundingClientRect().top ?? 0
+  avoid = [...document.querySelectorAll('[data-label-avoid]')].map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width && r.height).sort((a, b) => a.bottom - b.bottom)
+}
+// The names' widths (CSS px), measured once per name and size.
+const widths = new Map<number, { key: string; w: number }>()
+function nameWidth(i: number, el: HTMLElement, name: string) {
+  const key = `${name}|${fp}`
+  let m = widths.get(i)
+  if (m?.key !== key) widths.set(i, (m = { key, w: (el.children[0] as HTMLElement).offsetWidth }))
+  return m.w
+}
 // WeaponStrengthBar::ComputeValueColor: (242,239,22) to (160,0,0) as it fills.
 const strengthColor = (f: number) => `rgb(${242 - 82 * f} ${239 - 239 * f} ${22 - 22 * f})`
 
@@ -35,13 +58,21 @@ function update(d: Float32Array) {
   // Labels: one element per character (hud.labels' order), at the head's centre and top.
   const els = labels.value?.children
   const max = hud.bar?.maxEnergy || 100
+  if (els) obstacles(performance.now())
   if (els) for (let i = 0; i < els.length && i < d[F.characters]; i++) {
     const c = character(d, i), el = els[i] as HTMLElement
     const show = c.flags & (LABEL.name | LABEL.bar | LABEL.lost)
     el.hidden = !show
     if (!show) continue
-    el.style.transform = `translate(${view.left + c.x * view.scale}px, ${view.top + c.y * view.scale}px)`
-    el.className = `label${c.flags & LABEL.name ? ' has-name' : ''}${c.flags & LABEL.bar ? ' has-bar' : ''}${c.flags & LABEL.lost ? ' has-lost' : ''}`
+    const name = c.flags & LABEL.name, bar = c.flags & LABEL.bar, loss = c.flags & LABEL.lost
+    el.className = `label${name ? ' has-name' : ''}${bar ? ' has-bar' : ''}${loss ? ' has-lost' : ''}`
+    // The label's box (see the CSS below: name, bar and loss above the head).
+    const x = view.left + c.x * view.scale, y = view.top + c.y * view.scale, s = view.scale
+    const top = y + Math.min(name ? (bar ? -25 : -16) : 0, bar ? -9 : 0, loss ? (name ? -41 : -25) : 0) * s
+    const half = Math.max(name ? nameWidth(i, el, hud.labels[i]?.name ?? '') / 2 : 0, 20 * s, loss ? 12 * s : 0)
+    const dy = labelShift(y, top, y - 3 * s, x - half, x + half, safeTop, avoid)
+    el.style.opacity = dy === null ? '0' : ''
+    el.style.transform = `translate(${x}px, ${y + (dy ?? 0)}px)`
     const fill = el.children[1].firstElementChild as HTMLElement
     const percent = Math.max(0, Math.min(100, c.energy / max * 100))
     const width = `${percent}%`
@@ -74,6 +105,7 @@ function update(d: Float32Array) {
       </div>
     </div>
 
+    <i ref="safeProbe" class="safe-probe" />
     <Minimap />
 
     <template v-if="ov">
@@ -115,7 +147,8 @@ function update(d: Float32Array) {
 
 /* --- labels (character.cpp: SPACE 3, HEIGHT_FONT_NAME 13, the energy bar 40 × 6) --- */
 .labels { inset: 0; overflow: hidden; }
-.label { position: absolute; left: 0; top: 0; will-change: transform; color: var(--team); font-size: calc(12 * var(--fp)); }
+.label { position: absolute; left: 0; top: 0; will-change: transform; color: var(--team); font-size: calc(12 * var(--fp)); transition: opacity 150ms; }
+.safe-probe { top: var(--safe-t); left: 0; width: 0; height: 0; visibility: hidden; }
 .label > * { position: absolute; left: 0; translate: -50% 0; white-space: nowrap; display: none; }
 .label .name { line-height: calc(13 * var(--fp)); top: calc(-16 * var(--fp)); }
 .label.has-bar .name { top: calc(-25 * var(--fp)); }

@@ -78,7 +78,7 @@ function go(e: PointerEvent) {
 
 <template>
   <div
-    v-show="hud.overlay?.minimap && size[0]" ref="self" class="minimap" role="button" :aria-label="t('Minimap')"
+    v-show="hud.overlay?.minimap && size[0]" ref="self" class="minimap" role="button" data-label-avoid :aria-label="t('Minimap')"
     :style="{ '--w': size[0], '--h': size[1], '--box': `url(${art('interface/whitetheme/box_big.png')})`,
       '--medkit': `url(${art('object/medkit.png')})`, '--bonus': `url(${art('object/bonus_box.png')})` }"
     @pointerdown.prevent="go"
