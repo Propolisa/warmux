@@ -9,8 +9,8 @@ Every image is upscaled 4x by the model, then (if a smaller target scale is
 listed below) Lanczos-downsampled to that scale. Alpha is upscaled by running the
 alpha channel through the model as a grey image (as Real-ESRGAN's own
 inference script does). Opaque photos/backgrounds -> WebP q88, everything
-with alpha -> optimized PNG (the small menu icons -> WebP, see below). Images containing small text (help_*) and the tiny player_local_* icons are
-left out (see KEPT); i_network uses Lanczos (see CLASSICAL).
+with alpha -> optimized PNG (the small menu icons -> WebP, see below). Images containing small text (help_*) are
+left out (see KEPT); i_network and the tiny player_* icons use Lanczos (see CLASSICAL).
 
 Usage:  pip install onnxruntime pillow numpy
         python3 web/scripts/upscale-art.py path/to/realesrgan_anime6b.onnx [name-filter...]
@@ -18,7 +18,7 @@ Usage:  pip install onnxruntime pillow numpy
         python3 web/scripts/upscale-art.py --compare   # before/after -> docs/screenshots/art-upscale-compare.png
 Takes a few minutes on 4 CPU cores.
 """
-import glob, os, sys
+import glob, os, re, sys
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
@@ -31,11 +31,18 @@ OUT = os.path.join(ROOT, 'web', 'public', 'hd')
 JOBS = [(f'menu/{n}', 2, 'webp') for n in
         ['background.jpg', 'background_main.jpg', 'background_loading.jpg', 'background_network.jpg']]
 JOBS += [(f'menu/i_{n}.png', 4, 'png') for n in
-         ['play', 'network', 'options', 'help', 'credits', 'quit', 'backtobattle']]
+         ['play', 'network', 'options', 'help', 'credits', 'quit', 'backtobattle', 'replay']]
 JOBS += [('menu/podium.png', 4, 'png'), ('icon/warmux_128x128.png', 2, 'png'),
          ('../../logo.png', 4, 'png'), ('map/random_map.jpg', 3, 'webp')]
-JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA}/map/*/preview.*'))]
+# Map previews: the file each config.xml names (preview.jpg for most).
+JOBS += [(f'map/{os.path.basename(os.path.dirname(c))}/{f}', 3, 'webp') for c in sorted(glob.glob(f'{DATA}/map/*/config.xml'))
+         for f in re.findall(r'name="preview" file="([^"]+)"', open(c).read())]
 JOBS += [(os.path.relpath(p, DATA), 4, 'png') for p in sorted(glob.glob(f'{DATA}/team/*/flag64.png'))]
+# Weapon icons (48 px): the Game tab's weapon settings, the HUD and the weapons menu show them larger.
+JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA}/weapon/*/*_ico.png'))]
+# The player kinds (38 x 30, team boxes): Lanczos (see CLASSICAL), at their own size (see WRAP).
+PLAYERS = [f'menu/player_{w}_{k}.png' for w in ['local', 'remote'] for k in ['human', 'ai', 'ai_dumb', 'ai_strong']]
+JOBS += [(p, 4, 'webp') for p in PLAYERS]
 # Buttons and icons with no vector original (the others: vector-icons.mjs).
 JOBS += [(f'menu/{n}.png', 4, 'webp') for n in
          ['save', 'warning', 'refresh', 'add_custom_team', 'del_custom_team', 'display_energy', 'display_name', 'multisky',
@@ -46,17 +53,15 @@ CENTRE = {'menu/save.png', 'menu/scroll_on_border.png', 'menu/left-right_mouse.p
 # Pictures the menus show at their own size (in the rings of spin buttons and
 # check boxes): the WebP goes inside an SVG of the original's size (.svg).
 WRAP = {f'menu/{n}.png' for n in ['display_energy', 'display_name', 'multisky', 'fullscreen',
-                                   'sound_effects_enable', 'left-right_mouse', 'scroll_on_border']}
+                                   'sound_effects_enable', 'left-right_mouse', 'scroll_on_border']} | set(PLAYERS)
 
 # GUI images deliberately left at original resolution (text-heavy: the model
 # mangles glyphs and the WEB GUI recreates text in CSS anyway).
-# player_local_*.png (38x30) are too tiny: the model invents/erases the
-# characters' eyes, so they stay original too.
-KEPT = ['menu/help_shortkeys.png', 'menu/help_touch_interface.png'] + \
-       [f'menu/player_local_{n}.png' for n in ['human', 'ai', 'ai_dumb', 'ai_strong']]
+KEPT = ['menu/help_shortkeys.png', 'menu/help_touch_interface.png']
 # Files where the model changed the character (thick black outline round the
-# globe, altered penguin eyes): classical Lanczos + light unsharp mask instead.
-CLASSICAL = {'menu/i_network.png'}
+# globe, altered penguin eyes; the player kinds, too tiny: it invents or erases
+# their eyes): classical Lanczos + light unsharp mask instead.
+CLASSICAL = {'menu/i_network.png'} | set(PLAYERS)
 SHOTS = os.path.join(ROOT, 'docs', 'screenshots')
 
 TILE, PAD = 192, 16
