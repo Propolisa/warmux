@@ -13,7 +13,7 @@ import { live } from '../engine/session'
 import { t } from '../i18n'
 
 const team = defineModel<TeamSetup>({ required: true })
-const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff0', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
+const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff69b4', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
 const PLAYER_LABELS = { human: 'Human', ai: 'AI', ai_dumb: 'Dumb AI', ai_strong: 'Strong AI' }
 
 const info = computed(() => catalog.value!.teams.find((t) => t.id === team.value.id)!)
@@ -75,7 +75,13 @@ function changeTeam(d: number) {
 .names { flex: 1; min-width: 0; }
 .team-name { font-size: var(--f-medium); }
 .names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.group { flex: none; width: calc(60 * var(--px)); height: calc(40 * var(--px)); border: 0; }
+.group {
+  flex: none; width: max(var(--hit), calc(36 * var(--px))); aspect-ratio: 1; border-radius: 50%; cursor: pointer;
+  border: var(--border) solid var(--c-box-border);
+  box-shadow: inset 0 calc(-4 * var(--px)) calc(6 * var(--px)) rgb(0 0 0 / 0.35), inset 0 calc(3 * var(--px)) calc(4 * var(--px)) rgb(255 255 255 / 0.55);
+  transition: transform var(--dur);
+}
+.group:hover { transform: scale(1.08); }
 .count { flex: none; width: calc(120 * var(--px)); height: auto; }
 .custom { color: rgb(255 255 0 / 0.44); } /* c_yellow */
 .count :deep(.label) { font-size: var(--f-small); }

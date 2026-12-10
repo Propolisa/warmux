@@ -38,7 +38,7 @@ const Color primary_red_color(255, 0, 0, SDL_ALPHA_OPAQUE);
 const Color primary_green_color(0, 255, 0, SDL_ALPHA_OPAQUE);
 const Color primary_blue_color(0, 0, 255, SDL_ALPHA_OPAQUE);
 const Color green_color(68, 120, 51, SDL_ALPHA_OPAQUE);
-const Color pink_color(0xFF, 0xFF, 0x00, SDL_ALPHA_OPAQUE);
+const Color pink_color(0xFF, 0x69, 0xB4, SDL_ALPHA_OPAQUE);
 const Color yellow_color(0xFF, 0xFF, 0x00, SDL_ALPHA_OPAQUE);
 const Color orange_color(0xFF, 0xC0, 0x00, SDL_ALPHA_OPAQUE);
 
