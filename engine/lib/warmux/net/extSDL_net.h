@@ -69,6 +69,8 @@ const char * SDLNet_TryToResolveIP(IPaddress *ip);
 #ifdef __EMSCRIPTEN__
 // Connect to a relay room address such as wss://relay.host/room (web_sdlnet.cpp)
 TCPsocket WebNet_Join(const char *address);
+// The link went silent (no heartbeat), not closed: its peer may come back
+bool WebNet_Away(TCPsocket sock);
 #endif
 
 #endif

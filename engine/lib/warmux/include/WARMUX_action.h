@@ -137,6 +137,12 @@ public:
     // The game master removes the teams of a player who left, at one frame
     // for all (sent while it drives the frames).
     ACTION_GAME_ABANDON_TEAM,
+    // An away player's teams sit out (their turns are skipped), or it is
+    // back: frame-bound, from the turn master (network/away.cpp).
+    ACTION_PLAYER_AWAY,
+    // Frame-less, but last to keep the numbers of the actions replays store:
+    // a vote to kick a player out (the page counts the votes).
+    ACTION_VOTE,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -209,7 +215,7 @@ public:
   DistantComputer* GetCreator() const { return m_creator; }
   void SetCreator(DistantComputer* creator) { m_creator = creator; }
   Action_t GetType() const { return (Action_t)m_header.type; }
-  bool IsFrameLess() const { return m_header.type <= LAST_FRAME_LESS_ACTION; }
+  bool IsFrameLess() const { return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE; }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }
 };

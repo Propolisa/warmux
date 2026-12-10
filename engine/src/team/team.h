@@ -74,6 +74,7 @@ private:
   Weapon *active_weapon;
   uint current_turn;
   bool abandoned;
+  bool sits_out; // its player is away and no longer waited for (network/away.cpp)
   WeaponsList * weapons_list;
 
   // Colors
@@ -207,6 +208,9 @@ public:
 
   void Abandon() { abandoned = true; }
   bool IsAbandoned() { return abandoned; }
+  // Its turns are skipped while it sits out; frame-bound (Action_Player_Away)
+  void SitOut(bool value) { sits_out = value; }
+  bool CanPlay() const { return NbAliveCharacter() && !sits_out; }
 
   // Color management
   const Color& GetColor() const { return team_color; };

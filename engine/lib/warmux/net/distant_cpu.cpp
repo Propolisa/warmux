@@ -101,6 +101,11 @@ Player* DistantComputer::GetPlayer(uint player_id)
   return player;
 }
 
+bool DistantComputer::IsAway() const
+{
+  return sock->IsAway();
+}
+
 bool DistantComputer::SocketReady() const
 {
   return sock->IsReady();

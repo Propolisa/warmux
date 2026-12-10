@@ -92,8 +92,8 @@ Team* TeamsList::GetNextTeam()
       ++it;
       if (it == git->second.end())
         it = git->second.begin();
-    } while (!(*it)->NbAliveCharacter() && it != git->second.active_team);
-  } while (git != active_group && !(*it)->NbAliveCharacter());
+    } while (!(*it)->CanPlay() && it != git->second.active_team);
+  } while (git != active_group && !(*it)->CanPlay());
   
   return (*it);
 }

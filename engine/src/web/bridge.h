@@ -87,6 +87,10 @@ void WaitForMapPack(const std::string& map);
 void NeedMusic(const std::string& file);
 // A peer left the network game (`peer-left`, the page tells the player).
 void PeerLeft(const std::string& who);
+// An event of the network game for the page: `away` (network/away.cpp)...
+void Emit(const char* type, const std::string& json);
+// A ballot of a vote to kick a player out (`vote` {voter, kind, target}, ACTION_VOTE).
+void Vote(int voter, const std::string& kind, int target);
 // Once a client lost its host: whether the room goes on without it (waits
 // up to 5 s for the relay to tell, or while the relay waits for a host that
 // dropped to come back): 0 no, 1 under its heir, 2 with us as the heir, 3

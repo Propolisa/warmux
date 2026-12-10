@@ -25,6 +25,7 @@
 #include <list>
 #include <vector>
 #include <string>
+#include <SDL_timer.h>
 #include <WARMUX_player.h>
 #include <WARMUX_types.h>
 //-----------------------------------------------------------------------------
@@ -42,6 +43,7 @@ private:
   std::vector<uint> maps;
   std::vector<uint> teams;
   bool force_disconnection_called;
+  uint disconnect_at = 0; // SDL ticks
 public:
   DistantComputer(WSocket* new_sock);
   DistantComputer(WSocket* new_sock, const std::string& nickname, uint initial_player_id);
@@ -70,8 +72,16 @@ public:
 
   int GetNumberOfPlayersWithState(Player::State state);
 
-  void ForceDisconnection() { force_disconnection_called = true; }
-  bool MustBeDisconnected() { return force_disconnection_called; }
+  // At the next poll, or `delay` ms later (a player voted out may leave first)
+  void ForceDisconnection(uint delay = 0)
+  {
+    uint at = SDL_GetTicks() + delay;
+    if (!force_disconnection_called || at < disconnect_at) disconnect_at = at;
+    force_disconnection_called = true;
+  }
+  bool MustBeDisconnected() { return force_disconnection_called && SDL_GetTicks() >= disconnect_at; }
+  // Its link went silent (it may come back; web only)
+  bool IsAway() const;
 
   const std::string ToString() const;
 

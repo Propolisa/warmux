@@ -764,6 +764,15 @@ bool WSocket::IsReady(int timeout, bool force_check_activity) const
   return SDLNet_SocketReady(socket);
 }
 
+bool WSocket::IsAway() const
+{
+#ifdef __EMSCRIPTEN__
+  return socket && WebNet_Away(socket);
+#else
+  return false;
+#endif
+}
+
 bool WSocket::IsReady(int timeout) const
 {
   return IsReady(timeout, false);

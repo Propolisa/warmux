@@ -460,6 +460,10 @@ addToLibrary({
     return sock.size || sock.state;
   },
 
+  // Whether a link is silent (away, see the top), not closed.
+  wx_net_away__deps: ['$WxNet'],
+  wx_net_away: (handle) => +!!WxNet.sockets[handle]?.away,
+
   wx_net_send__deps: ['$WxNet'],
   wx_net_send: (handle, ptr, len) => {
     const sock = WxNet.sockets[handle];

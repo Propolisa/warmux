@@ -362,7 +362,7 @@ Action* Replay::GetAction()
   // Read action
   Action *a = new Action((char*)ptr, NULL);
   Action::Action_t type = a->GetType();
-  if (type > Action::ACTION_TIME_VERIFY_SYNC) {
+  if (type >= Action::ACTION_END_ENUM) {
     Error(Format(_("Malformed replay: action with unknow type %08X"), type));
     StopPlaying();
     return NULL;

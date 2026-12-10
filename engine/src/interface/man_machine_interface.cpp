@@ -31,6 +31,7 @@
 #include "include/action_handler.h"
 #include "map/camera.h"
 #include "menu/options_menu.h"
+#include "network/away.h"
 #include "network/chat.h"
 #include "network/network.h"
 #include "object/objbox.h"
@@ -244,12 +245,14 @@ void ManMachineInterface::HandleKeyReleased(const Key_t &key)
       Interface::GetInstance()->ToggleMinimap();
       return;
     case KEY_MENU_OPTIONS_FROM_GAME: {
+      Away::SetMine(true);
 #ifdef __EMSCRIPTEN__
       web::ShowMenu("options"); // the web UI's options menu
 #else
       OptionMenu options_menu;
       options_menu.Run();
 #endif
+      Away::SetMine(false);
       return;
     }
     case KEY_MOVE_CAMERA_RIGHT:

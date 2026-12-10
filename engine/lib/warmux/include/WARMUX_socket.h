@@ -105,6 +105,7 @@ public:
 
   void Disconnect();
   bool IsConnected() const { return socket != NULL; }
+  bool IsAway() const; // silent for a while, not closed (web only, see web_socket.js)
 
   bool AddToTmpSocketSet();
   void RemoveFromTmpSocketSet();

@@ -61,6 +61,7 @@
 #include <WARMUX_distant_cpu.h>
 #include <WARMUX_player.h>
 #include "network/network.h"
+#include "network/away.h"
 #include "network/network_local.h"
 #include "network/network_client.h"
 #include "network/network_server.h"
@@ -571,7 +572,7 @@ void Network::SendNetworkState()
 
 bool Network::IsTurnMaster() const
 {
-  bool master = ActiveTeam().IsLocal();
+  bool master = ActiveTeam().IsLocal() || Away::Drives(); // or the game master plays an away player's turn
   if (!master)
     SendFramesPack(); // our turn ended: peers need its last frames
   return master;

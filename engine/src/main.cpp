@@ -48,6 +48,8 @@
 #include "menu/network_connection_menu.h"
 #include "menu/options_menu.h"
 #include "menu/replay_menu.h"
+#include "network/away.h"
+#include "network/network.h"
 #include "network/randomsync.h"
 #include "particles/particle.h"
 #include "replay/replay.h"
@@ -309,11 +311,13 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
     PAUSE_LOG("Pause: entering\n");
     JukeBox::GetInstance()->CloseDevice();
     GameTime::GetInstance()->SetWaitingForUser(true);
+    Away::SetMine(true);
 
-    Action a(Action::ACTION_ANNOUNCE_PAUSE);
-    Network::GetInstance()->SendActionToAll(a);
-
-    while (SDL_WaitEvent(&evnt)) {
+    for (;;) {
+      if (!SDL_WaitEventTimeout(&evnt, 100)) {
+        NetworkThread::Poll(); // a host still passes the others' frames on
+        continue;
+      }
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
       if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_ACTIVE) {
         PAUSE_LOG("Active\n");
@@ -332,6 +336,7 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
 
         JukeBox::GetInstance()->OpenDevice();
         JukeBox::GetInstance()->NextMusic();
+        Away::SetMine(false);
         GameTime::GetInstance()->SetWaitingForUser(false);
 
         break;

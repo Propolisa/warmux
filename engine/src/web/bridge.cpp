@@ -27,12 +27,14 @@
 #include "map/maps_list.h"
 #include "map/wind.h"
 #include "menu/network_menu.h"
+#include "network/away.h"
 #include "network/net_error_msg.h"
 #include "network/chat.h"
 #include "network/network.h"
 #include "replay/replay.h"
 #include "replay/replay_info.h"
 #include "include/constant.h"
+#include <WARMUX_distant_cpu.h>
 #include <WARMUX_i18n.h>
 #include "sound/jukebox.h"
 #include "team/custom_team.h"
@@ -492,6 +494,9 @@ bool web::LoadGameRules()
 void web::SetGameRules(const std::string& json)
 {
   game_rules = json;
+  std::string wait = Str(json.c_str(), "room.wait"); // the room's options ({wait, timeout}, network/away.h)
+  if (!wait.empty()) Away::wait = wait == "true";
+  Away::timeout = std::min(std::max(json_num(json.c_str(), "room.timeout", Away::timeout), 0.0), 10.0);
   if (LoadGameRules()) SendGameMode();
 }
 
@@ -538,6 +543,7 @@ bool web::ShowMenu(const char* name)
   do {
     wait_for_page(20);
     NetworkThread::Poll(); // keep the connection alive, as Menu::HandleEvents does
+    ActionHandler::GetInstance()->ExecFrameLessActions(); // the others' news (away, votes)
     SDL_PumpEvents(); // the canvas' input belongs to the menu (e.g. the Esc that closes it)
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
   } while (menu_state == IN_MENU);
@@ -606,6 +612,27 @@ static void SaveReplayAs(const char* json)
     }
   }
   emit("replay-saved", ("{\"status\":" + Quote(status) + ",\"name\":" + Quote(name) + "}").c_str());
+}
+
+// A ballot of a vote to kick a player out, the page's own included ({kind:
+// start|yes|no|kicked|kept, target}: see ACTION_VOTE). The host's verdict
+// "kicked" also closes the target's link, unless it left first (5 s).
+static void SendVote(const char* json)
+{
+  Network* net = Network::GetInstance();
+  if (!Network::IsConnected()) return;
+  int me = net->GetPlayer().GetId(), target = json_num(json, "target", -1);
+  std::string kind = Str(json, "kind");
+  Action a(Action::ACTION_VOTE);
+  a.Push(me);
+  a.Push(kind);
+  a.Push(target);
+  net->SendActionToAll(a);
+  web::Vote(me, kind, target);
+  if (kind != "kicked" || !net->IsServer()) return;
+  for (DistantComputer* host : net->LockRemoteHosts())
+    if (host->GetPlayer(target)) host->ForceDisconnection(5000);
+  net->UnlockRemoteHosts();
 }
 
 // --- exports ------------------------------------------------------------------
@@ -838,6 +865,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   }
   if (type.compare(0, 6, "lobby-") == 0) { web::LobbyQueue(json); return; } // the network lobby (web/lobby.cpp)
   if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
+  if (type == "vote") return SendVote(json);
   if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
   if (type == "quit" && !GameIsRunning()) return;
   if (!GameIsRunning()) return;

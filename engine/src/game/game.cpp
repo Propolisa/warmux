@@ -52,6 +52,7 @@
 #include "menu/pause_menu.h"
 #include "menu/results_menu.h"
 #include "menu/network_menu.h"
+#include "network/away.h"
 #include "network/network.h"
 #include "network/randomsync.h"
 #include "network/network_server.h"
@@ -757,6 +758,7 @@ bool Game::Run()
   request_time = 0;
   request_speed = ZERO;
 
+  Away::Reset();
 #ifdef __EMSCRIPTEN__
   web::GameStarted();
 #endif
@@ -802,6 +804,7 @@ bool Game::Run()
   if (Network::GetInstance()->IsConnected())
     Network::GetInstance()->SendFramesPack();
   EndCatchUp();
+  Away::Reset();
 
   isGameLaunched = false;
 
@@ -1108,15 +1111,21 @@ bool Game::Step()
 #ifdef __EMSCRIPTEN__
   AbandonLeftTeams();
 #endif
+  Away::Poll();
 
+  // The turn master waits for away players (network/away.h): no frame, so
+  // nobody's clock runs; its news (who sits out, who is back) go in the next.
   bool is_turn_master = net->IsTurnMaster();
-  if (is_turn_master) {
+  bool holding = is_turn_master && Away::Holds();
+  if (is_turn_master)
+    Away::Drive();
+  if (is_turn_master && !holding) {
     time->SetWaitingForNetwork(false);
     Action *a = new Action(Action::ACTION_GAME_CALCULATE_FRAME);
     ah->NewAction(a);
   }
   bool actions_executed = ah->ExecActionsForOneFrame();
-  ASSERT(actions_executed || !is_turn_master);
+  ASSERT(actions_executed || !is_turn_master || holding);
   time->SetWaitingForNetwork(!actions_executed);
 
   if (actions_executed) {
@@ -1446,9 +1455,7 @@ bool Game::MenuQuitPause()
   JukeBox::GetInstance()->Pause();
 
   GameTime::GetInstance()->SetWaitingForUser(true);
-
-  Action a(Action::ACTION_ANNOUNCE_PAUSE);
-  Network::GetInstance()->SendActionToAll(a);
+  Away::SetMine(true);
 
   bool exit = false;
 #ifdef __EMSCRIPTEN__
@@ -1460,6 +1467,7 @@ bool Game::MenuQuitPause()
   menu = NULL;
 #endif
 
+  Away::SetMine(false);
   GameTime::GetInstance()->SetWaitingForUser(false);
 
   JukeBox::GetInstance()->Resume();
@@ -1472,9 +1480,7 @@ void Game::MenuHelpPause()
   JukeBox::GetInstance()->Pause();
 
   GameTime::GetInstance()->SetWaitingForUser(true);
-
-  Action a(Action::ACTION_ANNOUNCE_PAUSE);
-  Network::GetInstance()->SendActionToAll(a);
+  Away::SetMine(true);
 
 #ifdef __EMSCRIPTEN__
   web::ShowMenu("help");
@@ -1485,6 +1491,7 @@ void Game::MenuHelpPause()
   menu = NULL;
 #endif
 
+  Away::SetMine(false);
   GameTime::GetInstance()->SetWaitingForUser(false);
 
   JukeBox::GetInstance()->Resume();

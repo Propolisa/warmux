@@ -41,6 +41,7 @@
 #include "include/constant.h"
 #include "interface/interface.h"
 #include "interface/game_msg.h"
+#include "network/away.h"
 #include "network/chat.h"
 #include "network/network.h"
 #include "map/camera.h"
@@ -65,6 +66,9 @@
 #include "weapon/weapon.h"
 #include "weapon/weapon_launcher.h"
 #include "weapon/weapons_list.h"
+#ifdef __EMSCRIPTEN__
+#include "web/bridge.h"
+#endif
 #ifdef __EMSCRIPTEN__
 #  include "web/bridge.h"
 #endif
@@ -394,6 +398,7 @@ static void Action_Rules_SetGameMode(Action *a)
   std::string game_mode_name = a->PopString();
   std::string game_mode = a->PopString();
   std::string game_mode_objects = a->PopString();
+  Away::PopRules(a);
 
   MSG_DEBUG("game_mode", "Receiving game_mode: %s", game_mode_name.c_str());
 
@@ -420,6 +425,7 @@ void SendGameMode(DistantComputer* to)
   GameMode::GetInstance()->ExportToString(game_mode, game_mode_objects);
   a.Push(game_mode);
   a.Push(game_mode_objects);
+  Away::PushRules(a); // the room's, with the rules
 
   MSG_DEBUG("game_mode", "Sending game_mode: %s", game_mode_name.c_str());
 
@@ -485,12 +491,24 @@ static void Action_ChatMessage(Action *a)
                                                a->GetType() == Action::ACTION_CHAT_INGAME_MESSAGE);
 }
 
+// A player is away (its page hidden or paused, its link silent) or back.
 static void Action_AnnouncePause(Action *a)
 {
-  DistantComputer * computer = a->GetCreator();
-  std::string computer_name = computer->ToString();
-  std::string message = Format(_("%s needs a pause."), computer_name.c_str());
-  AppWarmux::GetInstance()->ReceiveMsgCallback(message, white_color);
+  Away::Announced(a);
+}
+
+// A vote to kick a player out: {voter, start|yes|no|kicked|kept, target}.
+// The page counts the votes, the host's page tells the result (web/src/engine/vote.ts).
+static void Action_Vote(Action *a)
+{
+#ifdef __EMSCRIPTEN__
+  int voter = a->PopInt();
+  std::string kind = a->PopString();
+  int target = a->PopInt();
+  web::Vote(voter, kind, target);
+#else
+  (void)a;
+#endif
 }
 
 static void _Action_SelectMap(Action *a)
@@ -830,6 +848,7 @@ static void Action_Game_RequestTeamRemoval(Action *a)
 
 void WARMUX_DisconnectPlayer(Player& player)
 {
+  Away::Forget(player.GetId());
   std::list<ConfigTeam>::iterator it = player.owned_teams.begin();
   while (it != player.owned_teams.end()) {
     std::string team_id = it->id;
@@ -1317,6 +1336,8 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC, "NETWORK_verify_random_sync", &Action_Network_VerifyRandomSync);
   ah->Register(Action::ACTION_TIME_VERIFY_SYNC, "TIME_verify_sync", &Action_Time_VerifySync);
   ah->Register(Action::ACTION_GAME_ABANDON_TEAM, "GAME_abandon_team", &Action_Game_AbandonTeam);
+  ah->Register(Action::ACTION_PLAYER_AWAY, "PLAYER_away", &Away::Framed);
+  ah->Register(Action::ACTION_VOTE, "vote", &Action_Vote);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

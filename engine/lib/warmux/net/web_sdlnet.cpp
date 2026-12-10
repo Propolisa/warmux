@@ -37,6 +37,7 @@ extern "C" {
   int  wx_net_connect(const char* address);
   int  wx_net_accept(int listener);
   int  wx_net_status(int handle); // bytes (or clients) ready, CLOSED or CONNECTING
+  int  wx_net_away(int handle);
   int  wx_net_send(int handle, const void* data, int len);
   int  wx_net_recv(int handle, void* data, int maxlen);
   void wx_net_close(int handle);
@@ -71,6 +72,7 @@ static TCPsocket Opened(int handle)
 }
 
 TCPsocket WebNet_Join(const char* address) { return Opened(wx_net_connect(address)); }
+bool WebNet_Away(TCPsocket sock) { return wx_net_away(sock->handle); }
 
 int SDLNet_Init(void) { return 0; }
 void SDLNet_Quit(void) {}

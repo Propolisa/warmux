@@ -82,6 +82,7 @@ Team::Team(XmlReader& doc, Profile* res,
   , ai_name(NO_AI_NAME)
   , active_weapon(NULL)
   , abandoned(false)
+  , sits_out(false)
   , team_color(white_color)
   , group(0)
   , energy(this)
@@ -374,6 +375,7 @@ void Team::LoadGamingData(WeaponsList * weapons)
   active_weapon = weapons_list->GetWeapon(Weapon::WEAPON_DYNAMITE);
 
   abandoned = false;
+  sits_out = false;
   LoadCharacters();
 }
 
