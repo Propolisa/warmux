@@ -159,6 +159,8 @@ private:
 
 public:
   static Game * GetInstance();
+  // Whether the game rules of a game mode exist (GetInstance plays them).
+  static bool HasRules(const std::string& rules) { return rules == "blitz" || rules == "classic" || rules == "benchmark"; }
   static std::string GetUniqueId();
   static void ResetUniqueIds() { last_unique_id = 0; }
   uint GetCurrentTurn();

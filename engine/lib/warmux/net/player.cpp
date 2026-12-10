@@ -54,6 +54,9 @@ void Player::UpdateNickname()
 
   std::list<ConfigTeam>::iterator it;
   for (it = owned_teams.begin(); it != owned_teams.end(); it++) {
+    // Each name once: a player's teams usually share it
+    if (std::find_if(owned_teams.begin(), it, [&](const ConfigTeam& t) { return t.player_name == it->player_name; }) != it)
+      continue;
     if (nick != "")
       nick += "+";
 

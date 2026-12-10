@@ -90,8 +90,9 @@ export interface EngineEvents {
   error: { message: string }
   /** A network game: connected (the lobby follows), error (could not connect:
    *  `message`), disconnected (`message`: left, by the player's choice,
-   *  host-left, a client's host closed the game, or lost). */
-  net: { state: 'connected' | 'error' | 'disconnected'; message?: string }
+   *  host-left, a client's host closed the game, or lost), migrating (its
+   *  host left: `message` host, we host the room again, or join, its heir). */
+  net: { state: 'connected' | 'error' | 'disconnected' | 'migrating'; message?: string }
   /** The network lobby, on change, while it runs. */
   lobby: Lobby
   /** A network game's map whose pack must be mounted (Engine.mountMap) before it loads. */

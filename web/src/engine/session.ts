@@ -2,11 +2,11 @@
 // background as soon as a menu needs engine-side data (custom teams, weapon
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { watch as watchDownloads } from './loader'
 import { art, catalog, go, settings, view } from '../store'
-import { language } from '../i18n'
+import { language, t } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
 
@@ -42,6 +42,19 @@ export const game = reactive({
   left: [] as { name: string; at: number }[],
   /** What ended the network game, shown wherever the player is (App.vue). */
   netMessage: '',
+  /** The host left the network game (`from`, its name) and the room went
+   *  on, hosted by us (`heir`) or another player, until the next game. */
+  migration: null as { from: string; heir: boolean } | null,
+})
+
+/** Who hosts the network game since its host left ('' if it did not). */
+export const hostNotice = computed(() => {
+  const m = game.migration
+  if (!m) return ''
+  const host = game.lobby?.players.find((p) => p.master)
+  return m.heir ? t('%s left; you are now the host', m.from)
+    : host ? t('%s left; %s is now the host', m.from, host.name)
+    : t('%s left; joining the new host...', m.from)
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -115,6 +128,11 @@ const mountMap = (map: string) => useEngine().then((e) => e.mountMap(map)).catch
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
   if (state === 'connected') return void (game.net = 'connected')
+  if (state === 'migrating') {
+    const from = game.lobby?.players.find((p) => p.master)?.name ?? game.migration?.from ?? t('The host')
+    Object.assign(game, { migration: { from, heir: message === 'host' }, net: 'connecting', lobby: null })
+    return
+  }
   const wasMaster = game.lobby?.master
   game.net = 'closed'
   game.lobby = null
@@ -143,7 +161,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [] })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })
@@ -160,7 +178,7 @@ export async function startGame(setup: GameSetup) {
  *  its master starts it from the lobby, its downloads already done). */
 function trackLoading(fromLobby: boolean, stopWatching = () => {}) {
   if (fromLobby) {
-    Object.assign(game, { phase: 'loading', results: null, turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
+    Object.assign(game, { phase: 'loading', results: null, turn: null, replaySaved: null, migration: null, progress: { label: '', value: 0, stalled: false } })
     bytes = { frac: 1, label: '', stalled: false }
     prepare = now()
   } else prepare = 0

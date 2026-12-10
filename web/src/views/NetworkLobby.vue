@@ -10,7 +10,7 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
 import type { Lobby, LobbyTeam } from '../engine/bridge'
-import { command } from '../engine/session'
+import { command, hostNotice } from '../engine/session'
 import { art, catalog } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
@@ -72,6 +72,7 @@ function ok() { send({ type: 'lobby-ready' }) }
 
 <template>
   <WxMenu class="lobby" bg="menu/background_network.jpg" ok :back="() => emit('leave')" @ok="ok">
+    <p v-if="hostNotice" class="host-notice notice title" role="status">{{ hostNotice }}</p>
     <WxTabs v-model="tab" :tabs="TABS">
       <div class="teams-map">
         <div v-if="tab === 'teams'" class="teams wx-box">
@@ -125,6 +126,7 @@ function ok() { send({ type: 'lobby-ready' }) }
             <span class="dot" :class="{ ready: p.ready || p.master }" :title="p.master ? 'Host' : p.ready ? 'Ready' : 'Not ready'" />
             <span class="bold">{{ p.name }}</span>
             <span class="small">{{ p.master ? t('(host)') : p.ready ? t('ready') : t('not ready') }}</span>
+            <img v-for="id in p.teams" :key="id" class="flag" :src="info(id)?.flag ?? ''" :alt="info(id)?.name ?? id" :title="info(id)?.name ?? id" />
           </li>
         </ul>
         <p v-if="l.master" class="small bold ready-count" role="status">{{ t('%s / %s ready', readyCount, others.length) }}</p>
@@ -132,6 +134,7 @@ function ok() { send({ type: 'lobby-ready' }) }
       </div>
       <div class="chat wx-box">
         <ul ref="log" class="log" aria-label="Chat" aria-live="polite">
+          <li v-if="hostNotice" class="host-notice">{{ hostNotice }}</li>
           <li v-for="(c, i) in l.chat" :key="i" :style="{ color: c.color }">{{ c.text }}</li>
         </ul>
         <form class="say" @submit.prevent="say">
@@ -187,6 +190,8 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .players li { display: flex; align-items: center; gap: var(--margin); }
 .players .me .bold { color: var(--c-title); }
+.players .flag { width: calc(18 * var(--px)); height: calc(18 * var(--px)); object-fit: contain; }
+.log .host-notice { color: var(--c-title); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: rgb(200 60 60); flex: none; }
 .dot.ready { background: rgb(60 200 60); }
 .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--margin); }

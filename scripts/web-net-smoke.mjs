@@ -8,14 +8,19 @@
 //      the guest's teams leave and the game goes on; the other guest closes
 //      its tab too: the game ends with the results;
 //   2. a blitz game ends normally and both return to the lobby, play again;
-//   3. the host closes its tab mid-game: the guest is told and leaves;
-//   4. a host leaves its lobby: the guest is told and back in the Online menu;
-//   5. a host stops answering (its page frozen): the guest is told the
+//      the host closes its tab mid-game: the guest sees the results and is
+//      the host of the same room, still listed;
+//   3. two players join it (one with two teams: named once); the host's OK
+//      fails (its Game tab has no valid rules): it is told why; the host leaves
+//      its lobby: the earliest joined is the new host, the other rejoins
+//      it, both are told, and a game starts under the new host;
+//   4. that host stops answering (its page frozen): the guest is told the
 //      connection was lost.
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
 // instead (the relay still runs here). RELAY=<wss url>: play over that relay
-// (e.g. the public one) instead of the local one. Exits non-zero on any failure.
+// (e.g. the public one) instead of the local one. VERBOSE=1: log every console
+// line of the players. Exits non-zero on any failure.
 import { once } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -57,18 +62,18 @@ const DESKTOP = { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 }
 const PHONE = { ...devices['Pixel 7'], deviceScaleFactor: 2 } // landscape is how one plays
 PHONE.viewport = { width: PHONE.viewport.height, height: PHONE.viewport.width }
 
-// One player: a fresh profile (rules: the host's Game tab, from its saved setup).
-async function player(name, device, rules) {
+// One player: a fresh profile (setup: its saved game setup, e.g. the Game tab's rules).
+async function player(name, device, setup) {
   const context = await browser.newContext(device)
-  if (rules) {
-    await context.addInitScript((r) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], rules: r })), rules)
+  if (setup) {
+    await context.addInitScript((s) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], ...s })), setup)
   }
   const page = await context.newPage()
   page.turns = 0
   page.on('console', (m) => {
     const text = m.text()
     if (text.startsWith('Playing team')) page.turns++
-    if (/network peer (lost|left)/.test(text)) log(`[${name}] ${text}`)
+    if (process.env.VERBOSE || /network peer (lost|left)/.test(text)) log(`[${name}] ${text}`)
     // (the engine's stderr is console.error: only what goes wrong counts)
     if (/assert|abort|exception|out of sync|desync|unreachable/i.test(text)) problems.push(`[${name}] ${text.slice(0, 200)}`)
   })
@@ -144,6 +149,14 @@ async function told(page, from, name, expected) {
   await shot(page, name)
   await message.click()
   await message.waitFor({ state: 'detached', timeout: 5_000 })
+}
+// The lobby's banner (and first chat line) after its host left.
+async function migrated(page, expected) {
+  const banner = page.locator('.lobby p.host-notice')
+  await banner.waitFor({ timeout: 30_000 })
+  await until(`${page.name} told "${expected}"`, async () => (await banner.innerText()) === expected, 10_000)
+  if ((await page.locator('.log li').first().innerText()) !== expected) throw new Error(`[${page.name}] no chat line "${expected}"`)
+  log(`[${page.name}] ${expected}`)
 }
 // Everyone presses fire (only the one whose turn it is fires) and walks a bit.
 async function play(pages, seconds, done) {
@@ -228,7 +241,7 @@ try {
   // --- round 2: a short game, back to the lobby, again; the host closes its tab --
   const BLITZ = { rules: 'blitz', turnDuration: 10, characterSwitching: 'always', initialEnergy: 100, maxEnergy: 100,
     deathModeDelay: 1200, deathModeDamage: 5, gravity: 30, weapons: {} }
-  const [c, d] = await Promise.all([player('Carol', DESKTOP, BLITZ), player('Dave', PHONE)])
+  const [c, d] = await Promise.all([player('Carol', DESKTOP, { rules: BLITZ }), player('Dave', PHONE, { rules: { rules: 'none' } })])
   await step('round 2: host and join', async () => { await host(c, 'smoke-2'); await join(d, 'smoke-2') })
   await step('round 2: a blitz game to its end', async () => {
     await start(c, [d], { twice: true })
@@ -245,27 +258,63 @@ try {
   await step('round 2: play again', () => start(c, [d]))
   const gone = Date.now()
   await c.context().close()
-  await step('host closes its tab: the guest is told', () => told(d, gone, 'host-left-guest-phone', 'The host left the game.'))
-
-  // --- round 3: the host leaves its lobby ----------------------------------------
-  const e = await player('Erin', DESKTOP)
-  await step('host leaves the lobby: the guest is told', async () => {
-    await host(e, 'smoke-3')
-    await join(d, 'smoke-3')
-    const t = Date.now()
-    await e.getByRole('button', { name: 'Cancel', exact: true }).last().click()
-    await e.getByRole('tab', { name: 'Host a game' }).waitFor({ timeout: 10_000 })
-    await told(d, t, 'host-left-lobby-guest-phone', 'The host left the game.')
+  await step('host closes its tab mid-game: the guest sees the results, then hosts the room', async () => {
+    await d.getByText('Winner', { exact: true }).waitFor({ timeout: 20_000 })
+    const notice = await d.locator('.host-notice').innerText()
+    log(`results after ${since(gone)} ms: ${notice}`)
+    if (notice !== 'Carol left; you are now the host') throw new Error(`results notice: ${notice}`)
+    await shot(d, 'host-left-results-guest-phone')
+    await ok(d)
+    await migrated(d, 'Carol left; you are now the host')
+    timings.midGameMigrationMs = since(gone)
+    await until('the new host is the master', async () => /^Dave\s*\(host\)$/.test((await players(d)).join().trim()))
+    await shot(d, 'host-left-lobby-heir-phone')
   })
+
+  // --- round 3: the room goes on: two join, a failed start, its host leaves ------
+  const [e, g] = await Promise.all([player('Erin', DESKTOP), player('Gus', DESKTOP)])
+  await step('round 3: join the migrated room; two teams, one name', async () => {
+    await join(e, 'smoke-2')
+    await join(g, 'smoke-2')
+    await g.locator('.count').getByRole('button', { name: 'Increase' }).click()
+    await until('Gus has two teams', async () => (await e.locator('.team.remote', { has: e.locator('.player', { hasText: 'Gus' }) }).count()) === 2)
+    const names = await players(e)
+    log(`players: ${names.join(' | ')}`)
+    if (!names.some((p) => /^Gus\b/.test(p)) || names.some((p) => p.includes('+'))) throw new Error(`player names: ${names}`)
+    await shot(e, 'lobby-names')
+  })
+  await step('round 3: the host cannot start (invalid rules): it is told', async () => {
+    for (const guest of [e, g]) await ok(guest)
+    await until('the host sees the guests ready', async () => (await players(d)).filter((p) => /\bready\b/.test(p) && !/not ready/.test(p)).length === 2)
+    await ok(d)
+    const question = d.locator('.engine-question')
+    await question.waitFor({ timeout: 10_000 })
+    const text = await question.innerText()
+    if (!text.includes('Unable to start the game')) throw new Error(`told: ${text}`)
+    await shot(d, 'start-failed-host-phone')
+    await question.click()
+    await question.waitFor({ state: 'detached', timeout: 5_000 })
+  })
+  await step('round 3: the host leaves its lobby: the earliest joined hosts it', async () => {
+    const t = Date.now()
+    await d.getByRole('button', { name: 'Cancel', exact: true }).last().click()
+    await d.getByRole('tab', { name: 'Host a game' }).waitFor({ timeout: 10_000 })
+    await migrated(e, 'Dave left; you are now the host')
+    await migrated(g, 'Dave left; Erin is now the host')
+    timings.lobbyMigrationMs = since(t)
+    await until('the new host sees the other', async () => (await players(e)).length === 2)
+    await shot(e, 'host-left-lobby-heir')
+    await shot(g, 'host-left-lobby-guest')
+  })
+  await step('round 3: a game under the new host', () => start(e, [g]))
+  await d.context().close()
 
   // --- round 4: the host stops answering (as if its network failed) --------------
   await step('host frozen: the guest is told the connection was lost', async () => {
-    await host(e, 'smoke-4')
-    await join(d, 'smoke-4')
     const cdp = await e.context().newCDPSession(e)
     await cdp.send('Debugger.enable')
     await cdp.send('Debugger.pause') // no heartbeat any more, its sockets stay open
-    await told(d, Date.now(), 'connection-lost-guest-phone', 'The connection to the host was lost.')
+    await told(g, Date.now(), 'connection-lost-guest', 'The connection to the host was lost.')
   })
 } catch (err) {
   failed = true

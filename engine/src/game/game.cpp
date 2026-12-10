@@ -91,8 +91,7 @@ Game * Game::GetInstance()
 
     if (GameMode::GetRef().rules == "blitz")
       singleton = new GameBlitz();
-    else if (GameMode::GetRef().rules == "classic" ||
-             GameMode::GetRef().rules == "benchmark")
+    else if (HasRules(GameMode::GetRef().rules))
       singleton = new GameClassic();
     else {
       fprintf(stderr, "%s game rules not implemented\n", GameMode::GetRef().rules.c_str());
@@ -768,9 +767,13 @@ bool Game::Run()
 
 #ifdef __EMSCRIPTEN__
     // A client without its server (it left, or the network failed): nobody
-    // drives the frames any more. The page says so and leaves.
-    if (Network::GetInstance()->IsClient() && !Network::IsConnected())
+    // drives the frames any more. The page says so and leaves, or, when the
+    // room goes on under an heir, shows the standings and the heir's lobby.
+    if (Network::GetInstance()->IsClient() && !Network::IsConnected()) {
+      if (web::HostMigration())
+        web::GameOver();
       break;
+    }
 #endif
 
     if (ask_for_menu && MenuQuitPause())

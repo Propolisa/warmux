@@ -70,6 +70,9 @@ void WaitForMapPack(const std::string& map);
 void NeedMusic(const std::string& file);
 // A peer left the network game (`peer-left`, the page tells the player).
 void PeerLeft(const std::string& who);
+// Once a client lost its host: whether the room goes on without it (waits
+// for the relay to tell): 0 no, 1 under its heir, 2 with us as the heir.
+int HostMigration();
 
 }
 

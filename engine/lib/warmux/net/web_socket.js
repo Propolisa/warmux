@@ -19,6 +19,12 @@
 // ICE transport failed, or whose relay socket closed without a heartbeat
 // since (RELAY_GRACE_MS) reads as closed, as a broken TCP connection would.
 //
+// When a host leaves a room with clients, the relay hands it to the earliest
+// joined one (server/protocol.js, migrate): each client is told
+// (`host-left`, with a token for the heir) before its socket closes. A host
+// leaving on purpose closes its room first (wx_net_leave), so that its
+// clients are not dropped one by one before.
+//
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
 // bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
 // still connecting.
@@ -30,6 +36,7 @@ addToLibrary({
     HEARTBEAT_MS: 1000, HEARTBEAT_TIMEOUT_MS: 5000, RELAY_GRACE_MS: 2000,
     sockets: [null],
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome }
+    heirToken: '', // to host again the room whose host left us as its heir
 
     // A binary WebSocket, or null if the address is not a valid URL
     open(url) {
@@ -248,7 +255,8 @@ addToLibrary({
     const { address = 'warmux', locked = false } = Module.netHost || {};
     if (!WxNet.room) {
       const ws = WxNet.open(`${WxNet.endpoint(address, 'host')}?version=${
-        encodeURIComponent(UTF8ToString(version))}&locked=${locked ? 1 : 0}`);
+        encodeURIComponent(UTF8ToString(version))}&locked=${locked ? 1 : 0}&token=${WxNet.heirToken}`);
+      WxNet.heirToken = '';
       if (!ws) return 0;
       const room = WxNet.room = { ws, listening: true, pending: [], peers: new Map(), state: WxNet.CONNECTING };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
@@ -272,6 +280,7 @@ addToLibrary({
       if (typeof e.data !== 'string') return conn.push(new Uint8Array(e.data));
       const msg = JSON.parse(e.data);
       if (msg.type === 'welcome') WxNet.join(ws, conn, msg).catch(() => ws.close());
+      else if (msg.type === 'host-left') WxNet.heirToken = (conn.hostLeft = msg).token ?? '';
       else if (msg.sdp) conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
       else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
     };
@@ -279,8 +288,28 @@ addToLibrary({
     // host'): no need to wait for its silence.
     ws.onclose = ws.onerror = (e) => (['host left', 'closed by host'].includes(e.reason)
       ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn));
+    conn.ws = ws;
     WxNet.host = conn;
+    WxNet.heirToken = '';
     return WxNet.add(conn);
+  },
+
+  // Once a client's host closed the connection: whether the room goes on
+  // without it, 1 under an heir to rejoin, 2 with us as its heir, else 0;
+  // -1 while the relay may still tell (our socket to it is open).
+  wx_net_migration__deps: ['$WxNet'],
+  wx_net_migration: () => {
+    const conn = WxNet.host;
+    if (conn?.hostLeft) return conn.hostLeft.token ? 2 : 1;
+    return conn?.byPeer && conn.ws.readyState < 2 ? -1 : 0;
+  },
+
+  // A host leaves on purpose: its room closes before its links (see the top).
+  wx_net_leave__deps: ['$WxNet'],
+  wx_net_leave: () => {
+    const room = WxNet.room;
+    WxNet.room = null;
+    room?.ws.close(1000, 'host left');
   },
 
   // Whether the host closed this client's last connection (it left), rather

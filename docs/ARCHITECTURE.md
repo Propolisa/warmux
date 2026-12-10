@@ -245,7 +245,7 @@ relay at `Module.relayUrl`, else the page's own origin. Room names match
 
 | endpoint                                  | purpose                                                 |
 |-------------------------------------------|---------------------------------------------------------|
-| WS `/host/<room>?version=<v>&locked=0\|1`  | create a room (409 taken, 429 over the per-IP limit)    |
+| WS `/host/<room>?version=<v>&locked=0\|1`  | create a room (409 taken, 429 over the per-IP limit); `&token=` takes over one its host left |
 | WS `/join/<room>`                         | join (404 if missing)                                   |
 | WS `/rooms`                               | the room list, pushed on every change (use this in UIs) |
 | GET `/rooms`                              | `[{name, version, locked, players}]`, CORS-open         |
@@ -258,6 +258,13 @@ data as binary. On the host's socket every binary frame is `u8 type, u32 peer
 id (big endian), payload`: 1 = peer joined, 2 = data, 3 = peer left/drop it,
 4 = signaling text. Per IP and minute: 10 rooms, 60 joins or list
 subscriptions.
+
+**Host migration.** When the host of a room with peers leaves (its socket
+to the relay closes), the relay keeps the room listed (name, lock) for 20 s
+and sends every peer `{"type":"host-left"}` before closing its socket
+(`host left`); the earliest joined peer's message also carries a `token`.
+That heir hosts the room again with the token (no one else may meanwhile),
+and the others rejoin it (`migrate` in `protocol.js`, used by both relays).
 
 **Engine seam.** `engine/lib/warmux/net/web_sdlnet.cpp` implements the subset
 of SDL_net's TCP API that `WSocket` uses over the JS library `web_socket.js`
@@ -357,6 +364,23 @@ A client also knows whether its host closed the connection (the room or
 its link closed by the relay, the channel closed or aborted by the peer:
 it left) or the connection failed (`wx_net_host_left`).
 
+**Host leaving.** The room goes on (see "Host migration" above). A host that
+leaves on purpose (`Network::Disconnect`) closes its room before its links
+(`wx_net_leave`), so the relay migrates it rather than dropping its peers
+one by one. A client whose host closed its connection waits up to 3 s for
+the relay's verdict (`web::HostMigration`, `wx_net_migration`): the heir
+hosts the room again with the same name and password, the others retry
+joining it (for up to 20 s), and the page gets `net` `migrating` {message:
+host|join}, then `connected` and the new lobby. The page tells everyone, as
+a banner and the first chat line of the lobby: "Alice left; you are now the
+host" or "Alice left; Bob is now the host" (`hostNotice`, session.ts). Mid
+game, the match ends for the remaining players: lockstep has no master to
+take over (the new host would need the game's whole state, and every
+client a new connection to it), so each shows the results so far
+(`web::GameOver` from `Game::Run`) with the same banner, then the lobby under
+the new host. A host whose network fails instead (no message from the
+relay) still ends the game: "The connection to the host was lost."
+
 **Players leaving.** As natively, a left player's teams are abandoned
 (`WARMUX_DisconnectPlayer`) and the page gets `peer-left` {name} ("%s left
 the game"). The game master then removes them at the same frame for every
@@ -367,13 +391,18 @@ goes on, or ends with the results if one alliance remains. (Natively the
 stalled team is deleted, which leaves it in its group.) A client whose host
 left stops its game; when the engine leaves `RunNetworkGame` it emits `net`
 `disconnected` (`left` when the player chose to, `host-left` when a
-client's host closed the game, from its lobby or not, else `lost`) and the
+client's host closed the game and no heir took over, else `lost`) and the
 page shows why (App.vue `net-message`) over the Online menu. The master's last
 frame pack is flushed at the end of a game, so clients finish it too.
 
-`scripts/web-net-smoke.mjs` plays it all through the page in two or three
-headless Chromium players over a local relay (under two minutes, in CI's web
-job).
+A player's name is shown once even with several teams (`Player::UpdateNickname`
+joins distinct names), with its teams' flags in the lobby's player list. A
+master whose OK cannot start the game (its game mode does not load or has
+no such rules) is told so by a question instead of nothing.
+
+`scripts/web-net-smoke.mjs` plays it all through the page in two to three
+headless Chromium players over a local relay, or another with `RELAY=`
+(under two minutes, in CI's web job).
 
 ## Budgets
 

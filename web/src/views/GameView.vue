@@ -14,7 +14,7 @@ import TouchControls from '../touch/TouchControls.vue'
 import GameHud from '../hud/GameHud.vue'
 import WeaponsMenu from '../hud/WeaponsMenu.vue'
 import WorldOverlay from '../hud/WorldOverlay.vue'
-import { command, game, startGame } from '../engine/session'
+import { command, game, hostNotice, startGame } from '../engine/session'
 import WxQuestion from '../components/WxQuestion.vue'
 import { art, catalog, go, network, replayToWatch, setup } from '../store'
 import { play } from '../sound'
@@ -101,7 +101,7 @@ function closeSaveMessage() { saveMessage.value = null; if (leaveAfterSave) afte
 // lobby when the network game goes on (the engine is back in it).
 function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : afterResults() }
 function afterResults() {
-  if (game.network && game.net === 'connected' && game.lobby) game.phase = 'lobby'
+  if (game.network && game.net !== 'closed') game.phase = 'lobby'
   else done()
 }
 
@@ -125,7 +125,11 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     </div>
 
     <NetworkLobby v-if="game.phase === 'lobby' && game.lobby" class="overlay" :lobby="game.lobby" @leave="leaveLobby" />
-    <div v-if="leftNotice.length && game.phase !== 'lobby'" class="left-notice wx-box" role="alert">
+    <!-- The host left: the room goes on, hosted again by its heir, the others rejoin. -->
+    <div v-else-if="game.phase === 'lobby'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_network.jpg')})` }">
+      <p class="label" role="status">{{ hostNotice || t('Connecting to %s...', network?.room ?? '') }}</p>
+    </div>
+    <div v-if="leftNotice.length && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box" role="alert">
       <img :src="art('menu/warning.png')" alt="" />
       <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
     </div>
@@ -152,6 +156,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     </div>
 
     <WxMenu v-if="game.phase === 'results' && game.results" class="overlay" :ok="true" :cancel="false" @ok="resultsOk">
+      <p v-if="hostNotice" class="host-notice notice title" role="status">{{ hostNotice }}</p>
       <WxTabs v-model="resultsTab" :tabs="tabs">
         <div v-if="resultsTab === 'podium'" class="podium">
           <p class="title big">{{ t('Winner') }}</p>

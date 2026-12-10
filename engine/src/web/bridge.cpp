@@ -177,7 +177,7 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
-extern "C" int wx_net_host_left(); // lib/warmux/net/web_socket.js
+extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
 });
@@ -186,31 +186,63 @@ static void NetEvent(const std::string& state, const std::string& message = "")
   emit("net", ("{\"state\":" + Quote(state) + (message.empty() ? "" : ",\"message\":" + Quote(message)) + "}").c_str());
 }
 
+int web::HostMigration()
+{
+  for (double start = emscripten_get_now(); wx_net_migration() < 0 && emscripten_get_now() - start < 3000;)
+    wait_for_page(20);
+  return std::max(wx_net_migration(), 0);
+}
+
+// The host leaves a room to its heir for this long (server/protocol.js MIGRATE_MS):
+// the others retry joining it meanwhile.
+static const double MIGRATE_MS = 20000;
+
+static connection_state_t Connect(bool host, bool rejoin)
+{
+  if (host) {
+    set_net_host(net.address.c_str(), !net.password.empty());
+    return Network::ServerStart(WARMUX_NETWORK_PORT, net.room, net.password);
+  }
+  connection_state_t conn;
+  double start = emscripten_get_now();
+  while ((conn = Network::ClientStart(net.address, WARMUX_NETWORK_PORT, net.password)) != CONNECTED
+         && rejoin && !web::NetQuitRequested() && emscripten_get_now() - start < MIGRATE_MS)
+    wait_for_page(500);
+  return conn;
+}
+
 // Connects through the relay, then runs the engine's lobby (team choice,
-// chat, start) and the game, as NetworkConnectionMenu does natively.
+// chat, start) and the game, as NetworkConnectionMenu does natively. When a
+// client's host leaves, the room goes on: its heir hosts it again and the
+// others rejoin (`net` migrating {message: host|join}).
 static void RunNetworkGame()
 {
   GetTeamsList(); // load teams before networking starts
-  bool host = net.role == "host";
   if (!net.nickname.empty()) setenv("USER", net.nickname.c_str(), 1); // Player::GetDefaultNickname, team player names
-  if (host) set_net_host(net.address.c_str(), !net.password.empty());
-  connection_state_t conn = host ? Network::ServerStart(WARMUX_NETWORK_PORT, net.room, net.password)
-                                 : Network::ClientStart(net.address, WARMUX_NETWORK_PORT, net.password);
-  if (conn != CONNECTED || !Network::IsConnected()) {
+  for (int migration = 0;;) {
+    bool host = net.role == "host";
+    connection_state_t conn = Connect(host, migration == 1);
+    if (conn != CONNECTED || !Network::IsConnected()) {
+      Network::Disconnect();
+      return migration == 1 ? NetEvent("disconnected", "host-left") : NetEvent("error", NetworkErrorToString(conn));
+    }
+    if (!web::NetQuitRequested()) { // the page may have left while connecting
+      NetEvent("connected");
+      NetworkMenu lobby;
+      Network::GetInstance()->network_menu = &lobby;
+      lobby.RunWeb(); // the page draws the lobby (web/lobby.cpp)
+      Network::GetInstance()->network_menu = NULL;
+    }
+    migration = host || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
-    return NetEvent("error", NetworkErrorToString(conn));
+    if (!migration) {
+      // left: the player chose to; host-left: a client's host closed the game;
+      // else the others left (the master) or the connection was lost
+      return NetEvent("disconnected", web::NetQuitRequested() ? "left" : !host && wx_net_host_left() ? "host-left" : "lost");
+    }
+    net.role = migration == 2 ? "host" : "join";
+    NetEvent("migrating", net.role);
   }
-  if (!web::NetQuitRequested()) { // the page may have left while connecting
-    NetEvent("connected");
-    NetworkMenu lobby;
-    Network::GetInstance()->network_menu = &lobby;
-    lobby.RunWeb(); // the page draws the lobby (web/lobby.cpp)
-    Network::GetInstance()->network_menu = NULL;
-  }
-  Network::Disconnect();
-  // left: the player chose to; host-left: a client's host closed the game;
-  // else the others left (the master) or the connection was lost
-  NetEvent("disconnected", web::NetQuitRequested() ? "left" : !host && wx_net_host_left() ? "host-left" : "lost");
 }
 
 // Whose turn it is, for the touch controls: {mine: a local human plays now,

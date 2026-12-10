@@ -327,10 +327,17 @@ bool NetworkMenu::signal_ok()
     play_ok_sound();
 
     if (Network::GetInstance()->IsGameMaster()) {
-      GameMode::GetInstance()->Load();
+      bool loaded = GameMode::GetInstance()->Load();
 #ifdef __EMSCRIPTEN__
       web::ApplyGameRules(); // the UI's Game tab, as for a local game
 #endif
+      if (!loaded || !Game::HasRules(GameMode::GetRef().rules)) {
+        Question q(Question::WARNING);
+        q.Set(Format(_("Unable to start the game: the game mode \"%s\" is invalid."),
+                     Config::GetInstance()->GetGameMode().c_str()), true, 0);
+        q.Ask();
+        goto error;
+      }
     }
 
     Game::GetInstance()->Start();

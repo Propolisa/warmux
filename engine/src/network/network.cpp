@@ -335,6 +335,10 @@ Player * Network::LockRemoteHostsAndGetPlayer(uint player_id)
 
 //-----------------------------------------------------------------------------
 
+#ifdef __EMSCRIPTEN__
+extern "C" void wx_net_leave(); // lib/warmux/net/web_socket.js
+#endif
+
 // Static method
 void Network::Disconnect()
 {
@@ -347,6 +351,10 @@ void Network::Disconnect()
   ActionHandler::GetInstance()->Flush();
 
   if (singleton) {
+#ifdef __EMSCRIPTEN__
+    if (singleton->IsServer())
+      wx_net_leave(); // the relay hands the room to the earliest joined client
+#endif
     NetworkThread::Stop();
     singleton->DisconnectNetwork();
     delete singleton;
