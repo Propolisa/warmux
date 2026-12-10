@@ -88,6 +88,26 @@ bottom bar and the UI's pause button all lead to the same Vue pause menu.
 The UI closes its menus on Esc *release*, as the engine acts on release, so
 the key never reaches the game.
 
+**In-game HUD** (`web/src/hud`, `engine/src/web/hud.cpp`). On the web the
+engine no longer draws its bottom bar, small interface and weapons menu
+(`Interface::WebHud()`; the replay toolbar stays the engine's): once a frame
+`web::ReportHud()` sends what they would show, each only on change: `hud`
+(the character under the cursor or playing: name, energy of
+`init_energy`, team, head commander; the active weapon, name, ammo (-1:
+unlimited); wind -100..100; every team's energy, rank, color; `shown` (F9,
+walking), `mine` (a local human plays), `menu`), `hud-time` (turn seconds
+or null, the hourglass' `total`, `emergency`, game `clock`; at most once a
+second) and `weapons-menu` (`open`; while open `current`, `usable` and the
+weapons: id, name, category 1-7, ammo, `wait` turns). Vue draws them in
+HTML/CSS/SVG and sends the clicks back through `wx_command`: `hud-click` /
+`hud-long-click` {target: character, weapon, clock} run the bar's own click
+logic (`Interface::WebClick`), `pick-weapon` {id} is `WeaponsMenu::Pick` (as a
+click on the engine's menu), `close-weapons-menu`, and `hud-rect` {bottom}
+keeps the strength bar above the HTML bar. Right click and keys still open
+and close the menu in the engine. The HUD publishes the rectangle it covers
+as `--hud-rect-{left,top,width,height}` and `--hud-clear` on `:root` (and
+`hud.rect`) for the controls that must avoid it.
+
 **Touch controls** (`web/src/touch`) replace the engine's touch control
 bar on the web: HTML buttons press the engine's actions by name
 (`wx_command` `key`, through `ManMachineInterface::HandleAction`, so key
