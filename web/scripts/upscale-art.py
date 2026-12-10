@@ -8,7 +8,8 @@ Model: Real-ESRGAN x4plus_anime_6B (BSD-3, xinntao/Real-ESRGAN), ONNX export fro
 Every image is upscaled 4x by the model, then (if a smaller target scale is
 listed below) Lanczos-downsampled to that scale. Alpha is upscaled by running the
 alpha channel through the model as a grey image (as Real-ESRGAN's own
-inference script does). Opaque photos/backgrounds -> WebP q88, everything
+inference script does); the model and Lanczos leave a faint haze (alpha 1-16) over
+the original's transparent areas, which clean() clears. Opaque photos/backgrounds -> WebP q88, everything
 with alpha -> optimized PNG (the small menu icons -> WebP, see below). Images containing small text (help_*) are
 left out (see KEPT); i_network and the tiny player_* icons use Lanczos (see CLASSICAL).
 
@@ -43,6 +44,10 @@ JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA
 # The player kinds (38 x 30, team boxes): Lanczos (see CLASSICAL), at their own size (see WRAP).
 PLAYERS = [f'menu/player_{w}_{k}.png' for w in ['local', 'remote'] for k in ['human', 'ai', 'ai_dumb', 'ai_strong']]
 JOBS += [(p, 4, 'webp') for p in PLAYERS]
+# The original touch bar, whose buttons the touch controls show: its pictures on
+# their own, without the bar's translucent white (see UNPANEL).
+JOBS += [('interface/not_skin/background_control_interface.png', 3, 'webp')]
+UNPANEL = {'interface/not_skin/background_control_interface.png': 340}  # x of an empty column of the bar
 # Buttons and icons with no vector original (the others: vector-icons.mjs).
 JOBS += [(f'menu/{n}.png', 4, 'webp') for n in
          ['save', 'warning', 'refresh', 'add_custom_team', 'del_custom_team', 'display_energy', 'display_name', 'multisky',
@@ -92,6 +97,30 @@ def upscale(sess, im):
         al = sr(sess, np.repeat(a[..., 3:4], 3, axis=2)).mean(axis=2, keepdims=True)
         rgb = np.concatenate([rgb, al], axis=2)
     return Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), 'RGBA' if has_alpha else 'RGB')
+
+
+def clean(big, orig):
+    """Fully transparent wherever the original is, more than a pixel away from its art."""
+    a = np.asarray(orig.convert('RGBA'))[..., 3]
+    if a.min() == 255:
+        return big
+    from PIL import ImageFilter
+    near = Image.fromarray(a).filter(ImageFilter.MaxFilter(3)).resize(big.size, Image.NEAREST)
+    out = np.array(big.convert('RGBA'))
+    out[np.asarray(near) == 0] = 0
+    return Image.fromarray(out)
+
+
+def unpanel(im, x):
+    """Takes the translucent white panel out from under the art: each row's panel
+    alpha p is read in column x, and art (aF, F) over it composited back out of
+    P = aF + p (1 - aF), P C = aF F + (1 - aF) p 255."""
+    a = np.asarray(im.convert('RGBA'), np.float32) / 255
+    p = a[:, x:x + 1, 3:4]
+    af = np.clip((a[..., 3:4] - p) / (1 - p + 1e-6), 0, 1)
+    af[af < 0.02] = 0  # rounding of the panel's own alpha
+    f = np.clip((a[..., :3] * a[..., 3:4] - (1 - af) * p) / np.maximum(af, 1e-6), 0, 1)
+    return Image.fromarray((np.concatenate([f, af], axis=2) * 255 + 0.5).astype(np.uint8), 'RGBA')
 
 
 def centre(im):
@@ -217,6 +246,8 @@ def main():
         if not os.path.exists(src):
             continue
         orig = Image.open(src)
+        if rel in UNPANEL:
+            orig = unpanel(orig, UNPANEL[rel])
         if rel in CLASSICAL:
             from PIL import ImageFilter
             big = orig.convert('RGBA').resize((orig.width * 4, orig.height * 4), Image.LANCZOS)
@@ -225,6 +256,7 @@ def main():
             big = upscale(sess, orig)
         if scale != 4:
             big = big.resize((orig.width * scale, orig.height * scale), Image.LANCZOS)
+        big = clean(big, orig)
         if rel in CENTRE:
             big = centre(big)
         # repo-root logo.png -> hd/logo.png; everything else mirrors engine/data
