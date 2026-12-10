@@ -372,6 +372,10 @@ AffineTransform2D WeaponsMenu::ComputeWeaponTransformation()
 
 void WeaponsMenu::Draw()
 {
+#ifdef __EMSCRIPTEN__
+  if (Interface::GetInstance()->GetMode() != Interface::MODE_REPLAY)
+    return; // the page draws it (web/hud.cpp)
+#endif
   if (!show && (motion_start_time == 0 || GameTime::GetInstance()->Read() >= motion_start_time + GetIconsDrawTime()))
     return;
 
@@ -422,14 +426,17 @@ bool WeaponsMenu::ActionClic(const Point2i &/*mouse_pos*/)
   Weapon * tmp = UpdateCurrentOverflyItem(weapons_menu);
   if (!tmp)
     tmp = UpdateCurrentOverflyItem(tools_menu);
-  if (tmp) {
-    // Check we have enough ammo
-    int nb_bullets = ActiveTeam().ReadNbAmmos(tmp->GetType());
-    if ((nb_bullets == INFINITE_AMMO || nb_bullets > 0) && ActiveTeam().GetWeapon().CanChangeWeapon()) {
-      ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_PLAYER_CHANGE_WEAPON, tmp->GetType()));
-      Hide(false);
-      return true;
-    }
+  return tmp && Pick(tmp);
+}
+
+bool WeaponsMenu::Pick(Weapon * weapon)
+{
+  // Check we have enough ammo
+  int nb_bullets = ActiveTeam().ReadNbAmmos(weapon->GetType());
+  if ((nb_bullets == INFINITE_AMMO || nb_bullets > 0) && ActiveTeam().GetWeapon().CanChangeWeapon()) {
+    ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_PLAYER_CHANGE_WEAPON, weapon->GetType()));
+    Hide(false);
+    return true;
   }
   return false;
 }

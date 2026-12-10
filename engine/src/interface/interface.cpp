@@ -160,6 +160,10 @@ Interface::Interface()
   , mask(NULL)
   , scratch(NULL)
 {
+#ifdef __EMSCRIPTEN__
+  web_bottom = 0;
+  turn_duration = 0;
+#endif
   Profile *res = GetResourceManager().LoadXMLProfile("graphism.xml", false);
 
   m_text_color = LOAD_RES_COLOR("interface/text_color");
@@ -587,6 +591,16 @@ void Interface::Draw()
   if (display_minimap)
     DrawMapPreview();
 
+#ifdef __EMSCRIPTEN__
+  if (WebHud()) { // the page draws the bar and the weapons menu
+    Point2i pos((window.GetWidth() - weapon_strength_bar.GetWidth())>>1,
+                window.GetHeight() - weapon_strength_bar.GetHeight() - web_bottom - MARGIN);
+    weapon_strength_bar.DrawXY(pos);
+    help->Draw();
+    return;
+  }
+#endif
+
   // Position on the screen
   Point2i barPos((window.GetWidth() - weapon_strength_bar.GetWidth())>>1,
                  window.GetHeight() - weapon_strength_bar.GetHeight() - default_toolbar.GetHeight() - MARGIN);
@@ -685,6 +699,10 @@ void Interface::UpdateTimer(uint utimer, bool emergency, bool reset_anim)
   remaining_turn_time = utimer;
 
   if (prev_clock != clock || reset_anim) {
+#ifdef __EMSCRIPTEN__
+    if (clock == clock_normal)
+      turn_duration = utimer;
+#endif
 
     if (clock == clock_normal) {
       uint frame_delay = utimer * 1000 / clock->GetFrameCount();
@@ -1077,7 +1095,9 @@ bool Interface::ActionClickDown(const Point2i &mouse_pos)
 {
   Surface& window = GetMainWindow();
 
-  if (IsDisplayed()) {
+  if (WebHud()) {
+    // The page's bar gets its own clicks
+  } else if (IsDisplayed()) {
     Rectanglei menu_button(Point2i(), default_toolbar.GetSize());
     if (menu_button.Contains(mouse_pos-bottom_bar_pos)) {
       switch (AnyClick(mouse_pos, CLICK_TYPE_DOWN)) {
@@ -1111,7 +1131,7 @@ bool Interface::ActionClickDown(const Point2i &mouse_pos)
 
 bool Interface::ActionLongClick(const Point2i &mouse_pos, const Point2i& old_mouse_pos)
 {
-  if (IsDisplayed()) {
+  if (IsDisplayed() && !WebHud()) {
     switch (AnyClick(mouse_pos, CLICK_TYPE_LONG, old_mouse_pos)) {
       case -1: break;
       case 0: return false;
@@ -1133,7 +1153,9 @@ bool Interface::ActionClickUp(const Point2i &mouse_pos, const Point2i &old_click
 {
   Surface &  window  = GetMainWindow();
 
-  if (IsDisplayed()) {
+  if (WebHud()) {
+    // The page's bar and weapons menu get their own clicks
+  } else if (IsDisplayed()) {
     if (mode == MODE_CONTROL) {
       ActiveCharacter().HandleKeyReleased_MoveLeft(false);
       ActiveCharacter().HandleKeyReleased_MoveRight(false);
@@ -1202,7 +1224,7 @@ bool Interface::ActionDoubleClick(const Point2i &/*mouse_pos*/) {
 
 bool Interface::Intersect(const Point2i &mouse_pos)
 {
-  if (!IsDisplayed())
+  if (!IsDisplayed() || WebHud())
     return false;
 
   return Rectanglei(GetMenuPosition(), GetSize()).Contains(mouse_pos);
@@ -1224,3 +1246,29 @@ void HideGameInterface()
   Mouse::GetInstance()->Hide();
   interf->Hide();
 }
+
+#ifdef __EMSCRIPTEN__
+void Interface::WebClick(const std::string& target, bool long_click)
+{
+  const Team& team = ActiveTeam();
+  if (target == "character") { // DefaultClick(), character_button
+    if (long_click)
+      Camera::GetInstance()->CenterOnActiveCharacter();
+    else if (team.IsLocalHuman() && GameMode::GetInstance()->AllowCharacterSelection()) {
+      ActiveTeam().NextCharacter();
+      ActionHandler::GetInstance()->NewActionActiveCharacter();
+    }
+  } else if (target == "weapon") { // AnyClick(), weapon_button
+    if (long_click) {
+      help->SetWeapon(team.AccessWeapon());
+      help->SwitchDisplay();
+    } else if (team.IsLocalHuman() && !ActiveCharacter().IsDead()
+               && Game::GetInstance()->ReadState() == Game::PLAYING
+               && !Replay::GetConstInstance()->IsPlaying()) {
+      weapons_menu.SwitchDisplay();
+    }
+  } else if (target == "clock" && !long_click) { // AnyClick(), clock_button
+    Game::GetInstance()->UserAsksForMenu();
+  }
+}
+#endif

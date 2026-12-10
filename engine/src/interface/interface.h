@@ -21,6 +21,7 @@
 
 #ifndef INTERFACE_H
 #define INTERFACE_H
+#include <string>
 #include <vector>
 #include <WARMUX_base.h>
 #include <WARMUX_singleton.h>
@@ -140,6 +141,15 @@ private:
 
   void LoadDataInternal(Profile *res);
   int GetHeight() const;
+#ifdef __EMSCRIPTEN__
+  // The web page draws the bottom bar and the weapons menu in HTML
+  // (web/hud.cpp reports their state); the engine keeps their logic.
+  int web_bottom;      // frame pixels at the bottom covered by the page's HUD
+  uint turn_duration;  // the turn timer when its hourglass was last turned
+  bool WebHud() const { return mode != MODE_REPLAY; }
+#else
+  bool WebHud() const { return false; }
+#endif
   Point2i GetSize() const { return Point2i(GetWidth(), GetHeight()); }
 
   // Handle clicks for various states of the interface
@@ -188,6 +198,19 @@ public:
 
   int GetMenuHeight() const;
   int GetWidth() const { return default_toolbar.GetWidth(); }
+
+#ifdef __EMSCRIPTEN__
+  // For the page's HUD (web/hud.cpp): what Draw() would show, and its clicks.
+  void SetWebBottom(int pixels) { web_bottom = pixels; }
+  bool IsTimerDisplayed() const { return display_timer; }
+  uint GetRemainingTurnTime() const { return remaining_turn_time; }
+  uint GetTurnDuration() const { return turn_duration; }
+  bool IsEmergency() const { return clock && clock == clock_emergency; }
+  int GetWind() const { return wind_bar.GetCurrentValue(); }
+  // A click (or long click) on the page's character, weapon or clock, as
+  // AnyClick() and DefaultClick() handle it on the engine's bar.
+  void WebClick(const std::string& target, bool long_click);
+#endif
 };
 
 void AbsoluteDraw(const Surface& s, const Point2i& pos);

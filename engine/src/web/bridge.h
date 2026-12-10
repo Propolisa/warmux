@@ -30,6 +30,12 @@ void Breathe();
 #else
 inline void Breathe() {}
 #endif
+// The page's HUD (web/hud.cpp): reports the bottom bar and the weapons menu
+// once a frame (events only on change), resets for a new game, and runs the
+// HUD's commands of wx_command (false: not one of them).
+void ReportHud();
+void HudReset();
+bool HudCommand(const std::string& type, const std::string& arg, double value);
 /** One of the game's loading steps (LoadingScreen::StartLoading) for the progress bar. */
 void LoadingStep(unsigned step, unsigned steps, const std::string& label);
 

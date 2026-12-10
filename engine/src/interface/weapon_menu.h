@@ -96,6 +96,8 @@ public:
   void SetHelp(const std::ostringstream&) const { };
   bool IsDisplayed() const { return show; };
   bool ActionClic(const Point2i &mouse_pos);
+  // Takes `weapon` if it has ammo and the weapon may change now; hides the menu.
+  bool Pick(Weapon * weapon);
   Sprite * GetInfiniteSymbol() const;
   Weapon * UpdateCurrentOverflyItem(const Polygon * poly);
   uint GetJellyTime() const { return jelly_time; };
