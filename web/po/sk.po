@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Pripravení: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s opustil hru"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s odišiel; hostiteľom je teraz %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s odišiel; pripájanie k novému hostiteľovi..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s odišiel; teraz si hostiteľom ty"
+
+msgid "(host)"
+msgstr "(hostiteľ)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "Pridať tím"
+
+msgid "Aim: a little for fine aim"
+msgstr "Mierenie: trochu pre jemné mierenie"
+
+msgid "All the other players left the game."
+msgstr "Všetci ostatní hráči opustili hru."
+
+msgid "Alliance (change)"
+msgstr "Aliancia (zmeniť)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Nesprávna verzia: %s != %s"
+
+msgid "Cancel"
+msgstr "Zrušiť"
+
+msgid "Center the camera"
+msgstr "Vycentrovať kameru"
+
+msgid "Choose a weapon"
+msgstr "Vybrať zbraň"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Vybrať zbraň; − a + nastavujú jej časovač alebo uhol"
+
+msgid "Close"
+msgstr "Zavrieť"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Pripájanie k %s..."
+
+msgid "Controller"
+msgstr "Ovládač"
+
+msgid "Controller connected"
+msgstr "Ovládač pripojený"
+
+msgid "Controller disconnected"
+msgstr "Ovládač odpojený"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Nepodarilo sa stiahnuť %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Nepodarilo sa načítať herné dáta (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Mapa %s sa nenašla"
+
+msgid "Custom teams"
+msgstr "Vlastné tímy"
+
+msgid "Decrease"
+msgstr "Znížiť"
+
+msgid "Delete team"
+msgstr "Zmazať tím"
+
+msgid "Double-tap"
+msgstr "Dvojité ťuknutie"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Dvojitým ťuknutím zhodíš padajúcu bonusovú debnu"
+
+msgid "Drag"
+msgstr "Ťahanie"
+
+msgid "Drag the battlefield to look around"
+msgstr "Ťahaj bojisko a rozhliadni sa"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Ťahaj bojisko a rozhliadni sa, ťuknutím naň vyber cieľ"
+
+msgid "Dumb AI"
+msgstr "Hlúpa AI"
+
+msgid "Error"
+msgstr "Chyba"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Chyba: nemožno kontaktovať prenosový server %s na hľadanie internetovej hry"
+
+msgid "Faster"
+msgstr "Rýchlejšie"
+
+msgid "Game mode file name"
+msgstr "Názov súboru herného módu"
+
+msgid "Hold"
+msgstr "Podržanie"
+
+msgid "Hold to charge, release to fire"
+msgstr "Podrž na nabitie, pusti na výstrel"
+
+msgid "Human"
+msgstr "Človek"
+
+msgid "Increase"
+msgstr "Zvýšiť"
+
+msgid "Install"
+msgstr "Nainštalovať"
+
+msgid "Jump, high jump and back jump"
+msgstr "Skok, vysoký skok a skok dozadu"
+
+msgid "Left click"
+msgstr "Ľavé kliknutie"
+
+msgid "Look around"
+msgstr "Rozhliadnuť sa"
+
+msgid "Look around, center the camera"
+msgstr "Rozhliadnuť sa, vycentrovať kameru"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Ponuky: smerový ovládač alebo ľavá páčka na pohyb, A na výber, B späť, LB a RB prepínajú karty"
+
+msgid "Middle click"
+msgstr "Stredné kliknutie"
+
+msgid "Middle drag"
+msgstr "Ťahanie stredným tlačidlom"
+
+msgid "More"
+msgstr "Viac"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Viac (minimapa, hlasitosť, chat, pomoc), vycentrovať kameru, ďalšia postava"
+
+msgid "Next"
+msgstr "Ďalej"
+
+msgid "Next custom team"
+msgstr "Ďalší vlastný tím"
+
+msgid "Next tab"
+msgstr "Ďalšia karta"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Zatiaľ žiadny uložený záznam: ulož si ho po hre, vo výsledkoch."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK spustí hru, keď budú všetci pripravení"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauza; viac (minimapa, hlasitosť, chat, pomoc)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Vyber si tím (alebo tímy), potom OK: pripravený"
+
+msgid "Player name"
+msgstr "Meno hráča"
+
+msgid "Players"
+msgstr "Hráči"
+
+msgid "Please choose a game name"
+msgstr "Prosím, zvoľ názov hry"
+
+msgid "Please select a game"
+msgstr "Prosím, vyber hru"
+
+msgid "Previous custom team"
+msgstr "Predchádzajúci vlastný tím"
+
+msgid "Previous tab"
+msgstr "Predchádzajúca karta"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Zatlač ju hore alebo dole na mierenie: trochu pre jemné mierenie"
+
+msgid "Push the stick sideways to walk"
+msgstr "Zatlač páčku do strany na chôdzu"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Zatlač páčku do strany na chôdzu: trochu pre malé opatrné kroky, naplno pre beh"
+
+msgid "Push the stick up or down to aim"
+msgstr "Zatlač páčku hore alebo dole na mierenie"
+
+msgid "Refresh"
+msgstr "Obnoviť"
+
+msgid "Right click"
+msgstr "Pravé kliknutie"
+
+msgid "Save"
+msgstr "Uložiť"
+
+msgid "Send"
+msgstr "Odoslať"
+
+msgid "Show the walkthrough in game"
+msgstr "Zobraziť sprievodcu v hre"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Do strany chôdza, hore alebo dole mierenie: trochu pre presnosť, naplno pre rýchlosť"
+
+msgid "Skip"
+msgstr "Preskočiť"
+
+msgid "Slow connection, retrying..."
+msgstr "Pomalé pripojenie, skúšam znova..."
+
+msgid "Slower"
+msgstr "Pomalšie"
+
+msgid "Starting engine"
+msgstr "Spúšťanie enginu"
+
+msgid "Stop"
+msgstr "Zastaviť"
+
+msgid "Strength"
+msgstr "Sila"
+
+msgid "Strong AI"
+msgstr "Silná AI"
+
+msgid "Tap"
+msgstr "Ťuknutie"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Tím: %s (zmeniť)"
+
+msgid "The connection to the host was lost."
+msgstr "Spojenie s hostiteľom sa stratilo."
+
+msgid "The host"
+msgstr "Hostiteľ"
+
+msgid "The host left the game."
+msgstr "Hostiteľ opustil hru."
+
+msgid "The walkthrough will show in game"
+msgstr "Sprievodca sa zobrazí v hre"
+
+msgid "The weapon's timer or angle"
+msgstr "Časovač alebo uhol zbrane"
+
+msgid "Touch and hold"
+msgstr "Dlhé podržanie"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Podrž prst na bojisku na výber zbrane"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Podrž prst na bojisku na otvorenie ponuky zbraní"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Dva joysticky (pohyb, mierenie)?"
+
+msgid "Unpacking data"
+msgstr "Rozbaľovanie dát"
+
+msgid "Waiting for the host to start the game"
+msgstr "Čaká sa, kým hostiteľ spustí hru"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Chôdza: trochu pre malé opatrné kroky, naplno pre beh"
+
+msgid "Warmux party"
+msgstr "Warmux párty"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Ponuka zbraní, predchádzajúca a ďalšia zbraň"
+
+msgid "Wind"
+msgstr "Vietor"
+
+msgid "Wind strength and direction."
+msgstr "Sila a smer vetra."
+
+msgid "characters"
+msgstr "postavy"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "prijatých %s z %s bajtov"
+
+msgid "not ready"
+msgstr "nepripravený"
+
+msgid "ready"
+msgstr "pripravený"

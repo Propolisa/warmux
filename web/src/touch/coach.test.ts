@@ -2,14 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 
 vi.mock('../store', () => ({ persisted: <T extends object>(_: string, defaults: T) => reactive(defaults) }))
+vi.mock('../i18n', () => ({ t: (msgid: string) => msgid }))
 vi.useFakeTimers()
-const { WALKTHROUGH, coach, currentMark, did, endWalkthrough, input, nextStep, offerWalkthrough, padWalkthrough, replayWalkthrough, watchHesitation } = await import('./coach')
+const { coach, currentMark, did, endWalkthrough, input, nextStep, offerWalkthrough, padWalkthrough, replayWalkthrough, touchWalkthrough, watchHesitation } = await import('./coach')
 
 describe('walkthrough', () => {
   it('shows once per version, step by step, and again when asked', () => {
     offerWalkthrough()
-    expect(currentMark()).toBe(WALKTHROUGH[0])
-    WALKTHROUGH.forEach(() => nextStep())
+    expect(currentMark()).toEqual(touchWalkthrough()[0])
+    touchWalkthrough().forEach(() => nextStep())
     expect(currentMark()).toBeNull()
     offerWalkthrough()
     expect(coach.step).toBe(-1)

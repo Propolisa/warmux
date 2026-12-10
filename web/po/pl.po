@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Gotowi: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s opuścił grę"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s odszedł; hostem jest teraz %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s odszedł; dołączanie do nowego hosta..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s odszedł; teraz ty jesteś hostem"
+
+msgid "(host)"
+msgstr "(host)"
+
+msgid "AI"
+msgstr "SI"
+
+msgid "Add team"
+msgstr "Dodaj drużynę"
+
+msgid "Aim: a little for fine aim"
+msgstr "Celowanie: lekko, by celować precyzyjnie"
+
+msgid "All the other players left the game."
+msgstr "Wszyscy pozostali gracze opuścili grę."
+
+msgid "Alliance (change)"
+msgstr "Sojusz (zmień)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Zła wersja: %s != %s"
+
+msgid "Cancel"
+msgstr "Anuluj"
+
+msgid "Center the camera"
+msgstr "Wyśrodkuj kamerę"
+
+msgid "Choose a weapon"
+msgstr "Wybierz broń"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Wybierz broń; − i + ustawiają jej zapalnik lub kąt"
+
+msgid "Close"
+msgstr "Zamknij"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Łączenie z %s..."
+
+msgid "Controller"
+msgstr "Kontroler"
+
+msgid "Controller connected"
+msgstr "Kontroler podłączony"
+
+msgid "Controller disconnected"
+msgstr "Kontroler odłączony"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Nie udało się pobrać %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Nie udało się wczytać danych gry (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Nie znaleziono mapy %s"
+
+msgid "Custom teams"
+msgstr "Własne drużyny"
+
+msgid "Decrease"
+msgstr "Zmniejsz"
+
+msgid "Delete team"
+msgstr "Usuń drużynę"
+
+msgid "Double-tap"
+msgstr "Podwójne dotknięcie"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Dotknij dwukrotnie, by zrzucić spadającą skrzynkę z bonusem"
+
+msgid "Drag"
+msgstr "Przeciągnięcie"
+
+msgid "Drag the battlefield to look around"
+msgstr "Przeciągnij pole bitwy, by się rozejrzeć"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Przeciągnij pole bitwy, by się rozejrzeć, dotknij je, by wybrać cel"
+
+msgid "Dumb AI"
+msgstr "Głupia SI"
+
+msgid "Error"
+msgstr "Błąd"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Błąd: nie można połączyć się z serwerem pośredniczącym %s, by znaleźć grę w internecie"
+
+msgid "Faster"
+msgstr "Szybciej"
+
+msgid "Game mode file name"
+msgstr "Nazwa pliku trybu gry"
+
+msgid "Hold"
+msgstr "Przytrzymanie"
+
+msgid "Hold to charge, release to fire"
+msgstr "Przytrzymaj, by naładować, puść, by wystrzelić"
+
+msgid "Human"
+msgstr "Człowiek"
+
+msgid "Increase"
+msgstr "Zwiększ"
+
+msgid "Install"
+msgstr "Zainstaluj"
+
+msgid "Jump, high jump and back jump"
+msgstr "Skok, wysoki skok i skok wsteczny"
+
+msgid "Left click"
+msgstr "Lewy klik"
+
+msgid "Look around"
+msgstr "Rozejrzyj się"
+
+msgid "Look around, center the camera"
+msgstr "Rozejrzyj się, wyśrodkuj kamerę"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menu: krzyżak lub lewa gałka, by się poruszać, A, by wybrać, B, by wrócić, LB i RB, by zmienić kartę"
+
+msgid "Middle click"
+msgstr "Środkowy klik"
+
+msgid "Middle drag"
+msgstr "Przeciąganie środkowym przyciskiem"
+
+msgid "More"
+msgstr "Więcej"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Więcej (miniatura mapy, głośność, chat, pomoc), wyśrodkuj kamerę, następna postać"
+
+msgid "Next"
+msgstr "Dalej"
+
+msgid "Next custom team"
+msgstr "Następna własna drużyna"
+
+msgid "Next tab"
+msgstr "Następna karta"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Brak zapisanych powtórek: zapisz jedną po grze, w wynikach."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK rozpoczyna grę, gdy wszyscy są gotowi"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauza; więcej (miniatura mapy, głośność, chat, pomoc)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Wybierz swoją drużynę (lub drużyny), potem OK: gotowy"
+
+msgid "Player name"
+msgstr "Nazwa gracza"
+
+msgid "Players"
+msgstr "Gracze"
+
+msgid "Please choose a game name"
+msgstr "Wybierz nazwę gry"
+
+msgid "Please select a game"
+msgstr "Wybierz grę"
+
+msgid "Previous custom team"
+msgstr "Poprzednia własna drużyna"
+
+msgid "Previous tab"
+msgstr "Poprzednia karta"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Wychyl ją w górę lub w dół, by celować: lekko, by celować precyzyjnie"
+
+msgid "Push the stick sideways to walk"
+msgstr "Wychyl gałkę w bok, by iść"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Wychyl gałkę w bok, by iść: lekko, by stawiać małe ostrożne kroki, do końca, by biec"
+
+msgid "Push the stick up or down to aim"
+msgstr "Wychyl gałkę w górę lub w dół, by celować"
+
+msgid "Refresh"
+msgstr "Odśwież"
+
+msgid "Right click"
+msgstr "Prawy klik"
+
+msgid "Save"
+msgstr "Zapisz"
+
+msgid "Send"
+msgstr "Wyślij"
+
+msgid "Show the walkthrough in game"
+msgstr "Pokaż samouczek w grze"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "W bok, by iść, w górę lub w dół, by celować: lekko dla precyzji, do końca dla szybkości"
+
+msgid "Skip"
+msgstr "Pomiń"
+
+msgid "Slow connection, retrying..."
+msgstr "Wolne połączenie, ponawianie..."
+
+msgid "Slower"
+msgstr "Wolniej"
+
+msgid "Starting engine"
+msgstr "Uruchamianie silnika"
+
+msgid "Stop"
+msgstr "Zatrzymaj"
+
+msgid "Strength"
+msgstr "Siła"
+
+msgid "Strong AI"
+msgstr "Silna SI"
+
+msgid "Tap"
+msgstr "Dotknięcie"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Drużyna: %s (zmień)"
+
+msgid "The connection to the host was lost."
+msgstr "Utracono połączenie z hostem."
+
+msgid "The host"
+msgstr "Host"
+
+msgid "The host left the game."
+msgstr "Host opuścił grę."
+
+msgid "The walkthrough will show in game"
+msgstr "Samouczek pojawi się w grze"
+
+msgid "The weapon's timer or angle"
+msgstr "Zapalnik lub kąt broni"
+
+msgid "Touch and hold"
+msgstr "Dotknij i przytrzymaj"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Dotknij i przytrzymaj pole bitwy, by wybrać broń"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Dotknij i przytrzymaj pole bitwy, by otworzyć menu uzbrojenia"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Dwa joysticki (ruch, celowanie)?"
+
+msgid "Unpacking data"
+msgstr "Rozpakowywanie danych"
+
+msgid "Waiting for the host to start the game"
+msgstr "Oczekiwanie, aż host rozpocznie grę"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Chodzenie: lekko, by stawiać małe ostrożne kroki, do końca, by biec"
+
+msgid "Warmux party"
+msgstr "Impreza Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Menu uzbrojenia, poprzednia i następna broń"
+
+msgid "Wind"
+msgstr "Wiatr"
+
+msgid "Wind strength and direction."
+msgstr "Siła i kierunek wiatru."
+
+msgid "characters"
+msgstr "postacie"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "odebrano %s z %s bajtów"
+
+msgid "not ready"
+msgstr "niegotowy"
+
+msgid "ready"
+msgstr "gotowy"

@@ -4,6 +4,8 @@
 // the compressed size). One download per file, shared by every caller; a
 // stalled download is retried, and everyone watching is told.
 
+import { t } from '../i18n'
+
 export interface Pack { name: string; map?: string; music?: string; size: number }
 export interface Manifest { packs: Pack[]; wasm: { size: number }; version: string }
 
@@ -48,7 +50,7 @@ async function fetchWithRetry(file: string, d: Download): Promise<ArrayBuffer> {
     try {
       return await fetchOnce(file, d)
     } catch (err) {
-      if (attempt >= RETRIES) throw new Error(`Could not download ${file}: ${(err as Error).message}`)
+      if (attempt >= RETRIES) throw new Error(t('Could not download %s: %s', file, (err as Error).message))
       d.stalled = true
       notify()
     }
@@ -75,7 +77,7 @@ async function fetchOnce(file: string, d: Download): Promise<ArrayBuffer> {
     notify()
   }
   clearTimeout(timer)
-  if (at !== d.total) throw new Error(`got ${at} of ${d.total} bytes`)
+  if (at !== d.total) throw new Error(t('got %s of %s bytes', at, d.total))
   return out.buffer
 }
 

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: et\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s valmis"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s lahkus mängust"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s lahkus; nüüd on host %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s lahkus; liitun uue hostiga..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s lahkus; nüüd oled host sina"
+
+msgid "(host)"
+msgstr "(host)"
+
+msgid "AI"
+msgstr "TI"
+
+msgid "Add team"
+msgstr "Lisa meeskond"
+
+msgid "Aim: a little for fine aim"
+msgstr "Sihtimine: natuke täpseks sihtimiseks"
+
+msgid "All the other players left the game."
+msgstr "Kõik teised mängijad lahkusid mängust."
+
+msgid "Alliance (change)"
+msgstr "Liit (muuda)"
+
+msgid "Auto"
+msgstr "Automaatne"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Vale versioon: %s != %s"
+
+msgid "Cancel"
+msgstr "Loobu"
+
+msgid "Center the camera"
+msgstr "Tsentreeri kaamera"
+
+msgid "Choose a weapon"
+msgstr "Vali relv"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Vali relv; − ja + seavad selle taimeri või nurga"
+
+msgid "Close"
+msgstr "Sulge"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Ühendun: %s..."
+
+msgid "Controller"
+msgstr "Mängupult"
+
+msgid "Controller connected"
+msgstr "Mängupult ühendatud"
+
+msgid "Controller disconnected"
+msgstr "Mängupult lahutatud"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Faili %s allalaadimine ebaõnnestus: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Mängu andmeid ei saanud laadida (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Mänguvälja %s ei leitud"
+
+msgid "Custom teams"
+msgstr "Omad meeskonnad"
+
+msgid "Decrease"
+msgstr "Vähenda"
+
+msgid "Delete team"
+msgstr "Kustuta meeskond"
+
+msgid "Double-tap"
+msgstr "Topeltpuudutus"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Puuduta kaks korda, et kukkuv boonuskast alla visata"
+
+msgid "Drag"
+msgstr "Lohistamine"
+
+msgid "Drag the battlefield to look around"
+msgstr "Lohista lahinguvälja, et ringi vaadata"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Lohista lahinguvälja, et ringi vaadata, puuduta seda, et sihtmärk valida"
+
+msgid "Dumb AI"
+msgstr "Rumal TI"
+
+msgid "Error"
+msgstr "Viga"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Viga: vahendusserveriga %s ei saa internetimängu otsimiseks ühendust"
+
+msgid "Faster"
+msgstr "Kiiremini"
+
+msgid "Game mode file name"
+msgstr "Mängurežiimi failinimi"
+
+msgid "Hold"
+msgstr "Hoidmine"
+
+msgid "Hold to charge, release to fire"
+msgstr "Hoia laadimiseks, lase lahti tulistamiseks"
+
+msgid "Human"
+msgstr "Inimene"
+
+msgid "Increase"
+msgstr "Suurenda"
+
+msgid "Install"
+msgstr "Paigalda"
+
+msgid "Jump, high jump and back jump"
+msgstr "Hüpe, kõrgushüpe ja tagurpidi hüpe"
+
+msgid "Left click"
+msgstr "Vasak klõps"
+
+msgid "Look around"
+msgstr "Vaata ringi"
+
+msgid "Look around, center the camera"
+msgstr "Vaata ringi, tsentreeri kaamera"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menüüd: ristnupp või vasak kang liigub, A valib, B läheb tagasi, LB ja RB vahetavad kaarti"
+
+msgid "Middle click"
+msgstr "Keskmine klõps"
+
+msgid "Middle drag"
+msgstr "Lohistamine keskmise nupuga"
+
+msgid "More"
+msgstr "Veel"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Veel (minikaart, helitugevus, vestlus, appi), tsentreeri kaamera, järgmine tegelane"
+
+msgid "Next"
+msgstr "Edasi"
+
+msgid "Next custom team"
+msgstr "Järgmine oma meeskond"
+
+msgid "Next tab"
+msgstr "Järgmine kaart"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Ühtegi kordust pole veel salvestatud: salvesta üks pärast mängu, tulemuste juures."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK alustab mängu, kui kõik on valmis"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Paus; veel (minikaart, helitugevus, vestlus, appi)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Vali oma meeskond (või meeskonnad), siis OK: valmis"
+
+msgid "Player name"
+msgstr "Mängija nimi"
+
+msgid "Players"
+msgstr "Mängijad"
+
+msgid "Please choose a game name"
+msgstr "Palun vali mängule nimi"
+
+msgid "Please select a game"
+msgstr "Palun vali mäng"
+
+msgid "Previous custom team"
+msgstr "Eelmine oma meeskond"
+
+msgid "Previous tab"
+msgstr "Eelmine kaart"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Lükka seda üles või alla sihtimiseks: natuke täpseks sihtimiseks"
+
+msgid "Push the stick sideways to walk"
+msgstr "Lükka kangi küljele kõndimiseks"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Lükka kangi küljele kõndimiseks: natuke väikesteks ettevaatlikeks sammudeks, lõpuni jooksmiseks"
+
+msgid "Push the stick up or down to aim"
+msgstr "Lükka kangi üles või alla sihtimiseks"
+
+msgid "Refresh"
+msgstr "Värskenda"
+
+msgid "Right click"
+msgstr "Parem klõps"
+
+msgid "Save"
+msgstr "Salvesta"
+
+msgid "Send"
+msgstr "Saada"
+
+msgid "Show the walkthrough in game"
+msgstr "Näita juhendit mängus"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Küljele kõndimiseks, üles või alla sihtimiseks: natuke täpsuseks, lõpuni kiiruseks"
+
+msgid "Skip"
+msgstr "Jäta vahele"
+
+msgid "Slow connection, retrying..."
+msgstr "Aeglane ühendus, proovin uuesti..."
+
+msgid "Slower"
+msgstr "Aeglasemalt"
+
+msgid "Starting engine"
+msgstr "Mootori käivitamine"
+
+msgid "Stop"
+msgstr "Peata"
+
+msgid "Strength"
+msgstr "Jõud"
+
+msgid "Strong AI"
+msgstr "Tugev TI"
+
+msgid "Tap"
+msgstr "Puudutus"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Meeskond: %s (muuda)"
+
+msgid "The connection to the host was lost."
+msgstr "Ühendus hostiga katkes."
+
+msgid "The host"
+msgstr "Host"
+
+msgid "The host left the game."
+msgstr "Host lahkus mängust."
+
+msgid "The walkthrough will show in game"
+msgstr "Juhend ilmub mängus"
+
+msgid "The weapon's timer or angle"
+msgstr "Relva taimer või nurk"
+
+msgid "Touch and hold"
+msgstr "Pikk puudutus"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Hoia sõrme lahinguväljal, et relv valida"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Hoia sõrme lahinguväljal, et relvamenüü avada"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Kaks juhtkangi (liikumine, sihtimine)?"
+
+msgid "Unpacking data"
+msgstr "Andmete lahtipakkimine"
+
+msgid "Waiting for the host to start the game"
+msgstr "Ootan, et host mängu alustaks"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Kõndimine: natuke väikesteks ettevaatlikeks sammudeks, lõpuni jooksmiseks"
+
+msgid "Warmux party"
+msgstr "Warmuxi pidu"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Relvamenüü, eelmine ja järgmine relv"
+
+msgid "Wind"
+msgstr "Tuul"
+
+msgid "Wind strength and direction."
+msgstr "Tuule tugevus ja suund."
+
+msgid "characters"
+msgstr "tegelaskujud"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "saadud %s / %s baiti"
+
+msgid "not ready"
+msgstr "pole valmis"
+
+msgid "ready"
+msgstr "valmis"

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: fa\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s آماده"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s بازی را ترک کرد"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s رفت؛ اکنون میزبان %s است"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s رفت؛ در حال پیوستن به میزبان جدید..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s رفت؛ اکنون شما میزبان هستید"
+
+msgid "(host)"
+msgstr "(میزبان)"
+
+msgid "AI"
+msgstr "هوش مصنوعی"
+
+msgid "Add team"
+msgstr "افزودن تیم"
+
+msgid "Aim: a little for fine aim"
+msgstr "نشانه‌گیری: کمی برای نشانه‌گیری دقیق"
+
+msgid "All the other players left the game."
+msgstr "همه‌ی بازیکنان دیگر بازی را ترک کردند."
+
+msgid "Alliance (change)"
+msgstr "اتحاد (تغییر)"
+
+msgid "Auto"
+msgstr "خودکار"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "نسخه‌ی نادرست: %s != %s"
+
+msgid "Cancel"
+msgstr "لغو"
+
+msgid "Center the camera"
+msgstr "دوربین در مرکز"
+
+msgid "Choose a weapon"
+msgstr "انتخاب اسلحه"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "انتخاب اسلحه؛ − و + زمان‌سنج یا زاویه‌اش را تنظیم می‌کنند"
+
+msgid "Close"
+msgstr "بستن"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "در حال اتصال به %s..."
+
+msgid "Controller"
+msgstr "دسته‌ی بازی"
+
+msgid "Controller connected"
+msgstr "دسته‌ی بازی وصل شد"
+
+msgid "Controller disconnected"
+msgstr "دسته‌ی بازی جدا شد"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "بارگیری %s ممکن نشد: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "بارگذاری داده‌های بازی ممکن نشد (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "نقشه‌ی %s پیدا نشد"
+
+msgid "Custom teams"
+msgstr "تیم‌های سفارشی"
+
+msgid "Decrease"
+msgstr "کاهش"
+
+msgid "Delete team"
+msgstr "حذف تیم"
+
+msgid "Double-tap"
+msgstr "دو بار لمس"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "برای انداختن جعبه‌ی جایزه‌ی در حال سقوط دو بار لمس کنید"
+
+msgid "Drag"
+msgstr "کشیدن"
+
+msgid "Drag the battlefield to look around"
+msgstr "میدان نبرد را بکشید تا اطراف را ببینید"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "میدان نبرد را بکشید تا اطراف را ببینید، آن را لمس کنید تا هدفی انتخاب کنید"
+
+msgid "Dumb AI"
+msgstr "هوش مصنوعی نادان"
+
+msgid "Error"
+msgstr "خطا"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "خطا: ارتباط با کارگزار رله‌ی %s برای جستجوی بازی اینترنتی ممکن نیست"
+
+msgid "Faster"
+msgstr "سریع‌تر"
+
+msgid "Game mode file name"
+msgstr "نام پرونده‌ی حالت بازی"
+
+msgid "Hold"
+msgstr "نگه‌داشتن"
+
+msgid "Hold to charge, release to fire"
+msgstr "برای شارژ نگه دارید، برای شلیک رها کنید"
+
+msgid "Human"
+msgstr "انسان"
+
+msgid "Increase"
+msgstr "افزایش"
+
+msgid "Install"
+msgstr "نصب"
+
+msgid "Jump, high jump and back jump"
+msgstr "پرش، پرش بلند و پرش به عقب"
+
+msgid "Left click"
+msgstr "کلیک چپ"
+
+msgid "Look around"
+msgstr "نگاه به اطراف"
+
+msgid "Look around, center the camera"
+msgstr "نگاه به اطراف، دوربین در مرکز"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "منوها: دکمه‌های جهت یا اهرم چپ برای حرکت، A برای انتخاب، B برای بازگشت، LB و RB برای تغییر زبانه"
+
+msgid "Middle click"
+msgstr "کلیک میانی"
+
+msgid "Middle drag"
+msgstr "کشیدن با دکمه‌ی میانی"
+
+msgid "More"
+msgstr "بیشتر"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "بیشتر (نقشه‌ی کوچک، صدا، گفتگو، راهنما)، دوربین در مرکز، کاراکتر بعدی"
+
+msgid "Next"
+msgstr "بعدی"
+
+msgid "Next custom team"
+msgstr "تیم سفارشی بعدی"
+
+msgid "Next tab"
+msgstr "زبانه‌ی بعدی"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "هنوز بازپخشی ذخیره نشده است: پس از یک بازی، در نتایج، یکی ذخیره کنید."
+
+msgid "OK"
+msgstr "تأیید"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "وقتی همه آماده باشند، تأیید بازی را شروع می‌کند"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "مکث؛ بیشتر (نقشه‌ی کوچک، صدا، گفتگو، راهنما)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "تیم(های) خود را انتخاب کنید، سپس تأیید: آماده"
+
+msgid "Player name"
+msgstr "نام بازیکن"
+
+msgid "Players"
+msgstr "بازیکنان"
+
+msgid "Please choose a game name"
+msgstr "لطفاً یک نام برای بازی انتخاب کنید"
+
+msgid "Please select a game"
+msgstr "لطفاً یک بازی انتخاب کنید"
+
+msgid "Previous custom team"
+msgstr "تیم سفارشی قبلی"
+
+msgid "Previous tab"
+msgstr "زبانه‌ی قبلی"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "آن را بالا یا پایین ببرید تا نشانه بگیرید: کمی برای نشانه‌گیری دقیق"
+
+msgid "Push the stick sideways to walk"
+msgstr "اهرم را به پهلو ببرید تا راه بروید"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "اهرم را به پهلو ببرید تا راه بروید: کمی برای گام‌های کوچک و محتاط، کامل برای دویدن"
+
+msgid "Push the stick up or down to aim"
+msgstr "اهرم را بالا یا پایین ببرید تا نشانه بگیرید"
+
+msgid "Refresh"
+msgstr "تازه‌سازی"
+
+msgid "Right click"
+msgstr "کلیک راست"
+
+msgid "Save"
+msgstr "ذخیره"
+
+msgid "Send"
+msgstr "ارسال"
+
+msgid "Show the walkthrough in game"
+msgstr "نمایش راهنمای گام‌به‌گام در بازی"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "به پهلو برای راه رفتن، بالا یا پایین برای نشانه‌گیری: کمی برای دقت، کامل برای سرعت"
+
+msgid "Skip"
+msgstr "رد شدن"
+
+msgid "Slow connection, retrying..."
+msgstr "اتصال کند است، تلاش دوباره..."
+
+msgid "Slower"
+msgstr "کندتر"
+
+msgid "Starting engine"
+msgstr "در حال راه‌اندازی موتور"
+
+msgid "Stop"
+msgstr "ایست"
+
+msgid "Strength"
+msgstr "قدرت"
+
+msgid "Strong AI"
+msgstr "هوش مصنوعی قوی"
+
+msgid "Tap"
+msgstr "لمس"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "تیم: %s (تغییر)"
+
+msgid "The connection to the host was lost."
+msgstr "ارتباط با میزبان قطع شد."
+
+msgid "The host"
+msgstr "میزبان"
+
+msgid "The host left the game."
+msgstr "میزبان بازی را ترک کرد."
+
+msgid "The walkthrough will show in game"
+msgstr "راهنمای گام‌به‌گام در بازی نمایش داده می‌شود"
+
+msgid "The weapon's timer or angle"
+msgstr "زمان‌سنج یا زاویه‌ی اسلحه"
+
+msgid "Touch and hold"
+msgstr "لمس طولانی"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "میدان نبرد را لمس کنید و نگه دارید تا اسلحه‌ای انتخاب کنید"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "میدان نبرد را لمس کنید و نگه دارید تا منوی اسلحه‌ها باز شود"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "دو اهرم (حرکت، نشانه‌گیری)؟"
+
+msgid "Unpacking data"
+msgstr "در حال باز کردن داده‌ها"
+
+msgid "Waiting for the host to start the game"
+msgstr "در انتظار شروع بازی توسط میزبان"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "راه رفتن: کمی برای گام‌های کوچک و محتاط، کامل برای دویدن"
+
+msgid "Warmux party"
+msgstr "مهمانی Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "منوی اسلحه‌ها، اسلحه‌ی قبلی و بعدی"
+
+msgid "Wind"
+msgstr "باد"
+
+msgid "Wind strength and direction."
+msgstr "قدرت و جهت باد."
+
+msgid "characters"
+msgstr "کاراکترها"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s از %s بایت دریافت شد"
+
+msgid "not ready"
+msgstr "آماده نیست"
+
+msgid "ready"
+msgstr "آماده"

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: eo\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s pretaj"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s forlasis la ludon"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s foriris; nun %s estas la gastiganto"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s foriris; aliĝante al la nova gastiganto..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s foriris; nun vi estas la gastiganto"
+
+msgid "(host)"
+msgstr "(gastiganto)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "Aldoni teamon"
+
+msgid "Aim: a little for fine aim"
+msgstr "Celi: iomete por preciza celado"
+
+msgid "All the other players left the game."
+msgstr "Ĉiuj aliaj ludantoj forlasis la ludon."
+
+msgid "Alliance (change)"
+msgstr "Alianco (ŝanĝi)"
+
+msgid "Auto"
+msgstr "Aŭtomate"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Malĝusta versio: %s != %s"
+
+msgid "Cancel"
+msgstr "Nuligi"
+
+msgid "Center the camera"
+msgstr "Centrigi la kameraon"
+
+msgid "Choose a weapon"
+msgstr "Elekti armilon"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Elekti armilon; − kaj + agordas ĝian tempigilon aŭ angulon"
+
+msgid "Close"
+msgstr "Fermi"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Konektante al %s..."
+
+msgid "Controller"
+msgstr "Ludregilo"
+
+msgid "Controller connected"
+msgstr "Ludregilo konektita"
+
+msgid "Controller disconnected"
+msgstr "Ludregilo malkonektita"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Ne eblis elŝuti %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Ne eblis ŝargi la datumojn de la ludo (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Ne trovis mapon %s"
+
+msgid "Custom teams"
+msgstr "Propraj teamoj"
+
+msgid "Decrease"
+msgstr "Malpliigi"
+
+msgid "Delete team"
+msgstr "Forigi teamon"
+
+msgid "Double-tap"
+msgstr "Duobla tuŝeto"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Tuŝetu dufoje por faligi falantan bonuskeston"
+
+msgid "Drag"
+msgstr "Treni"
+
+msgid "Drag the battlefield to look around"
+msgstr "Trenu la batalkampon por ĉirkaŭrigardi"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Trenu la batalkampon por ĉirkaŭrigardi, tuŝetu ĝin por elekti celon"
+
+msgid "Dumb AI"
+msgstr "Stulta AI"
+
+msgid "Error"
+msgstr "Eraro"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Eraro: ne eblas kontakti la relajsan servilon %s por serĉi interretan ludon"
+
+msgid "Faster"
+msgstr "Pli rapide"
+
+msgid "Game mode file name"
+msgstr "Dosiernomo de la ludmodo"
+
+msgid "Hold"
+msgstr "Teni"
+
+msgid "Hold to charge, release to fire"
+msgstr "Tenu por ŝargi, malpremu por pafi"
+
+msgid "Human"
+msgstr "Homo"
+
+msgid "Increase"
+msgstr "Pliigi"
+
+msgid "Install"
+msgstr "Instali"
+
+msgid "Jump, high jump and back jump"
+msgstr "Salto, supersalto kaj malantaŭen-salto"
+
+msgid "Left click"
+msgstr "Maldekstra klako"
+
+msgid "Look around"
+msgstr "Ĉirkaŭrigardi"
+
+msgid "Look around, center the camera"
+msgstr "Ĉirkaŭrigardi, centrigi la kameraon"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menuoj: direktobutonoj aŭ maldekstra stirstango por movi, A por elekti, B por reiri, LB kaj RB por ŝanĝi langeton"
+
+msgid "Middle click"
+msgstr "Meza klako"
+
+msgid "Middle drag"
+msgstr "Treni per la meza butono"
+
+msgid "More"
+msgstr "Pli"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Pli (mapeto, laŭteco, babilo, helpo), centrigi la kameraon, sekva rolulo"
+
+msgid "Next"
+msgstr "Sekva"
+
+msgid "Next custom team"
+msgstr "Sekva propra teamo"
+
+msgid "Next tab"
+msgstr "Sekva langeto"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Ankoraŭ neniu konservita reludo: konservu iun post ludo, en la rezultoj."
+
+msgid "OK"
+msgstr "Bone"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "Bone lanĉas la ludon kiam ĉiuj estas pretaj"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Paŭzi; pli (mapeto, laŭteco, babilo, helpo)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Elektu vian(j)n teamo(j)n, poste Bone: preta"
+
+msgid "Player name"
+msgstr "Nomo de ludanto"
+
+msgid "Players"
+msgstr "Ludantoj"
+
+msgid "Please choose a game name"
+msgstr "Bonvolu elekti nomon por la ludo"
+
+msgid "Please select a game"
+msgstr "Bonvolu elekti ludon"
+
+msgid "Previous custom team"
+msgstr "Antaŭa propra teamo"
+
+msgid "Previous tab"
+msgstr "Antaŭa langeto"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Puŝu ĝin supren aŭ malsupren por celi: iomete por preciza celado"
+
+msgid "Push the stick sideways to walk"
+msgstr "Puŝu la stirstangon flanken por marŝi"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Puŝu la stirstangon flanken por marŝi: iomete por etaj zorgaj paŝoj, ĝisfunde por kuri"
+
+msgid "Push the stick up or down to aim"
+msgstr "Puŝu la stirstangon supren aŭ malsupren por celi"
+
+msgid "Refresh"
+msgstr "Aktualigi"
+
+msgid "Right click"
+msgstr "Dekstra klako"
+
+msgid "Save"
+msgstr "Konservi"
+
+msgid "Send"
+msgstr "Sendi"
+
+msgid "Show the walkthrough in game"
+msgstr "Montri la gvidilon dum la ludo"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Flanken por marŝi, supren aŭ malsupren por celi: iomete por precizo, ĝisfunde por rapido"
+
+msgid "Skip"
+msgstr "Preterpasi"
+
+msgid "Slow connection, retrying..."
+msgstr "Malrapida konekto, reprovante..."
+
+msgid "Slower"
+msgstr "Pli malrapide"
+
+msgid "Starting engine"
+msgstr "Startigante la motoron"
+
+msgid "Stop"
+msgstr "Haltigi"
+
+msgid "Strength"
+msgstr "Forto"
+
+msgid "Strong AI"
+msgstr "Forta AI"
+
+msgid "Tap"
+msgstr "Tuŝeto"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Teamo: %s (ŝanĝi)"
+
+msgid "The connection to the host was lost."
+msgstr "La konekto al la gastiganto perdiĝis."
+
+msgid "The host"
+msgstr "La gastiganto"
+
+msgid "The host left the game."
+msgstr "La gastiganto forlasis la ludon."
+
+msgid "The walkthrough will show in game"
+msgstr "La gvidilo aperos dum la ludo"
+
+msgid "The weapon's timer or angle"
+msgstr "La tempigilo aŭ angulo de la armilo"
+
+msgid "Touch and hold"
+msgstr "Longa tuŝo"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Tenu la fingron sur la batalkampo por elekti armilon"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Tenu la fingron sur la batalkampo por malfermi la armilmenuon"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Du stirstangoj (movi, celi)?"
+
+msgid "Unpacking data"
+msgstr "Malpakante datumojn"
+
+msgid "Waiting for the host to start the game"
+msgstr "Atendante, ke la gastiganto lanĉu la ludon"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Marŝi: iomete por etaj zorgaj paŝoj, ĝisfunde por kuri"
+
+msgid "Warmux party"
+msgstr "Warmux-festo"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Armilmenuo, antaŭa kaj sekva armilo"
+
+msgid "Wind"
+msgstr "Vento"
+
+msgid "Wind strength and direction."
+msgstr "Forto kaj direkto de la vento."
+
+msgid "characters"
+msgstr "roluloj"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "ricevis %s el %s bajtoj"
+
+msgid "not ready"
+msgstr "ne preta"
+
+msgid "ready"
+msgstr "preta"

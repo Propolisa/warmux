@@ -75,8 +75,8 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 
 // ResultsMenu's "Save replay?" tab: a file name ("Record %Y-%m-%d %HH%Mm%S.wrf")
 // and a comment, saved by the Save button (or OK on this tab).
-const tabs = computed(() => [{ id: 'podium', label: 'Podium' }, { id: 'stats', label: 'Team stats' },
-  ...(game.results?.recorded ? [{ id: 'replay', label: 'Save replay?' }] : [])])
+const tabs = computed(() => [{ id: 'podium', label: t('Podium') }, { id: 'stats', label: t('Team stats') },
+  ...(game.results?.recorded ? [{ id: 'replay', label: t('Save replay?') }] : [])])
 const pad = (n: number) => String(n).padStart(2, '0')
 const now = new Date()
 const replayName = ref(`Record ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}H${pad(now.getMinutes())}m${pad(now.getSeconds())}.wrf`)
@@ -84,15 +84,15 @@ const replayComment = ref(t('I like WarMUX :)'))
 const saveMessage = ref<{ text: string; warning: boolean } | null>(null)
 let leaveAfterSave = false
 function saveReplay(leave = false) {
-  if (!replayName.value.trim()) return void (saveMessage.value = { text: 'Invalid filename', warning: true })
+  if (!replayName.value.trim()) return void (saveMessage.value = { text: t('Invalid filename'), warning: true })
   play('clic')
   leaveAfterSave = leave
   command({ type: 'save-replay', name: replayName.value.trim(), comment: replayComment.value })
 }
 watch(() => game.replaySaved, (r) => {
   if (!r) return
-  saveMessage.value = r.status === 'saved' ? { text: 'Replay saved', warning: false }
-    : { text: r.status === 'invalid' ? 'Invalid filename' : 'Failed to save replay', warning: true }
+  saveMessage.value = r.status === 'saved' ? { text: t('Replay saved'), warning: false }
+    : { text: r.status === 'invalid' ? t('Invalid filename') : t('Failed to save replay'), warning: true }
   game.replaySaved = null
   if (r.status !== 'saved') leaveAfterSave = false
 })
@@ -111,7 +111,7 @@ const clock = ref(Date.now())
 const ticking = setInterval(() => (clock.value = Date.now()), 1000)
 onBeforeUnmount(() => clearInterval(ticking))
 const leftNotice = computed(() => game.left.filter((p) => clock.value - p.at < 6000).map((p) => p.name))
-const connecting = computed(() => game.network && game.net === 'connecting' && game.progress.label === 'Initialisation')
+const connecting = computed(() => game.network && game.net === 'connecting' && game.progress.label === t('Initialisation'))
 </script>
 
 <template>
@@ -121,7 +121,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
       </div>
-      <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : connecting ? t('Connecting to %s...', network?.room ?? '') : t(game.progress.label) }}</p>
+      <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : connecting ? t('Connecting to %s...', network?.room ?? '') : game.progress.label }}</p>
     </div>
 
     <NetworkLobby v-if="game.phase === 'lobby' && game.lobby" class="overlay" :lobby="game.lobby" @leave="leaveLobby" />
@@ -147,10 +147,10 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
       <HelpMenu v-else-if="sub === 'help'" :back="back" />
       <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
         <nav class="wx-box grid">
-          <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" data-pad-back @click="resume" />
-          <WxButtonPic icon="menu/i_options.png" label="Options menu" @click="sub = 'options'" />
-          <WxButtonPic icon="menu/i_help.png" label="Help" @click="sub = 'help'" />
-          <WxButtonPic icon="menu/i_quit.png" label="Quit game" @click="quit" />
+          <WxButtonPic icon="menu/i_backtobattle.png" :label="t('Back to battle')" data-pad-back @click="resume" />
+          <WxButtonPic icon="menu/i_options.png" :label="t('Options menu')" @click="sub = 'options'" />
+          <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
+          <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
         </nav>
       </div>
     </div>
@@ -183,7 +183,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <WxQuestion v-if="saveMessage" :message="saveMessage.text" :warning="saveMessage.warning" @close="closeSaveMessage" />
 
     <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="done()">
-      <div class="wx-box error"><p class="title">Error</p><p>{{ game.error }}</p></div>
+      <div class="wx-box error"><p class="title">{{ t('Error') }}</p><p>{{ game.error }}</p></div>
     </WxMenu>
   </div>
 </template>

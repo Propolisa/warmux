@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFi
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { languages as i18nLanguages, messages, pageMsgids, webMsgids } from './i18n.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
@@ -146,25 +147,17 @@ const optionsCpp = readFileSync(join(root, 'engine', 'src', 'menu', 'options_men
 const languages = [...optionsCpp.matchAll(/AddLanguageItem\("([^"]+)",\s*"([^"]+)"/g)]
   .map((m) => ({ code: m[2], name: m[1] }))
 
-// ---- translations: engine/po/<lang>.po -> assets/locale/<lang>.json -------
-// {msgid: msgstr} of the engine's catalog; the menus' labels are its msgids.
-// (Fuzzy and untranslated entries are skipped, as gettext does.)
-const poString = (lines) => lines.map((l) => JSON.parse(l.replace(/^(msgid|msgstr(\[0\])?)\s+/, ''))).join('')
+// ---- translations -> assets/locale/<lang>.json (see i18n.mjs) -------------
+// {msgid: msgstr}: the engine's catalog (the menus' labels are its msgids),
+// and web/po's for the page's own msgids (its t('…') calls).
+const msgids = pageMsgids()
+const own = webMsgids(msgids)
 mkdirSync(join(assets, 'locale'), { recursive: true })
-for (const f of readdirSync(join(root, 'engine', 'po')).filter((f) => f.endsWith('.po'))) {
-  const messages = {}
-  for (const entry of readFileSync(join(root, 'engine', 'po', f), 'utf8').split(/\n\s*\n/)) {
-    if (/^#,.*fuzzy/m.test(entry)) continue
-    const lines = entry.split('\n').filter((l) => !l.startsWith('#'))
-    const start = (re) => lines.findIndex((l) => re.test(l))
-    const id = start(/^msgid /), str = start(/^msgstr(\[0\])? /)
-    if (id < 0 || str < 0) continue
-    const end = (i) => { let j = i + 1; while (j < lines.length && lines[j].startsWith('"')) j++; return j }
-    const msgid = poString(lines.slice(id, end(id)))
-    const msgstr = poString(lines.slice(str, end(str)))
-    if (msgid && msgstr) messages[msgid] = msgstr
-  }
-  writeFileSync(join(assets, 'locale', f.replace(/\.po$/, '.json')), JSON.stringify(messages))
+for (const lang of i18nLanguages()) {
+  const all = messages(lang)
+  const missing = own.filter((id) => !all[id])
+  if (missing.length) console.warn(`i18n: ${lang} lacks ${missing.length} of the page's msgids (web/po/${lang}.po)`)
+  writeFileSync(join(assets, 'locale', `${lang}.json`), JSON.stringify(all))
 }
 
 // ---- credits --------------------------------------------------------------
@@ -213,4 +206,4 @@ const version = engineVersion()
 const catalog = { version, teams, maps, gameModes, weaponIcons, cursors, keyBindings, languages, credits, art }
 mkdirSync(pub, { recursive: true })
 writeFileSync(join(pub, 'catalog.json'), JSON.stringify(catalog))
-console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages; ${copied} assets copied`)
+console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages, ${msgids.length} msgids (${own.length} the page's own); ${copied} assets copied`)

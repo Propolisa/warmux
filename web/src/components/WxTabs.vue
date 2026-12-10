@@ -3,14 +3,14 @@
 // border lines open under the current tab; big arrows when titles overflow.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import WxSprite from './WxSprite.vue'
-import { t as tr } from '../i18n'
+import { t } from '../i18n'
 
 const tab = defineModel<string>({ required: true })
 const props = defineProps<{ tabs: { id: string; label: string }[] }>()
 const header = ref<HTMLElement>()
 const overflow = ref(false)
 const step = (d: number) => {
-  const i = props.tabs.findIndex((t) => t.id === tab.value) + d
+  const i = props.tabs.findIndex((x) => x.id === tab.value) + d
   if (props.tabs[i]) tab.value = props.tabs[i].id
   header.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
 }
@@ -22,14 +22,14 @@ onBeforeUnmount(() => observer.disconnect())
 <template>
   <section class="tabs wx-box">
     <div class="head">
-      <span class="cell"><WxSprite v-show="overflow" src="menu/big_left.png" label="Previous tab" :w="40" :h="40" @click="step(-1)" /></span>
+      <span class="cell"><WxSprite v-show="overflow" src="menu/big_left.png" :label="t('Previous tab')" :w="40" :h="40" @click="step(-1)" /></span>
       <div ref="header" class="titles" role="tablist">
         <button
-          v-for="t in tabs" :key="t.id" type="button" role="tab"
-          :aria-selected="t.id === tab" :class="{ title: t.id === tab }" @click="tab = t.id"
-        >{{ tr(t.label) }}</button>
+          v-for="tb in tabs" :key="tb.id" type="button" role="tab"
+          :aria-selected="tb.id === tab" :class="{ title: tb.id === tab }" @click="tab = tb.id"
+        >{{ tb.label }}</button>
       </div>
-      <WxSprite v-show="overflow" src="menu/big_right.png" label="Next tab" :w="40" :h="40" @click="step(1)" />
+      <WxSprite v-show="overflow" src="menu/big_right.png" :label="t('Next tab')" :w="40" :h="40" @click="step(1)" />
     </div>
     <div class="page" role="tabpanel"><slot /></div>
   </section>

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: bg\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Готови: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s напусна играта"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s си тръгна; сега домакин е %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s си тръгна; свързване с новия домакин..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s си тръгна; сега ти си домакинът"
+
+msgid "(host)"
+msgstr "(домакин)"
+
+msgid "AI"
+msgstr "ИИ"
+
+msgid "Add team"
+msgstr "Добави отбор"
+
+msgid "Aim: a little for fine aim"
+msgstr "Прицелване: леко за точно прицелване"
+
+msgid "All the other players left the game."
+msgstr "Всички други играчи напуснаха играта."
+
+msgid "Alliance (change)"
+msgstr "Съюз (смени)"
+
+msgid "Auto"
+msgstr "Автоматично"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Грешна версия: %s != %s"
+
+msgid "Cancel"
+msgstr "Отказ"
+
+msgid "Center the camera"
+msgstr "Центрирай камерата"
+
+msgid "Choose a weapon"
+msgstr "Избери оръжие"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Избери оръжие; − и + задават таймера или ъгъла му"
+
+msgid "Close"
+msgstr "Затвори"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Свързване с %s..."
+
+msgid "Controller"
+msgstr "Контролер"
+
+msgid "Controller connected"
+msgstr "Контролерът е свързан"
+
+msgid "Controller disconnected"
+msgstr "Контролерът е изключен"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Неуспешно изтегляне на %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Данните на играта не могат да се заредят (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Картата %s не е намерена"
+
+msgid "Custom teams"
+msgstr "Собствени отбори"
+
+msgid "Decrease"
+msgstr "Намали"
+
+msgid "Delete team"
+msgstr "Изтрий отбора"
+
+msgid "Double-tap"
+msgstr "Двойно докосване"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Докосни два пъти, за да пуснеш падаща кутия с бонус"
+
+msgid "Drag"
+msgstr "Плъзгане"
+
+msgid "Drag the battlefield to look around"
+msgstr "Плъзни бойното поле, за да се огледаш"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Плъзни бойното поле, за да се огледаш, докосни го, за да избереш цел"
+
+msgid "Dumb AI"
+msgstr "Глупав ИИ"
+
+msgid "Error"
+msgstr "Грешка"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Грешка: няма връзка с препредаващия сървър %s за търсене на игра в интернет"
+
+msgid "Faster"
+msgstr "По-бързо"
+
+msgid "Game mode file name"
+msgstr "Име на файла на игровия режим"
+
+msgid "Hold"
+msgstr "Задържане"
+
+msgid "Hold to charge, release to fire"
+msgstr "Задръж, за да заредиш, пусни, за да стреляш"
+
+msgid "Human"
+msgstr "Човек"
+
+msgid "Increase"
+msgstr "Увеличи"
+
+msgid "Install"
+msgstr "Инсталирай"
+
+msgid "Jump, high jump and back jump"
+msgstr "Скок, висок скок и скок назад"
+
+msgid "Left click"
+msgstr "Ляво щракване"
+
+msgid "Look around"
+msgstr "Огледай се"
+
+msgid "Look around, center the camera"
+msgstr "Огледай се, центрирай камерата"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Менюта: кръстачка или ляв лост за движение, A за избор, B за назад, LB и RB за смяна на раздела"
+
+msgid "Middle click"
+msgstr "Средно щракване"
+
+msgid "Middle drag"
+msgstr "Плъзгане със средния бутон"
+
+msgid "More"
+msgstr "Още"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Още (мини карта, сила на звука, чат, помощ), центрирай камерата, следващ войник"
+
+msgid "Next"
+msgstr "Напред"
+
+msgid "Next custom team"
+msgstr "Следващ собствен отбор"
+
+msgid "Next tab"
+msgstr "Следващ раздел"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Още няма запазени записи: запази един след игра, в резултатите."
+
+msgid "OK"
+msgstr "ОК"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "ОК започва играта, щом всички са готови"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Пауза; още (мини карта, сила на звука, чат, помощ)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Избери отбора (или отборите) си, после ОК: готов"
+
+msgid "Player name"
+msgstr "Име на играча"
+
+msgid "Players"
+msgstr "Играчи"
+
+msgid "Please choose a game name"
+msgstr "Избери име на играта"
+
+msgid "Please select a game"
+msgstr "Избери игра"
+
+msgid "Previous custom team"
+msgstr "Предишен собствен отбор"
+
+msgid "Previous tab"
+msgstr "Предишен раздел"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Бутни го нагоре или надолу, за да се прицелиш: леко за точно прицелване"
+
+msgid "Push the stick sideways to walk"
+msgstr "Бутни лоста встрани, за да вървиш"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Бутни лоста встрани, за да вървиш: леко за малки внимателни крачки, докрай за тичане"
+
+msgid "Push the stick up or down to aim"
+msgstr "Бутни лоста нагоре или надолу, за да се прицелиш"
+
+msgid "Refresh"
+msgstr "Обнови"
+
+msgid "Right click"
+msgstr "Дясно щракване"
+
+msgid "Save"
+msgstr "Запази"
+
+msgid "Send"
+msgstr "Изпрати"
+
+msgid "Show the walkthrough in game"
+msgstr "Покажи обучението в играта"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Встрани за ходене, нагоре или надолу за прицелване: леко за точност, докрай за скорост"
+
+msgid "Skip"
+msgstr "Пропусни"
+
+msgid "Slow connection, retrying..."
+msgstr "Бавна връзка, нов опит..."
+
+msgid "Slower"
+msgstr "По-бавно"
+
+msgid "Starting engine"
+msgstr "Стартиране на двигателя"
+
+msgid "Stop"
+msgstr "Спри"
+
+msgid "Strength"
+msgstr "Сила"
+
+msgid "Strong AI"
+msgstr "Силен ИИ"
+
+msgid "Tap"
+msgstr "Докосване"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Отбор: %s (смени)"
+
+msgid "The connection to the host was lost."
+msgstr "Връзката с домакина беше прекъсната."
+
+msgid "The host"
+msgstr "Домакинът"
+
+msgid "The host left the game."
+msgstr "Домакинът напусна играта."
+
+msgid "The walkthrough will show in game"
+msgstr "Обучението ще се покаже в играта"
+
+msgid "The weapon's timer or angle"
+msgstr "Таймерът или ъгълът на оръжието"
+
+msgid "Touch and hold"
+msgstr "Задържане с пръст"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Задръж пръст върху бойното поле, за да избереш оръжие"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Задръж пръст върху бойното поле, за да отвориш менюто с оръжия"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Два джойстика (движение, прицелване)?"
+
+msgid "Unpacking data"
+msgstr "Разархивиране на данните"
+
+msgid "Waiting for the host to start the game"
+msgstr "Изчакване домакинът да започне играта"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Ходене: леко за малки внимателни крачки, докрай за тичане"
+
+msgid "Warmux party"
+msgstr "Купон Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Меню с оръжия, предишно и следващо оръжие"
+
+msgid "Wind"
+msgstr "Вятър"
+
+msgid "Wind strength and direction."
+msgstr "Сила и посока на вятъра."
+
+msgid "characters"
+msgstr "войници"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "получени %s от %s байта"
+
+msgid "not ready"
+msgstr "не е готов"
+
+msgid "ready"
+msgstr "готов"

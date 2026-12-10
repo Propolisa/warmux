@@ -110,7 +110,7 @@ const press = (target: Target) => ({
     <!-- The bar; its box stays put (measured), the panel inside slides. -->
     <div ref="barBox" class="dock">
       <section v-if="replay && toolbar" class="replay panel" :aria-label="t('Replay')">
-        <button type="button" class="rbtn play" :aria-label="t(replay.paused ? 'Play' : 'Pause')" :aria-pressed="!replay.paused" @click="rp('play')">
+        <button type="button" class="rbtn play" :aria-label="replay.paused ? t('Play') : t('Pause')" :aria-pressed="!replay.paused" @click="rp('play')">
           <ReplayIcon :kind="replay.paused ? 'play' : 'pause'" />
         </button>
         <button type="button" class="rbtn stop" :aria-label="t('Stop')" @click="rp('stop')"><ReplayIcon kind="stop" /></button>

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s 已就绪"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s 离开了游戏"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s 离开了；现在由 %s 担任主机"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s 离开了；正在加入新主机..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s 离开了；现在你是主机"
+
+msgid "(host)"
+msgstr "(主机)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "添加队伍"
+
+msgid "Aim: a little for fine aim"
+msgstr "瞄准：轻推可精细瞄准"
+
+msgid "All the other players left the game."
+msgstr "其他玩家都已离开游戏。"
+
+msgid "Alliance (change)"
+msgstr "同盟（更改）"
+
+msgid "Auto"
+msgstr "自动"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "版本不符：%s != %s"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Center the camera"
+msgstr "镜头居中"
+
+msgid "Choose a weapon"
+msgstr "选择武器"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "选择武器；− 和 + 调整定时或角度"
+
+msgid "Close"
+msgstr "关闭"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "正在连接 %s..."
+
+msgid "Controller"
+msgstr "手柄"
+
+msgid "Controller connected"
+msgstr "手柄已连接"
+
+msgid "Controller disconnected"
+msgstr "手柄已断开"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "无法下载 %s：%s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "无法加载游戏数据（%s）。"
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "找不到地图 %s"
+
+msgid "Custom teams"
+msgstr "自定义队伍"
+
+msgid "Decrease"
+msgstr "减少"
+
+msgid "Delete team"
+msgstr "删除队伍"
+
+msgid "Double-tap"
+msgstr "双击"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "双击可投下正在下落的奖励箱"
+
+msgid "Drag"
+msgstr "拖动"
+
+msgid "Drag the battlefield to look around"
+msgstr "拖动战场来四处看看"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "拖动战场来四处看看，点击战场来选择目标"
+
+msgid "Dumb AI"
+msgstr "笨蛋 AI"
+
+msgid "Error"
+msgstr "错误"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "错误：无法连接中继服务器 %s 来搜索网络游戏"
+
+msgid "Faster"
+msgstr "加快"
+
+msgid "Game mode file name"
+msgstr "游戏模式文件名"
+
+msgid "Hold"
+msgstr "按住"
+
+msgid "Hold to charge, release to fire"
+msgstr "按住蓄力，松开发射"
+
+msgid "Human"
+msgstr "人类"
+
+msgid "Increase"
+msgstr "增加"
+
+msgid "Install"
+msgstr "安装"
+
+msgid "Jump, high jump and back jump"
+msgstr "跳跃、高跳和后空翻"
+
+msgid "Left click"
+msgstr "左键单击"
+
+msgid "Look around"
+msgstr "四处看看"
+
+msgid "Look around, center the camera"
+msgstr "四处看看，镜头居中"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "菜单：十字键或左摇杆移动，A 确认，B 返回，LB 和 RB 切换标签页"
+
+msgid "Middle click"
+msgstr "中键单击"
+
+msgid "Middle drag"
+msgstr "中键拖动"
+
+msgid "More"
+msgstr "更多"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "更多（小地图、音量、聊天、帮助），镜头居中，下一个角色"
+
+msgid "Next"
+msgstr "下一步"
+
+msgid "Next custom team"
+msgstr "下一个自定义队伍"
+
+msgid "Next tab"
+msgstr "下一个标签页"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "还没有保存的回放：在游戏结束后的结果页面保存一个吧。"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "所有人就绪后，按确定开始游戏"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "暂停；更多（小地图、音量、聊天、帮助）"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "选好你的队伍，然后按确定：就绪"
+
+msgid "Player name"
+msgstr "玩家名字"
+
+msgid "Players"
+msgstr "玩家"
+
+msgid "Please choose a game name"
+msgstr "请给游戏起个名字"
+
+msgid "Please select a game"
+msgstr "请选择一个游戏"
+
+msgid "Previous custom team"
+msgstr "上一个自定义队伍"
+
+msgid "Previous tab"
+msgstr "上一个标签页"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "上下推动来瞄准：轻推可精细瞄准"
+
+msgid "Push the stick sideways to walk"
+msgstr "左右推动摇杆来行走"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "左右推动摇杆来行走：轻推小心慢走，推到底就跑起来"
+
+msgid "Push the stick up or down to aim"
+msgstr "上下推动摇杆来瞄准"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Right click"
+msgstr "右键单击"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Show the walkthrough in game"
+msgstr "在游戏中显示教程"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "左右行走，上下瞄准：轻推更精确，推到底更快"
+
+msgid "Skip"
+msgstr "跳过"
+
+msgid "Slow connection, retrying..."
+msgstr "连接缓慢，正在重试..."
+
+msgid "Slower"
+msgstr "减慢"
+
+msgid "Starting engine"
+msgstr "正在启动引擎"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Strength"
+msgstr "力度"
+
+msgid "Strong AI"
+msgstr "强力 AI"
+
+msgid "Tap"
+msgstr "点击"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "队伍：%s（更改）"
+
+msgid "The connection to the host was lost."
+msgstr "与主机的连接已断开。"
+
+msgid "The host"
+msgstr "主机"
+
+msgid "The host left the game."
+msgstr "主机离开了游戏。"
+
+msgid "The walkthrough will show in game"
+msgstr "教程将在游戏中显示"
+
+msgid "The weapon's timer or angle"
+msgstr "武器的定时或角度"
+
+msgid "Touch and hold"
+msgstr "长按"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "长按战场来选择武器"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "长按战场来打开武器菜单"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "双摇杆（移动、瞄准）？"
+
+msgid "Unpacking data"
+msgstr "正在解压数据"
+
+msgid "Waiting for the host to start the game"
+msgstr "正在等待主机开始游戏"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "行走：轻推小心慢走，推到底就跑起来"
+
+msgid "Warmux party"
+msgstr "Warmux 派对"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "武器菜单，上一个和下一个武器"
+
+msgid "Wind"
+msgstr "风"
+
+msgid "Wind strength and direction."
+msgstr "风力和风向。"
+
+msgid "characters"
+msgstr "角色"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "已接收 %s / %s 字节"
+
+msgid "not ready"
+msgstr "未就绪"
+
+msgid "ready"
+msgstr "已就绪"

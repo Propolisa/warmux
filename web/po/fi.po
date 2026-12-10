@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s valmiina"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s poistui pelistä"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s lähti; %s on nyt isäntä"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s lähti; liitytään uuteen isäntään..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s lähti; olet nyt isäntä"
+
+msgid "(host)"
+msgstr "(isäntä)"
+
+msgid "AI"
+msgstr "Tekoäly"
+
+msgid "Add team"
+msgstr "Lisää joukkue"
+
+msgid "Aim: a little for fine aim"
+msgstr "Tähtää: vähän tarkkaa tähtäystä varten"
+
+msgid "All the other players left the game."
+msgstr "Kaikki muut pelaajat poistuivat pelistä."
+
+msgid "Alliance (change)"
+msgstr "Liittouma (vaihda)"
+
+msgid "Auto"
+msgstr "Automaattinen"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Väärä versio: %s != %s"
+
+msgid "Cancel"
+msgstr "Peruuta"
+
+msgid "Center the camera"
+msgstr "Keskitä kamera"
+
+msgid "Choose a weapon"
+msgstr "Valitse ase"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Valitse ase; − ja + säätävät sen ajastinta tai kulmaa"
+
+msgid "Close"
+msgstr "Sulje"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Yhdistetään kohteeseen %s..."
+
+msgid "Controller"
+msgstr "Peliohjain"
+
+msgid "Controller connected"
+msgstr "Peliohjain yhdistetty"
+
+msgid "Controller disconnected"
+msgstr "Peliohjaimen yhteys katkesi"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Tiedoston %s lataus epäonnistui: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Pelin tietoja ei voitu ladata (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Karttaa %s ei löytynyt"
+
+msgid "Custom teams"
+msgstr "Omat joukkueet"
+
+msgid "Decrease"
+msgstr "Vähennä"
+
+msgid "Delete team"
+msgstr "Poista joukkue"
+
+msgid "Double-tap"
+msgstr "Kaksoisnapautus"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Napauta kahdesti pudottaaksesi putoavan bonuslaatikon"
+
+msgid "Drag"
+msgstr "Vedä"
+
+msgid "Drag the battlefield to look around"
+msgstr "Vedä taistelukenttää katsellaksesi ympärillesi"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Vedä taistelukenttää katsellaksesi ympärillesi, napauta sitä valitaksesi kohteen"
+
+msgid "Dumb AI"
+msgstr "Tyhmä tekoäly"
+
+msgid "Error"
+msgstr "Virhe"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Virhe: välityspalvelimeen %s ei saatu yhteyttä nettipelin etsimiseksi"
+
+msgid "Faster"
+msgstr "Nopeammin"
+
+msgid "Game mode file name"
+msgstr "Pelitilan tiedostonimi"
+
+msgid "Hold"
+msgstr "Pidä pohjassa"
+
+msgid "Hold to charge, release to fire"
+msgstr "Pidä pohjassa ladataksesi, päästä irti ampuaksesi"
+
+msgid "Human"
+msgstr "Ihminen"
+
+msgid "Increase"
+msgstr "Lisää"
+
+msgid "Install"
+msgstr "Asenna"
+
+msgid "Jump, high jump and back jump"
+msgstr "Hyppy, korkea hyppy ja voltti taakse"
+
+msgid "Left click"
+msgstr "Vasen napsautus"
+
+msgid "Look around"
+msgstr "Katsele ympärillesi"
+
+msgid "Look around, center the camera"
+msgstr "Katsele ympärillesi, keskitä kamera"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Valikot: ristiohjain tai vasen sauva liikkuu, A valitsee, B palaa, LB ja RB vaihtavat välilehteä"
+
+msgid "Middle click"
+msgstr "Keskinapsautus"
+
+msgid "Middle drag"
+msgstr "Vedä keskinapilla"
+
+msgid "More"
+msgstr "Lisää toimintoja"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Lisää (minikartta, äänenvoimakkuus, chat, ohje), keskitä kamera, seuraava hahmo"
+
+msgid "Next"
+msgstr "Seuraava"
+
+msgid "Next custom team"
+msgstr "Seuraava oma joukkue"
+
+msgid "Next tab"
+msgstr "Seuraava välilehti"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Tallenteita ei ole vielä: tallenna sellainen pelin jälkeen tuloksista."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK aloittaa pelin, kun kaikki ovat valmiina"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Tauko; lisää (minikartta, äänenvoimakkuus, chat, ohje)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Valitse joukkueesi ja sitten OK: valmis"
+
+msgid "Player name"
+msgstr "Pelaajan nimi"
+
+msgid "Players"
+msgstr "Pelaajat"
+
+msgid "Please choose a game name"
+msgstr "Valitse pelille nimi"
+
+msgid "Please select a game"
+msgstr "Valitse peli"
+
+msgid "Previous custom team"
+msgstr "Edellinen oma joukkue"
+
+msgid "Previous tab"
+msgstr "Edellinen välilehti"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Työnnä sitä ylös tai alas tähdätäksesi: vähän tarkkaa tähtäystä varten"
+
+msgid "Push the stick sideways to walk"
+msgstr "Työnnä sauvaa sivulle kävelläksesi"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Työnnä sauvaa sivulle kävelläksesi: vähän pieniä varovaisia askelia varten, pohjaan asti juostaksesi"
+
+msgid "Push the stick up or down to aim"
+msgstr "Työnnä sauvaa ylös tai alas tähdätäksesi"
+
+msgid "Refresh"
+msgstr "Päivitä"
+
+msgid "Right click"
+msgstr "Oikea napsautus"
+
+msgid "Save"
+msgstr "Tallenna"
+
+msgid "Send"
+msgstr "Lähetä"
+
+msgid "Show the walkthrough in game"
+msgstr "Näytä opastus pelissä"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Sivulle kävellään, ylös tai alas tähdätään: vähän tarkkuutta, pohjaan asti vauhtia"
+
+msgid "Skip"
+msgstr "Ohita"
+
+msgid "Slow connection, retrying..."
+msgstr "Hidas yhteys, yritetään uudelleen..."
+
+msgid "Slower"
+msgstr "Hitaammin"
+
+msgid "Starting engine"
+msgstr "Käynnistetään moottoria"
+
+msgid "Stop"
+msgstr "Pysäytä"
+
+msgid "Strength"
+msgstr "Voima"
+
+msgid "Strong AI"
+msgstr "Vahva tekoäly"
+
+msgid "Tap"
+msgstr "Napautus"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Joukkue: %s (vaihda)"
+
+msgid "The connection to the host was lost."
+msgstr "Yhteys isäntään katkesi."
+
+msgid "The host"
+msgstr "Isäntä"
+
+msgid "The host left the game."
+msgstr "Isäntä poistui pelistä."
+
+msgid "The walkthrough will show in game"
+msgstr "Opastus näytetään pelissä"
+
+msgid "The weapon's timer or angle"
+msgstr "Aseen ajastin tai kulma"
+
+msgid "Touch and hold"
+msgstr "Pitkä painallus"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Pidä taistelukenttää painettuna valitaksesi aseen"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Pidä taistelukenttää painettuna avataksesi asevalikon"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Kaksi ohjainsauvaa (liiku, tähtää)?"
+
+msgid "Unpacking data"
+msgstr "Puretaan tietoja"
+
+msgid "Waiting for the host to start the game"
+msgstr "Odotetaan, että isäntä aloittaa pelin"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Kävele: vähän pieniä varovaisia askelia varten, pohjaan asti juostaksesi"
+
+msgid "Warmux party"
+msgstr "Warmux-bileet"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Asevalikko, edellinen ja seuraava ase"
+
+msgid "Wind"
+msgstr "Tuuli"
+
+msgid "Wind strength and direction."
+msgstr "Tuulen voimakkuus ja suunta."
+
+msgid "characters"
+msgstr "hahmot"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "vastaanotettu %s / %s tavua"
+
+msgid "not ready"
+msgstr "ei valmis"
+
+msgid "ready"
+msgstr "valmis"

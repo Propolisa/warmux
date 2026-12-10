@@ -16,8 +16,8 @@ import type { GameMode, ModeConfig, WeaponConfig, WeaponSetting } from '../engin
 const c = computed(() => catalog.value!)
 const wide = ref(matchMedia('(min-width: 641px) and (min-height: 480px)').matches)
 const TABS = computed(() => wide.value
-  ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }, { id: 'game', label: 'Game' }]
-  : [{ id: 'teams', label: 'Teams' }, { id: 'map', label: 'Map' }, { id: 'game', label: 'Game' }])
+  ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }, { id: 'game', label: t('Game') }]
+  : [{ id: 'teams', label: t('Teams') }, { id: 'map', label: t('Map') }, { id: 'game', label: t('Game') }])
 const tab = ref('teams')
 
 const teamCount = computed({
@@ -28,7 +28,7 @@ const teamCount = computed({
 // Maps: previews in a row, random map last (map_selection_box.cpp).
 const maps = computed(() => [
   ...c.value.maps.map((m) => ({ id: m.id, name: m.name, preview: m.preview, author: [m.author.name, m.author.nickname, m.author.country].filter(Boolean).join(', ') })),
-  { id: 'random', name: 'Random map', preview: art('map/random_map.jpg'), author: 'Choose randomly between the different maps' },
+  { id: 'random', name: t('Random map'), preview: art('map/random_map.jpg'), author: t('Choose randomly between the different maps') },
 ])
 const selectedMap = computed(() => maps.value.find((m) => m.id === setup.map) ?? maps.value.at(-1)!)
 
@@ -72,20 +72,19 @@ const settingRange = (s: WeaponSetting) => s.bool ? { min: 0, max: 1, step: 1 } 
 // Questions of the original (game_mode_editor.cpp WarnBlitz, game_menu.cpp signal_ok).
 const question = ref('')
 let warnedBlitz = false
-watch(() => setup.rules?.rules, (r) => { if (r === 'blitz' && !warnedBlitz) { warnedBlitz = true; question.value = BLITZ } })
-const BLITZ = 'The blitz mode does not reset the time between each team turn. A team looses when it has no players left or its time has ran out.'
-const RULES = [{ value: 'classic', label: 'Classic' }, { value: 'blitz', label: 'Blitz' }]
-const SWITCHING = [
-  { value: 'always', label: 'Always' }, { value: 'within_team', label: 'Within team' },
-  { value: 'before_action', label: 'Before action' }, { value: 'never', label: 'Never' },
-]
+watch(() => setup.rules?.rules, (r) => { if (r === 'blitz' && !warnedBlitz) { warnedBlitz = true; question.value = t('The blitz mode does not reset the time between each team turn. A team looses when it has no players left or its time has ran out.') } })
+const rules = computed(() => [{ value: 'classic', label: t('Classic') }, { value: 'blitz', label: t('Blitz') }])
+const switching = computed(() => [
+  { value: 'always', label: t('Always') }, { value: 'within_team', label: t('Within team') },
+  { value: 'before_action', label: t('Before action') }, { value: 'never', label: t('Never') },
+])
 
 const previews = ref<HTMLElement>()
 watch([previews, tab], () => nextTick(() => previews.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })), { immediate: true })
 
 function start() {
   if (setup.teams.length < 2) return play('error')
-  if (new Set(setup.teams.map((t) => t.group)).size < 2) return (question.value = 'Please select a group different from your opponent!')
+  if (new Set(setup.teams.map((t) => t.group)).size < 2) return (question.value = t('Please select a group different from your opponent!'))
   network.value = undefined
   go('game')
 }
@@ -96,21 +95,21 @@ function start() {
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab !== 'game'" class="teams-map">
         <div v-if="tab === 'teams'" class="teams wx-box">
-          <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="2" :max="MAX_TEAMS" />
+          <WxSpin v-model="teamCount" class="count" :label="t('Number of teams:')" icon="menu/team_number.png" :min="2" :max="MAX_TEAMS" />
           <div class="team-grid">
             <TeamBox v-for="(_t, i) in setup.teams" :key="i" v-model="setup.teams[i]" />
           </div>
         </div>
         <div v-if="tab === 'map' || wide" class="maps wx-box">
-          <ul ref="previews" class="previews" role="listbox" aria-label="Map">
+          <ul ref="previews" class="previews" role="listbox" :aria-label="t('Map')">
             <li v-for="m in maps" :key="m.id">
               <button type="button" role="option" :aria-selected="m.id === selectedMap.id" :title="m.name" @click="setup.map = m.id">
                 <img :src="m.preview ?? ''" :alt="m.name" loading="lazy" />
               </button>
             </li>
           </ul>
-          <p class="bold small center">{{ t(selectedMap.name) }}</p>
-          <p class="bold small center">{{ t(selectedMap.author) }}</p>
+          <p class="bold small center">{{ selectedMap.name }}</p>
+          <p class="bold small center">{{ selectedMap.author }}</p>
         </div>
       </div>
 
@@ -118,34 +117,34 @@ function start() {
         <div class="top">
           <div class="modes">
             <p class="title">{{ t('Game mode') }}</p>
-            <ul class="wx-list small" role="listbox" aria-label="Game mode">
+            <ul class="wx-list small" role="listbox" :aria-label="t('Game mode')">
               <li v-for="id in modes" :key="id">
                 <button type="button" role="option" :aria-selected="setup.mode === id" @click="setup.mode = id">{{ t(capitalize(id)) }}</button>
               </li>
             </ul>
-            <input v-model.trim="filename" class="wx-input small" aria-label="Game mode file name" />
-            <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" alt="Save" title="Save" /></button>
+            <input v-model.trim="filename" class="wx-input small" :aria-label="t('Game mode file name')" />
+            <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" :alt="t('Save')" :title="t('Save')" /></button>
           </div>
           <div class="settings">
             <p class="title">{{ t('Settings') }}</p>
             <div class="row">
-              <WxSpin v-model="setup.rules.rules" label="Rules" icon="menu/timing_switch.png" :choices="RULES" />
-              <WxSpin v-model="setup.rules.turnDuration" label="Duration of a turn" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
-              <WxSpin v-model="setup.rules.characterSwitching" label="Character switching" icon="menu/timing_switch.png" :choices="SWITCHING" />
-              <WxSpin v-model="setup.rules.initialEnergy" label="Initial energy" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
-              <WxSpin v-model="setup.rules.maxEnergy" label="Max energy" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
-              <WxSpin v-model="setup.rules.deathModeDelay" label="Duration before death mode" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
-              <WxSpin v-model="setup.rules.deathModeDamage" label="Damage per turn during death mode" icon="menu/death_energy.png" :min="1" :max="20" />
-              <WxSpin v-model="setup.rules.gravity" label="Gravity" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
+              <WxSpin v-model="setup.rules.rules" :label="t('Rules')" icon="menu/timing_switch.png" :choices="rules" />
+              <WxSpin v-model="setup.rules.turnDuration" :label="t('Duration of a turn')" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
+              <WxSpin v-model="setup.rules.characterSwitching" :label="t('Character switching')" icon="menu/timing_switch.png" :choices="switching" />
+              <WxSpin v-model="setup.rules.initialEnergy" :label="t('Initial energy')" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
+              <WxSpin v-model="setup.rules.maxEnergy" :label="t('Max energy')" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
+              <WxSpin v-model="setup.rules.deathModeDelay" :label="t('Duration before death mode')" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
+              <WxSpin v-model="setup.rules.deathModeDamage" :label="t('Damage per turn during death mode')" icon="menu/death_energy.png" :min="1" :max="20" />
+              <WxSpin v-model="setup.rules.gravity" :label="t('Gravity')" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
             </div>
           </div>
         </div>
-        <ul v-if="mode" class="weapons" aria-label="Weapons">
+        <ul v-if="mode" class="weapons" :aria-label="t('Weapons')">
           <li v-for="w in mode.weapons" :key="w.id" class="weapon">
             <div class="who"><img :src="art(c.weaponIcons[w.id] ?? '')" alt="" /><span class="bold small">{{ w.name }}</span></div>
-            <WxSpin :model-value="weaponValue(w, 'ammo', w.ammo)" label="Ammos" icon="menu/sound_effects_enable.png"
+            <WxSpin :model-value="weaponValue(w, 'ammo', w.ammo)" :label="t('Ammos')" icon="menu/sound_effects_enable.png"
                     :min="-1" :max="Math.max(w.ammo, 10)" @update:model-value="setWeaponValue(w, 'ammo', $event as number)" />
-            <WxSpin v-for="s in w.settings" :key="s.name" :model-value="weaponValue(w, s.name, s.value)" :label="s.name" icon="menu/i_help.png"
+            <WxSpin v-for="s in w.settings" :key="s.name" :model-value="weaponValue(w, s.name, s.value)" :label="t(s.name)" icon="menu/i_help.png"
                     v-bind="settingRange(s)" @update:model-value="setWeaponValue(w, s.name, $event as number)" />
           </li>
         </ul>

@@ -22,7 +22,7 @@ const l = computed(() => props.lobby)
 const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff69b4', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
 const PLAYER = { none: 'human', default: 'ai', dumb: 'ai_dumb', strong: 'ai_strong' } as Record<string, string>
 const wide = matchMedia('(min-width: 641px) and (min-height: 480px)').matches
-const TABS = wide ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }] : [{ id: 'teams', label: 'Teams' }, { id: 'map', label: 'Map' }]
+const tabs = computed(() => wide ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }] : [{ id: 'teams', label: t('Teams') }, { id: 'map', label: t('Map') }])
 const tab = ref('teams')
 
 const info = (id: string) => catalog.value!.teams.find((c) => c.id === id)
@@ -55,7 +55,7 @@ watch([previews, () => l.value.map, tab], () => nextTick(() => previews.value?.q
 
 const others = computed(() => l.value.players.filter((p) => !p.me))
 const readyCount = computed(() => others.value.filter((p) => p.ready).length)
-const mode = computed(() => (l.value.master ? (l.value.server ? 'Server mode' : 'Master mode') : 'Client mode'))
+const mode = computed(() => (l.value.master ? (l.value.server ? t('Server mode') : t('Master mode')) : t('Client mode')))
 
 // The chat box (TalkBox): newest line visible, Enter or the button sends.
 const line = ref('')
@@ -73,16 +73,16 @@ function ok() { send({ type: 'lobby-ready' }) }
 <template>
   <WxMenu class="lobby" bg="menu/background_network.jpg" ok :back="() => emit('leave')" @ok="ok">
     <p v-if="hostNotice" class="host-notice notice title" role="status">{{ hostNotice }}</p>
-    <WxTabs v-model="tab" :tabs="TABS">
+    <WxTabs v-model="tab" :tabs="tabs">
       <div class="teams-map">
         <div v-if="tab === 'teams'" class="teams wx-box">
-          <WxSpin v-model="teamCount" class="count" label="Number of teams:" icon="menu/team_number.png" :min="0" :max="l.maxTeams" />
-          <div class="team-grid" aria-label="Teams">
+          <WxSpin v-model="teamCount" class="count" :label="t('Number of teams:')" icon="menu/team_number.png" :min="0" :max="l.maxTeams" />
+          <div class="team-grid" :aria-label="t('Teams')">
             <div v-for="team in l.teams" :key="team.id" class="team" :class="{ remote: !team.local }" :data-team="team.id">
               <div class="who">
                 <div class="line">
                   <img class="pic" :src="art(`menu/player_${team.local ? 'local' : 'remote'}_${PLAYER[team.ai] ?? 'human'}.png`)" alt="" />
-                  <button type="button" class="pic" :disabled="!team.local || l.waiting" :aria-label="`Team: ${info(team.id)?.name ?? team.name} (change)`"
+                  <button type="button" class="pic" :disabled="!team.local || l.waiting" :aria-label="t('Team: %s (change)', info(team.id)?.name ?? team.name)"
                           @click="changeTeam(team, 1)" @contextmenu.prevent="changeTeam(team, -1)">
                     <img :src="info(team.id)?.flag ?? ''" alt="" />
                   </button>
@@ -90,21 +90,21 @@ function ok() { send({ type: 'lobby-ready' }) }
                     <p class="title team-name">{{ team.local ? t('%s Team', team.name) : t('%s Team - Remote', team.name) }}</p>
                     <p class="bold small">{{ t('Head commander') }}</p>
                   </div>
-                  <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
+                  <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" :aria-label="t('Alliance (change)')"
                           :disabled="!team.local || l.waiting" @click="play('clic'); setTeam(team, { group: (team.group + 1) % 8 })" />
                 </div>
-                <input v-if="team.local" class="wx-input small" :value="team.player" :disabled="l.waiting" aria-label="Player name" maxlength="40"
+                <input v-if="team.local" class="wx-input small" :value="team.player" :disabled="l.waiting" :aria-label="t('Player name')" maxlength="40"
                        @change="setTeam(team, { player: ($event.target as HTMLInputElement).value.trim() })" />
                 <p v-else class="small bold player">{{ team.player }}</p>
               </div>
-              <WxSpin v-if="team.local" class="chars" :model-value="team.characters" label="Number of characters" icon="menu/i_play.png"
+              <WxSpin v-if="team.local" class="chars" :model-value="team.characters" :label="t('Number of characters')" icon="menu/i_play.png"
                       :min="1" :max="maxCharacters(team)" @update:model-value="setTeam(team, { characters: $event as number })" />
-              <p v-else class="chars small bold">{{ team.characters }} × <img :src="art('menu/i_play.png')" alt="characters" /></p>
+              <p v-else class="chars small bold">{{ team.characters }} × <img :src="art('menu/i_play.png')" :alt="t('characters')" /></p>
             </div>
           </div>
         </div>
         <div v-if="tab === 'map' || wide" class="maps wx-box">
-          <ul ref="previews" class="previews" role="listbox" aria-label="Map" :aria-disabled="!l.master">
+          <ul ref="previews" class="previews" role="listbox" :aria-label="t('Map')" :aria-disabled="!l.master">
             <li v-for="m in maps" :key="m.id">
               <button type="button" role="option" :aria-selected="m.id === l.map" :disabled="!l.master" :title="m.name"
                       @click="play('clic'); send({ type: 'lobby-map', id: m.id })">
@@ -119,11 +119,11 @@ function ok() { send({ type: 'lobby-ready' }) }
 
     <div class="bottom">
       <div class="status wx-box">
-        <p class="mode title">{{ t(mode) }}</p>
+        <p class="mode title">{{ mode }}</p>
         <p class="small bold">{{ t('Game mode') }}: {{ l.mode }}</p>
-        <ul class="players" aria-label="Players">
+        <ul class="players" :aria-label="t('Players')">
           <li v-for="p in l.players" :key="p.id" :class="{ me: p.me }">
-            <span class="dot" :class="{ ready: p.ready || p.master }" :title="p.master ? 'Host' : p.ready ? 'Ready' : 'Not ready'" />
+            <span class="dot" :class="{ ready: p.ready || p.master }" />
             <span class="bold">{{ p.name }}</span>
             <span class="small">{{ p.master ? t('(host)') : p.ready ? t('ready') : t('not ready') }}</span>
             <img v-for="id in p.teams" :key="id" class="flag" :src="info(id)?.flag ?? ''" :alt="info(id)?.name ?? id" :title="info(id)?.name ?? id" />
@@ -133,18 +133,18 @@ function ok() { send({ type: 'lobby-ready' }) }
         <p v-else-if="l.waiting" class="small bold ready-count" role="status">{{ t('Waiting for the server. All you can do is cancel or chat!') }}</p>
       </div>
       <div class="chat wx-box">
-        <ul ref="log" class="log" aria-label="Chat" aria-live="polite">
+        <ul ref="log" class="log" :aria-label="t('Chat')" aria-live="polite">
           <li v-if="hostNotice" class="host-notice">{{ hostNotice }}</li>
           <li v-for="(c, i) in l.chat" :key="i" :style="{ color: c.color }">{{ c.text }}</li>
         </ul>
         <form class="say" @submit.prevent="say">
           <!-- Enter by keydown: SDL prevents the default of keys outside text (no implicit submit) -->
           <input v-model="line" class="wx-input small" maxlength="200" :aria-label="t('Chat')" :placeholder="t('Chat')" @keydown.esc.stop @keydown.enter.prevent="say" />
-          <button type="submit" class="send" :style="{ backgroundImage: `url(${art('menu/send_txt.png')})` }" aria-label="Send" />
+          <button type="submit" class="send" :style="{ backgroundImage: `url(${art('menu/send_txt.png')})` }" :aria-label="t('Send')" />
         </form>
       </div>
     </div>
-    <p class="hint small bold">{{ t(l.master ? 'OK starts the game once everyone is ready' : l.waiting ? 'Waiting for the host to start the game' : 'Pick your team(s), then OK: ready') }}</p>
+    <p class="hint small bold">{{ l.master ? t('OK starts the game once everyone is ready') : l.waiting ? t('Waiting for the host to start the game') : t('Pick your team(s), then OK: ready') }}</p>
   </WxMenu>
 </template>
 
@@ -172,8 +172,9 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
   box-shadow: inset 0 calc(-4 * var(--px)) calc(6 * var(--px)) rgb(0 0 0 / 0.35), inset 0 calc(3 * var(--px)) calc(4 * var(--px)) rgb(255 255 255 / 0.55);
 }
 .group:disabled, .pic:disabled { cursor: default; opacity: 1; }
-.chars { width: calc(120 * var(--px)); height: auto; text-align: center; margin: 0; }
-.chars :deep(.label) { font-size: var(--f-small); }
+/* Its label on one line, however long in the language (the team's name gives way). */
+.chars { min-width: calc(120 * var(--px)); height: auto; text-align: center; margin: 0; }
+.chars :deep(.label) { font-size: var(--f-small); white-space: nowrap; }
 .chars img { width: calc(20 * var(--px)); vertical-align: middle; }
 .maps { flex: none; border-width: calc(3 * var(--px)); }
 .previews { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--margin); overflow-x: auto; }

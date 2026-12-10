@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: nn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s klare"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s forlét spelet"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s gjekk; %s er no vert"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s gjekk; koplar til den nye verten..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s gjekk; du er no vert"
+
+msgid "(host)"
+msgstr "(vert)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "Legg til lag"
+
+msgid "Aim: a little for fine aim"
+msgstr "Sikt: litt for fin sikting"
+
+msgid "All the other players left the game."
+msgstr "Alle dei andre spelarane har forlate spelet."
+
+msgid "Alliance (change)"
+msgstr "Allianse (endra)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Feil versjon: %s != %s"
+
+msgid "Cancel"
+msgstr "Avbryt"
+
+msgid "Center the camera"
+msgstr "Midtstill kameraet"
+
+msgid "Choose a weapon"
+msgstr "Vel eit våpen"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Vel eit våpen; − og + stiller inn tidsinnstillinga eller vinkelen"
+
+msgid "Close"
+msgstr "Lukk"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Koplar til %s..."
+
+msgid "Controller"
+msgstr "Handkontroll"
+
+msgid "Controller connected"
+msgstr "Handkontroll tilkopla"
+
+msgid "Controller disconnected"
+msgstr "Handkontroll fråkopla"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Klarte ikkje lasta ned %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Klarte ikkje lasta speldataa (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Fann ikkje kartet %s"
+
+msgid "Custom teams"
+msgstr "Eigne lag"
+
+msgid "Decrease"
+msgstr "Minsk"
+
+msgid "Delete team"
+msgstr "Slett lag"
+
+msgid "Double-tap"
+msgstr "Dobbelttrykk"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Dobbelttrykk for å sleppa ei fallande bonuskasse"
+
+msgid "Drag"
+msgstr "Dra"
+
+msgid "Drag the battlefield to look around"
+msgstr "Dra slagmarka for å sjå deg rundt"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Dra slagmarka for å sjå deg rundt, trykk på ho for å velja eit mål"
+
+msgid "Dumb AI"
+msgstr "Dum AI"
+
+msgid "Error"
+msgstr "Feil"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Feil: får ikkje kontakt med reléserveren %s for å søkja etter eit internettspel"
+
+msgid "Faster"
+msgstr "Raskare"
+
+msgid "Game mode file name"
+msgstr "Filnamn for spelmodus"
+
+msgid "Hold"
+msgstr "Hald"
+
+msgid "Hold to charge, release to fire"
+msgstr "Hald for å lada, slepp for å skyta"
+
+msgid "Human"
+msgstr "Menneske"
+
+msgid "Increase"
+msgstr "Auk"
+
+msgid "Install"
+msgstr "Installer"
+
+msgid "Jump, high jump and back jump"
+msgstr "Hopp, hopp høgt og hopp baklengs"
+
+msgid "Left click"
+msgstr "Venstreklikk"
+
+msgid "Look around"
+msgstr "Sjå deg rundt"
+
+msgid "Look around, center the camera"
+msgstr "Sjå deg rundt, midtstill kameraet"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menyar: styrekross eller venstre spak for å flytta, A for å velja, B for å gå tilbake, LB og RB for å byta fane"
+
+msgid "Middle click"
+msgstr "Midtklikk"
+
+msgid "Middle drag"
+msgstr "Dra med midtknappen"
+
+msgid "More"
+msgstr "Meir"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Meir (minikart, volum, prat, hjelp), midtstill kameraet, neste spelar"
+
+msgid "Next"
+msgstr "Neste"
+
+msgid "Next custom team"
+msgstr "Neste eigne lag"
+
+msgid "Next tab"
+msgstr "Neste fane"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Ingen spelopptak lagra enno: lagra eitt etter eit spel, i resultata."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK startar spelet når alle er klare"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pause; meir (minikart, volum, prat, hjelp)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Vel laget/laga ditt, så OK: klar"
+
+msgid "Player name"
+msgstr "Spelarnamn"
+
+msgid "Players"
+msgstr "Spelarar"
+
+msgid "Please choose a game name"
+msgstr "Vel eit namn på spelet"
+
+msgid "Please select a game"
+msgstr "Vel eit spel"
+
+msgid "Previous custom team"
+msgstr "Førre eigne lag"
+
+msgid "Previous tab"
+msgstr "Førre fane"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Skyv han opp eller ned for å sikta: litt for fin sikting"
+
+msgid "Push the stick sideways to walk"
+msgstr "Skyv spaken til sida for å gå"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Skyv spaken til sida for å gå: litt for små, varsame steg, heilt ut for å springa"
+
+msgid "Push the stick up or down to aim"
+msgstr "Skyv spaken opp eller ned for å sikta"
+
+msgid "Refresh"
+msgstr "Oppdater"
+
+msgid "Right click"
+msgstr "Høgreklikk"
+
+msgid "Save"
+msgstr "Lagra"
+
+msgid "Send"
+msgstr "Send"
+
+msgid "Show the walkthrough in game"
+msgstr "Vis gjennomgangen i spelet"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Til sida for å gå, opp eller ned for å sikta: litt for presisjon, heilt ut for fart"
+
+msgid "Skip"
+msgstr "Hopp over"
+
+msgid "Slow connection, retrying..."
+msgstr "Treg samband, prøver igjen..."
+
+msgid "Slower"
+msgstr "Saktare"
+
+msgid "Starting engine"
+msgstr "Startar motoren"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Strength"
+msgstr "Styrke"
+
+msgid "Strong AI"
+msgstr "Sterk AI"
+
+msgid "Tap"
+msgstr "Trykk"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Lag: %s (endra)"
+
+msgid "The connection to the host was lost."
+msgstr "Sambandet med verten vart brote."
+
+msgid "The host"
+msgstr "Verten"
+
+msgid "The host left the game."
+msgstr "Verten forlét spelet."
+
+msgid "The walkthrough will show in game"
+msgstr "Gjennomgangen blir vist i spelet"
+
+msgid "The weapon's timer or angle"
+msgstr "Tidsinnstillinga eller vinkelen til våpenet"
+
+msgid "Touch and hold"
+msgstr "Trykk og hald"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Trykk og hald på slagmarka for å velja eit våpen"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Trykk og hald på slagmarka for å opna våpenmenyen"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "To styrespakar (gå, sikta)?"
+
+msgid "Unpacking data"
+msgstr "Pakkar ut data"
+
+msgid "Waiting for the host to start the game"
+msgstr "Ventar på at verten startar spelet"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Gå: litt for små, varsame steg, heilt ut for å springa"
+
+msgid "Warmux party"
+msgstr "Warmux-fest"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Våpenmeny, førre og neste våpen"
+
+msgid "Wind"
+msgstr "Vind"
+
+msgid "Wind strength and direction."
+msgstr "Vindstyrke og -retning."
+
+msgid "characters"
+msgstr "spelarar"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "tok imot %s av %s byte"
+
+msgid "not ready"
+msgstr "ikkje klar"
+
+msgid "ready"
+msgstr "klar"

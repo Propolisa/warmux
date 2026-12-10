@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: kw\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s parys"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s a asas an gwari"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s eth yn-kerdh; %s yw an ost lemmyn"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s eth yn-kerdh; ow junya dhe'n ost nowydh..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s eth yn-kerdh; ty yw an ost lemmyn"
+
+msgid "(host)"
+msgstr "(ost)"
+
+msgid "AI"
+msgstr "SA"
+
+msgid "Add team"
+msgstr "Keworra para"
+
+msgid "Aim: a little for fine aim"
+msgstr "Medra: nebes rag medra yn kompes"
+
+msgid "All the other players left the game."
+msgstr "Oll an gwarioryon erel a asas an gwari."
+
+msgid "Alliance (change)"
+msgstr "Kevrenyans (chanjya)"
+
+msgid "Auto"
+msgstr "Awtomatek"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Versyon kamm: %s != %s"
+
+msgid "Cancel"
+msgstr "Hedhi"
+
+msgid "Center the camera"
+msgstr "Kresenni an kamera"
+
+msgid "Choose a weapon"
+msgstr "Dewis arv"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Dewis arv; − ha + a set y euryer po y gornel"
+
+msgid "Close"
+msgstr "Degea"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Ow junya dhe %s..."
+
+msgid "Controller"
+msgstr "Rewler"
+
+msgid "Controller connected"
+msgstr "Rewler junys"
+
+msgid "Controller disconnected"
+msgstr "Rewler digevrys"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Ny veu possybyl iskarga %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Ny veu possybyl karga data an gwari (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Ny veu kevys an vappa %s"
+
+msgid "Custom teams"
+msgstr "Paraow personel"
+
+msgid "Decrease"
+msgstr "Lehe"
+
+msgid "Delete team"
+msgstr "Dilea para"
+
+msgid "Double-tap"
+msgstr "Tap dewblek"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Tap diwweyth rag droppya kyst bonus ow koedha"
+
+msgid "Drag"
+msgstr "Tenna"
+
+msgid "Drag the battlefield to look around"
+msgstr "Tenn an gaslann rag mires a-dro"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Tenn an gaslann rag mires a-dro, tap warnedhi rag dewis kostenn"
+
+msgid "Dumb AI"
+msgstr "SA gokki"
+
+msgid "Error"
+msgstr "Gwall"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Gwall: ny yll kestava an servyer dasvreusi %s rag hwilas gwari war an kesrosweyth"
+
+msgid "Faster"
+msgstr "Uskissa"
+
+msgid "Game mode file name"
+msgstr "Hanow restren an modh gwari"
+
+msgid "Hold"
+msgstr "Synsi"
+
+msgid "Hold to charge, release to fire"
+msgstr "Syns rag karga, gas rag tenna"
+
+msgid "Human"
+msgstr "Den"
+
+msgid "Increase"
+msgstr "Ynkressya"
+
+msgid "Install"
+msgstr "Ynstallya"
+
+msgid "Jump, high jump and back jump"
+msgstr "Lamm, lamm yn uhel ha lamm war-dhelergh"
+
+msgid "Left click"
+msgstr "Klyk kledh"
+
+msgid "Look around"
+msgstr "Mires a-dro"
+
+msgid "Look around, center the camera"
+msgstr "Mires a-dro, kresenni an kamera"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Rolyow: D-pad po lorgh kledh rag gwaya, A rag dewis, B rag mos war-dhelergh, LB ha RB rag chanjya tab"
+
+msgid "Middle click"
+msgstr "Klyk kres"
+
+msgid "Middle drag"
+msgstr "Tenna gans an boton kres"
+
+msgid "More"
+msgstr "Moy"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Moy (mappa byghan, ughelder son, keskows, gweres), kresenni an kamera, nessa person"
+
+msgid "Next"
+msgstr "Nessa"
+
+msgid "Next custom team"
+msgstr "Nessa para personel"
+
+msgid "Next tab"
+msgstr "Nessa tab"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Nyns eus dasgwari gwithys hwath: gwith onan wosa gwari, y'n sewyansow."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK a dhalleth an gwari pan vo pubonan parys"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Powes; moy (mappa byghan, ughelder son, keskows, gweres)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Dewis dha bara(ow), ena OK: parys"
+
+msgid "Player name"
+msgstr "Hanow an gwarier"
+
+msgid "Players"
+msgstr "Gwarioryon"
+
+msgid "Please choose a game name"
+msgstr "Dewis hanow rag an gwari, mar pleg"
+
+msgid "Please select a game"
+msgstr "Dewis gwari, mar pleg"
+
+msgid "Previous custom team"
+msgstr "Para personel kyns"
+
+msgid "Previous tab"
+msgstr "Tab kyns"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Herdh e yn-bann po yn-nans rag medra: nebes rag medra yn kompes"
+
+msgid "Push the stick sideways to walk"
+msgstr "Herdh an lorgh a-denewen rag kerdhes"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Herdh an lorgh a-denewen rag kerdhes: nebes rag kammow byghan war, yn tien rag poenya"
+
+msgid "Push the stick up or down to aim"
+msgstr "Herdh an lorgh yn-bann po yn-nans rag medra"
+
+msgid "Refresh"
+msgstr "Nowydhhe"
+
+msgid "Right click"
+msgstr "Klyk dyhow"
+
+msgid "Save"
+msgstr "Gwitha"
+
+msgid "Send"
+msgstr "Danvon"
+
+msgid "Show the walkthrough in game"
+msgstr "Diskwedhes an tour y'n gwari"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "A-denewen rag kerdhes, yn-bann po yn-nans rag medra: nebes rag kompester, yn tien rag toth"
+
+msgid "Skip"
+msgstr "Kropya"
+
+msgid "Slow connection, retrying..."
+msgstr "Kevren lent, ow assaya arta..."
+
+msgid "Slower"
+msgstr "Lentta"
+
+msgid "Starting engine"
+msgstr "Ow talleth an jynn"
+
+msgid "Stop"
+msgstr "Hedhi"
+
+msgid "Strength"
+msgstr "Nerth"
+
+msgid "Strong AI"
+msgstr "SA krev"
+
+msgid "Tap"
+msgstr "Tap"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Para: %s (chanjya)"
+
+msgid "The connection to the host was lost."
+msgstr "Kellys veu an gevren gans an ost."
+
+msgid "The host"
+msgstr "An ost"
+
+msgid "The host left the game."
+msgstr "An ost a asas an gwari."
+
+msgid "The walkthrough will show in game"
+msgstr "An tour a vydh diskwedhys y'n gwari"
+
+msgid "The weapon's timer or angle"
+msgstr "Euryer po kornel an arv"
+
+msgid "Touch and hold"
+msgstr "Tava hir"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Tav ha syns an gaslann rag dewis arv"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Tav ha syns an gaslann rag ygeri rol an arvow"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Dew lorgh-gwari (gwaya, medra)?"
+
+msgid "Unpacking data"
+msgstr "Ow tispaka data"
+
+msgid "Waiting for the host to start the game"
+msgstr "Ow kortos an ost dhe dhalleth an gwari"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Kerdhes: nebes rag kammow byghan war, yn tien rag poenya"
+
+msgid "Warmux party"
+msgstr "Gool Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Rol an arvow, arv kyns ha nessa"
+
+msgid "Wind"
+msgstr "Gwyns"
+
+msgid "Wind strength and direction."
+msgstr "Nerth ha fordh an gwyns."
+
+msgid "characters"
+msgstr "persons"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s a %s byte degemerys"
+
+msgid "not ready"
+msgstr "nyns yw parys"
+
+msgid "ready"
+msgstr "parys"

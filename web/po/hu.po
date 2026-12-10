@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: hu\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s kész"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s kilépett a játékból"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s kilépett; most %s a házigazda"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s kilépett; csatlakozás az új házigazdához..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s kilépett; most te vagy a házigazda"
+
+msgid "(host)"
+msgstr "(házigazda)"
+
+msgid "AI"
+msgstr "MI"
+
+msgid "Add team"
+msgstr "Csapat hozzáadása"
+
+msgid "Aim: a little for fine aim"
+msgstr "Célzás: kicsit a finom célzáshoz"
+
+msgid "All the other players left the game."
+msgstr "Az összes többi játékos kilépett a játékból."
+
+msgid "Alliance (change)"
+msgstr "Szövetség (váltás)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Rossz verzió: %s != %s"
+
+msgid "Cancel"
+msgstr "Mégse"
+
+msgid "Center the camera"
+msgstr "Kamera középre"
+
+msgid "Choose a weapon"
+msgstr "Fegyver választása"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Fegyver választása; a − és a + az időzítőjét vagy szögét állítja"
+
+msgid "Close"
+msgstr "Bezárás"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Kapcsolódás: %s..."
+
+msgid "Controller"
+msgstr "Kontroller"
+
+msgid "Controller connected"
+msgstr "Kontroller csatlakoztatva"
+
+msgid "Controller disconnected"
+msgstr "Kontroller leválasztva"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Nem sikerült letölteni: %s (%s)"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Nem sikerült betölteni a játék adatait (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Nem található a pálya: %s"
+
+msgid "Custom teams"
+msgstr "Saját csapatok"
+
+msgid "Decrease"
+msgstr "Csökkentés"
+
+msgid "Delete team"
+msgstr "Csapat törlése"
+
+msgid "Double-tap"
+msgstr "Dupla koppintás"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Koppints duplán egy zuhanó bónuszláda ledobásához"
+
+msgid "Drag"
+msgstr "Húzás"
+
+msgid "Drag the battlefield to look around"
+msgstr "Húzd a csatateret a körülnézéshez"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Húzd a csatateret a körülnézéshez, koppints rá a célpont kiválasztásához"
+
+msgid "Dumb AI"
+msgstr "Buta MI"
+
+msgid "Error"
+msgstr "Hiba"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Hiba: nem érhető el a(z) %s közvetítő szerver internetes játék kereséséhez"
+
+msgid "Faster"
+msgstr "Gyorsabban"
+
+msgid "Game mode file name"
+msgstr "A játékmód fájlneve"
+
+msgid "Hold"
+msgstr "Nyomva tartás"
+
+msgid "Hold to charge, release to fire"
+msgstr "Tartsd nyomva a töltéshez, engedd el a lövéshez"
+
+msgid "Human"
+msgstr "Ember"
+
+msgid "Increase"
+msgstr "Növelés"
+
+msgid "Install"
+msgstr "Telepítés"
+
+msgid "Jump, high jump and back jump"
+msgstr "Ugrás, magasugrás és hátraugrás"
+
+msgid "Left click"
+msgstr "Bal kattintás"
+
+msgid "Look around"
+msgstr "Körülnézés"
+
+msgid "Look around, center the camera"
+msgstr "Körülnézés, kamera középre"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menük: iránygomb vagy bal kar a mozgáshoz, A a választáshoz, B a visszalépéshez, LB és RB a fülváltáshoz"
+
+msgid "Middle click"
+msgstr "Középső kattintás"
+
+msgid "Middle drag"
+msgstr "Húzás a középső gombbal"
+
+msgid "More"
+msgstr "Továbbiak"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Továbbiak (minitérkép, hangerő, csevegés, súgó), kamera középre, következő karakter"
+
+msgid "Next"
+msgstr "Tovább"
+
+msgid "Next custom team"
+msgstr "Következő saját csapat"
+
+msgid "Next tab"
+msgstr "Következő fül"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Még nincs mentett visszajátszás: ments egyet egy játék után, az eredményeknél."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "Az OK elindítja a játékot, ha mindenki kész"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Szünet; továbbiak (minitérkép, hangerő, csevegés, súgó)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Válaszd ki a csapato(ka)t, majd OK: kész"
+
+msgid "Player name"
+msgstr "Játékos neve"
+
+msgid "Players"
+msgstr "Játékosok"
+
+msgid "Please choose a game name"
+msgstr "Adj nevet a játéknak"
+
+msgid "Please select a game"
+msgstr "Válassz egy játékot"
+
+msgid "Previous custom team"
+msgstr "Előző saját csapat"
+
+msgid "Previous tab"
+msgstr "Előző fül"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Nyomd fel vagy le a célzáshoz: kicsit a finom célzáshoz"
+
+msgid "Push the stick sideways to walk"
+msgstr "Nyomd oldalra a kart a járáshoz"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Nyomd oldalra a kart a járáshoz: kicsit az óvatos kis lépésekhez, teljesen a futáshoz"
+
+msgid "Push the stick up or down to aim"
+msgstr "Nyomd fel vagy le a kart a célzáshoz"
+
+msgid "Refresh"
+msgstr "Frissítés"
+
+msgid "Right click"
+msgstr "Jobb kattintás"
+
+msgid "Save"
+msgstr "Mentés"
+
+msgid "Send"
+msgstr "Küldés"
+
+msgid "Show the walkthrough in game"
+msgstr "Bemutató megjelenítése játék közben"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Oldalra járás, fel vagy le célzás: kicsit a pontossághoz, teljesen a sebességhez"
+
+msgid "Skip"
+msgstr "Kihagyás"
+
+msgid "Slow connection, retrying..."
+msgstr "Lassú kapcsolat, újrapróbálás..."
+
+msgid "Slower"
+msgstr "Lassabban"
+
+msgid "Starting engine"
+msgstr "A motor indítása"
+
+msgid "Stop"
+msgstr "Leállítás"
+
+msgid "Strength"
+msgstr "Erő"
+
+msgid "Strong AI"
+msgstr "Erős MI"
+
+msgid "Tap"
+msgstr "Koppintás"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Csapat: %s (váltás)"
+
+msgid "The connection to the host was lost."
+msgstr "Megszakadt a kapcsolat a házigazdával."
+
+msgid "The host"
+msgstr "A házigazda"
+
+msgid "The host left the game."
+msgstr "A házigazda kilépett a játékból."
+
+msgid "The walkthrough will show in game"
+msgstr "A bemutató játék közben jelenik meg"
+
+msgid "The weapon's timer or angle"
+msgstr "A fegyver időzítője vagy szöge"
+
+msgid "Touch and hold"
+msgstr "Hosszú érintés"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Tartsd az ujjad a csatatéren egy fegyver választásához"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Tartsd az ujjad a csatatéren a fegyvermenü megnyitásához"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Két joystick (mozgás, célzás)?"
+
+msgid "Unpacking data"
+msgstr "Adatok kicsomagolása"
+
+msgid "Waiting for the host to start the game"
+msgstr "Várakozás, hogy a házigazda elindítsa a játékot"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Járás: kicsit az óvatos kis lépésekhez, teljesen a futáshoz"
+
+msgid "Warmux party"
+msgstr "Warmux buli"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Fegyvermenü, előző és következő fegyver"
+
+msgid "Wind"
+msgstr "Szél"
+
+msgid "Wind strength and direction."
+msgstr "A szél ereje és iránya."
+
+msgid "characters"
+msgstr "karakterek"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s / %s bájt érkezett"
+
+msgid "not ready"
+msgstr "nem kész"
+
+msgid "ready"
+msgstr "kész"

@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s מוכנים"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s עזב את המשחק"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s עזב; המארח כעת הוא %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s עזב; מצטרפים למארח החדש..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s עזב; כעת אתה המארח"
+
+msgid "(host)"
+msgstr "(מארח)"
+
+msgid "AI"
+msgstr "בינה מלאכותית"
+
+msgid "Add team"
+msgstr "הוסף צוות"
+
+msgid "Aim: a little for fine aim"
+msgstr "כיוון: מעט לכיוון עדין"
+
+msgid "All the other players left the game."
+msgstr "כל שאר השחקנים עזבו את המשחק."
+
+msgid "Alliance (change)"
+msgstr "ברית (שנה)"
+
+msgid "Auto"
+msgstr "אוטומטי"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "גרסה שגויה: %s != %s"
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgid "Center the camera"
+msgstr "מרכז את המצלמה"
+
+msgid "Choose a weapon"
+msgstr "בחר כלי נשק"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "בחר כלי נשק; − ו־+ מכוונים את הטיימר או הזווית שלו"
+
+msgid "Close"
+msgstr "סגור"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "מתחבר אל %s..."
+
+msgid "Controller"
+msgstr "בקר"
+
+msgid "Controller connected"
+msgstr "הבקר חובר"
+
+msgid "Controller disconnected"
+msgstr "הבקר נותק"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "לא ניתן להוריד את %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "לא ניתן לטעון את נתוני המשחק (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "המפה %s לא נמצאה"
+
+msgid "Custom teams"
+msgstr "צוותים מותאמים"
+
+msgid "Decrease"
+msgstr "הקטן"
+
+msgid "Delete team"
+msgstr "מחק צוות"
+
+msgid "Double-tap"
+msgstr "הקשה כפולה"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "הקש פעמיים כדי להפיל ארגז בונוס נופל"
+
+msgid "Drag"
+msgstr "גרירה"
+
+msgid "Drag the battlefield to look around"
+msgstr "גרור את שדה הקרב כדי להסתכל מסביב"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "גרור את שדה הקרב כדי להסתכל מסביב, הקש עליו כדי לבחור מטרה"
+
+msgid "Dumb AI"
+msgstr "בינה מלאכותית טיפשה"
+
+msgid "Error"
+msgstr "שגיאה"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "שגיאה: לא ניתן ליצור קשר עם שרת הממסר %s כדי לחפש משחק באינטרנט"
+
+msgid "Faster"
+msgstr "מהר יותר"
+
+msgid "Game mode file name"
+msgstr "שם הקובץ של מצב המשחק"
+
+msgid "Hold"
+msgstr "החזקה"
+
+msgid "Hold to charge, release to fire"
+msgstr "החזק כדי לטעון, שחרר כדי לירות"
+
+msgid "Human"
+msgstr "אדם"
+
+msgid "Increase"
+msgstr "הגדל"
+
+msgid "Install"
+msgstr "התקן"
+
+msgid "Jump, high jump and back jump"
+msgstr "קפיצה, קפיצה גבוהה וקפיצה לאחור"
+
+msgid "Left click"
+msgstr "לחיצה שמאלית"
+
+msgid "Look around"
+msgstr "הסתכל מסביב"
+
+msgid "Look around, center the camera"
+msgstr "הסתכל מסביב, מרכז את המצלמה"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "תפריטים: מקשי החיצים או הסטיק השמאלי לתנועה, A לבחירה, B לחזרה, LB ו־RB להחלפת לשונית"
+
+msgid "Middle click"
+msgstr "לחיצה אמצעית"
+
+msgid "Middle drag"
+msgstr "גרירה בכפתור האמצעי"
+
+msgid "More"
+msgstr "עוד"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "עוד (מפה מוקטנת, עוצמת קול, צ'אט, עזרה), מרכז את המצלמה, הדמות הבאה"
+
+msgid "Next"
+msgstr "הבא"
+
+msgid "Next custom team"
+msgstr "הצוות המותאם הבא"
+
+msgid "Next tab"
+msgstr "הלשונית הבאה"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "עדיין לא נשמר שידור חוזר: שמור אחד אחרי משחק, בתוצאות."
+
+msgid "OK"
+msgstr "אישור"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "אישור מתחיל את המשחק כשכולם מוכנים"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "השהיה; עוד (מפה מוקטנת, עוצמת קול, צ'אט, עזרה)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "בחר את הצוות (או הצוותים) שלך, ואז אישור: מוכן"
+
+msgid "Player name"
+msgstr "שם השחקן"
+
+msgid "Players"
+msgstr "שחקנים"
+
+msgid "Please choose a game name"
+msgstr "נא לבחור שם למשחק"
+
+msgid "Please select a game"
+msgstr "נא לבחור משחק"
+
+msgid "Previous custom team"
+msgstr "הצוות המותאם הקודם"
+
+msgid "Previous tab"
+msgstr "הלשונית הקודמת"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "דחוף אותו למעלה או למטה כדי לכוון: מעט לכיוון עדין"
+
+msgid "Push the stick sideways to walk"
+msgstr "דחוף את הסטיק הצידה כדי ללכת"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "דחוף את הסטיק הצידה כדי ללכת: מעט לצעדים קטנים וזהירים, עד הסוף כדי לרוץ"
+
+msgid "Push the stick up or down to aim"
+msgstr "דחוף את הסטיק למעלה או למטה כדי לכוון"
+
+msgid "Refresh"
+msgstr "רענן"
+
+msgid "Right click"
+msgstr "לחיצה ימנית"
+
+msgid "Save"
+msgstr "שמור"
+
+msgid "Send"
+msgstr "שלח"
+
+msgid "Show the walkthrough in game"
+msgstr "הצג את ההדרכה במשחק"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "הצידה כדי ללכת, למעלה או למטה כדי לכוון: מעט לדיוק, עד הסוף למהירות"
+
+msgid "Skip"
+msgstr "דלג"
+
+msgid "Slow connection, retrying..."
+msgstr "חיבור איטי, מנסה שוב..."
+
+msgid "Slower"
+msgstr "לאט יותר"
+
+msgid "Starting engine"
+msgstr "מפעיל את המנוע"
+
+msgid "Stop"
+msgstr "עצור"
+
+msgid "Strength"
+msgstr "עוצמה"
+
+msgid "Strong AI"
+msgstr "בינה מלאכותית חזקה"
+
+msgid "Tap"
+msgstr "הקשה"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "צוות: %s (שנה)"
+
+msgid "The connection to the host was lost."
+msgstr "החיבור למארח אבד."
+
+msgid "The host"
+msgstr "המארח"
+
+msgid "The host left the game."
+msgstr "המארח עזב את המשחק."
+
+msgid "The walkthrough will show in game"
+msgstr "ההדרכה תוצג במשחק"
+
+msgid "The weapon's timer or angle"
+msgstr "הטיימר או הזווית של כלי הנשק"
+
+msgid "Touch and hold"
+msgstr "נגיעה ארוכה"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "גע והחזק את שדה הקרב כדי לבחור כלי נשק"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "גע והחזק את שדה הקרב כדי לפתוח את תפריט כלי הנשק"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "שני ג'ויסטיקים (תנועה, כיוון)?"
+
+msgid "Unpacking data"
+msgstr "פורס נתונים"
+
+msgid "Waiting for the host to start the game"
+msgstr "ממתין שהמארח יתחיל את המשחק"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "הליכה: מעט לצעדים קטנים וזהירים, עד הסוף כדי לרוץ"
+
+msgid "Warmux party"
+msgstr "מסיבת Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "תפריט כלי נשק, הקודם והבא"
+
+msgid "Wind"
+msgstr "רוח"
+
+msgid "Wind strength and direction."
+msgstr "עוצמת הרוח וכיוונה."
+
+msgid "characters"
+msgstr "דמויות"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "התקבלו %s מתוך %s בתים"
+
+msgid "not ready"
+msgstr "לא מוכן"
+
+msgid "ready"
+msgstr "מוכן"

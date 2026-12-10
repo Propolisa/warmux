@@ -5,6 +5,7 @@ import { onBeforeUnmount } from 'vue'
 import WxSprite from './WxSprite.vue'
 import { art, go } from '../store'
 import { play } from '../sound'
+import { t } from '../i18n'
 
 // Cancel returns to the main menu unless the parent handles it (pause menu).
 const props = withDefaults(defineProps<{ bg?: string; ok?: boolean; cancel?: boolean; wide?: boolean; back?: () => void }>(), { bg: 'menu/background.jpg', cancel: true })
@@ -21,8 +22,8 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
   <div class="menu" :class="{ wide }" :style="{ backgroundImage: `url(${art(bg)})` }">
     <div class="content"><slot /></div>
     <footer v-if="ok || cancel">
-      <WxSprite v-if="ok" src="menu/validate.png" label="OK" :w="32" :h="32" vertical @click="onOk" />
-      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical data-pad-back @click="onCancel" />
+      <WxSprite v-if="ok" src="menu/validate.png" :label="t('OK')" :w="32" :h="32" vertical @click="onOk" />
+      <WxSprite v-if="cancel" src="menu/cancel.png" :label="t('Cancel')" :w="32" :h="32" vertical data-pad-back @click="onCancel" />
     </footer>
   </div>
 </template>

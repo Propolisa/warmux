@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: ro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s pregătiți"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s a părăsit jocul"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s a plecat; %s este acum gazda"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s a plecat; conectare la noua gazdă..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s a plecat; acum tu ești gazda"
+
+msgid "(host)"
+msgstr "(gazdă)"
+
+msgid "AI"
+msgstr "IA"
+
+msgid "Add team"
+msgstr "Adaugă echipa"
+
+msgid "Aim: a little for fine aim"
+msgstr "Țintire: puțin pentru o țintire fină"
+
+msgid "All the other players left the game."
+msgstr "Toți ceilalți jucători au părăsit jocul."
+
+msgid "Alliance (change)"
+msgstr "Alianță (schimbă)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Versiune greșită: %s != %s"
+
+msgid "Cancel"
+msgstr "Anulează"
+
+msgid "Center the camera"
+msgstr "Centrează camera"
+
+msgid "Choose a weapon"
+msgstr "Alege o armă"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Alege o armă; − și + îi reglează temporizatorul sau unghiul"
+
+msgid "Close"
+msgstr "Închide"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Conectare la %s..."
+
+msgid "Controller"
+msgstr "Controler"
+
+msgid "Controller connected"
+msgstr "Controler conectat"
+
+msgid "Controller disconnected"
+msgstr "Controler deconectat"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Nu s-a putut descărca %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Nu s-au putut încărca datele jocului (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Harta %s nu a fost găsită"
+
+msgid "Custom teams"
+msgstr "Echipe personalizate"
+
+msgid "Decrease"
+msgstr "Micșorează"
+
+msgid "Delete team"
+msgstr "Șterge echipa"
+
+msgid "Double-tap"
+msgstr "Atingere dublă"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Atinge de două ori pentru a lăsa să cadă o ladă cu bonus"
+
+msgid "Drag"
+msgstr "Tragere"
+
+msgid "Drag the battlefield to look around"
+msgstr "Trage câmpul de bătălie ca să privești în jur"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Trage câmpul de bătălie ca să privești în jur, atinge-l ca să alegi o țintă"
+
+msgid "Dumb AI"
+msgstr "IA proastă"
+
+msgid "Error"
+msgstr "Eroare"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Eroare: nu se poate contacta serverul releu %s pentru a căuta un joc pe internet"
+
+msgid "Faster"
+msgstr "Mai repede"
+
+msgid "Game mode file name"
+msgstr "Numele fișierului modului de joc"
+
+msgid "Hold"
+msgstr "Ține apăsat"
+
+msgid "Hold to charge, release to fire"
+msgstr "Ține apăsat pentru a încărca, eliberează pentru a trage"
+
+msgid "Human"
+msgstr "Om"
+
+msgid "Increase"
+msgstr "Mărește"
+
+msgid "Install"
+msgstr "Instalează"
+
+msgid "Jump, high jump and back jump"
+msgstr "Salt, salt înalt și salt înapoi"
+
+msgid "Left click"
+msgstr "Clic stânga"
+
+msgid "Look around"
+msgstr "Privește în jur"
+
+msgid "Look around, center the camera"
+msgstr "Privește în jur, centrează camera"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Meniuri: cruce direcțională sau stickul stâng pentru mișcare, A pentru alegere, B pentru înapoi, LB și RB pentru a schimba fila"
+
+msgid "Middle click"
+msgstr "Clic mijloc"
+
+msgid "Middle drag"
+msgstr "Tragere cu butonul din mijloc"
+
+msgid "More"
+msgstr "Mai mult"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Mai mult (minihartă, volum, chat, ajutor), centrează camera, personajul următor"
+
+msgid "Next"
+msgstr "Următorul"
+
+msgid "Next custom team"
+msgstr "Echipa personalizată următoare"
+
+msgid "Next tab"
+msgstr "Fila următoare"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Nicio reluare salvată încă: salvează una după un joc, la rezultate."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK pornește jocul când toți sunt pregătiți"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauză; mai mult (minihartă, volum, chat, ajutor)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Alege-ți echipa (sau echipele), apoi OK: pregătit"
+
+msgid "Player name"
+msgstr "Numele jucătorului"
+
+msgid "Players"
+msgstr "Jucători"
+
+msgid "Please choose a game name"
+msgstr "Alege un nume pentru joc"
+
+msgid "Please select a game"
+msgstr "Selectează un joc"
+
+msgid "Previous custom team"
+msgstr "Echipa personalizată anterioară"
+
+msgid "Previous tab"
+msgstr "Fila anterioară"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Împinge-l în sus sau în jos pentru a ținti: puțin pentru o țintire fină"
+
+msgid "Push the stick sideways to walk"
+msgstr "Împinge stickul lateral pentru a merge"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Împinge stickul lateral pentru a merge: puțin pentru pași mici și atenți, complet pentru a alerga"
+
+msgid "Push the stick up or down to aim"
+msgstr "Împinge stickul în sus sau în jos pentru a ținti"
+
+msgid "Refresh"
+msgstr "Reîmprospătează"
+
+msgid "Right click"
+msgstr "Clic dreapta"
+
+msgid "Save"
+msgstr "Salvează"
+
+msgid "Send"
+msgstr "Trimite"
+
+msgid "Show the walkthrough in game"
+msgstr "Arată ghidul în joc"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Lateral pentru mers, sus sau jos pentru țintire: puțin pentru precizie, complet pentru viteză"
+
+msgid "Skip"
+msgstr "Sari peste"
+
+msgid "Slow connection, retrying..."
+msgstr "Conexiune lentă, se reîncearcă..."
+
+msgid "Slower"
+msgstr "Mai încet"
+
+msgid "Starting engine"
+msgstr "Pornire motor"
+
+msgid "Stop"
+msgstr "Oprește"
+
+msgid "Strength"
+msgstr "Putere"
+
+msgid "Strong AI"
+msgstr "IA puternică"
+
+msgid "Tap"
+msgstr "Atingere"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Echipa: %s (schimbă)"
+
+msgid "The connection to the host was lost."
+msgstr "Conexiunea cu gazda s-a pierdut."
+
+msgid "The host"
+msgstr "Gazda"
+
+msgid "The host left the game."
+msgstr "Gazda a părăsit jocul."
+
+msgid "The walkthrough will show in game"
+msgstr "Ghidul va apărea în joc"
+
+msgid "The weapon's timer or angle"
+msgstr "Temporizatorul sau unghiul armei"
+
+msgid "Touch and hold"
+msgstr "Atingere lungă"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Ține apăsat pe câmpul de bătălie pentru a alege o armă"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Ține apăsat pe câmpul de bătălie pentru a deschide meniul de arme"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Două joystickuri (mers, țintire)?"
+
+msgid "Unpacking data"
+msgstr "Despachetare date"
+
+msgid "Waiting for the host to start the game"
+msgstr "Se așteaptă ca gazda să pornească jocul"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Mers: puțin pentru pași mici și atenți, complet pentru a alerga"
+
+msgid "Warmux party"
+msgstr "Petrecere Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Meniul de arme, arma anterioară și următoare"
+
+msgid "Wind"
+msgstr "Vânt"
+
+msgid "Wind strength and direction."
+msgstr "Puterea și direcția vântului."
+
+msgid "characters"
+msgstr "personaje"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "primiți %s din %s octeți"
+
+msgid "not ready"
+msgstr "nepregătit"
+
+msgid "ready"
+msgstr "pregătit"

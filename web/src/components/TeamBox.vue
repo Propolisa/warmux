@@ -14,7 +14,8 @@ import { t } from '../i18n'
 
 const team = defineModel<TeamSetup>({ required: true })
 const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff69b4', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
-const PLAYER_LABELS = { human: 'Human', ai: 'AI', ai_dumb: 'Dumb AI', ai_strong: 'Strong AI' }
+
+const playerLabel = computed(() => ({ human: t('Human'), ai: t('AI'), ai_dumb: t('Dumb AI'), ai_strong: t('Strong AI') })[team.value.player])
 
 const info = computed(() => catalog.value!.teams.find((t) => t.id === team.value.id)!)
 const cycle = <T,>(list: readonly T[], current: T, d: number) => list[(list.indexOf(current) + d + list.length) % list.length]
@@ -41,11 +42,11 @@ function changeTeam(d: number) {
   <div class="team">
     <div class="who">
       <div class="line">
-        <button type="button" class="pic" :aria-label="t(PLAYER_LABELS[team.player])" :title="t(PLAYER_LABELS[team.player])"
+        <button type="button" class="pic" :aria-label="playerLabel" :title="playerLabel"
                 @click="team.player = cycle(PLAYER_KINDS, team.player, 1)">
           <img :src="art(`menu/player_local_${team.player}.png`)" alt="" />
         </button>
-        <button type="button" class="pic" :aria-label="`Team: ${info.name} (change)`"
+        <button type="button" class="pic" :aria-label="t('Team: %s (change)', info.name)"
                 @click="changeTeam(1)" @contextmenu.prevent="changeTeam(-1)" @wheel.prevent="changeTeam($event.deltaY > 0 ? 1 : -1)">
           <img :src="info.flag ?? ''" alt="" />
         </button>
@@ -53,16 +54,16 @@ function changeTeam(d: number) {
           <p class="title team-name">{{ t('%s Team', info.name) }}</p>
           <p class="bold small">{{ t('Head commander') }}</p>
         </div>
-        <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" aria-label="Alliance (change)"
+        <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" :aria-label="t('Alliance (change)')"
                 @click="team.group = (team.group + 1) % 8" />
       </div>
       <div class="line">
-        <WxSprite v-if="customNames.length" src="menu/left.png" label="Previous custom team" :w="20" :h="20" @click="changeCustomTeam(-1)" />
-        <input v-model="team.name" class="wx-input small" :class="{ custom: isCustom }" aria-label="Player name" />
-        <WxSprite v-if="customNames.length" src="menu/right.png" label="Next custom team" :w="20" :h="20" @click="changeCustomTeam(1)" />
+        <WxSprite v-if="customNames.length" src="menu/left.png" :label="t('Previous custom team')" :w="20" :h="20" @click="changeCustomTeam(-1)" />
+        <input v-model="team.name" class="wx-input small" :class="{ custom: isCustom }" :aria-label="t('Player name')" />
+        <WxSprite v-if="customNames.length" src="menu/right.png" :label="t('Next custom team')" :w="20" :h="20" @click="changeCustomTeam(1)" />
       </div>
     </div>
-    <WxSpin v-model="team.characters" class="count" label="Number of characters" icon="menu/i_play.png" :min="1" :max="Math.min(10, info.characters.length)" />
+    <WxSpin v-model="team.characters" class="count" :label="t('Number of characters')" icon="menu/i_play.png" :min="1" :max="Math.min(10, info.characters.length)" />
   </div>
 </template>
 

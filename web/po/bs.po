@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: bs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Spremni: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s je napustio igru"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s je otišao; domaćin je sada %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s je otišao; pridruživanje novom domaćinu..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s je otišao; sada si ti domaćin"
+
+msgid "(host)"
+msgstr "(domaćin)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "Dodaj tim"
+
+msgid "Aim: a little for fine aim"
+msgstr "Nišanjenje: malo za precizno nišanjenje"
+
+msgid "All the other players left the game."
+msgstr "Svi ostali igrači su napustili igru."
+
+msgid "Alliance (change)"
+msgstr "Savez (promijeni)"
+
+msgid "Auto"
+msgstr "Automatski"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Pogrešna verzija: %s != %s"
+
+msgid "Cancel"
+msgstr "Otkaži"
+
+msgid "Center the camera"
+msgstr "Centriraj kameru"
+
+msgid "Choose a weapon"
+msgstr "Izaberi oružje"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Izaberi oružje; − i + podešavaju njegov tajmer ili ugao"
+
+msgid "Close"
+msgstr "Zatvori"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Povezivanje na %s..."
+
+msgid "Controller"
+msgstr "Kontroler"
+
+msgid "Controller connected"
+msgstr "Kontroler povezan"
+
+msgid "Controller disconnected"
+msgstr "Kontroler isključen"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Nije moguće preuzeti %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Nije moguće učitati podatke igre (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Mapa %s nije pronađena"
+
+msgid "Custom teams"
+msgstr "Vlastiti timovi"
+
+msgid "Decrease"
+msgstr "Smanji"
+
+msgid "Delete team"
+msgstr "Obriši tim"
+
+msgid "Double-tap"
+msgstr "Dupli dodir"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Dodirni dvaput da baciš bonus kutiju koja pada"
+
+msgid "Drag"
+msgstr "Prevlačenje"
+
+msgid "Drag the battlefield to look around"
+msgstr "Prevuci bojno polje da pogledaš okolo"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Prevuci bojno polje da pogledaš okolo, dodirni ga da izabereš metu"
+
+msgid "Dumb AI"
+msgstr "Glupi AI"
+
+msgid "Error"
+msgstr "Greška"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Greška: nije moguće kontaktirati relejni server %s radi traženja igre na internetu"
+
+msgid "Faster"
+msgstr "Brže"
+
+msgid "Game mode file name"
+msgstr "Ime datoteke načina igre"
+
+msgid "Hold"
+msgstr "Držanje"
+
+msgid "Hold to charge, release to fire"
+msgstr "Drži da napuniš, pusti da pucaš"
+
+msgid "Human"
+msgstr "Čovjek"
+
+msgid "Increase"
+msgstr "Povećaj"
+
+msgid "Install"
+msgstr "Instaliraj"
+
+msgid "Jump, high jump and back jump"
+msgstr "Skok, visoki skok i skok unazad"
+
+msgid "Left click"
+msgstr "Lijevi klik"
+
+msgid "Look around"
+msgstr "Pogledaj okolo"
+
+msgid "Look around, center the camera"
+msgstr "Pogledaj okolo, centriraj kameru"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Meniji: križna tipka ili lijeva palica za kretanje, A za izbor, B za nazad, LB i RB za promjenu kartice"
+
+msgid "Middle click"
+msgstr "Srednji klik"
+
+msgid "Middle drag"
+msgstr "Prevlačenje srednjim dugmetom"
+
+msgid "More"
+msgstr "Više"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Više (mini mapa, jačina zvuka, čet, pomoć), centriraj kameru, sljedeći lik"
+
+msgid "Next"
+msgstr "Dalje"
+
+msgid "Next custom team"
+msgstr "Sljedeći vlastiti tim"
+
+msgid "Next tab"
+msgstr "Sljedeća kartica"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Još nema sačuvanih snimaka: sačuvaj jedan nakon igre, u rezultatima."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK pokreće igru kad su svi spremni"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauza; više (mini mapa, jačina zvuka, čet, pomoć)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Izaberi svoj tim (ili timove), pa OK: spreman"
+
+msgid "Player name"
+msgstr "Ime igrača"
+
+msgid "Players"
+msgstr "Igrači"
+
+msgid "Please choose a game name"
+msgstr "Molim te izaberi ime igre"
+
+msgid "Please select a game"
+msgstr "Molim te izaberi igru"
+
+msgid "Previous custom team"
+msgstr "Prethodni vlastiti tim"
+
+msgid "Previous tab"
+msgstr "Prethodna kartica"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Gurni je gore ili dolje za nišanjenje: malo za precizno nišanjenje"
+
+msgid "Push the stick sideways to walk"
+msgstr "Gurni palicu u stranu za hodanje"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Gurni palicu u stranu za hodanje: malo za male oprezne korake, do kraja za trčanje"
+
+msgid "Push the stick up or down to aim"
+msgstr "Gurni palicu gore ili dolje za nišanjenje"
+
+msgid "Refresh"
+msgstr "Osvježi"
+
+msgid "Right click"
+msgstr "Desni klik"
+
+msgid "Save"
+msgstr "Sačuvaj"
+
+msgid "Send"
+msgstr "Pošalji"
+
+msgid "Show the walkthrough in game"
+msgstr "Prikaži vodič u igri"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "U stranu za hodanje, gore ili dolje za nišanjenje: malo za preciznost, do kraja za brzinu"
+
+msgid "Skip"
+msgstr "Preskoči"
+
+msgid "Slow connection, retrying..."
+msgstr "Spora veza, ponovni pokušaj..."
+
+msgid "Slower"
+msgstr "Sporije"
+
+msgid "Starting engine"
+msgstr "Pokretanje motora"
+
+msgid "Stop"
+msgstr "Zaustavi"
+
+msgid "Strength"
+msgstr "Snaga"
+
+msgid "Strong AI"
+msgstr "Jaki AI"
+
+msgid "Tap"
+msgstr "Dodir"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Tim: %s (promijeni)"
+
+msgid "The connection to the host was lost."
+msgstr "Veza s domaćinom je izgubljena."
+
+msgid "The host"
+msgstr "Domaćin"
+
+msgid "The host left the game."
+msgstr "Domaćin je napustio igru."
+
+msgid "The walkthrough will show in game"
+msgstr "Vodič će se prikazati u igri"
+
+msgid "The weapon's timer or angle"
+msgstr "Tajmer ili ugao oružja"
+
+msgid "Touch and hold"
+msgstr "Dugi dodir"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Drži prst na bojnom polju da izabereš oružje"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Drži prst na bojnom polju da otvoriš meni oružja"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Dvije palice (kretanje, nišanjenje)?"
+
+msgid "Unpacking data"
+msgstr "Raspakivanje podataka"
+
+msgid "Waiting for the host to start the game"
+msgstr "Čeka se da domaćin pokrene igru"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Hodanje: malo za male oprezne korake, do kraja za trčanje"
+
+msgid "Warmux party"
+msgstr "Warmux žurka"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Meni oružja, prethodno i sljedeće oružje"
+
+msgid "Wind"
+msgstr "Vjetar"
+
+msgid "Wind strength and direction."
+msgstr "Jačina i smjer vjetra."
+
+msgid "characters"
+msgstr "likovi"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "primljeno %s od %s bajtova"
+
+msgid "not ready"
+msgstr "nije spreman"
+
+msgid "ready"
+msgstr "spreman"

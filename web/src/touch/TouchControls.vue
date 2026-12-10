@@ -72,12 +72,12 @@ const oneStick = (x: number, y: number) => steer(...split([x, y]))
 interface Key { action: string; label: string; coach: string; tile: number; deed?: Deed }
 // Their pictures are the buttons of the original touch bar
 // (interface/not_skin/background_control_interface.png): x of each 56px tile.
-const ACTIONS: (Key & { cls: string })[] = [
-  { cls: 'fire', action: 'shoot', label: 'Shoot', coach: 'fire', tile: 546, deed: 'fire' },
-  { cls: 'jump', action: 'jump', label: 'Jump', coach: 'jump', tile: 120 },
-  { cls: 'high', action: 'high_jump', label: 'High jump', coach: 'jump', tile: 120 },
-  { cls: 'back', action: 'back_jump', label: 'Back jump', coach: 'jump', tile: 120 },
-]
+const actions = computed((): (Key & { cls: string })[] => [
+  { cls: 'fire', action: 'shoot', label: t('Shoot'), coach: 'fire', tile: 546, deed: 'fire' },
+  { cls: 'jump', action: 'jump', label: t('Jump'), coach: 'jump', tile: 120 },
+  { cls: 'high', action: 'high_jump', label: t('High jump'), coach: 'jump', tile: 120 },
+  { cls: 'back', action: 'back_jump', label: t('Back jump'), coach: 'jump', tile: 120 },
+])
 const held = reactive(new Map<number, string>()) // pointerId → action
 const isHeld = (k: Key) => [...held.values()].includes(k.action)
 function press(e: PointerEvent, k: Key) {
@@ -183,8 +183,8 @@ onBeforeUnmount(() => {
 
       <div class="actions" :class="{ off: aside }">
         <button
-          v-for="k in ACTIONS" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" :data-coach="k.coach"
-          :aria-label="t(k.label)" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
+          v-for="k in actions" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" :data-coach="k.coach"
+          :aria-label="k.label" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
         ><i class="tile" :style="{ '--x': k.tile }" /></button>
         <div class="weapon" data-coach="weapon">
           <button type="button" class="ctl small" :aria-label="t('Decrease explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: false })"><b>−</b></button>
@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
         <button type="button" class="step" :aria-label="t('Increase sound volume')" @click="volume(10)">+</button>
       </div>
       <button type="button" class="item" @click="tap('toggle_interface')"><img :src="art('menu/resolution.png')" alt="" />{{ t('Toggle interface') }}</button>
-      <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ t(pad.inUse ? 'Controller' : 'Touch controls') }}</button>
+      <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ pad.inUse ? t('Controller') : t('Touch controls') }}</button>
       <button type="button" class="item" @click="sheet = false; tap('help')"><img :src="art('menu/i_help.png')" alt="" />{{ t('Help') }}</button>
       <form v-if="network" class="row" @submit.prevent="sendChat">
         <input v-model="chat" class="wx-input" :placeholder="t('Chat')" enterkeyhint="send" />

@@ -19,7 +19,7 @@ const fraction = computed(() => props.choices
   : ((value.value as number) - props.min!) / (props.max! - props.min!))
 const canDec = computed(() => (props.choices ? index.value > 0 : (value.value as number) > props.min!))
 const canInc = computed(() => (props.choices ? index.value < props.choices.length - 1 : (value.value as number) < props.max!))
-const shown = computed(() => (props.choices ? t(props.choices[index.value]?.label ?? '') : `${value.value}${props.unit ?? ''}`))
+const shown = computed(() => (props.choices ? props.choices[index.value]?.label ?? '' : `${value.value}${props.unit ?? ''}`))
 
 function change(d: 1 | -1) {
   if (d < 0 ? !canDec.value : !canInc.value) return
@@ -31,7 +31,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 </script>
 
 <template>
-  <div class="spin" role="spinbutton" :aria-label="t(label)" :aria-valuetext="shown" tabindex="0"
+  <div class="spin" role="spinbutton" :aria-label="label" :aria-valuetext="shown" tabindex="0"
        @keydown.left.prevent="change(-1)" @keydown.down.prevent="change(-1)"
        @keydown.right.prevent="change(1)" @keydown.up.prevent="change(1)"
        @wheel.prevent="change($event.deltaY > 0 ? -1 : 1)">
@@ -41,10 +41,10 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
       <img :src="art('menu/annulus_foreground.png')" alt="" />
       <img class="picture" :src="art(icon)" alt="" />
       <span class="value">{{ shown }}</span>
-      <button type="button" class="half dec" :class="{ hidden: !canDec }" aria-label="Decrease" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
-      <button type="button" class="half inc" :class="{ hidden: !canInc }" aria-label="Increase" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
+      <button type="button" class="half dec" :class="{ hidden: !canDec }" :aria-label="t('Decrease')" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
+      <button type="button" class="half inc" :class="{ hidden: !canInc }" :aria-label="t('Increase')" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
     </div>
-    <span class="label">{{ t(label) }}</span>
+    <span class="label">{{ label }}</span>
   </div>
 </template>
 

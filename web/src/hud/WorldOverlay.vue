@@ -16,6 +16,7 @@ import { energyColor, hud } from './hud'
 import { character, F, LABEL, onFrame, view } from './frame'
 import { labelShift } from './labels'
 import Minimap from './Minimap.vue'
+import { t } from '../i18n'
 
 const root = ref<HTMLElement>()
 const labels = ref<HTMLElement>()
@@ -123,7 +124,7 @@ function update(d: Float32Array) {
       </Transition>
     </template>
 
-    <div ref="strength" class="strength" hidden role="meter" aria-label="Strength"
+    <div ref="strength" class="strength" hidden role="meter" :aria-label="t('Strength')"
       :style="{ '--mark': `url(${art('interface/whitetheme/lastfire.png')})` }">
       <i class="fill" /><i class="mark" />
     </div>

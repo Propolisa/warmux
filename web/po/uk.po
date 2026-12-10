@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Готові: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s покинув гру"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s пішов; тепер хост — %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s пішов; під'єднуємося до нового хоста..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s пішов; тепер ви хост"
+
+msgid "(host)"
+msgstr "(хост)"
+
+msgid "AI"
+msgstr "ШІ"
+
+msgid "Add team"
+msgstr "Додати команду"
+
+msgid "Aim: a little for fine aim"
+msgstr "Приціл: трохи — для точного прицілювання"
+
+msgid "All the other players left the game."
+msgstr "Усі інші гравці покинули гру."
+
+msgid "Alliance (change)"
+msgstr "Альянс (змінити)"
+
+msgid "Auto"
+msgstr "Авто"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Неправильна версія: %s != %s"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Center the camera"
+msgstr "Центрувати камеру"
+
+msgid "Choose a weapon"
+msgstr "Вибрати зброю"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Вибрати зброю; − і + задають її таймер або кут"
+
+msgid "Close"
+msgstr "Закрити"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Під'єднання до %s..."
+
+msgid "Controller"
+msgstr "Геймпад"
+
+msgid "Controller connected"
+msgstr "Геймпад під'єднано"
+
+msgid "Controller disconnected"
+msgstr "Геймпад від'єднано"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Не вдалося завантажити %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Не вдалося завантажити дані гри (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Мапу %s не знайдено"
+
+msgid "Custom teams"
+msgstr "Власні команди"
+
+msgid "Decrease"
+msgstr "Зменшити"
+
+msgid "Delete team"
+msgstr "Видалити команду"
+
+msgid "Double-tap"
+msgstr "Подвійний дотик"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Торкніться двічі, щоб скинути ящик з бонусом, що падає"
+
+msgid "Drag"
+msgstr "Перетягування"
+
+msgid "Drag the battlefield to look around"
+msgstr "Перетягніть поле бою, щоб роззирнутися"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Перетягніть поле бою, щоб роззирнутися, торкніться його, щоб вибрати ціль"
+
+msgid "Dumb AI"
+msgstr "Дурний ШІ"
+
+msgid "Error"
+msgstr "Помилка"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Помилка: не вдалося зв'язатися з сервером-ретранслятором %s для пошуку гри в Інтернеті"
+
+msgid "Faster"
+msgstr "Швидше"
+
+msgid "Game mode file name"
+msgstr "Назва файлу режиму гри"
+
+msgid "Hold"
+msgstr "Утримання"
+
+msgid "Hold to charge, release to fire"
+msgstr "Утримуйте, щоб зарядити, відпустіть, щоб вистрілити"
+
+msgid "Human"
+msgstr "Людина"
+
+msgid "Increase"
+msgstr "Збільшити"
+
+msgid "Install"
+msgstr "Встановити"
+
+msgid "Jump, high jump and back jump"
+msgstr "Стрибок, високий стрибок і стрибок назад"
+
+msgid "Left click"
+msgstr "Лівий клік"
+
+msgid "Look around"
+msgstr "Роззирнутися"
+
+msgid "Look around, center the camera"
+msgstr "Роззирнутися, центрувати камеру"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Меню: хрестовина або лівий стік — рух, A — вибір, B — назад, LB і RB — зміна вкладок"
+
+msgid "Middle click"
+msgstr "Середній клік"
+
+msgid "Middle drag"
+msgstr "Перетягування середньою кнопкою"
+
+msgid "More"
+msgstr "Ще"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Ще (мінімапа, гучність, чат, довідка), центрувати камеру, наступний персонаж"
+
+msgid "Next"
+msgstr "Далі"
+
+msgid "Next custom team"
+msgstr "Наступна власна команда"
+
+msgid "Next tab"
+msgstr "Наступна вкладка"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Ще немає збережених записів: збережіть запис після гри, у результатах."
+
+msgid "OK"
+msgstr "Гаразд"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "«Гаразд» почне гру, коли всі будуть готові"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Пауза; ще (мінімапа, гучність, чат, довідка)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Виберіть команду (або команди), потім «Гаразд»: готовий"
+
+msgid "Player name"
+msgstr "Ім'я гравця"
+
+msgid "Players"
+msgstr "Гравці"
+
+msgid "Please choose a game name"
+msgstr "Будь ласка, придумайте назву гри"
+
+msgid "Please select a game"
+msgstr "Будь ласка, виберіть гру"
+
+msgid "Previous custom team"
+msgstr "Попередня власна команда"
+
+msgid "Previous tab"
+msgstr "Попередня вкладка"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Нахиліть його вгору чи вниз, щоб цілитися: трохи — для точного прицілювання"
+
+msgid "Push the stick sideways to walk"
+msgstr "Нахиліть стік убік, щоб іти"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Нахиліть стік убік, щоб іти: трохи — дрібними обережними кроками, до кінця — бігом"
+
+msgid "Push the stick up or down to aim"
+msgstr "Нахиліть стік угору чи вниз, щоб цілитися"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Right click"
+msgstr "Правий клік"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Send"
+msgstr "Надіслати"
+
+msgid "Show the walkthrough in game"
+msgstr "Показати навчання в грі"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Убік — іти, вгору чи вниз — цілитися: трохи — точно, до кінця — швидко"
+
+msgid "Skip"
+msgstr "Пропустити"
+
+msgid "Slow connection, retrying..."
+msgstr "Повільне з'єднання, нова спроба..."
+
+msgid "Slower"
+msgstr "Повільніше"
+
+msgid "Starting engine"
+msgstr "Запуск рушія"
+
+msgid "Stop"
+msgstr "Стоп"
+
+msgid "Strength"
+msgstr "Сила"
+
+msgid "Strong AI"
+msgstr "Сильний ШІ"
+
+msgid "Tap"
+msgstr "Дотик"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Команда: %s (змінити)"
+
+msgid "The connection to the host was lost."
+msgstr "З'єднання з хостом втрачено."
+
+msgid "The host"
+msgstr "Хост"
+
+msgid "The host left the game."
+msgstr "Хост покинув гру."
+
+msgid "The walkthrough will show in game"
+msgstr "Навчання буде показано в грі"
+
+msgid "The weapon's timer or angle"
+msgstr "Таймер або кут зброї"
+
+msgid "Touch and hold"
+msgstr "Довгий дотик"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Торкніться поля бою й утримуйте, щоб вибрати зброю"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Торкніться поля бою й утримуйте, щоб відкрити меню зброї"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Два джойстики (рух, приціл)?"
+
+msgid "Unpacking data"
+msgstr "Розпакування даних"
+
+msgid "Waiting for the host to start the game"
+msgstr "Очікування, поки хост почне гру"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Рух: трохи — дрібними обережними кроками, до кінця — бігом"
+
+msgid "Warmux party"
+msgstr "Вечірка Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Меню зброї, попередня й наступна зброя"
+
+msgid "Wind"
+msgstr "Вітер"
+
+msgid "Wind strength and direction."
+msgstr "Сила й напрямок вітру."
+
+msgid "characters"
+msgstr "персонажі"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "отримано %s з %s байтів"
+
+msgid "not ready"
+msgstr "не готовий"
+
+msgid "ready"
+msgstr "готовий"

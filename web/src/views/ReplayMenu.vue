@@ -35,8 +35,8 @@ function ok() {
   if (!r) return
   if (!r.valid) return void (question.value = r.error)
   // Replay::LoadReplay: "Bad version: %s != %s", "Couldn't find map %s"
-  if (!r.playable) return void (question.value = t('Bad version: %s != %s').replace('%s', r.version).replace('%s', catalog.value?.version ?? ''))
-  if (!catalog.value?.maps.some((m) => m.id === r.map)) return void (question.value = t("Couldn't find map %s").replace('%s', r.map))
+  if (!r.playable) return void (question.value = t('Bad version: %s != %s', r.version, catalog.value?.version ?? ''))
+  if (!catalog.value?.maps.some((m) => m.id === r.map)) return void (question.value = t("Couldn't find map %s", r.map))
   replayToWatch.value = { file: r.file, map: r.map }
   go('game')
 }

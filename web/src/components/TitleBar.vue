@@ -9,10 +9,9 @@ import { command, game } from '../engine/session'
 import { t } from '../i18n'
 
 watchEffect(() => bindTitlebarCss(titlebar, document.documentElement.style))
-const TITLES: Record<View, string> = {
-  main: '', local: 'Play', online: 'Network Game', replay: 'Replay', options: 'Options', help: 'Help', credits: 'Credits', game: '',
-}
-const subtitle = computed(() => (view.value === 'game' ? (game.phase === 'paused' ? 'Pause' : '') : TITLES[view.value]))
+const subtitle = computed(() => (view.value === 'game' ? (game.phase === 'paused' ? t('Pause') : '') : ({
+  main: '', local: t('Play'), online: t('Network Game'), replay: t('Replay'), options: t('Options'), help: t('Help'), credits: t('Credits'), game: '',
+} satisfies Record<View, string>)[view.value]))
 </script>
 
 <template>
@@ -21,7 +20,7 @@ const subtitle = computed(() => (view.value === 'game' ? (game.phase === 'paused
       <div class="area">
         <img :src="art('icon/warmux_128x128.png')" alt="" />
         <span class="name">Warmux</span>
-        <span v-if="subtitle" class="sub">{{ t(subtitle) }}</span>
+        <span v-if="subtitle" class="sub">{{ subtitle }}</span>
         <button v-if="view === 'game' && game.phase === 'playing'" type="button" @click="command({ type: 'pause' })">{{ t('Pause') }}</button>
       </div>
     </header>

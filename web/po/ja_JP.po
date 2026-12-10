@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: ja_JP\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s 準備完了"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s がゲームから退出しました"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s が退出しました。%s が新しいホストです"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s が退出しました。新しいホストに参加しています..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s が退出しました。あなたが新しいホストです"
+
+msgid "(host)"
+msgstr "(ホスト)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "チームを追加"
+
+msgid "Aim: a little for fine aim"
+msgstr "照準：少し倒すと細かく狙えます"
+
+msgid "All the other players left the game."
+msgstr "ほかのプレイヤーが全員ゲームから退出しました。"
+
+msgid "Alliance (change)"
+msgstr "同盟 (変更)"
+
+msgid "Auto"
+msgstr "自動"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "バージョンが違います：%s != %s"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Center the camera"
+msgstr "カメラを中央に"
+
+msgid "Choose a weapon"
+msgstr "武器を選ぶ"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "武器を選ぶ。− と + でタイマーや角度を設定"
+
+msgid "Close"
+msgstr "閉じる"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "%s に接続しています..."
+
+msgid "Controller"
+msgstr "コントローラー"
+
+msgid "Controller connected"
+msgstr "コントローラーが接続されました"
+
+msgid "Controller disconnected"
+msgstr "コントローラーが切断されました"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "%s をダウンロードできませんでした：%s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "ゲームデータを読み込めませんでした (%s)。"
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "マップ %s が見つかりません"
+
+msgid "Custom teams"
+msgstr "カスタムチーム"
+
+msgid "Decrease"
+msgstr "減らす"
+
+msgid "Delete team"
+msgstr "チームを削除"
+
+msgid "Double-tap"
+msgstr "ダブルタップ"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "ダブルタップで落下中のボーナス箱を落とす"
+
+msgid "Drag"
+msgstr "ドラッグ"
+
+msgid "Drag the battlefield to look around"
+msgstr "戦場をドラッグして見回す"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "戦場をドラッグして見回し、タップして標的を選ぶ"
+
+msgid "Dumb AI"
+msgstr "弱いAI"
+
+msgid "Error"
+msgstr "エラー"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "エラー：インターネットゲームを探すためのリレーサーバー %s に接続できません"
+
+msgid "Faster"
+msgstr "速く"
+
+msgid "Game mode file name"
+msgstr "ゲームモードのファイル名"
+
+msgid "Hold"
+msgstr "長押し"
+
+msgid "Hold to charge, release to fire"
+msgstr "長押しでチャージ、離して発射"
+
+msgid "Human"
+msgstr "人間"
+
+msgid "Increase"
+msgstr "増やす"
+
+msgid "Install"
+msgstr "インストール"
+
+msgid "Jump, high jump and back jump"
+msgstr "ジャンプ、ハイジャンプ、バックジャンプ"
+
+msgid "Left click"
+msgstr "左クリック"
+
+msgid "Look around"
+msgstr "見回す"
+
+msgid "Look around, center the camera"
+msgstr "見回す、カメラを中央に"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "メニュー：十字キーか左スティックで移動、Aで決定、Bで戻る、LBとRBでタブ切り替え"
+
+msgid "Middle click"
+msgstr "中クリック"
+
+msgid "Middle drag"
+msgstr "中ボタンでドラッグ"
+
+msgid "More"
+msgstr "その他"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "その他 (ミニマップ、音量、チャット、ヘルプ)、カメラを中央に、次のキャラクター"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Next custom team"
+msgstr "次のカスタムチーム"
+
+msgid "Next tab"
+msgstr "次のタブ"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "保存されたリプレイはまだありません。ゲームの後、結果画面で保存できます。"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "全員の準備ができたら OK でゲーム開始"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "ポーズ。その他 (ミニマップ、音量、チャット、ヘルプ)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "チームを選んで OK：準備完了"
+
+msgid "Player name"
+msgstr "プレイヤー名"
+
+msgid "Players"
+msgstr "プレイヤー"
+
+msgid "Please choose a game name"
+msgstr "ゲーム名を決めてください"
+
+msgid "Please select a game"
+msgstr "ゲームを選んでください"
+
+msgid "Previous custom team"
+msgstr "前のカスタムチーム"
+
+msgid "Previous tab"
+msgstr "前のタブ"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "上下に倒して照準：少し倒すと細かく狙えます"
+
+msgid "Push the stick sideways to walk"
+msgstr "スティックを横に倒して歩く"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "スティックを横に倒して歩く：少し倒すと慎重に小さく、いっぱいに倒すと走ります"
+
+msgid "Push the stick up or down to aim"
+msgstr "スティックを上下に倒して照準"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Right click"
+msgstr "右クリック"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Show the walkthrough in game"
+msgstr "ゲーム中にチュートリアルを表示"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "横に倒して歩く、上下に倒して照準：少しで精密に、いっぱいで素早く"
+
+msgid "Skip"
+msgstr "スキップ"
+
+msgid "Slow connection, retrying..."
+msgstr "接続が遅いため再試行中..."
+
+msgid "Slower"
+msgstr "遅く"
+
+msgid "Starting engine"
+msgstr "エンジンを起動中"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Strength"
+msgstr "パワー"
+
+msgid "Strong AI"
+msgstr "強いAI"
+
+msgid "Tap"
+msgstr "タップ"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "チーム：%s (変更)"
+
+msgid "The connection to the host was lost."
+msgstr "ホストとの接続が切れました。"
+
+msgid "The host"
+msgstr "ホスト"
+
+msgid "The host left the game."
+msgstr "ホストがゲームから退出しました。"
+
+msgid "The walkthrough will show in game"
+msgstr "チュートリアルはゲーム中に表示されます"
+
+msgid "The weapon's timer or angle"
+msgstr "武器のタイマーまたは角度"
+
+msgid "Touch and hold"
+msgstr "長押し"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "戦場を長押しして武器を選ぶ"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "戦場を長押しして武器メニューを開く"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "ジョイスティック2本 (移動、照準)？"
+
+msgid "Unpacking data"
+msgstr "データを展開中"
+
+msgid "Waiting for the host to start the game"
+msgstr "ホストがゲームを始めるのを待っています"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "歩く：少し倒すと慎重に小さく、いっぱいに倒すと走ります"
+
+msgid "Warmux party"
+msgstr "Warmux パーティー"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "武器メニュー、前の武器と次の武器"
+
+msgid "Wind"
+msgstr "風"
+
+msgid "Wind strength and direction."
+msgstr "風の強さと向き。"
+
+msgid "characters"
+msgstr "キャラクター"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s / %s バイトを受信"
+
+msgid "not ready"
+msgstr "準備中"
+
+msgid "ready"
+msgstr "準備完了"

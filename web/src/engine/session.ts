@@ -81,7 +81,7 @@ function refreshProgress() {
     + SHARE.start * phase(boot.start, boot.ready, 2000)
     + SHARE.prepare * phase(prepare, steps.at, 1500)
     + SHARE.steps * (steps.steps ? (steps.step - 1 + creep(steps.at, 600)) / steps.steps : 0)
-  const label = steps.label || (bytes.frac < 1 ? bytes.label : prepare ? 'Initialisation' : boot.start && !boot.ready ? 'Starting engine' : boot.unpack ? 'Unpacking data' : '')
+  const label = steps.label || (bytes.frac < 1 ? bytes.label : prepare ? t('Initialisation') : boot.start && !boot.ready ? t('Starting engine') : boot.unpack ? t('Unpacking data') : '')
   game.progress = { value: Math.max(game.progress.value, Math.min(value, 1)), label, stalled: bytes.stalled }
 }
 
@@ -136,9 +136,9 @@ function onNet({ state, message }: EngineEvents['net']) {
   const wasMaster = game.lobby?.master
   game.net = 'closed'
   game.lobby = null
-  if (state === 'error') game.netMessage = message || 'Unable to contact the host.'
+  if (state === 'error') game.netMessage = message || t('Unable to contact the host.')
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
-    game.netMessage = message === 'host-left' ? 'The host left the game.' : wasMaster ? 'All the other players left the game.' : 'The connection to the host was lost.'
+    game.netMessage = message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
   }
   if (view.value === 'game' && game.phase !== 'results') go('online')
 }

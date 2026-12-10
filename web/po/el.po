@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: el\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Έτοιμοι: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "Ο/Η %s έφυγε από το παιχνίδι"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "Ο/Η %s έφυγε· οικοδεσπότης είναι τώρα ο/η %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "Ο/Η %s έφυγε· σύνδεση στον νέο οικοδεσπότη..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "Ο/Η %s έφυγε· τώρα οικοδεσπότης είστε εσείς"
+
+msgid "(host)"
+msgstr "(οικοδεσπότης)"
+
+msgid "AI"
+msgstr "ΤΝ"
+
+msgid "Add team"
+msgstr "Προσθήκη ομάδας"
+
+msgid "Aim: a little for fine aim"
+msgstr "Σημάδι: λίγο για ακριβές σημάδι"
+
+msgid "All the other players left the game."
+msgstr "Όλοι οι άλλοι παίκτες έφυγαν από το παιχνίδι."
+
+msgid "Alliance (change)"
+msgstr "Συμμαχία (αλλαγή)"
+
+msgid "Auto"
+msgstr "Αυτόματα"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Λάθος έκδοση: %s != %s"
+
+msgid "Cancel"
+msgstr "Ακύρωση"
+
+msgid "Center the camera"
+msgstr "Κεντράρισμα κάμερας"
+
+msgid "Choose a weapon"
+msgstr "Επιλογή όπλου"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Επιλογή όπλου· τα − και + ρυθμίζουν το χρονόμετρο ή τη γωνία του"
+
+msgid "Close"
+msgstr "Κλείσιμο"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Σύνδεση στο %s..."
+
+msgid "Controller"
+msgstr "Χειριστήριο"
+
+msgid "Controller connected"
+msgstr "Το χειριστήριο συνδέθηκε"
+
+msgid "Controller disconnected"
+msgstr "Το χειριστήριο αποσυνδέθηκε"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Αδύνατη η λήψη του %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Αδύνατη η φόρτωση των δεδομένων του παιχνιδιού (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Δεν βρέθηκε ο χάρτης %s"
+
+msgid "Custom teams"
+msgstr "Προσαρμοσμένες ομάδες"
+
+msgid "Decrease"
+msgstr "Μείωση"
+
+msgid "Delete team"
+msgstr "Διαγραφή ομάδας"
+
+msgid "Double-tap"
+msgstr "Διπλό πάτημα"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Πατήστε δύο φορές για να ρίξετε ένα κουτί μπόνους που πέφτει"
+
+msgid "Drag"
+msgstr "Σύρσιμο"
+
+msgid "Drag the battlefield to look around"
+msgstr "Σύρετε το πεδίο της μάχης για να κοιτάξετε γύρω"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Σύρετε το πεδίο της μάχης για να κοιτάξετε γύρω, πατήστε το για να διαλέξετε στόχο"
+
+msgid "Dumb AI"
+msgstr "Χαζή ΤΝ"
+
+msgid "Error"
+msgstr "Σφάλμα"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Σφάλμα: αδύνατη η επικοινωνία με τον διακομιστή αναμετάδοσης %s για αναζήτηση παιχνιδιού στο διαδίκτυο"
+
+msgid "Faster"
+msgstr "Γρηγορότερα"
+
+msgid "Game mode file name"
+msgstr "Όνομα αρχείου κατάστασης παιχνιδιού"
+
+msgid "Hold"
+msgstr "Κράτημα"
+
+msgid "Hold to charge, release to fire"
+msgstr "Κρατήστε για να φορτίσετε, αφήστε για να ρίξετε"
+
+msgid "Human"
+msgstr "Άνθρωπος"
+
+msgid "Increase"
+msgstr "Αύξηση"
+
+msgid "Install"
+msgstr "Εγκατάσταση"
+
+msgid "Jump, high jump and back jump"
+msgstr "Άλμα, ψηλό άλμα και άλμα προς τα πίσω"
+
+msgid "Left click"
+msgstr "Αριστερό κλικ"
+
+msgid "Look around"
+msgstr "Κοιτάξτε γύρω"
+
+msgid "Look around, center the camera"
+msgstr "Κοιτάξτε γύρω, κεντράρισμα κάμερας"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Μενού: σταυρός ή αριστερός μοχλός για κίνηση, A για επιλογή, B για επιστροφή, LB και RB για αλλαγή καρτέλας"
+
+msgid "Middle click"
+msgstr "Μεσαίο κλικ"
+
+msgid "Middle drag"
+msgstr "Σύρσιμο με το μεσαίο κουμπί"
+
+msgid "More"
+msgstr "Περισσότερα"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Περισσότερα (χάρτης, ένταση, συνομιλία, βοήθεια), κεντράρισμα κάμερας, επόμενος χαρακτήρας"
+
+msgid "Next"
+msgstr "Επόμενο"
+
+msgid "Next custom team"
+msgstr "Επόμενη προσαρμοσμένη ομάδα"
+
+msgid "Next tab"
+msgstr "Επόμενη καρτέλα"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Δεν υπάρχει ακόμα αποθηκευμένη επανάληψη: αποθηκεύστε μία μετά από ένα παιχνίδι, στα αποτελέσματα."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "Το OK ξεκινά το παιχνίδι όταν είναι όλοι έτοιμοι"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Παύση· περισσότερα (χάρτης, ένταση, συνομιλία, βοήθεια)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Διαλέξτε την ομάδα (ή τις ομάδες) σας, μετά OK: έτοιμος"
+
+msgid "Player name"
+msgstr "Όνομα παίκτη"
+
+msgid "Players"
+msgstr "Παίκτες"
+
+msgid "Please choose a game name"
+msgstr "Επιλέξτε ένα όνομα παιχνιδιού"
+
+msgid "Please select a game"
+msgstr "Επιλέξτε ένα παιχνίδι"
+
+msgid "Previous custom team"
+msgstr "Προηγούμενη προσαρμοσμένη ομάδα"
+
+msgid "Previous tab"
+msgstr "Προηγούμενη καρτέλα"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Σπρώξτε τον πάνω ή κάτω για να σημαδέψετε: λίγο για ακριβές σημάδι"
+
+msgid "Push the stick sideways to walk"
+msgstr "Σπρώξτε τον μοχλό στο πλάι για να περπατήσετε"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Σπρώξτε τον μοχλό στο πλάι για να περπατήσετε: λίγο για μικρά προσεκτικά βήματα, τέρμα για να τρέξετε"
+
+msgid "Push the stick up or down to aim"
+msgstr "Σπρώξτε τον μοχλό πάνω ή κάτω για να σημαδέψετε"
+
+msgid "Refresh"
+msgstr "Ανανέωση"
+
+msgid "Right click"
+msgstr "Δεξί κλικ"
+
+msgid "Save"
+msgstr "Αποθήκευση"
+
+msgid "Send"
+msgstr "Αποστολή"
+
+msgid "Show the walkthrough in game"
+msgstr "Εμφάνιση του οδηγού στο παιχνίδι"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Στο πλάι για περπάτημα, πάνω ή κάτω για σημάδι: λίγο για ακρίβεια, τέρμα για ταχύτητα"
+
+msgid "Skip"
+msgstr "Παράλειψη"
+
+msgid "Slow connection, retrying..."
+msgstr "Αργή σύνδεση, νέα προσπάθεια..."
+
+msgid "Slower"
+msgstr "Πιο αργά"
+
+msgid "Starting engine"
+msgstr "Εκκίνηση της μηχανής"
+
+msgid "Stop"
+msgstr "Διακοπή"
+
+msgid "Strength"
+msgstr "Δύναμη"
+
+msgid "Strong AI"
+msgstr "Δυνατή ΤΝ"
+
+msgid "Tap"
+msgstr "Πάτημα"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Ομάδα: %s (αλλαγή)"
+
+msgid "The connection to the host was lost."
+msgstr "Η σύνδεση με τον οικοδεσπότη χάθηκε."
+
+msgid "The host"
+msgstr "Ο οικοδεσπότης"
+
+msgid "The host left the game."
+msgstr "Ο οικοδεσπότης έφυγε από το παιχνίδι."
+
+msgid "The walkthrough will show in game"
+msgstr "Ο οδηγός θα εμφανιστεί στο παιχνίδι"
+
+msgid "The weapon's timer or angle"
+msgstr "Το χρονόμετρο ή η γωνία του όπλου"
+
+msgid "Touch and hold"
+msgstr "Παρατεταμένο πάτημα"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Κρατήστε πατημένο το πεδίο της μάχης για να διαλέξετε όπλο"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Κρατήστε πατημένο το πεδίο της μάχης για να ανοίξετε το μενού των όπλων"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Δύο χειριστήρια (κίνηση, σημάδι);"
+
+msgid "Unpacking data"
+msgstr "Αποσυμπίεση δεδομένων"
+
+msgid "Waiting for the host to start the game"
+msgstr "Αναμονή για να ξεκινήσει ο οικοδεσπότης το παιχνίδι"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Περπάτημα: λίγο για μικρά προσεκτικά βήματα, τέρμα για να τρέξετε"
+
+msgid "Warmux party"
+msgstr "Πάρτι Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Μενού όπλων, προηγούμενο και επόμενο όπλο"
+
+msgid "Wind"
+msgstr "Άνεμος"
+
+msgid "Wind strength and direction."
+msgstr "Ένταση και κατεύθυνση του ανέμου."
+
+msgid "characters"
+msgstr "χαρακτήρες"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "ελήφθησαν %s από %s byte"
+
+msgid "not ready"
+msgstr "όχι έτοιμος"
+
+msgid "ready"
+msgstr "έτοιμος"

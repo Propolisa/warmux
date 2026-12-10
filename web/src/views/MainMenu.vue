@@ -2,20 +2,21 @@
 // main_menu.cpp: a bordered box of picture buttons (4 per row) centered on
 // background_main.jpg, version and website in orange at the bottom.
 // (Benchmark and Quit have no meaning in a browser tab.)
+import { computed } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
 import { art, go, type View } from '../store'
 import { play } from '../sound'
 import { install, installPrompt } from '../pwa'
 import { t } from '../i18n'
 
-const ITEMS: { view: View; label: string; icon: string }[] = [
-  { view: 'local', label: 'Play', icon: 'menu/i_play.png' },
-  { view: 'online', label: 'Network Game', icon: 'menu/i_network.png' },
-  { view: 'replay', label: 'Replay', icon: 'menu/i_replay.png' },
-  { view: 'options', label: 'Options', icon: 'menu/i_options.png' },
-  { view: 'help', label: 'Help', icon: 'menu/i_help.png' },
-  { view: 'credits', label: 'Credits', icon: 'menu/i_credits.png' },
-]
+const items = computed((): { view: View; label: string; icon: string }[] => [
+  { view: 'local', label: t('Play'), icon: 'menu/i_play.png' },
+  { view: 'online', label: t('Network Game'), icon: 'menu/i_network.png' },
+  { view: 'replay', label: t('Replay'), icon: 'menu/i_replay.png' },
+  { view: 'options', label: t('Options'), icon: 'menu/i_options.png' },
+  { view: 'help', label: t('Help'), icon: 'menu/i_help.png' },
+  { view: 'credits', label: t('Credits'), icon: 'menu/i_credits.png' },
+])
 const open = (v: View) => { play('clic'); go(v) }
 // Footer: when this build was published (in the player's own time and format) and its commit.
 const build = __BUILD__
@@ -26,7 +27,7 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
   <main class="main wx-scene" :style="{ '--scene': `url(${art('menu/background_main.jpg')})` }">
     <h1 class="visually-hidden">Warmux</h1>
     <nav class="grid wx-box">
-      <WxButtonPic v-for="item in ITEMS" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
+      <WxButtonPic v-for="item in items" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
     </nav>
     <button v-if="installPrompt" type="button" class="install wx-box" @click="install">
       <img :src="art('icon/install_64x64.png')" alt="" /><span class="bold small">{{ t('Install') }}</span>

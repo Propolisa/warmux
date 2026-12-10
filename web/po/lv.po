@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: lv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "Gatavi: %s / %s"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s pameta spēli"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s aizgāja; tagad saimnieks ir %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s aizgāja; pievienojas jaunajam saimniekam..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s aizgāja; tagad saimnieks esi tu"
+
+msgid "(host)"
+msgstr "(saimnieks)"
+
+msgid "AI"
+msgstr "MI"
+
+msgid "Add team"
+msgstr "Pievienot komandu"
+
+msgid "Aim: a little for fine aim"
+msgstr "Tēmēšana: nedaudz precīzai tēmēšanai"
+
+msgid "All the other players left the game."
+msgstr "Visi pārējie spēlētāji pameta spēli."
+
+msgid "Alliance (change)"
+msgstr "Alianse (mainīt)"
+
+msgid "Auto"
+msgstr "Automātiski"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Nepareiza versija: %s != %s"
+
+msgid "Cancel"
+msgstr "Atcelt"
+
+msgid "Center the camera"
+msgstr "Centrēt kameru"
+
+msgid "Choose a weapon"
+msgstr "Izvēlēties ieroci"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Izvēlēties ieroci; − un + iestata tā taimeri vai leņķi"
+
+msgid "Close"
+msgstr "Aizvērt"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Savienojas ar %s..."
+
+msgid "Controller"
+msgstr "Spēļu vadāmierīce"
+
+msgid "Controller connected"
+msgstr "Spēļu vadāmierīce pievienota"
+
+msgid "Controller disconnected"
+msgstr "Spēļu vadāmierīce atvienota"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Neizdevās lejupielādēt %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Neizdevās ielādēt spēles datus (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Karte %s nav atrasta"
+
+msgid "Custom teams"
+msgstr "Pašu komandas"
+
+msgid "Decrease"
+msgstr "Samazināt"
+
+msgid "Delete team"
+msgstr "Dzēst komandu"
+
+msgid "Double-tap"
+msgstr "Dubultpieskāriens"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Pieskaries divreiz, lai nomestu krītošu bonusa kasti"
+
+msgid "Drag"
+msgstr "Vilkšana"
+
+msgid "Drag the battlefield to look around"
+msgstr "Velc kaujas lauku, lai paskatītos apkārt"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Velc kaujas lauku, lai paskatītos apkārt, pieskaries tam, lai izvēlētos mērķi"
+
+msgid "Dumb AI"
+msgstr "Muļķīgs MI"
+
+msgid "Error"
+msgstr "Kļūda"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Kļūda: nevar sazināties ar retranslācijas serveri %s, lai meklētu interneta spēli"
+
+msgid "Faster"
+msgstr "Ātrāk"
+
+msgid "Game mode file name"
+msgstr "Spēles režīma faila nosaukums"
+
+msgid "Hold"
+msgstr "Turēšana"
+
+msgid "Hold to charge, release to fire"
+msgstr "Turi, lai uzlādētu, atlaid, lai šautu"
+
+msgid "Human"
+msgstr "Cilvēks"
+
+msgid "Increase"
+msgstr "Palielināt"
+
+msgid "Install"
+msgstr "Instalēt"
+
+msgid "Jump, high jump and back jump"
+msgstr "Lēciens, augstlēciens un lēciens atpakaļ"
+
+msgid "Left click"
+msgstr "Kreisais klikšķis"
+
+msgid "Look around"
+msgstr "Paskaties apkārt"
+
+msgid "Look around, center the camera"
+msgstr "Paskaties apkārt, centrē kameru"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Izvēlnes: krustiņš vai kreisā svira pārvietojas, A izvēlas, B atgriežas, LB un RB maina cilni"
+
+msgid "Middle click"
+msgstr "Vidējais klikšķis"
+
+msgid "Middle drag"
+msgstr "Vilkšana ar vidējo pogu"
+
+msgid "More"
+msgstr "Vairāk"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Vairāk (minikarte, skaļums, tērzēšana, palīdzība), centrēt kameru, nākamais varonis"
+
+msgid "Next"
+msgstr "Tālāk"
+
+msgid "Next custom team"
+msgstr "Nākamā pašu komanda"
+
+msgid "Next tab"
+msgstr "Nākamā cilne"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Vēl nav saglabātu atkārtojumu: saglabā kādu pēc spēles, rezultātos."
+
+msgid "OK"
+msgstr "Labi"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "Labi sāk spēli, kad visi ir gatavi"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauze; vairāk (minikarte, skaļums, tērzēšana, palīdzība)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Izvēlies savu komandu (vai komandas), tad Labi: gatavs"
+
+msgid "Player name"
+msgstr "Spēlētāja vārds"
+
+msgid "Players"
+msgstr "Spēlētāji"
+
+msgid "Please choose a game name"
+msgstr "Lūdzu, izvēlies spēles nosaukumu"
+
+msgid "Please select a game"
+msgstr "Lūdzu, izvēlies spēli"
+
+msgid "Previous custom team"
+msgstr "Iepriekšējā pašu komanda"
+
+msgid "Previous tab"
+msgstr "Iepriekšējā cilne"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Spied to uz augšu vai uz leju, lai tēmētu: nedaudz precīzai tēmēšanai"
+
+msgid "Push the stick sideways to walk"
+msgstr "Spied sviru uz sāniem, lai ietu"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Spied sviru uz sāniem, lai ietu: nedaudz maziem, uzmanīgiem soļiem, līdz galam, lai skrietu"
+
+msgid "Push the stick up or down to aim"
+msgstr "Spied sviru uz augšu vai uz leju, lai tēmētu"
+
+msgid "Refresh"
+msgstr "Atsvaidzināt"
+
+msgid "Right click"
+msgstr "Labais klikšķis"
+
+msgid "Save"
+msgstr "Saglabāt"
+
+msgid "Send"
+msgstr "Sūtīt"
+
+msgid "Show the walkthrough in game"
+msgstr "Rādīt ceļvedi spēlē"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Uz sāniem iet, uz augšu vai leju tēmēt: nedaudz precizitātei, līdz galam ātrumam"
+
+msgid "Skip"
+msgstr "Izlaist"
+
+msgid "Slow connection, retrying..."
+msgstr "Lēns savienojums, mēģina vēlreiz..."
+
+msgid "Slower"
+msgstr "Lēnāk"
+
+msgid "Starting engine"
+msgstr "Palaiž dzinēju"
+
+msgid "Stop"
+msgstr "Apturēt"
+
+msgid "Strength"
+msgstr "Spēks"
+
+msgid "Strong AI"
+msgstr "Spēcīgs MI"
+
+msgid "Tap"
+msgstr "Pieskāriens"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Komanda: %s (mainīt)"
+
+msgid "The connection to the host was lost."
+msgstr "Savienojums ar saimnieku pazuda."
+
+msgid "The host"
+msgstr "Saimnieks"
+
+msgid "The host left the game."
+msgstr "Saimnieks pameta spēli."
+
+msgid "The walkthrough will show in game"
+msgstr "Ceļvedis parādīsies spēlē"
+
+msgid "The weapon's timer or angle"
+msgstr "Ieroča taimeris vai leņķis"
+
+msgid "Touch and hold"
+msgstr "Ilgs pieskāriens"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Turi pirkstu uz kaujas lauka, lai izvēlētos ieroci"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Turi pirkstu uz kaujas lauka, lai atvērtu ieroču izvēlni"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Divas kursorsviras (kustība, tēmēšana)?"
+
+msgid "Unpacking data"
+msgstr "Atpako datus"
+
+msgid "Waiting for the host to start the game"
+msgstr "Gaida, kad saimnieks sāks spēli"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Iešana: nedaudz maziem, uzmanīgiem soļiem, līdz galam, lai skrietu"
+
+msgid "Warmux party"
+msgstr "Warmux ballīte"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Ieroču izvēlne, iepriekšējais un nākamais ierocis"
+
+msgid "Wind"
+msgstr "Vējš"
+
+msgid "Wind strength and direction."
+msgstr "Vēja stiprums un virziens."
+
+msgid "characters"
+msgstr "varoņi"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "saņemti %s no %s baitiem"
+
+msgid "not ready"
+msgstr "nav gatavs"
+
+msgid "ready"
+msgstr "gatavs"

@@ -211,7 +211,13 @@ the plain gettext of musl, Emscripten's libc (`ENABLE_NLS`, with
 fribidi (built by `scripts/build-web-deps.sh`) reorders right-to-left text
 as natively. `web/scripts/gen-catalog.mjs` turns the same files into
 `assets/locale/<lang>.json` for the Vue menus, whose labels are the
-engine's msgids (`t()` in `web/src/i18n.ts`). The UI fetches that JSON and
+engine's msgids (`t()` in `web/src/i18n.ts`). The page's own text (touch
+and controller coaching, the network lobby, the Online menu...) is
+translated in `web/po/<lang>.po`: `web/scripts/i18n.mjs` collects the
+page's msgids (the literals of its `t('…')` calls) and merges both
+catalogs, the engine's winning; `web/src/i18n.test.ts` fails on a page
+msgid without a translation, a placeholder mismatch or visible text that
+bypasses `t()`. The UI fetches that JSON and
 mounts the language's pack (plus `font-cjk` for Japanese and Chinese, the
 fonts `warmux_default_config.xml` assigns them) before passing the language
 to the engine, so a switch in Options applies to both at once.

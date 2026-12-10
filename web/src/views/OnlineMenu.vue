@@ -13,7 +13,7 @@ import { t } from '../i18n'
 
 interface Room { name: string; version: string; locked: boolean; players: number }
 
-const TABS = [{ id: 'connect', label: 'Connect to game' }, { id: 'host', label: 'Host a game' }]
+const tabs = computed(() => [{ id: 'connect', label: t('Connect to game') }, { id: 'host', label: t('Host a game') }])
 const tab = ref('connect')
 // The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host).
 const origin = import.meta.env.VITE_RELAY || location.origin
@@ -21,8 +21,8 @@ const relay = computed(() => settings.relay || origin)
 const rooms = ref<Room[]>([])
 const selected = ref('')
 const password = ref('')
-const gameName = ref('Warmux party')
-const messages = ref<{ text: string; error?: boolean }[]>([{ text: 'Have a good game!' }])
+const gameName = ref(t('Warmux party'))
+const messages = ref<{ text: string; error?: boolean }[]>([{ text: t('Have a good game!') }])
 
 const say = (text: string, error = false) => messages.value.unshift({ text, error })
 
@@ -32,17 +32,17 @@ async function refresh() {
     const res = await fetch(url)
     if (!res.ok) throw new Error(String(res.status))
     rooms.value = await res.json()
-    if (!rooms.value.length) say('Sorry, currently, no game is waiting for players')
+    if (!rooms.value.length) say(t('Sorry, currently, no game is waiting for players'))
   } catch {
     rooms.value = []
-    say(`Error: Unable to contact the relay server ${relay.value} to search for an internet game`, true)
+    say(t('Error: Unable to contact the relay server %s to search for an internet game', relay.value), true)
   }
 }
 onMounted(refresh)
 
 function ok() {
   const room = tab.value === 'host' ? gameName.value.trim() : selected.value
-  if (!room) return say(tab.value === 'host' ? 'Please choose a game name' : 'Please select a game', true)
+  if (!room) return say(tab.value === 'host' ? t('Please choose a game name') : t('Please select a game'), true)
   network.value = { relay: relay.value, role: tab.value === 'host' ? 'host' : 'join', room, password: password.value || undefined, nickname: settings.nickname.trim() || undefined }
   go('game')
 }
@@ -50,19 +50,19 @@ function ok() {
 
 <template>
   <WxMenu wide ok @ok="ok">
-    <WxTabs v-model="tab" :tabs="TABS">
+    <WxTabs v-model="tab" :tabs="tabs">
       <div v-if="tab === 'connect'" class="form option-page">
         <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
         <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
         <div class="head">
           <p class="bold">{{ t('Public battles') }}</p>
-          <WxSprite src="menu/refresh.png" label="Refresh" :w="32" :h="32" @click="play('clic'); refresh()" />
+          <WxSprite src="menu/refresh.png" :label="t('Refresh')" :w="32" :h="32" @click="play('clic'); refresh()" />
         </div>
-        <ul class="wx-list rooms" role="listbox" aria-label="Public battles">
+        <ul class="wx-list rooms" role="listbox" :aria-label="t('Public battles')">
           <li v-for="r in rooms" :key="r.name">
             <button type="button" role="option" :aria-selected="selected === r.name" @click="selected = r.name" @dblclick="selected = r.name; ok()">
-              <img v-if="r.locked" :src="art('menu/padlock.png')" alt="Password" />
+              <img v-if="r.locked" :src="art('menu/padlock.png')" :alt="t('Password')" />
               <span class="bold">{{ r.name }}</span>
               <span class="small">{{ r.players }} · {{ r.version }}{{ r.version !== catalog?.version ? ' ⚠' : '' }}</span>
             </button>
@@ -76,7 +76,7 @@ function ok() {
       </div>
     </WxTabs>
      <ul class="msgs wx-box" aria-live="polite">
-      <li v-for="(m, i) in messages.slice(0, 6)" :key="i" :class="{ error: m.error }">{{ t(m.text) }}</li>
+      <li v-for="(m, i) in messages.slice(0, 6)" :key="i" :class="{ error: m.error }">{{ m.text }}</li>
     </ul>
   </WxMenu>
 </template>

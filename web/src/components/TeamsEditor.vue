@@ -29,17 +29,17 @@ function save() { // SaveTeam(): edits of the selected team
 }
 function select(team: CustomTeam) { save(); selected.value = team.name; load(team) }
 function add() {
-  if (!valid.value) return (message.value = 'You must fill Head Commander and all player names')
+  if (!valid.value) return (message.value = t('You must fill Head Commander and all player names'))
   saveCmd()
   selected.value = form.name
-  message.value = 'Team saved'
+  message.value = t('Team saved')
 }
 function remove() {
   if (!selected.value) return
   command({ type: 'delete-team', name: selected.value })
   selected.value = null
   load()
-  message.value = 'Team deleted'
+  message.value = t('Team deleted')
 }
 // The Options menu's OK saves what was typed (OptionMenu::SaveOptions).
 defineExpose({ save: () => (selected.value ? save() : valid.value && saveCmd()) })
@@ -47,7 +47,7 @@ defineExpose({ save: () => (selected.value ? save() : valid.value && saveCmd()) 
 
 <template>
   <div class="editor">
-    <ul class="wx-list teams" role="listbox" aria-label="Custom teams">
+    <ul class="wx-list teams" role="listbox" :aria-label="t('Custom teams')">
       <li v-for="team in live.customTeams" :key="team.name">
         <button type="button" role="option" :aria-selected="team.name === selected" @click="select(team)">{{ team.name }}</button>
       </li>

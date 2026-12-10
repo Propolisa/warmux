@@ -15,10 +15,10 @@ import KeyBindings from '../components/KeyBindings.vue'
 import { t } from '../i18n'
 
 // Same tabs as the original; no Teams editor during a game (bug #12193 there).
-const TABS = computed(() => [
-  { id: 'graphics', label: 'Graphics' }, { id: 'language', label: 'Language' }, { id: 'keys', label: 'Key bindings' },
-  ...(view.value === 'game' ? [] : [{ id: 'teams', label: 'Teams editor' }]),
-  { id: 'misc', label: 'Misc' }, { id: 'sound', label: 'Sound' },
+const tabs = computed(() => [
+  { id: 'graphics', label: t('Graphics') }, { id: 'language', label: t('Language') }, { id: 'keys', label: t('Key bindings') },
+  ...(view.value === 'game' ? [] : [{ id: 'teams', label: t('Teams editor') }]),
+  { id: 'misc', label: t('Misc') }, { id: 'sound', label: t('Sound') },
 ])
 const tab = ref('graphics')
 const props = defineProps<{ back?: () => void }>()
@@ -30,13 +30,13 @@ const teamsEditor = ref<InstanceType<typeof TeamsEditor>>()
 const close = () => (props.back ? props.back() : go('main'))
 function ok() { teamsEditor.value?.save(); Object.assign(settings, draft); close() }
 function cancel() { SOUND.forEach((k, i) => ((settings[k] as unknown) = initialSound[i])); close() }
-const QUALITIES = [{ value: 'low', label: 'Low memory' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
+const qualities = computed(() => [{ value: 'low', label: t('Low memory') }, { value: 'medium', label: t('Medium') }, { value: 'high', label: t('High') }])
 // "Resolution" picks the engine's internal one; the width follows the
 // screen's aspect ratio as in FitVideoToCanvas (web/bridge.cpp).
 const aspect = Math.min(Math.max(innerWidth / innerHeight, 4 / 3), 21 / 9)
-const RESOLUTIONS = [{ value: '0', label: 'Auto' }, ...[360, 480, 600, 720, 1080].map((h) => ({ value: String(h), label: `${Math.round(h * aspect / 2) * 2}x${h}` }))]
+const resolutions = computed(() => [{ value: '0', label: t('Auto') }, ...[360, 480, 600, 720, 1080].map((h) => ({ value: String(h), label: `${Math.round(h * aspect / 2) * 2}x${h}` }))])
 const resolution = computed({ get: () => String(draft.resolution), set: (v) => (draft.resolution = Number(v)) })
-const FREQUENCIES = [{ value: '11025', label: '11 kHz' }, { value: '22050', label: '22 kHz' }, { value: '44100', label: '44 kHz' }]
+const FREQUENCIES = [11025, 22050, 44100].map((hz) => ({ value: String(hz), label: `${Math.round(hz / 1000)} kHz` }))
 const frequency = computed({ get: () => String(draft.frequency), set: (v) => (draft.frequency = Number(v)) })
 // "Fullscreen?" drives the browser's Fullscreen API (absent on iPhone).
 const canFullscreen = document.fullscreenEnabled
@@ -53,33 +53,33 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
 
 <template>
   <WxMenu wide class="options" ok :back="cancel" @ok="ok">
-    <WxTabs v-model="tab" :tabs="TABS">
+    <WxTabs v-model="tab" :tabs="tabs">
       <div v-if="tab === 'graphics'" class="wx-grid option-page">
-        <WxSpin v-model="draft.wind" label="Wind particles?" icon="menu/display_wind_particles.png" :min="0" :max="100" :step="20" />
-        <WxCheck v-model="draft.multisky" label="Multi-layer sky?" icon="menu/multisky.png" />
-        <WxCheck v-model="draft.energy" label="Player energy?" icon="menu/display_energy.png" />
-        <WxCheck v-model="draft.names" label="Player's name?" icon="menu/display_name.png" />
-        <WxCheck v-if="canFullscreen" v-model="fullscreen" label="Fullscreen?" icon="menu/fullscreen.png" />
-        <WxSpin v-model="draft.maxFps" label="Maximum FPS" icon="menu/fps.png" :min="20" :max="60" :step="5" />
-        <WxSpin v-model="draft.quality" label="Quality" icon="menu/fps.png" :choices="QUALITIES" />
-        <WxSpin v-model="resolution" label="Resolution" icon="menu/resolution.png" :choices="RESOLUTIONS" />
+        <WxSpin v-model="draft.wind" :label="t('Wind particles?')" icon="menu/display_wind_particles.png" :min="0" :max="100" :step="20" />
+        <WxCheck v-model="draft.multisky" :label="t('Multi-layer sky?')" icon="menu/multisky.png" />
+        <WxCheck v-model="draft.energy" :label="t('Player energy?')" icon="menu/display_energy.png" />
+        <WxCheck v-model="draft.names" :label="t('Player\'s name?')" icon="menu/display_name.png" />
+        <WxCheck v-if="canFullscreen" v-model="fullscreen" :label="t('Fullscreen?')" icon="menu/fullscreen.png" />
+        <WxSpin v-model="draft.maxFps" :label="t('Maximum FPS')" icon="menu/fps.png" :min="20" :max="60" :step="5" />
+        <WxSpin v-model="draft.quality" :label="t('Quality')" icon="menu/fps.png" :choices="qualities" />
+        <WxSpin v-model="resolution" :label="t('Resolution')" icon="menu/resolution.png" :choices="resolutions" />
       </div>
       <div v-else-if="tab === 'misc'" class="wx-grid option-page misc">
-        <WxCheck v-model="draft.lefthanded" label="Left-handed mouse?" icon="menu/left-right_mouse.png" />
-        <WxCheck v-model="draft.scrollOnBorder" label="Scroll on border" icon="menu/scroll_on_border.png" />
-        <WxSpin v-model="draft.scrollBorderSize" label="Scroll border size" icon="menu/scroll_on_border.png" :min="5" :max="80" :step="5" />
-        <WxCheck v-model="draft.twoSticks" label="Two joysticks (move, aim)?" icon="menu/player_local_human.png" />
+        <WxCheck v-model="draft.lefthanded" :label="t('Left-handed mouse?')" icon="menu/left-right_mouse.png" />
+        <WxCheck v-model="draft.scrollOnBorder" :label="t('Scroll on border')" icon="menu/scroll_on_border.png" />
+        <WxSpin v-model="draft.scrollBorderSize" :label="t('Scroll border size')" icon="menu/scroll_on_border.png" :min="5" :max="80" :step="5" />
+        <WxCheck v-model="draft.twoSticks" :label="t('Two joysticks (move, aim)?')" icon="menu/player_local_human.png" />
       </div>
       <div v-else-if="tab === 'sound'" class="wx-grid option-page sound">
-        <WxCheck v-model="draft.musicOn" label="Music?" icon="menu/music_enable.png" />
-        <WxSpin v-model="draft.music" label="Music volume" icon="menu/music_enable.png" :min="0" :max="100" :step="5" />
-        <WxCheck v-model="draft.effectsOn" label="Sound effects?" icon="menu/sound_effects_enable.png" />
-        <WxSpin v-model="draft.effects" label="Effects volume" icon="menu/sound_effects_enable.png" :min="0" :max="100" :step="5" />
-        <WxSpin v-model="frequency" label="Sound frequency" icon="menu/sound_frequency.png" :choices="FREQUENCIES" />
-        <WxCheck v-model="draft.warnNewPlayer" label="New player warning?" icon="menu/bip.png" />
+        <WxCheck v-model="draft.musicOn" :label="t('Music?')" icon="menu/music_enable.png" />
+        <WxSpin v-model="draft.music" :label="t('Music volume')" icon="menu/music_enable.png" :min="0" :max="100" :step="5" />
+        <WxCheck v-model="draft.effectsOn" :label="t('Sound effects?')" icon="menu/sound_effects_enable.png" />
+        <WxSpin v-model="draft.effects" :label="t('Effects volume')" icon="menu/sound_effects_enable.png" :min="0" :max="100" :step="5" />
+        <WxSpin v-model="frequency" :label="t('Sound frequency')" icon="menu/sound_frequency.png" :choices="FREQUENCIES" />
+        <WxCheck v-model="draft.warnNewPlayer" :label="t('New player warning?')" icon="menu/bip.png" />
       </div>
       
-       <ul v-else-if="tab === 'language'" class="wx-list option-page lang" role="listbox" aria-label="Language">
+       <ul v-else-if="tab === 'language'" class="wx-list option-page lang" role="listbox" :aria-label="t('Language')">
         <li v-for="l in languages" :key="l.code">
           <button type="button" role="option" :aria-selected="draft.language === l.code" @click="draft.language = l.code">{{ l.name }}</button>
         </li>

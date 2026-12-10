@@ -16,6 +16,7 @@ import TitleBar from './components/TitleBar.vue'
 import PadToast from './input/PadToast.vue'
 import WxQuestion from './components/WxQuestion.vue'
 import { answer, game } from './engine/session'
+import { t } from './i18n'
 
 const VIEWS: Record<View, Component> = {
   main: MainMenu, local: LocalSetup, online: OnlineMenu, replay: ReplayMenu, options: OptionsMenu,
@@ -27,13 +28,13 @@ const current = computed(() => VIEWS[view.value])
 <template>
   <TitleBar />
   <canvas id="canvas" v-show="view === 'game'" tabindex="0" @contextmenu.prevent />
-  <p v-if="catalogError" class="fatal">Could not load game data ({{ catalogError }}).</p>
+  <p v-if="catalogError" class="fatal">{{ t('Could not load game data (%s).', catalogError) }}</p>
   <Transition v-else-if="catalog" name="fade" mode="out-in">
     <component :is="current" :key="view" />
   </Transition>
   <PadToast />
   <!-- The engine's questions (gui/question.cpp), in game or not: it waits for the answer. -->
-  <WxQuestion v-if="game.question" :key="game.question.text" class="engine-question" :message="game.question.text" :warning="game.question.warning" @close="answer" />
+  <WxQuestion v-if="game.question" :key="game.question.text" class="engine-question" :message="t(game.question.text)" :warning="game.question.warning" @close="answer" />
   <!-- What ended a network game (the host left, a lost connection...), over whatever screen follows. -->
   <WxQuestion v-else-if="game.netMessage" class="engine-question net-message" :message="game.netMessage" warning @close="game.netMessage = ''" />
 </template>

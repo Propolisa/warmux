@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
       />
     </template>
     <div ref="box" class="caption wx-box" :style="captionStyle">
-      <p class="bold"><kbd v-for="g in mark.glyphs" :key="g" class="pad-glyph" :data-glyph="g">{{ g }}</kbd>{{ t(mark.caption) }}</p>
+      <p class="bold"><kbd v-for="g in mark.glyphs" :key="g" class="pad-glyph" :data-glyph="g">{{ g }}</kbd>{{ mark.caption }}</p>
       <footer v-if="walkthrough">
         <span class="small">{{ coach.step + 1 }} / {{ walkthroughLength() }}</span>
         <button type="button" @click="endWalkthrough">{{ t('Skip') }}</button>

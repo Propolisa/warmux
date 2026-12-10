@@ -1184,7 +1184,7 @@ msgstr ""
 
 #: src/interface/man_machine_interface.cpp:1187
 msgid "Increase explosion delay"
-msgstr "Forøg eksplosionsforsinkelse: %u"
+msgstr "Forøg eksplosionsforsinkelse"
 
 #: src/interface/man_machine_interface.cpp:1192
 msgid "Increase minimap size"

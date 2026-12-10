@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s klaar"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s heeft het spel verlaten"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s is weg; %s is nu de host"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s is weg; verbinden met de nieuwe host..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s is weg; jij bent nu de host"
+
+msgid "(host)"
+msgstr "(host)"
+
+msgid "AI"
+msgstr "AI"
+
+msgid "Add team"
+msgstr "Team toevoegen"
+
+msgid "Aim: a little for fine aim"
+msgstr "Richten: een beetje om nauwkeurig te richten"
+
+msgid "All the other players left the game."
+msgstr "Alle andere spelers hebben het spel verlaten."
+
+msgid "Alliance (change)"
+msgstr "Bondgenootschap (wijzigen)"
+
+msgid "Auto"
+msgstr "Auto"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Verkeerde versie: %s != %s"
+
+msgid "Cancel"
+msgstr "Annuleren"
+
+msgid "Center the camera"
+msgstr "Camera centreren"
+
+msgid "Choose a weapon"
+msgstr "Kies een wapen"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Kies een wapen; − en + stellen de timer of hoek in"
+
+msgid "Close"
+msgstr "Sluiten"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Verbinden met %s..."
+
+msgid "Controller"
+msgstr "Controller"
+
+msgid "Controller connected"
+msgstr "Controller verbonden"
+
+msgid "Controller disconnected"
+msgstr "Controller losgekoppeld"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "Kon %s niet downloaden: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Kon de speldata niet laden (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "Kaart %s niet gevonden"
+
+msgid "Custom teams"
+msgstr "Eigen teams"
+
+msgid "Decrease"
+msgstr "Verlagen"
+
+msgid "Delete team"
+msgstr "Team verwijderen"
+
+msgid "Double-tap"
+msgstr "Dubbeltikken"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Dubbeltik om een vallende bonuskist te laten vallen"
+
+msgid "Drag"
+msgstr "Slepen"
+
+msgid "Drag the battlefield to look around"
+msgstr "Sleep het slagveld om rond te kijken"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Sleep het slagveld om rond te kijken, tik erop om een doel te kiezen"
+
+msgid "Dumb AI"
+msgstr "Domme AI"
+
+msgid "Error"
+msgstr "Fout"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Fout: kan de relayserver %s niet bereiken om een internetspel te zoeken"
+
+msgid "Faster"
+msgstr "Sneller"
+
+msgid "Game mode file name"
+msgstr "Bestandsnaam van de spelmodus"
+
+msgid "Hold"
+msgstr "Vasthouden"
+
+msgid "Hold to charge, release to fire"
+msgstr "Vasthouden om op te laden, loslaten om te vuren"
+
+msgid "Human"
+msgstr "Mens"
+
+msgid "Increase"
+msgstr "Verhogen"
+
+msgid "Install"
+msgstr "Installeren"
+
+msgid "Jump, high jump and back jump"
+msgstr "Sprong, hoge sprong en achterwaartse sprong"
+
+msgid "Left click"
+msgstr "Linkerklik"
+
+msgid "Look around"
+msgstr "Rondkijken"
+
+msgid "Look around, center the camera"
+msgstr "Rondkijken, camera centreren"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menu's: D-pad of linker stick om te bewegen, A om te kiezen, B om terug te gaan, LB en RB om van tabblad te wisselen"
+
+msgid "Middle click"
+msgstr "Middelklik"
+
+msgid "Middle drag"
+msgstr "Slepen met middelste knop"
+
+msgid "More"
+msgstr "Meer"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Meer (minikaart, volume, chat, help), camera centreren, volgend karakter"
+
+msgid "Next"
+msgstr "Volgende"
+
+msgid "Next custom team"
+msgstr "Volgend eigen team"
+
+msgid "Next tab"
+msgstr "Volgend tabblad"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Nog geen replay opgeslagen: sla er een op na een spel, bij de resultaten."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "OK start het spel zodra iedereen klaar is"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pauze; meer (minikaart, volume, chat, help)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Kies je team(s), dan OK: klaar"
+
+msgid "Player name"
+msgstr "Spelernaam"
+
+msgid "Players"
+msgstr "Spelers"
+
+msgid "Please choose a game name"
+msgstr "Kies een naam voor het spel"
+
+msgid "Please select a game"
+msgstr "Selecteer een spel"
+
+msgid "Previous custom team"
+msgstr "Vorig eigen team"
+
+msgid "Previous tab"
+msgstr "Vorig tabblad"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Duw hem omhoog of omlaag om te richten: een beetje om nauwkeurig te richten"
+
+msgid "Push the stick sideways to walk"
+msgstr "Duw de stick opzij om te lopen"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Duw de stick opzij om te lopen: een beetje voor kleine voorzichtige stapjes, helemaal om te rennen"
+
+msgid "Push the stick up or down to aim"
+msgstr "Duw de stick omhoog of omlaag om te richten"
+
+msgid "Refresh"
+msgstr "Vernieuwen"
+
+msgid "Right click"
+msgstr "Rechterklik"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Send"
+msgstr "Versturen"
+
+msgid "Show the walkthrough in game"
+msgstr "Toon de rondleiding in het spel"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Opzij om te lopen, omhoog of omlaag om te richten: een beetje voor precisie, helemaal voor snelheid"
+
+msgid "Skip"
+msgstr "Overslaan"
+
+msgid "Slow connection, retrying..."
+msgstr "Trage verbinding, opnieuw proberen..."
+
+msgid "Slower"
+msgstr "Langzamer"
+
+msgid "Starting engine"
+msgstr "Engine starten"
+
+msgid "Stop"
+msgstr "Stoppen"
+
+msgid "Strength"
+msgstr "Kracht"
+
+msgid "Strong AI"
+msgstr "Sterke AI"
+
+msgid "Tap"
+msgstr "Tikken"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Team: %s (wijzigen)"
+
+msgid "The connection to the host was lost."
+msgstr "De verbinding met de host is verbroken."
+
+msgid "The host"
+msgstr "De host"
+
+msgid "The host left the game."
+msgstr "De host heeft het spel verlaten."
+
+msgid "The walkthrough will show in game"
+msgstr "De rondleiding verschijnt in het spel"
+
+msgid "The weapon's timer or angle"
+msgstr "De timer of hoek van het wapen"
+
+msgid "Touch and hold"
+msgstr "Lang aanraken"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Houd het slagveld aangeraakt om een wapen te kiezen"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Houd het slagveld aangeraakt om het wapenmenu te openen"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Twee joysticks (lopen, richten)?"
+
+msgid "Unpacking data"
+msgstr "Data uitpakken"
+
+msgid "Waiting for the host to start the game"
+msgstr "Wachten tot de host het spel start"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Lopen: een beetje voor kleine voorzichtige stapjes, helemaal om te rennen"
+
+msgid "Warmux party"
+msgstr "Warmux-feestje"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Wapenmenu, vorig en volgend wapen"
+
+msgid "Wind"
+msgstr "Wind"
+
+msgid "Wind strength and direction."
+msgstr "Windkracht en -richting."
+
+msgid "characters"
+msgstr "karakters"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s van %s bytes ontvangen"
+
+msgid "not ready"
+msgstr "niet klaar"
+
+msgid "ready"
+msgstr "klaar"

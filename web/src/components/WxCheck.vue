@@ -2,7 +2,6 @@
 // PictureTextCBox (gui/picture_text_cbox.cpp): picture on a green ring when
 // on; red ring plus a slash when off; label below.
 import { art } from '../store'
-import { t } from '../i18n'
 
 const value = defineModel<boolean>({ required: true })
 defineProps<{ label: string; icon: string }>()
@@ -15,7 +14,7 @@ defineProps<{ label: string; icon: string }>()
       <img class="picture" :src="art(icon)" alt="" />
       <img v-if="!value" class="slash" :src="art('menu/disabled_front.png')" alt="" />
     </span>
-    <span>{{ t(label) }}</span>
+    <span>{{ label }}</span>
   </button>
 </template>
 

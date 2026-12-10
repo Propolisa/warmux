@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: ca\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s preparats"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s ha deixat la partida"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s se n'ha anat; ara l'amfitrió és %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s se n'ha anat; unint-se al nou amfitrió..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s se n'ha anat; ara l'amfitrió ets tu"
+
+msgid "(host)"
+msgstr "(amfitrió)"
+
+msgid "AI"
+msgstr "IA"
+
+msgid "Add team"
+msgstr "Afegeix l'equip"
+
+msgid "Aim: a little for fine aim"
+msgstr "Apuntar: una mica per apuntar amb precisió"
+
+msgid "All the other players left the game."
+msgstr "Tots els altres jugadors han deixat la partida."
+
+msgid "Alliance (change)"
+msgstr "Aliança (canvia)"
+
+msgid "Auto"
+msgstr "Automàtic"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Versió incorrecta: %s != %s"
+
+msgid "Cancel"
+msgstr "Cancel·la"
+
+msgid "Center the camera"
+msgstr "Centra la càmera"
+
+msgid "Choose a weapon"
+msgstr "Tria una arma"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Tria una arma; − i + n'ajusten el temporitzador o l'angle"
+
+msgid "Close"
+msgstr "Tanca"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "Connectant a %s..."
+
+msgid "Controller"
+msgstr "Comandament"
+
+msgid "Controller connected"
+msgstr "Comandament connectat"
+
+msgid "Controller disconnected"
+msgstr "Comandament desconnectat"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "No s'ha pogut baixar %s: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "No s'han pogut carregar les dades del joc (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "No s'ha trobat el mapa %s"
+
+msgid "Custom teams"
+msgstr "Equips personalitzats"
+
+msgid "Decrease"
+msgstr "Disminueix"
+
+msgid "Delete team"
+msgstr "Esborra l'equip"
+
+msgid "Double-tap"
+msgstr "Doble toc"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Toca dues vegades per deixar anar una caixa de bonificació que cau"
+
+msgid "Drag"
+msgstr "Arrossega"
+
+msgid "Drag the battlefield to look around"
+msgstr "Arrossega el camp de batalla per mirar al voltant"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Arrossega el camp de batalla per mirar al voltant, toca'l per triar un objectiu"
+
+msgid "Dumb AI"
+msgstr "IA ximple"
+
+msgid "Error"
+msgstr "Error"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Error: no es pot contactar amb el servidor de retransmissió %s per cercar una partida per Internet"
+
+msgid "Faster"
+msgstr "Més ràpid"
+
+msgid "Game mode file name"
+msgstr "Nom del fitxer de l'estil de joc"
+
+msgid "Hold"
+msgstr "Mantén"
+
+msgid "Hold to charge, release to fire"
+msgstr "Mantén premut per carregar, deixa anar per disparar"
+
+msgid "Human"
+msgstr "Humà"
+
+msgid "Increase"
+msgstr "Augmenta"
+
+msgid "Install"
+msgstr "Instal·la"
+
+msgid "Jump, high jump and back jump"
+msgstr "Salt, salt gran i salt enrere"
+
+msgid "Left click"
+msgstr "Clic esquerre"
+
+msgid "Look around"
+msgstr "Mira al voltant"
+
+msgid "Look around, center the camera"
+msgstr "Mira al voltant, centra la càmera"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menús: creu o palanca esquerra per moure't, A per triar, B per tornar, LB i RB per canviar de pestanya"
+
+msgid "Middle click"
+msgstr "Clic del mig"
+
+msgid "Middle drag"
+msgstr "Arrossegar amb el botó del mig"
+
+msgid "More"
+msgstr "Més"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Més (minimapa, volum, xat, ajuda), centra la càmera, personatge següent"
+
+msgid "Next"
+msgstr "Següent"
+
+msgid "Next custom team"
+msgstr "Equip personalitzat següent"
+
+msgid "Next tab"
+msgstr "Pestanya següent"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Encara no hi ha cap repetició desada: desa'n una després d'una partida, als resultats."
+
+msgid "OK"
+msgstr "D'acord"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "D'acord comença la partida quan tothom estigui preparat"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Pausa; més (minimapa, volum, xat, ajuda)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Tria el teu equip (o equips) i després D'acord: preparat"
+
+msgid "Player name"
+msgstr "Nom del jugador"
+
+msgid "Players"
+msgstr "Jugadors"
+
+msgid "Please choose a game name"
+msgstr "Tria un nom per a la partida"
+
+msgid "Please select a game"
+msgstr "Selecciona una partida"
+
+msgid "Previous custom team"
+msgstr "Equip personalitzat anterior"
+
+msgid "Previous tab"
+msgstr "Pestanya anterior"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Empeny-la amunt o avall per apuntar: una mica per apuntar amb precisió"
+
+msgid "Push the stick sideways to walk"
+msgstr "Empeny la palanca cap al costat per caminar"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Empeny la palanca cap al costat per caminar: una mica per a passets prudents, del tot per córrer"
+
+msgid "Push the stick up or down to aim"
+msgstr "Empeny la palanca amunt o avall per apuntar"
+
+msgid "Refresh"
+msgstr "Actualitza"
+
+msgid "Right click"
+msgstr "Clic dret"
+
+msgid "Save"
+msgstr "Desa"
+
+msgid "Send"
+msgstr "Envia"
+
+msgid "Show the walkthrough in game"
+msgstr "Mostra el tutorial durant el joc"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Cap al costat per caminar, amunt o avall per apuntar: una mica per a precisió, del tot per a velocitat"
+
+msgid "Skip"
+msgstr "Omet"
+
+msgid "Slow connection, retrying..."
+msgstr "Connexió lenta, tornant-ho a provar..."
+
+msgid "Slower"
+msgstr "Més lent"
+
+msgid "Starting engine"
+msgstr "Engegant el motor"
+
+msgid "Stop"
+msgstr "Atura"
+
+msgid "Strength"
+msgstr "Força"
+
+msgid "Strong AI"
+msgstr "IA forta"
+
+msgid "Tap"
+msgstr "Toc"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Equip: %s (canvia)"
+
+msgid "The connection to the host was lost."
+msgstr "S'ha perdut la connexió amb l'amfitrió."
+
+msgid "The host"
+msgstr "L'amfitrió"
+
+msgid "The host left the game."
+msgstr "L'amfitrió ha deixat la partida."
+
+msgid "The walkthrough will show in game"
+msgstr "El tutorial es mostrarà durant el joc"
+
+msgid "The weapon's timer or angle"
+msgstr "El temporitzador o l'angle de l'arma"
+
+msgid "Touch and hold"
+msgstr "Toc llarg"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Mantén premut el camp de batalla per triar una arma"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Mantén premut el camp de batalla per obrir el menú d'armes"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "Dos joysticks (moure, apuntar)?"
+
+msgid "Unpacking data"
+msgstr "Descomprimint les dades"
+
+msgid "Waiting for the host to start the game"
+msgstr "Esperant que l'amfitrió comenci la partida"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Caminar: una mica per a passets prudents, del tot per córrer"
+
+msgid "Warmux party"
+msgstr "Festa Warmux"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Menú d'armes, arma anterior i següent"
+
+msgid "Wind"
+msgstr "Vent"
+
+msgid "Wind strength and direction."
+msgstr "Força i direcció del vent."
+
+msgid "characters"
+msgstr "personatges"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "rebuts %s de %s bytes"
+
+msgid "not ready"
+msgstr "no preparat"
+
+msgid "ready"
+msgstr "preparat"

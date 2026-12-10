@@ -1,0 +1,337 @@
+# Translations of the web page's own text (web/src), for Warmux in the browser.
+# Msgids are the page's t() calls; gen-catalog.mjs merges this catalog with engine/po.
+msgid ""
+msgstr ""
+"Project-Id-Version: warmux-web\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#, c-format
+msgid "%s / %s ready"
+msgstr "%s / %s hazır"
+
+#, c-format
+msgid "%s left the game"
+msgstr "%s oyundan ayrıldı"
+
+#, c-format
+msgid "%s left; %s is now the host"
+msgstr "%s ayrıldı; yeni sunucu %s"
+
+#, c-format
+msgid "%s left; joining the new host..."
+msgstr "%s ayrıldı; yeni sunucuya katılınıyor..."
+
+#, c-format
+msgid "%s left; you are now the host"
+msgstr "%s ayrıldı; artık sunucu sensin"
+
+msgid "(host)"
+msgstr "(sunucu)"
+
+msgid "AI"
+msgstr "YZ"
+
+msgid "Add team"
+msgstr "Takım ekle"
+
+msgid "Aim: a little for fine aim"
+msgstr "Nişan: ince nişan için biraz"
+
+msgid "All the other players left the game."
+msgstr "Diğer tüm oyuncular oyundan ayrıldı."
+
+msgid "Alliance (change)"
+msgstr "İttifak (değiştir)"
+
+msgid "Auto"
+msgstr "Otomatik"
+
+#, c-format
+msgid "Bad version: %s != %s"
+msgstr "Yanlış sürüm: %s != %s"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Center the camera"
+msgstr "Kamerayı ortala"
+
+msgid "Choose a weapon"
+msgstr "Silah seç"
+
+msgid "Choose a weapon; − and + set its timer or angle"
+msgstr "Silah seç; − ve + zamanlayıcısını ya da açısını ayarlar"
+
+msgid "Close"
+msgstr "Kapat"
+
+#, c-format
+msgid "Connecting to %s..."
+msgstr "%s bağlantısı kuruluyor..."
+
+msgid "Controller"
+msgstr "Oyun kumandası"
+
+msgid "Controller connected"
+msgstr "Oyun kumandası bağlandı"
+
+msgid "Controller disconnected"
+msgstr "Oyun kumandasının bağlantısı kesildi"
+
+#, c-format
+msgid "Could not download %s: %s"
+msgstr "%s indirilemedi: %s"
+
+#, c-format
+msgid "Could not load game data (%s)."
+msgstr "Oyun verileri yüklenemedi (%s)."
+
+#, c-format
+msgid "Couldn't find map %s"
+msgstr "%s haritası bulunamadı"
+
+msgid "Custom teams"
+msgstr "Özel takımlar"
+
+msgid "Decrease"
+msgstr "Azalt"
+
+msgid "Delete team"
+msgstr "Takımı sil"
+
+msgid "Double-tap"
+msgstr "Çift dokunma"
+
+msgid "Double-tap to drop a falling bonus box"
+msgstr "Düşen bir bonus kutusunu bırakmak için iki kez dokun"
+
+msgid "Drag"
+msgstr "Sürükleme"
+
+msgid "Drag the battlefield to look around"
+msgstr "Etrafa bakmak için savaş alanını sürükle"
+
+msgid "Drag the battlefield to look around, tap it to pick a target"
+msgstr "Etrafa bakmak için savaş alanını sürükle, hedef seçmek için ona dokun"
+
+msgid "Dumb AI"
+msgstr "Aptal YZ"
+
+msgid "Error"
+msgstr "Hata"
+
+#, c-format
+msgid "Error: Unable to contact the relay server %s to search for an internet game"
+msgstr "Hata: internet oyunu aramak için %s aktarma sunucusuna ulaşılamıyor"
+
+msgid "Faster"
+msgstr "Daha hızlı"
+
+msgid "Game mode file name"
+msgstr "Oyun modu dosya adı"
+
+msgid "Hold"
+msgstr "Basılı tutma"
+
+msgid "Hold to charge, release to fire"
+msgstr "Güç toplamak için basılı tut, ateş etmek için bırak"
+
+msgid "Human"
+msgstr "İnsan"
+
+msgid "Increase"
+msgstr "Artır"
+
+msgid "Install"
+msgstr "Yükle"
+
+msgid "Jump, high jump and back jump"
+msgstr "Zıplama, yüksek zıplama ve geri zıplama"
+
+msgid "Left click"
+msgstr "Sol tık"
+
+msgid "Look around"
+msgstr "Etrafa bak"
+
+msgid "Look around, center the camera"
+msgstr "Etrafa bak, kamerayı ortala"
+
+msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
+msgstr "Menüler: hareket için yön tuşları veya sol çubuk, seçmek için A, geri dönmek için B, sekme değiştirmek için LB ve RB"
+
+msgid "Middle click"
+msgstr "Orta tık"
+
+msgid "Middle drag"
+msgstr "Orta tuşla sürükleme"
+
+msgid "More"
+msgstr "Daha fazla"
+
+msgid "More (minimap, volume, chat, help), center the camera, next character"
+msgstr "Daha fazla (mini harita, ses, sohbet, yardım), kamerayı ortala, sonraki karakter"
+
+msgid "Next"
+msgstr "İleri"
+
+msgid "Next custom team"
+msgstr "Sonraki özel takım"
+
+msgid "Next tab"
+msgstr "Sonraki sekme"
+
+msgid "No replay saved yet: save one after a game, in the results."
+msgstr "Henüz kayıtlı tekrar yok: bir oyundan sonra sonuçlar ekranında kaydet."
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "OK starts the game once everyone is ready"
+msgstr "Herkes hazır olunca Tamam oyunu başlatır"
+
+msgid "Pause; more (minimap, volume, chat, help)"
+msgstr "Duraklat; daha fazla (mini harita, ses, sohbet, yardım)"
+
+msgid "Pick your team(s), then OK: ready"
+msgstr "Takımını (veya takımlarını) seç, sonra Tamam: hazır"
+
+msgid "Player name"
+msgstr "Oyuncu adı"
+
+msgid "Players"
+msgstr "Oyuncular"
+
+msgid "Please choose a game name"
+msgstr "Lütfen bir oyun adı seç"
+
+msgid "Please select a game"
+msgstr "Lütfen bir oyun seç"
+
+msgid "Previous custom team"
+msgstr "Önceki özel takım"
+
+msgid "Previous tab"
+msgstr "Önceki sekme"
+
+msgid "Push it up or down to aim: a little for fine aim"
+msgstr "Nişan almak için yukarı veya aşağı it: ince nişan için biraz"
+
+msgid "Push the stick sideways to walk"
+msgstr "Yürümek için çubuğu yana it"
+
+msgid "Push the stick sideways to walk: a little for small careful steps, fully to run"
+msgstr "Yürümek için çubuğu yana it: küçük dikkatli adımlar için biraz, koşmak için sonuna kadar"
+
+msgid "Push the stick up or down to aim"
+msgstr "Nişan almak için çubuğu yukarı veya aşağı it"
+
+msgid "Refresh"
+msgstr "Yenile"
+
+msgid "Right click"
+msgstr "Sağ tık"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Send"
+msgstr "Gönder"
+
+msgid "Show the walkthrough in game"
+msgstr "Oyunda rehberi göster"
+
+msgid "Sideways to walk, up or down to aim: a little for precision, fully for speed"
+msgstr "Yürümek için yana, nişan için yukarı veya aşağı: hassasiyet için biraz, hız için sonuna kadar"
+
+msgid "Skip"
+msgstr "Geç"
+
+msgid "Slow connection, retrying..."
+msgstr "Bağlantı yavaş, yeniden deneniyor..."
+
+msgid "Slower"
+msgstr "Daha yavaş"
+
+msgid "Starting engine"
+msgstr "Motor başlatılıyor"
+
+msgid "Stop"
+msgstr "Durdur"
+
+msgid "Strength"
+msgstr "Güç"
+
+msgid "Strong AI"
+msgstr "Güçlü YZ"
+
+msgid "Tap"
+msgstr "Dokunma"
+
+#, c-format
+msgid "Team: %s (change)"
+msgstr "Takım: %s (değiştir)"
+
+msgid "The connection to the host was lost."
+msgstr "Sunucuyla bağlantı koptu."
+
+msgid "The host"
+msgstr "Sunucu"
+
+msgid "The host left the game."
+msgstr "Sunucu oyundan ayrıldı."
+
+msgid "The walkthrough will show in game"
+msgstr "Rehber oyunda gösterilecek"
+
+msgid "The weapon's timer or angle"
+msgstr "Silahın zamanlayıcısı ya da açısı"
+
+msgid "Touch and hold"
+msgstr "Dokunup basılı tutma"
+
+msgid "Touch and hold the battlefield to choose a weapon"
+msgstr "Silah seçmek için savaş alanına basılı tut"
+
+msgid "Touch and hold the battlefield to open the weapons menu"
+msgstr "Silah menüsünü açmak için savaş alanına basılı tut"
+
+msgid "Two joysticks (move, aim)?"
+msgstr "İki kumanda çubuğu (yürü, nişan al)?"
+
+msgid "Unpacking data"
+msgstr "Veriler açılıyor"
+
+msgid "Waiting for the host to start the game"
+msgstr "Sunucunun oyunu başlatması bekleniyor"
+
+msgid "Walk: a little for small careful steps, fully to run"
+msgstr "Yürü: küçük dikkatli adımlar için biraz, koşmak için sonuna kadar"
+
+msgid "Warmux party"
+msgstr "Warmux partisi"
+
+msgid "Weapons menu, previous and next weapon"
+msgstr "Silah menüsü, önceki ve sonraki silah"
+
+msgid "Wind"
+msgstr "Rüzgâr"
+
+msgid "Wind strength and direction."
+msgstr "Rüzgârın gücü ve yönü."
+
+msgid "characters"
+msgstr "karakterler"
+
+#, c-format
+msgid "got %s of %s bytes"
+msgstr "%s / %s bayt alındı"
+
+msgid "not ready"
+msgstr "hazır değil"
+
+msgid "ready"
+msgstr "hazır"

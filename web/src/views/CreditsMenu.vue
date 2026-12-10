@@ -3,6 +3,7 @@
 // group titles red, section titles yellow, "* Name aka nick from country: role".
 import WxMenu from '../components/WxMenu.vue'
 import { catalog, go } from '../store'
+import { t } from '../i18n'
 </script>
 
 <template>
@@ -13,7 +14,7 @@ import { catalog, go } from '../store'
         <section v-for="s in g.sections" :key="s.title">
           <h3 class="section">{{ s.title }}</h3>
           <p v-for="p in s.people" :key="p.name + p.description">
-            * {{ p.name }}<template v-if="p.nickname"> aka {{ p.nickname }}</template><template v-if="p.country"> from {{ p.country }}</template>: {{ p.description }}
+            * {{ p.name }}<template v-if="p.nickname"> {{ t('aka') }} {{ p.nickname }}</template><template v-if="p.country"> {{ t('from') }} {{ p.country }}</template>: {{ p.description }}
           </p>
         </section>
       </template>
