@@ -68,15 +68,15 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 }
 .label { font-size: var(--f-option); text-align: center; line-height: 1.1; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .half {
-  position: absolute; top: 0; height: var(--torus); width: 50%; border: 0; padding: 0;
+  position: absolute; top: 0; height: var(--torus); width: calc(var(--torus) / 2 + 10 * var(--px)); border: 0; padding: 0;
   background: none;
 }
 .half i {
   position: absolute; top: calc(12 * var(--px)); width: calc(20 * var(--px)); height: calc(20 * var(--px));
   background: no-repeat 0 0 / 200% 100%;
 }
-.dec { left: 0; }
-.inc { right: 0; }
+.dec { right: 50%; }
+.inc { left: 50%; }
 .dec i { left: calc(5 * var(--px)); }
 .inc i { right: calc(5 * var(--px)); }
 .half:hover i { background-position: 100% 0; }

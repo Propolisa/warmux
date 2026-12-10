@@ -39,6 +39,6 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
 @media (max-width: 640px) { .wide .content { margin: 2vw 2vw 0; } }
 footer {
   display: flex; justify-content: center; gap: calc(48 * var(--px));
-  height: calc(40 * var(--px)); align-items: center; flex: none;
+  min-height: calc(40 * var(--px)); padding-block: var(--margin); align-items: center; flex: none;
 }
 </style>

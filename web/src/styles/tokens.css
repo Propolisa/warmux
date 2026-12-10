@@ -79,7 +79,7 @@
   :root { --hit: 44px; --px: clamp(0.9px, calc(100vmin / 400), 1.6px); }
 }
 
-@media (min-height: 513px) {
+@media (min-height: 513px) and (min-width: 600px) {
   :root { --f-option: var(--f-large); --f-option-tab: var(--f-big); }
 }
 

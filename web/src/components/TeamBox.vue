@@ -76,7 +76,7 @@ function changeTeam(d: number) {
 .team-name { font-size: var(--f-medium); }
 .names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .group { flex: none; width: calc(60 * var(--px)); height: calc(40 * var(--px)); border: 0; }
-.count { flex: none; width: calc(120 * var(--px)); }
+.count { flex: none; width: calc(120 * var(--px)); height: auto; }
 .custom { color: rgb(255 255 0 / 0.44); } /* c_yellow */
 .count :deep(.label) { font-size: var(--f-small); }
 </style>

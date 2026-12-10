@@ -54,10 +54,11 @@ button { cursor: pointer; touch-action: manipulation; }
 .option-page { height: 100%; }
 .option-page.wx-grid { grid-template-columns: repeat(auto-fill, minmax(calc(240 * var(--px)), 1fr)); grid-auto-rows: minmax(calc(150 * var(--px)), 50%); align-content: start; }
 /* Like the engine's GridBox: two rows fill the page, a lone row keeps half of it.
-   Short (landscape phone) screens fit one row of narrower cells. */
-@media (max-height: 512px) {
+   Short (landscape phone) and narrow (portrait phone) screens use narrower cells. */
+@media (max-height: 512px), (max-width: 599px) {
   .option-page.wx-grid { grid-template-columns: repeat(auto-fill, minmax(calc(130 * var(--px)), 1fr)); }
 }
+@media (max-width: 599px) { .option-page.wx-grid { grid-auto-rows: minmax(calc(150 * var(--px)), auto); } }
 
 /* GridBox: equal cells, wraps on narrow screens. */
 .wx-grid {
