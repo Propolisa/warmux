@@ -108,6 +108,34 @@ and close the menu in the engine. The HUD publishes the rectangle it covers
 as `--hud-rect-{left,top,width,height}` and `--hud-clear` on `:root` (and
 `hud.rect`) for the controls that must avoid it.
 
+Everything else in screen space is the page's too (`engine/src/web/overlay.cpp`,
+`hud/WorldOverlay.vue`, `hud/Minimap.vue`): the engine skips drawing game
+messages, the map's author, the weapon help, the strength bar, the fps
+counter, the network wait, the minimap and the names, energy bars and losses
+over the characters, so the canvas shows only the world. On change it sends
+`overlay` (messages with color and time, `author` lines, `help` {id, text},
+`fps`, `waiting`, `minimap` shown, `water` color) and `labels` (the
+characters: team, name, color); when the ground redraws its preview,
+`Module.onMinimap(w, h, rgba)`; and once per drawn frame (from `Game::Draw`)
+`Module.onFrame(Float32Array)` with what moves: the frame size, strength and
+last strength, the water line and camera in minimap pixels, then per
+character its head's frame position, energy, loss, flags and minimap
+position, then the boxes (layout in `hud/frame.ts`). The page applies frames
+to the DOM directly, without reactivity. Labels and the minimap are sized
+in frame pixels (`--fp`: CSS px per frame pixel), the rest like the HUD
+(`--u`). `minimap` {x, y} centres the camera. The minimap shrinks to stay
+above the touch controls (`hud.controlsTop`).
+
+**Canvas resolution.** The canvas' backing store is its displayed size in
+device pixels (ResizeObserver `devicePixelContentBoxSize`, else CSS size ×
+`devicePixelRatio`), so the browser never scales it. The engine renders a
+frame of that size divided by a whole zoom (the frame's short side nearest
+the Resolution option, 480 or 600 by default) and SDL scales it up by that
+integer, nearest-neighbour: crisp pixels, the world at its usual apparent
+size, the CPU cost of the frame. If frames come under 40 a second at full
+size (a slow GPU), `bridge.ts` falls back once to a canvas of the frame's
+size, scaled by the browser (`image-rendering: pixelated`).
+
 **Touch controls** (`web/src/touch`) replace the engine's touch control
 bar on the web: HTML buttons press the engine's actions by name
 (`wx_command` `key`, through `ManMachineInterface::HandleAction`, so key
