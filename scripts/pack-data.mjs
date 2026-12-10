@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Splits engine/data into Emscripten file_packager packs, mounted under /data:
 //   core      everything the engine needs to boot and play, plus every map's
-//             config.xml + preview so the engine lists all maps
+//             config.xml so the engine lists all maps (the web UI has the previews)
 //   map-<id>  the rest of one map (terrain, sky, decorations)
 //   music     background music (optional)
 //   font-cjk  Japanese / Chinese fonts (only for those languages)
@@ -30,9 +30,8 @@ const cjkFonts = ['VL-Gothic-Regular.ttf', 'wqy-microhei-lite.ttc']
 
 const maps = fs.readdirSync(`${data}/map`, { withFileTypes: true })
   .filter(d => d.isDirectory()).map(d => d.name).sort()
-// Files of a map that core carries: its config and the preview it names.
-const mapIndexFiles = m => ['config.xml',
-  fs.readFileSync(`${data}/map/${m}/config.xml`, 'utf8').match(/name="preview"\s+file="([^"]+)"/)[1]]
+// A map's preview, which the web UI shows from its own copy: not packed.
+const preview = m => fs.readFileSync(`${data}/map/${m}/config.xml`, 'utf8').match(/name="preview"\s+file="([^"]+)"/)[1]
 
 // Translations: one tiny pack per language, laid out as gettext expects.
 const po = `${root}/engine/po`
@@ -46,9 +45,9 @@ for (const l of langs) {
 const packs = [
   { name: 'core', preload: [`${data}@/data`], exclude: [
     `${data}/music`, ...cjkFonts.map(f => `${data}/font/${f}`),
-    ...maps.flatMap(m => [`${data}/map/${m}/*`, ...mapIndexFiles(m).map(f => `!${data}/map/${m}/${f}`)])] },
+    ...maps.flatMap(m => [`${data}/map/${m}/*`, `!${data}/map/${m}/config.xml`])] },
   ...maps.map(m => ({ name: `map-${m}`, map: m, preload: [`${data}/map/${m}@/data/map/${m}`],
-    exclude: mapIndexFiles(m).map(f => `${data}/map/${m}/${f}`) })),
+    exclude: [`${data}/map/${m}/config.xml`, `${data}/map/${m}/${preview(m)}`] })),
   { name: 'music', preload: [`${data}/music@/data/music`] },
   { name: 'font-cjk', preload: cjkFonts.map(f => `${data}/font/${f}@/data/font/${f}`) },
   ...langs.map(l => ({ name: `locale-${l}`, lang: l, preload: [`${mo}/${l}@/locale/${l}`] })),

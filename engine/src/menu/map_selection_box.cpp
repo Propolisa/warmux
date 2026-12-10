@@ -229,7 +229,8 @@ void MapSelectionBox::RefreshBox()
       map_list->lst.erase(it);
       error = true;
     } else {
-      pw->SetSurface(info->ReadPreview(), PictureWidget::FIT_SCALING);
+      if (!info->ReadPreview().IsNull()) // none on the web (InfoMap::LoadBasicInfo)
+        pw->SetSurface(info->ReadPreview(), PictureWidget::FIT_SCALING);
       pw->Pack();
       box->AddItem(selected_map_index==i, pw, common[i]);
     }

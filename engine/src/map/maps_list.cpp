@@ -84,8 +84,10 @@ InfoMapBasicAccessor* InfoMap::LoadBasicInfo()
     error = _("couldn't load config");
     goto err;
   }
+#ifndef __EMSCRIPTEN__ // the web UI shows its own previews; the engine's map box goes unseen
   // Load preview
   preview = GetResourceManager().LoadImage(res_profile, "preview");
+#endif
   // Load other informations
   if (!doc.Load(nomfich) || !ProcessXmlData(doc.GetRoot())) {
     error = _("error parsing the config file");

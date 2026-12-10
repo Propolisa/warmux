@@ -167,8 +167,8 @@ bool web::WaitForGame()
   MapsList::iterator next_map = MapsList::GetInstance()->lst.begin();
   while (!game_requested) {
     if (engine_menu_requested()) return false;
-    // Idle in the web menus: read one map's info and preview per pass, which
-    // the game menu would otherwise all decode at once when the game starts.
+    // Idle in the web menus: read one map's info per pass, which the game
+    // menu would otherwise all parse at once when the game starts.
     if (next_map != MapsList::GetInstance()->lst.end())
       (*next_map++)->LoadBasicInfo();
     SDL_PumpEvents();
