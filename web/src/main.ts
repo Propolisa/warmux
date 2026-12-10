@@ -1,3 +1,4 @@
+import './debug' // first, to catch everything
 import { createApp } from 'vue'
 import './styles/tokens.css'
 import './styles/base.css'
