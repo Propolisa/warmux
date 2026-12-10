@@ -74,7 +74,7 @@ int SDLNet_Init(void) { return 0; }
 void SDLNet_Quit(void) {}
 void SDLNet_SetError(const char*, ...) {}
 const char* SDLNet_GetError(void) { return "relay connection failed"; }
-const char* SDLNet_TryToResolveIP(IPaddress*) { return "relay"; }
+const char* SDLNet_TryToResolveIP(IPaddress*) { return ""; } // peers have no address to show
 
 // Remote hosts are relay addresses (see WebNet_Join); only "any" resolves.
 int SDLNet_ResolveHost(IPaddress* ip, const char* host, Uint16 port)

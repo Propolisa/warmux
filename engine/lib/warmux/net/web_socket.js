@@ -90,10 +90,12 @@ addToLibrary({
     },
 
     // The link is gone: reads report it as closed once what arrived is read.
-    lost(conn, why) {
+    // byPeer: the peer closed it (it left), else it failed (wx_net_host_left).
+    lost(conn, why, byPeer = false) {
       if (conn.state === WxNet.CLOSED) return;
-      console.warn(`[warmux] network peer lost: ${why}`);
+      console.warn(`[warmux] network peer ${byPeer ? 'left' : 'lost'}: ${why}`);
       conn.state = WxNet.CLOSED;
+      conn.byPeer = byPeer;
       try { conn.pc?.close(); } catch (e) {}
     },
 
@@ -110,8 +112,9 @@ addToLibrary({
       conn.pc = pc;
       channel.binaryType = 'arraybuffer';
       channel.onmessage = (e) => { conn.seen = performance.now(); conn.push(new Uint8Array(e.data)); };
-      channel.onclose = () => WxNet.lost(conn, 'data channel closed');
-      channel.onerror = () => WxNet.lost(conn, 'data channel error');
+      channel.onclose = () => WxNet.lost(conn, 'data channel closed', true);
+      // SCTP cause 12, User-Initiated Abort: the peer closed its connection
+      channel.onerror = (e) => WxNet.lost(conn, 'data channel error', e.error?.sctpCauseCode === 12);
       const beat = pc.createDataChannel('heartbeat', { negotiated: true, id: 1000 });
       beat.onmessage = () => { conn.seen = performance.now(); };
       let sent = 0;
@@ -272,10 +275,18 @@ addToLibrary({
       else if (msg.sdp) conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
       else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
     };
-    // The host leaving closes the room ('host left'): no need to wait for its silence.
-    ws.onclose = ws.onerror = (e) => (e.reason === 'host left' ? WxNet.lost(conn, 'host left') : WxNet.relayClosed(conn));
+    // The host leaving closes the room ('host left'), or our link ('closed by
+    // host'): no need to wait for its silence.
+    ws.onclose = ws.onerror = (e) => (['host left', 'closed by host'].includes(e.reason)
+      ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn));
+    WxNet.host = conn;
     return WxNet.add(conn);
   },
+
+  // Whether the host closed this client's last connection (it left), rather
+  // than the connection failing.
+  wx_net_host_left__deps: ['$WxNet'],
+  wx_net_host_left: () => +!!WxNet.host?.byPeer,
 
   wx_net_accept__deps: ['$WxNet'],
   wx_net_accept: (listener) => WxNet.sockets[listener].room.pending.shift() || 0,

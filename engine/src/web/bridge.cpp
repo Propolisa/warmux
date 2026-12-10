@@ -174,6 +174,7 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
+extern "C" int wx_net_host_left(); // lib/warmux/net/web_socket.js
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
 });
@@ -204,8 +205,9 @@ static void RunNetworkGame()
     Network::GetInstance()->network_menu = NULL;
   }
   Network::Disconnect();
-  // left: the player chose to; else the others left or the connection was lost
-  NetEvent("disconnected", web::NetQuitRequested() ? "left" : "lost");
+  // left: the player chose to; host-left: a client's host closed the game;
+  // else the others left (the master) or the connection was lost
+  NetEvent("disconnected", web::NetQuitRequested() ? "left" : !host && wx_net_host_left() ? "host-left" : "lost");
 }
 
 // Whose turn it is, for the touch controls: {mine: a local human plays now,

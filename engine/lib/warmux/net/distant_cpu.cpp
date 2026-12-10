@@ -155,7 +155,9 @@ const std::string DistantComputer::ToString() const
   std::string str = nicknames[0];
   for (uint i=1; i<nicknames.size(); i++)
     str += ", " + nicknames[i];
-  str += " (" + GetAddress() + ")";
+  const std::string address = GetAddress();
+  if (!address.empty()) // none on the web
+    str += " (" + address + ")";
   return str;
 }
 

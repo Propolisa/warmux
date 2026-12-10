@@ -82,7 +82,7 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
       if (!client) return;
       if (f.type === SIGNAL) client.send(Buffer.from(f.payload).toString());
       else if (f.type === DATA && relayData) client.send(f.payload);
-      else if (f.type === CLOSE) client.close(1000);
+      else if (f.type === CLOSE) client.close(1000, 'closed by host');
     });
     ws.on('close', () => {
       rooms.delete(name);
