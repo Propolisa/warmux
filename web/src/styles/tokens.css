@@ -48,6 +48,8 @@
   --f-option: var(--f-medium);
   --f-option-tab: var(--f-medium);
   --f-tab: var(--f-medium);
+  /* Questions (gui/question.cpp): big, medium on small screens (phones). */
+  --f-message: var(--f-medium);
   /* SDL_ttf synthetic bold, as Font::FONT_BOLD */
   --bold: 700;
   --text-shadow: calc(1 * var(--px)) calc(1 * var(--px)) 0 rgb(0 0 0 / 0.75);
@@ -80,7 +82,7 @@
 }
 
 @media (min-height: 513px) and (min-width: 600px) {
-  :root { --f-option: var(--f-large); --f-option-tab: var(--f-big); }
+  :root { --f-option: var(--f-large); --f-option-tab: var(--f-big); --f-message: var(--f-big); }
 }
 
 @media (prefers-reduced-motion: reduce) {

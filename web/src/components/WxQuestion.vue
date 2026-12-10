@@ -24,6 +24,10 @@ onBeforeUnmount(() => removeEventListener('keydown', close))
 
 <style scoped>
 .question { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; }
-.box { display: flex; align-items: center; gap: var(--gap); max-width: 90vw; }
-p { font-size: var(--f-big); font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow); text-align: center; }
+.box {
+  display: flex; align-items: center; gap: var(--gap); font-size: var(--f-message);
+  max-width: min(90vw, 30em); max-height: 90vh; overflow: auto;
+}
+img { flex: none; height: 2.2em; }
+p { font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow); text-align: center; }
 </style>

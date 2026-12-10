@@ -89,7 +89,8 @@ export interface EngineEvents {
   quit: void
   error: { message: string }
   /** A network game: connected (the lobby follows), error (could not connect:
-   *  `message`), disconnected (`message`: left, by the player's choice, or lost). */
+   *  `message`), disconnected (`message`: left, by the player's choice,
+   *  host-left, a client's host closed the game, or lost). */
   net: { state: 'connected' | 'error' | 'disconnected'; message?: string }
   /** The network lobby, on change, while it runs. */
   lobby: Lobby

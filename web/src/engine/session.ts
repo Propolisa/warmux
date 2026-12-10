@@ -90,7 +90,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
       if (game.phase !== 'results' && game.phase !== 'error') game.phase = 'lobby'
       break
     case 'need-map': mountMap((d as EngineEvents['need-map']).id); break
-    case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name.replace(/ \([^)]*\)$/, ''), at: Date.now() }); break
+    case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name, at: Date.now() }); break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
     case 'quit': if (view.value === 'game') go(game.watching ? 'replay' : game.network ? 'online' : 'main'); break
@@ -120,7 +120,7 @@ function onNet({ state, message }: EngineEvents['net']) {
   game.lobby = null
   if (state === 'error') game.netMessage = message || 'Unable to contact the host.'
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
-    game.netMessage = wasMaster ? 'All the other players left the game.' : 'The connection to the host was lost: the host left the game, or the network failed.'
+    game.netMessage = message === 'host-left' ? 'The host left the game.' : wasMaster ? 'All the other players left the game.' : 'The connection to the host was lost.'
   }
   if (view.value === 'game' && game.phase !== 'results') go('online')
 }
