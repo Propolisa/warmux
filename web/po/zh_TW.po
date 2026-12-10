@@ -84,6 +84,9 @@ msgstr "控制器已連接"
 msgid "Controller disconnected"
 msgstr "控制器已中斷連線"
 
+msgid "Copy log"
+msgstr "複製記錄"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "無法下載 %s：%s"
@@ -172,6 +175,9 @@ msgstr "按左鍵"
 
 msgid "Link copied"
 msgstr "連結已複製"
+
+msgid "Log copied"
+msgstr "記錄已複製"
 
 msgid "Look around"
 msgstr "四處看看"

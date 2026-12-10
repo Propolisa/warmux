@@ -84,6 +84,9 @@ msgstr "Controller collegato"
 msgid "Controller disconnected"
 msgstr "Controller scollegato"
 
+msgid "Copy log"
+msgstr "Copia il registro"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Impossibile scaricare %s: %s"
@@ -172,6 +175,9 @@ msgstr "Clic sinistro"
 
 msgid "Link copied"
 msgstr "Link copiato"
+
+msgid "Log copied"
+msgstr "Registro copiato"
 
 msgid "Look around"
 msgstr "Guardati intorno"

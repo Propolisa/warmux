@@ -84,6 +84,9 @@ msgstr "הבקר חובר"
 msgid "Controller disconnected"
 msgstr "הבקר נותק"
 
+msgid "Copy log"
+msgstr "העתקת היומן"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "לא ניתן להוריד את %s: %s"
@@ -172,6 +175,9 @@ msgstr "לחיצה שמאלית"
 
 msgid "Link copied"
 msgstr "הקישור הועתק"
+
+msgid "Log copied"
+msgstr "היומן הועתק"
 
 msgid "Look around"
 msgstr "הסתכל מסביב"

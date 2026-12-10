@@ -127,6 +127,7 @@ const mountMap = (map: string) => useEngine().then((e) => e.mountMap(map)).catch
 // A network game's connection: its errors and its end go back to the Online
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
+  console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
   if (state === 'connected') return void (game.net = 'connected')
   if (state === 'migrating') {
     const from = game.lobby?.players.find((p) => p.master)?.name ?? game.migration?.from ?? t('The host')

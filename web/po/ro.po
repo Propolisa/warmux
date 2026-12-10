@@ -84,6 +84,9 @@ msgstr "Controler conectat"
 msgid "Controller disconnected"
 msgstr "Controler deconectat"
 
+msgid "Copy log"
+msgstr "Copiază jurnalul"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Nu s-a putut descărca %s: %s"
@@ -172,6 +175,9 @@ msgstr "Clic stânga"
 
 msgid "Link copied"
 msgstr "Link copiat"
+
+msgid "Log copied"
+msgstr "Jurnal copiat"
 
 msgid "Look around"
 msgstr "Privește în jur"

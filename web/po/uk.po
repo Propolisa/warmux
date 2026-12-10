@@ -84,6 +84,9 @@ msgstr "Геймпад під'єднано"
 msgid "Controller disconnected"
 msgstr "Геймпад від'єднано"
 
+msgid "Copy log"
+msgstr "Копіювати журнал"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Не вдалося завантажити %s: %s"
@@ -172,6 +175,9 @@ msgstr "Лівий клік"
 
 msgid "Link copied"
 msgstr "Посилання скопійовано"
+
+msgid "Log copied"
+msgstr "Журнал скопійовано"
 
 msgid "Look around"
 msgstr "Роззирнутися"

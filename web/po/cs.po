@@ -84,6 +84,9 @@ msgstr "Ovladač připojen"
 msgid "Controller disconnected"
 msgstr "Ovladač odpojen"
 
+msgid "Copy log"
+msgstr "Kopírovat záznam"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Nelze stáhnout %s: %s"
@@ -172,6 +175,9 @@ msgstr "Levé kliknutí"
 
 msgid "Link copied"
 msgstr "Odkaz zkopírován"
+
+msgid "Log copied"
+msgstr "Záznam zkopírován"
 
 msgid "Look around"
 msgstr "Rozhlédnout se"

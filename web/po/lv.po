@@ -84,6 +84,9 @@ msgstr "Spēļu vadāmierīce pievienota"
 msgid "Controller disconnected"
 msgstr "Spēļu vadāmierīce atvienota"
 
+msgid "Copy log"
+msgstr "Kopēt žurnālu"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Neizdevās lejupielādēt %s: %s"
@@ -172,6 +175,9 @@ msgstr "Kreisais klikšķis"
 
 msgid "Link copied"
 msgstr "Saite nokopēta"
+
+msgid "Log copied"
+msgstr "Žurnāls nokopēts"
 
 msgid "Look around"
 msgstr "Paskaties apkārt"

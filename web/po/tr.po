@@ -84,6 +84,9 @@ msgstr "Oyun kumandası bağlandı"
 msgid "Controller disconnected"
 msgstr "Oyun kumandasının bağlantısı kesildi"
 
+msgid "Copy log"
+msgstr "Günlüğü kopyala"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "%s indirilemedi: %s"
@@ -172,6 +175,9 @@ msgstr "Sol tık"
 
 msgid "Link copied"
 msgstr "Bağlantı kopyalandı"
+
+msgid "Log copied"
+msgstr "Günlük kopyalandı"
 
 msgid "Look around"
 msgstr "Etrafa bak"

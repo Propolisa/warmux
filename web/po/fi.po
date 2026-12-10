@@ -84,6 +84,9 @@ msgstr "Peliohjain yhdistetty"
 msgid "Controller disconnected"
 msgstr "Peliohjaimen yhteys katkesi"
 
+msgid "Copy log"
+msgstr "Kopioi loki"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Tiedoston %s lataus epäonnistui: %s"
@@ -172,6 +175,9 @@ msgstr "Vasen napsautus"
 
 msgid "Link copied"
 msgstr "Linkki kopioitu"
+
+msgid "Log copied"
+msgstr "Loki kopioitu"
 
 msgid "Look around"
 msgstr "Katsele ympärillesi"

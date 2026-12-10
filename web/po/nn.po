@@ -84,6 +84,9 @@ msgstr "Handkontroll tilkopla"
 msgid "Controller disconnected"
 msgstr "Handkontroll fråkopla"
 
+msgid "Copy log"
+msgstr "Kopier logg"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Klarte ikkje lasta ned %s: %s"
@@ -172,6 +175,9 @@ msgstr "Venstreklikk"
 
 msgid "Link copied"
 msgstr "Lenkje kopiert"
+
+msgid "Log copied"
+msgstr "Logg kopiert"
 
 msgid "Look around"
 msgstr "Sjå deg rundt"

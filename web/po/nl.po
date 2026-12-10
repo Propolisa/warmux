@@ -84,6 +84,9 @@ msgstr "Controller verbonden"
 msgid "Controller disconnected"
 msgstr "Controller losgekoppeld"
 
+msgid "Copy log"
+msgstr "Logboek kopiëren"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Kon %s niet downloaden: %s"
@@ -172,6 +175,9 @@ msgstr "Linkerklik"
 
 msgid "Link copied"
 msgstr "Link gekopieerd"
+
+msgid "Log copied"
+msgstr "Logboek gekopieerd"
 
 msgid "Look around"
 msgstr "Rondkijken"

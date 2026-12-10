@@ -84,6 +84,9 @@ msgstr "Kontroler podłączony"
 msgid "Controller disconnected"
 msgstr "Kontroler odłączony"
 
+msgid "Copy log"
+msgstr "Kopiuj dziennik"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Nie udało się pobrać %s: %s"
@@ -172,6 +175,9 @@ msgstr "Lewy klik"
 
 msgid "Link copied"
 msgstr "Link skopiowany"
+
+msgid "Log copied"
+msgstr "Dziennik skopiowany"
 
 msgid "Look around"
 msgstr "Rozejrzyj się"

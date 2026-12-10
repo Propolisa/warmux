@@ -84,6 +84,9 @@ msgstr "Igralni plošček povezan"
 msgid "Controller disconnected"
 msgstr "Igralni plošček odklopljen"
 
+msgid "Copy log"
+msgstr "Kopiraj dnevnik"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Ni bilo mogoče prenesti %s: %s"
@@ -172,6 +175,9 @@ msgstr "Levi klik"
 
 msgid "Link copied"
 msgstr "Povezava kopirana"
+
+msgid "Log copied"
+msgstr "Dnevnik kopiran"
 
 msgid "Look around"
 msgstr "Razglej se"

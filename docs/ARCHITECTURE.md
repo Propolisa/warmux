@@ -63,6 +63,13 @@ over twice the normal speed (`JukeBox::SetQuiet`). Only the pace changes, never 
   inside a page call (IMG_Load then). WebGL rather than a 2D canvas, which
   premultiplies alpha: PNGs stay byte for byte libpng's (ground collisions and
   checksums included); JPEG skies differ from libjpeg by a few levels.
+* The session's log (`web/src/log.ts`, first import of `main.ts`): everything
+  the console gets (the engine's stdout and stderr, the page's and
+  `web_socket.js`'s warnings, `net` events) and uncaught errors, timed, the
+  last 2000 lines. "Copy log" (`CopyLog.vue`: every error box, Options →
+  Graphics) copies it after a header (build, browser, relay, touch), room keys
+  and tokens hidden; a blocked clipboard shows it selected instead. `?debug`
+  adds a small panel of its warnings and errors (sticky; `?debug=0` ends it).
 * Data is split into lazily fetched packs: `core` (gfx, sound, xml, Latin
   font), one pack per map, one per music track (`music-*`, fetched when the engine is to play it: `need-music` → `music-loaded`), and `cjk-font`.
 

@@ -84,6 +84,9 @@ msgstr "Kontroler povezan"
 msgid "Controller disconnected"
 msgstr "Kontroler isključen"
 
+msgid "Copy log"
+msgstr "Kopiraj zapisnik"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Nije moguće preuzeti %s: %s"
@@ -172,6 +175,9 @@ msgstr "Lijevi klik"
 
 msgid "Link copied"
 msgstr "Link kopiran"
+
+msgid "Log copied"
+msgstr "Zapisnik kopiran"
 
 msgid "Look around"
 msgstr "Pogledaj okolo"

@@ -84,6 +84,9 @@ msgstr "Mängupult ühendatud"
 msgid "Controller disconnected"
 msgstr "Mängupult lahutatud"
 
+msgid "Copy log"
+msgstr "Kopeeri logi"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Faili %s allalaadimine ebaõnnestus: %s"
@@ -172,6 +175,9 @@ msgstr "Vasak klõps"
 
 msgid "Link copied"
 msgstr "Link kopeeritud"
+
+msgid "Log copied"
+msgstr "Logi kopeeritud"
 
 msgid "Look around"
 msgstr "Vaata ringi"

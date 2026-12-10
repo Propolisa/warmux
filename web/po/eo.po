@@ -84,6 +84,9 @@ msgstr "Ludregilo konektita"
 msgid "Controller disconnected"
 msgstr "Ludregilo malkonektita"
 
+msgid "Copy log"
+msgstr "Kopii protokolon"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Ne eblis elŝuti %s: %s"
@@ -172,6 +175,9 @@ msgstr "Maldekstra klako"
 
 msgid "Link copied"
 msgstr "Ligilo kopiita"
+
+msgid "Log copied"
+msgstr "Protokolo kopiita"
 
 msgid "Look around"
 msgstr "Ĉirkaŭrigardi"

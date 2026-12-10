@@ -84,6 +84,9 @@ msgstr "手柄已连接"
 msgid "Controller disconnected"
 msgstr "手柄已断开"
 
+msgid "Copy log"
+msgstr "复制日志"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "无法下载 %s：%s"
@@ -172,6 +175,9 @@ msgstr "左键单击"
 
 msgid "Link copied"
 msgstr "链接已复制"
+
+msgid "Log copied"
+msgstr "日志已复制"
 
 msgid "Look around"
 msgstr "四处看看"

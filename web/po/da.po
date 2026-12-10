@@ -84,6 +84,9 @@ msgstr "Controller tilsluttet"
 msgid "Controller disconnected"
 msgstr "Controller frakoblet"
 
+msgid "Copy log"
+msgstr "Kopiér log"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Kunne ikke hente %s: %s"
@@ -172,6 +175,9 @@ msgstr "Venstreklik"
 
 msgid "Link copied"
 msgstr "Link kopieret"
+
+msgid "Log copied"
+msgstr "Log kopieret"
 
 msgid "Look around"
 msgstr "Se dig omkring"

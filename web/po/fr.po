@@ -84,6 +84,9 @@ msgstr "Manette connectée"
 msgid "Controller disconnected"
 msgstr "Manette déconnectée"
 
+msgid "Copy log"
+msgstr "Copier le journal"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Impossible de télécharger %s : %s"
@@ -172,6 +175,9 @@ msgstr "Clic gauche"
 
 msgid "Link copied"
 msgstr "Lien copié"
+
+msgid "Log copied"
+msgstr "Journal copié"
 
 msgid "Look around"
 msgstr "Regarder autour"

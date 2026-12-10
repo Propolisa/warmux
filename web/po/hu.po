@@ -84,6 +84,9 @@ msgstr "Kontroller csatlakoztatva"
 msgid "Controller disconnected"
 msgstr "Kontroller leválasztva"
 
+msgid "Copy log"
+msgstr "Napló másolása"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Nem sikerült letölteni: %s (%s)"
@@ -172,6 +175,9 @@ msgstr "Bal kattintás"
 
 msgid "Link copied"
 msgstr "Hivatkozás másolva"
+
+msgid "Log copied"
+msgstr "Napló másolva"
 
 msgid "Look around"
 msgstr "Körülnézés"

@@ -84,6 +84,9 @@ msgstr "دسته‌ی بازی وصل شد"
 msgid "Controller disconnected"
 msgstr "دسته‌ی بازی جدا شد"
 
+msgid "Copy log"
+msgstr "کپی گزارش"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "بارگیری %s ممکن نشد: %s"
@@ -172,6 +175,9 @@ msgstr "کلیک چپ"
 
 msgid "Link copied"
 msgstr "پیوند کپی شد"
+
+msgid "Log copied"
+msgstr "گزارش کپی شد"
 
 msgid "Look around"
 msgstr "نگاه به اطراف"

@@ -84,6 +84,9 @@ msgstr "Το χειριστήριο συνδέθηκε"
 msgid "Controller disconnected"
 msgstr "Το χειριστήριο αποσυνδέθηκε"
 
+msgid "Copy log"
+msgstr "Αντιγραφή καταγραφής"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Αδύνατη η λήψη του %s: %s"
@@ -172,6 +175,9 @@ msgstr "Αριστερό κλικ"
 
 msgid "Link copied"
 msgstr "Ο σύνδεσμος αντιγράφηκε"
+
+msgid "Log copied"
+msgstr "Η καταγραφή αντιγράφηκε"
 
 msgid "Look around"
 msgstr "Κοιτάξτε γύρω"

@@ -84,6 +84,9 @@ msgstr "Kontroller tilkoblet"
 msgid "Controller disconnected"
 msgstr "Kontroller frakoblet"
 
+msgid "Copy log"
+msgstr "Kopier logg"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Kunne ikke laste ned %s: %s"
@@ -172,6 +175,9 @@ msgstr "Venstreklikk"
 
 msgid "Link copied"
 msgstr "Lenke kopiert"
+
+msgid "Log copied"
+msgstr "Logg kopiert"
 
 msgid "Look around"
 msgstr "Se deg rundt"

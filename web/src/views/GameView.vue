@@ -16,6 +16,7 @@ import WeaponsMenu from '../hud/WeaponsMenu.vue'
 import WorldOverlay from '../hud/WorldOverlay.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import WxQuestion from '../components/WxQuestion.vue'
+import CopyLog from '../components/CopyLog.vue'
 import { art, catalog, go, network, replayToWatch, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
@@ -183,7 +184,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <WxQuestion v-if="saveMessage" :message="saveMessage.text" :warning="saveMessage.warning" @close="closeSaveMessage" />
 
     <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="done()">
-      <div class="wx-box error"><p class="title">{{ t('Error') }}</p><p>{{ game.error }}</p></div>
+      <div class="wx-box error"><p class="title">{{ t('Error') }}</p><p>{{ game.error }}</p><CopyLog /></div>
     </WxMenu>
   </div>
 </template>

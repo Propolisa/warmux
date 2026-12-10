@@ -84,6 +84,9 @@ msgstr "Comandament connectat"
 msgid "Controller disconnected"
 msgstr "Comandament desconnectat"
 
+msgid "Copy log"
+msgstr "Copia el registre"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "No s'ha pogut baixar %s: %s"
@@ -172,6 +175,9 @@ msgstr "Clic esquerre"
 
 msgid "Link copied"
 msgstr "Enllaç copiat"
+
+msgid "Log copied"
+msgstr "Registre copiat"
 
 msgid "Look around"
 msgstr "Mira al voltant"

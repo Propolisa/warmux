@@ -12,6 +12,7 @@ import WxCheck from '../components/WxCheck.vue'
 import { catalog, go, settings, view } from '../store'
 import TeamsEditor from '../components/TeamsEditor.vue'
 import KeyBindings from '../components/KeyBindings.vue'
+import CopyLog from '../components/CopyLog.vue'
 import { t } from '../i18n'
 
 // Same tabs as the original; no Teams editor during a game (bug #12193 there).
@@ -69,6 +70,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
         <WxCheck v-model="draft.scrollOnBorder" :label="t('Scroll on border')" icon="menu/scroll_on_border.png" />
         <WxSpin v-model="draft.scrollBorderSize" :label="t('Scroll border size')" icon="menu/scroll_on_border.png" :min="5" :max="80" :step="5" />
         <WxCheck v-model="draft.twoSticks" :label="t('Two joysticks (move, aim)?')" icon="menu/player_local_human.png" />
+        <CopyLog class="copy-log" />
       </div>
       <div v-else-if="tab === 'sound'" class="wx-grid option-page sound">
         <WxCheck v-model="draft.musicOn" :label="t('Music?')" icon="menu/music_enable.png" />
@@ -93,6 +95,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
 
 <style scoped>
 .options { --f-tab: var(--f-option-tab); }
+.copy-log { grid-column: 1 / -1; }
 .lang { font-size: var(--f-option); height: auto; }
 /* GridBox(2, 2) and GridBox(2, 3) of the original */
 @media (min-width: 641px) and (min-height: 513px) {

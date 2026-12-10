@@ -84,6 +84,9 @@ msgstr "Rewler junys"
 msgid "Controller disconnected"
 msgstr "Rewler digevrys"
 
+msgid "Copy log"
+msgstr "Kopi an kovlyver"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Ny veu possybyl iskarga %s: %s"
@@ -172,6 +175,9 @@ msgstr "Klyk kledh"
 
 msgid "Link copied"
 msgstr "Kevren kopies"
+
+msgid "Log copied"
+msgstr "Kovlyver kopies"
 
 msgid "Look around"
 msgstr "Mires a-dro"

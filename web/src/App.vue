@@ -15,6 +15,7 @@ import GameView from './views/GameView.vue'
 import TitleBar from './components/TitleBar.vue'
 import PadToast from './input/PadToast.vue'
 import WxQuestion from './components/WxQuestion.vue'
+import CopyLog from './components/CopyLog.vue'
 import { answer, game } from './engine/session'
 import { t } from './i18n'
 
@@ -28,7 +29,7 @@ const current = computed(() => VIEWS[view.value])
 <template>
   <TitleBar />
   <canvas id="canvas" v-show="view === 'game'" tabindex="0" @contextmenu.prevent />
-  <p v-if="catalogError" class="fatal">{{ t('Could not load game data (%s).', catalogError) }}</p>
+  <div v-if="catalogError" class="fatal"><p>{{ t('Could not load game data (%s).', catalogError) }}</p><CopyLog /></div>
   <Transition v-else-if="catalog" name="fade" mode="out-in">
     <component :is="current" :key="view" />
   </Transition>
@@ -47,7 +48,7 @@ const current = computed(() => VIEWS[view.value])
   cursor: var(--wx-cursor, auto) !important; /* the engine's pointer (hud/pointer.ts), over SDL's inline one */
 }
 .engine-question { z-index: calc(var(--z-overlay) + 1); }
-.fatal { padding: var(--s-5); text-align: center; }
+.fatal { display: grid; gap: var(--gap); padding: var(--s-5); text-align: center; }
 .fade-enter-active, .fade-leave-active { transition: opacity var(--dur-2) var(--ease); }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
 </style>

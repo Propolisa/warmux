@@ -84,6 +84,9 @@ msgstr "Контролерът е свързан"
 msgid "Controller disconnected"
 msgstr "Контролерът е изключен"
 
+msgid "Copy log"
+msgstr "Копирай журнала"
+
 #, c-format
 msgid "Could not download %s: %s"
 msgstr "Неуспешно изтегляне на %s: %s"
@@ -172,6 +175,9 @@ msgstr "Ляво щракване"
 
 msgid "Link copied"
 msgstr "Линкът е копиран"
+
+msgid "Log copied"
+msgstr "Журналът е копиран"
 
 msgid "Look around"
 msgstr "Огледай се"
