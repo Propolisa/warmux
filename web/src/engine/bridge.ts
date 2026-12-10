@@ -229,12 +229,20 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   module.callMain([])
   await ready
   const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
+  // Commands wait, in order, until the engine is at a safe point (Module.safe,
+  // web/bridge.cpp): mid-load, a call would run inside its half-done work.
+  const queue: [string, unknown][] = []
+  const drain = () => {
+    if (!module.safe) return void setTimeout(drain, 16)
+    for (let c; (c = queue.shift()); ) call(...c)
+  }
+  const send = (name: string, arg: unknown) => { queue.push([name, arg]); if (queue.length === 1) drain() }
   // Music is the largest pack and optional: it streams in once a game runs (so
   // it never competes with the game's own data), and the engine starts the
   // playlist it was asked for when it lands.
   let music: Promise<void> | undefined
   const loadMusic = () => (music ??= mount('music')
-    .then(() => call('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err)))
+    .then(() => send('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err)))
 
   return {
     mock: false,
@@ -242,16 +250,16 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       // The language's catalog, and the CJK font the engine picks for ja/zh
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
       await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
-      call('wx_set_config', config)
+      send('wx_set_config', config)
     },
     async startGame(setup) {
       const map = await resolveMap(setup.map)
       drawn = ''
       await mount(`map-${map}`)
-      call('wx_start_game', { ...setup, map })
+      send('wx_start_game', { ...setup, map })
       loadMusic()
     },
-    command: (cmd) => call('wx_command', cmd),
+    command: (cmd) => send('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
   }
