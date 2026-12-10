@@ -281,7 +281,17 @@ void Interface::DrawCharacterInfo()
     t_player_name->SetText(_("Head commander") + std::string(": ") + team.GetPlayerName());
     Point2i player_name_offset = energy_bar_offset
       + Point2i((energy_bar->GetWidth()>>1), t_team_name->GetHeight() + t_player_name->GetHeight() + MARGIN);
-    t_player_name->DrawCenter(bottom_bar_pos + player_name_offset);
+    // On a narrow (portrait) screen the toolbar is zoomed down but the text
+    // can't shrink as much: skip this line rather than overprint the weapon
+    // name on the same row. The full-size toolbar is left as it always was.
+    bool fits = zoom >= 1.0f;
+    if (!fits) {
+      t_weapon_name->SetText(ActiveTeam().AccessWeapon().GetName());
+      int weapon_name_left = WeaponNameRight() - t_weapon_name->GetWidth();
+      fits = player_name_offset.x + (t_player_name->GetWidth()>>1) + MARGIN <= weapon_name_left;
+    }
+    if (fits)
+      t_player_name->DrawCenter(bottom_bar_pos + player_name_offset);
   }
 
   // Display energy
@@ -296,15 +306,21 @@ void Interface::DrawCharacterInfo()
   t_character_energy->DrawCenter(bottom_bar_pos + energy_bar_offset + (energy_bar->GetSize()>>1));
 }
 
+// Where the weapon name ends (it is drawn right-aligned against the icon)
+int Interface::WeaponNameRight() const
+{
+  Sprite& icon = ActiveTeam().AccessWeapon().GetIcon();
+  icon.Scale(zoom, zoom);
+  return ((default_toolbar.GetWidth() - clock_width)>>1) - icon.GetWidth();
+}
+
 void Interface::DrawWeaponInfo() const
 {
   Weapon* weapon = &ActiveTeam().AccessWeapon();
   int nbr_munition = ActiveTeam().ReadNbAmmos();
   Sprite& icon = weapon->GetIcon();
 
-  icon.Scale(zoom, zoom);
-
-  int offset = ((default_toolbar.GetWidth() - clock_width)>>1) - icon.GetWidth();
+  int offset = WeaponNameRight();
   // The control interface doesn't look good with texts overlayed on it
   if (mode == MODE_NORMAL) {
     // Draw weapon name

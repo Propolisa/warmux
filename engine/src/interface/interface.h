@@ -129,6 +129,7 @@ private:
   void DrawCharacterInfo();
   void DrawTeamEnergy() const;
   void DrawWeaponInfo() const;
+  int WeaponNameRight() const;
   void DrawWindIndicator(const Point2i &wind_bar_pos) const;
   void DrawWindInfo() const;
   void DrawClock(const Point2i &time_pos) const;
