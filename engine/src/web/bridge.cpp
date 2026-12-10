@@ -188,7 +188,7 @@ static void NetEvent(const std::string& state, const std::string& message = "")
 
 int web::HostMigration()
 {
-  for (double start = emscripten_get_now(); wx_net_migration() < 0 && emscripten_get_now() - start < 3000;)
+  for (double start = emscripten_get_now(); wx_net_migration() < 0 && emscripten_get_now() - start < 5000;)
     wait_for_page(20);
   return std::max(wx_net_migration(), 0);
 }

@@ -373,8 +373,8 @@ it left) or the connection failed (`wx_net_host_left`).
 **Host leaving.** The room goes on (see "Host migration" above). A host that
 leaves on purpose (`Network::Disconnect`) closes its room before its links
 (`wx_net_leave`), so the relay migrates it rather than dropping its peers
-one by one. A client whose host closed its connection waits up to 3 s for
-the relay's verdict (`web::HostMigration`, `wx_net_migration`): the heir
+one by one. A client that lost its host, however the link closed (unless
+it just went silent), waits up to 5 s for the relay's verdict (`web::HostMigration`, `wx_net_migration`): the heir
 hosts the room again with the same name and password, the others retry
 joining it (for up to 20 s), and the page gets `net` `migrating` {message:
 host|join}, then `connected` and the new lobby. The page tells everyone, as

@@ -79,8 +79,8 @@ async function player(name, device, setup) {
   })
   page.on('pageerror', (e) => problems.push(`[${name}] ${e.message}`))
   page.name = name
-  await page.goto(`${base}/?server=${encodeURIComponent(relayUrl)}#online`)
-  await page.getByRole('tab', { name: 'Host a game' }).waitFor()
+  await page.goto(`${base}/?server=${encodeURIComponent(relayUrl)}#online`, { timeout: 60_000 })
+  await page.getByRole('tab', { name: 'Host a game' }).waitFor({ timeout: 60_000 }) // slow on a busy runner
   return page
 }
 const shot = (page, file) => shots && page.screenshot({ path: `${shots}/${file}.png` })

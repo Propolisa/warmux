@@ -97,12 +97,15 @@ addToLibrary({
     },
 
     // The link is gone: reads report it as closed once what arrived is read.
-    // byPeer: the peer closed it (it left), else it failed (wx_net_host_left).
-    lost(conn, why, byPeer = false) {
+    // byPeer: the peer closed it (it left), else it failed (wx_net_host_left);
+    // silent: it just stopped answering (no word from the relay to wait for).
+    lost(conn, why, byPeer = false, silent = false) {
       if (conn.state === WxNet.CLOSED) return;
       console.warn(`[warmux] network peer ${byPeer ? 'left' : 'lost'}: ${why}`);
       conn.state = WxNet.CLOSED;
       conn.byPeer = byPeer;
+      conn.lost = true;
+      conn.silent = silent;
       try { conn.pc?.close(); } catch (e) {}
     },
 
@@ -130,7 +133,7 @@ addToLibrary({
       conn.beat = () => {
         const now = performance.now();
         if (conn.state !== WxNet.OPENED || !conn.transport?.rtc) return; // relayed: the relay reports closes
-        if (now - conn.seen > WxNet.HEARTBEAT_TIMEOUT_MS) return WxNet.lost(conn, 'no heartbeat');
+        if (now - conn.seen > WxNet.HEARTBEAT_TIMEOUT_MS) return WxNet.lost(conn, 'no heartbeat', false, true);
         if (now - sent < WxNet.HEARTBEAT_MS || beat.readyState !== 'open') return;
         sent = now;
         try { beat.send(WxNet.PING); } catch (e) {}
@@ -228,18 +231,27 @@ addToLibrary({
       }
     },
 
+    // A client's relay socket closes at once, unless its host is already
+    // lost: the relay may still say whether the room goes on (host-left), so
+    // the socket stays open until the relay closes it, VERDICT_MS at most.
+    closeJoin(ws, conn) {
+      if (!conn.lost || conn.silent) return ws.close();
+      setTimeout(() => ws.close(), WxNet.VERDICT_MS);
+    },
+    VERDICT_MS: 5000,
+
     // Joining side: WebRTC first, relayed WebSocket data as the fallback
     async join(ws, conn, welcome) {
       const signal = (m) => ws.send(JSON.stringify(m));
       const relay = () => {
         signal({ type: 'relay' });
-        conn.connect({ send: (bytes) => ws.send(bytes), close: () => ws.close() });
+        conn.connect({ send: (bytes) => ws.send(bytes), close: () => WxNet.closeJoin(ws, conn) });
       };
       if (typeof RTCPeerConnection === 'undefined') return welcome.relayData ? relay() : ws.close();
       const pc = conn.pc = WxNet.peerConnection(welcome.iceServers, signal);
       const channel = pc.createDataChannel('warmux');
       const transport = WxNet.channelTransport(pc, channel, conn);
-      channel.onopen = () => conn.connect({ ...transport, close: () => { pc.close(); ws.close(); } });
+      channel.onopen = () => conn.connect({ ...transport, close: () => { pc.close(); WxNet.closeJoin(ws, conn); } });
       setTimeout(() => {
         if (conn.state !== WxNet.CONNECTING) return;
         pc.close();
@@ -294,14 +306,15 @@ addToLibrary({
     return WxNet.add(conn);
   },
 
-  // Once a client's host closed the connection: whether the room goes on
-  // without it, 1 under an heir to rejoin, 2 with us as its heir, else 0;
-  // -1 while the relay may still tell (our socket to it is open).
+  // Once a client lost its host: whether the room goes on without it, 1
+  // under an heir to rejoin, 2 with us as its heir, else 0; -1 while the
+  // relay may still tell (our socket to it is open), however the link closed
+  // (a channel error can come before the relay's word), unless it went silent.
   wx_net_migration__deps: ['$WxNet'],
   wx_net_migration: () => {
     const conn = WxNet.host;
     if (conn?.hostLeft) return conn.hostLeft.token ? 2 : 1;
-    return conn?.byPeer && conn.ws.readyState < 2 ? -1 : 0;
+    return conn?.ws.readyState < 2 && !conn.silent ? -1 : 0;
   },
 
   // A host leaves on purpose: its room closes before its links (see the top).
