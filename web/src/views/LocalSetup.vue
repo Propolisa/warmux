@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { revealSelected } from '../scroll'
 // GameMenu (menu/game_menu.cpp): "Teams - Map" tab (separate tabs on small
 // screens) and the "Game" tab (game_mode_editor.cpp); OK starts the game.
 import { computed, nextTick, ref, watch } from 'vue'
@@ -80,7 +81,7 @@ const switching = computed(() => [
 ])
 
 const previews = ref<HTMLElement>()
-watch([previews, tab], () => nextTick(() => previews.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })), { immediate: true })
+watch([previews, tab], () => nextTick(() => revealSelected(previews.value, 'center')), { immediate: true })
 
 function start() {
   if (setup.teams.length < 2) return play('error')

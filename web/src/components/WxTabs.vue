@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { revealSelected } from '../scroll'
 // MultiTabs (gui/tabs.cpp): titles in a header, current one red and bold,
 // border lines open under the current tab; big arrows when titles overflow.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
@@ -12,7 +13,7 @@ const overflow = ref(false)
 const step = (d: number) => {
   const i = props.tabs.findIndex((x) => x.id === tab.value) + d
   if (props.tabs[i]) tab.value = props.tabs[i].id
-  header.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  revealSelected(header.value, 'nearest')
 }
 const observer = new ResizeObserver(() => (overflow.value = !!header.value && header.value.scrollWidth > header.value.clientWidth + 1))
 onMounted(() => header.value && observer.observe(header.value))

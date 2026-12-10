@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { revealSelected } from '../scroll'
 // NetworkMenu (menu/network_menu.cpp), drawn by the page from the engine's
 // `lobby` snapshots (web/lobby.cpp): every player's teams (one's own are
 // editable: team, alliance, characters, player name), the map (the master
@@ -51,7 +52,7 @@ const maxCharacters = (team: LobbyTeam) => Math.min(10, info(team.id)?.character
 const maps = computed(() => l.value.maps.map((id) => catalog.value!.maps.find((m) => m.id === id) ?? { id, name: id, preview: null }))
 const map = computed(() => catalog.value!.maps.find((m) => m.id === l.value.map))
 const previews = ref<HTMLElement>()
-watch([previews, () => l.value.map, tab], () => nextTick(() => previews.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })), { immediate: true })
+watch([previews, () => l.value.map, tab], () => nextTick(() => revealSelected(previews.value, 'center')), { immediate: true })
 
 const others = computed(() => l.value.players.filter((p) => !p.me))
 const readyCount = computed(() => others.value.filter((p) => p.ready).length)
