@@ -8,6 +8,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSprite from '../components/WxSprite.vue'
+import WxCheckbox from '../components/WxCheckbox.vue'
 import { art, catalog, DEFAULT_RELAY as origin, go, invite, network, settings } from '../store'
 import { roomKey, sillyPassword } from '../invite'
 import { play } from '../sound'
@@ -30,20 +31,21 @@ const hostPassword = ref('')
 watch(locked, (on) => { if (on && !hostPassword.value) hostPassword.value = sillyPassword() })
 const nickname = ref<HTMLInputElement>()
 const gameName = ref(t('Warmux party'))
-const messages = ref<{ text: string; error?: boolean }[]>([{ text: t('Have a good game!') }])
+const messages = ref<{ text: string; error?: boolean; list?: boolean }[]>([{ text: t('Have a good game!') }])
 
-const say = (text: string, error = false) => messages.value.unshift({ text, error })
+const say = (text: string, error = false, list = false) => messages.value.unshift({ text, error, list })
 
 async function refresh() {
+  messages.value = messages.value.filter((m) => !m.list) // what the list says is the latest list's
   try {
     const url = new URL('rooms', relay.value.replace(/^ws/, 'http').replace(/\/?$/, '/'))
     const res = await fetch(url)
     if (!res.ok) throw new Error(String(res.status))
     rooms.value = await res.json()
-    if (!rooms.value.length) say(t('Sorry, currently, no game is waiting for players'))
+    if (!rooms.value.length) say(t('Sorry, currently, no game is waiting for players'), false, true)
   } catch {
     rooms.value = []
-    say(t('Error: Unable to contact the relay server %s to search for an internet game', relay.value), true)
+    say(t('Error: Unable to contact the relay server %s to search for an internet game', relay.value), true, true)
   }
 }
 onMounted(refresh)
@@ -98,7 +100,7 @@ watch(invite, (i) => {
         <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Game name:') }}</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
         <div class="field">
-          <label class="lock"><input v-model="locked" type="checkbox" class="check" :style="{ '--check': `url(${art('menu/check.png')})` }" />{{ t('Password:') }}</label>
+          <WxCheckbox v-model="locked" :label="t('Password:')" />
           <input v-model="hostPassword" class="wx-input" :disabled="!locked" :aria-label="t('Password')" autocomplete="off" spellcheck="false" />
         </div>
       </div>
@@ -113,13 +115,6 @@ watch(invite, (i) => {
 .form { display: grid; gap: var(--margin); align-content: start; height: auto; font-size: var(--f-option-tab); } /* network_menu: adaptive medium → big */
 .field { display: grid; grid-template-columns: minmax(7em, 1fr) 2fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 .field .wx-input { font-size: inherit; color: var(--c-text-light); text-shadow: var(--text-shadow); background: transparent; }
-/* CheckBox (gui/check_box.cpp): the menu/check sprite, a green tick over a red cross. */
-.lock { display: flex; align-items: center; gap: var(--margin); }
-.check {
-  appearance: none; flex: none; margin: 0; width: max(var(--hit), calc(16 * var(--px))); height: max(var(--hit), calc(16 * var(--px)));
-  background: var(--check) 50% 100% / auto 200% no-repeat; image-rendering: pixelated;
-}
-.check:checked { background-position-y: 0; }
 .field .wx-input:disabled { opacity: 0.5; }
 /* Phones upright: each label over its field, which then shows a whole generated password. */
 @media (max-width: 640px) { .field { grid-template-columns: 1fr; gap: var(--margin); } }

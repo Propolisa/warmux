@@ -33,6 +33,8 @@
   --c-annulus: rgb(4 77 134);                 /* graphism.xml annulus_progress_color */
   --c-hud-border: rgb(43 53 108);             /* graphism.xml border_color */
   --c-scrim: rgb(0 0 0 / 0.5);
+  --c-tick: rgb(82 212 11);                   /* menu/validate's green tick (52d40b) */
+  --c-tick-shade: rgb(58 146 10);             /* its shade (3a920a) */
 
   /* font.h sizes */
   --font: 'Ubuntu', sans-serif;
