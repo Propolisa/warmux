@@ -144,8 +144,11 @@ function update(d: Float32Array) {
 @media (orientation: portrait) { .world { --u: clamp(0.9px, 100vw / 440, 1.6px); } }
 .world > * { position: fixed; z-index: 5; } /* over the world, under the controls (--z-touch) */
 .world :deep(.minimap) { pointer-events: auto; }
-/* Text's shadow: black, an eighth of the font's height down and right. */
-.labels, .messages, .author, .fps, .waiting { text-shadow: 0.125em 0.125em 0 #000; }
+/* Text's shadow: black, one pixel down and right (Text::Init: an eighth of an
+   "x"'s width, at least 1, so 1 at these sizes), in frame pixels for labels.
+   Not in em on .labels: it would resolve there, at the page's font size. */
+.label { text-shadow: var(--fp) var(--fp) 0 #000; }
+.messages, .author, .fps, .waiting { text-shadow: var(--u) var(--u) 0 #000; }
 
 /* --- labels (character.cpp: SPACE 3, HEIGHT_FONT_NAME 13, the energy bar 40 × 6) --- */
 .labels { inset: 0; overflow: hidden; }
