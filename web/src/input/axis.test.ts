@@ -53,3 +53,27 @@ describe('Axis', () => {
     expect(sent).toEqual(['+move_right_slowly', '+move_left', '-move_right_slowly', '-move_left'])
   })
 })
+
+describe('walking and aiming at once', () => {
+  it('each axis always holds one of its own actions, the other untouched', () => {
+    vi.stubGlobal('requestAnimationFrame', () => 0)
+    const held = new Set<string>()
+    const log: string[] = []
+    const send = (a: string, p: boolean) => { log.push(`${p ? '+' : '-'}${a}`); if (p) held.add(a); else held.delete(a) }
+    const walk = new Axis(['move_left', 'move_right'], { slow: true }, send)
+    const aim = new Axis(['down', 'up'], { slow: true, min: 0.04 }, send)
+    walk.set(0.5)
+    aim.set(0.6)
+    for (let now = 0; now < 3 * PERIOD; now += 16) {
+      walk.tick(now)
+      aim.tick(now)
+      expect([...held].filter((a) => a.startsWith('move_right')).length, `walk at ${now}`).toBe(1)
+      expect([...held].filter((a) => a.startsWith('up')).length, `aim at ${now}`).toBe(1)
+    }
+    // Both alternate their slow and normal actions (proportional speed).
+    expect(log).toEqual(expect.arrayContaining(['+move_right', '+move_right_slowly', '+up', '+up_slowly']))
+    walk.stop()
+    aim.stop()
+    expect(held.size).toBe(0)
+  })
+})

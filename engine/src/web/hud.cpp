@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "web/bridge.h"
+#include "character/body.h"
 #include "character/character.h"
 #include "game/game.h"
 #include "game/game_mode.h"
@@ -176,6 +177,20 @@ void web::ReportHud()
   if (s != last_menu) hud_emit("weapons-menu", (last_menu = s).c_str());
   s = ReplayState();
   if (s != last_replay) hud_emit("replay", (last_replay = s).c_str());
+}
+
+// The active character, for the smoke test (scripts/web-smoke.mjs): where it
+// stands, its aim and the movement its body shows.
+extern "C" EMSCRIPTEN_KEEPALIVE const char* wx_active_character()
+{
+  static std::string s;
+  if (!GameIsRunning()) return "null";
+  Character& c = ActiveCharacter();
+  char angle[16];
+  snprintf(angle, sizeof angle, "%.3f", c.GetAbsFiringAngle().tofloat());
+  s = "{\"x\":" + Int(c.GetX()) + ",\"y\":" + Int(c.GetY()) + ",\"angle\":" + angle
+    + ",\"movement\":" + Quote(c.GetBody()->GetMovement()) + "}";
+  return s.c_str();
 }
 
 bool web::HudCommand(const std::string& type, const std::string& arg, double value, double y)

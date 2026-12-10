@@ -1028,10 +1028,14 @@ void Character::StartOrStopWalkingIfNecessary()
   }
   if (should_walk && !IsChangingDirection()) {
     bool should_be_slowly = lr_move_intention->IsToDoItSlowly();
-    if (IsWalking() && should_be_slowly != walking_slowly)
-      StopWalking();
-    if (!IsWalking())
+    if (!IsWalking()) {
       StartWalking(should_be_slowly);
+    } else if (should_be_slowly != walking_slowly) {
+      // A change of pace (analog sticks alternate both, web/src/input/axis.ts)
+      // keeps walking: stopping would flash the standing pose and the crosshair.
+      walking_slowly = should_be_slowly;
+      rl_motion_pause = max(rl_motion_pause, GameTime::GetInstance()->Read());
+    }
   } else {
     if (IsWalking())
       StopWalking();
