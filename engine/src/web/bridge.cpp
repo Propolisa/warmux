@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <set>
 #include <string>
 #include <WARMUX_file_tools.h>
 
@@ -89,6 +90,12 @@ static std::string Str(const char* json, const std::string& path)
   free(s);
   return r;
 }
+void web::WaitForPage(int ms) { wait_for_page(ms); }
+std::string web::JsonStr(const std::string& json, const std::string& path) { return Str(json.c_str(), path); }
+double web::JsonNum(const std::string& json, const std::string& path, double fallback)
+{
+  return json_num(json.c_str(), path.c_str(), fallback);
+}
 
 static std::string Quote(const std::string& s)
 {
@@ -100,6 +107,8 @@ static std::string Quote(const std::string& s)
   }
   return r + "\"";
 }
+
+std::string web::JsonQuote(const std::string& s) { return Quote(s); }
 
 static std::string List(const std::vector<std::string>& items)
 {
@@ -146,7 +155,24 @@ static std::string replay_requested; // a replay file of the personal data dir, 
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
 // Online game requested by wx_start_game; role is empty for a local game.
-static struct { std::string role, room, address, password; } net;
+static struct { std::string role, room, address, password, nickname; } net;
+// The page left the network game (wx_command quit out of a running game),
+// or asked for another game: the connection or the lobby gives up.
+static bool net_quit = false;
+bool web::NetQuitRequested() { return net_quit || game_requested; }
+
+// Map packs the page mounted (wx_command map-ready). A network game's map is
+// the master's choice: the engine waits for its pack before loading it.
+static std::set<std::string> mounted_maps;
+void web::WaitForMapPack(const std::string& map)
+{
+  if (mounted_maps.count(map)) return;
+  emit("need-map", ("{\"id\":" + Quote(map) + "}").c_str());
+  while (!mounted_maps.count(map) && Network::IsConnected()) {
+    wait_for_page(20);
+    NetworkThread::Poll(); // as the native network thread would
+  }
+}
 
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
@@ -162,20 +188,24 @@ static void RunNetworkGame()
 {
   GetTeamsList(); // load teams before networking starts
   bool host = net.role == "host";
+  if (!net.nickname.empty()) setenv("USER", net.nickname.c_str(), 1); // Player::GetDefaultNickname, team player names
   if (host) set_net_host(net.address.c_str(), !net.password.empty());
   connection_state_t conn = host ? Network::ServerStart(WARMUX_NETWORK_PORT, net.room, net.password)
                                  : Network::ClientStart(net.address, WARMUX_NETWORK_PORT, net.password);
   if (conn != CONNECTED || !Network::IsConnected()) {
-    NetEvent("error", NetworkErrorToString(conn));
-  } else {
+    Network::Disconnect();
+    return NetEvent("error", NetworkErrorToString(conn));
+  }
+  if (!web::NetQuitRequested()) { // the page may have left while connecting
     NetEvent("connected");
     NetworkMenu lobby;
     Network::GetInstance()->network_menu = &lobby;
-    lobby.Run();
+    lobby.RunWeb(); // the page draws the lobby (web/lobby.cpp)
     Network::GetInstance()->network_menu = NULL;
   }
   Network::Disconnect();
-  NetEvent("disconnected");
+  // left: the player chose to; else the others left or the connection was lost
+  NetEvent("disconnected", web::NetQuitRequested() ? "left" : "lost");
 }
 
 // Whose turn it is, for the touch controls: {mine: a local human plays now,
@@ -667,6 +697,8 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
   net.room = Str(json, "network.room");
   net.address = relay.empty() ? net.room : relay + "/" + net.room;
   net.password = Str(json, "network.password");
+  net.nickname = Str(json, "network.nickname");
+  net_quit = false;
   game_requested = true;
 }
 
@@ -715,6 +747,9 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     if (CustomTeam* team = GetCustomTeamsList().GetByName(Str(json, "name"))) team->Delete();
     return web::SyncConfig();
   }
+  if (type.compare(0, 6, "lobby-") == 0) { web::LobbyQueue(json); return; } // the network lobby (web/lobby.cpp)
+  if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
+  if (type == "quit" && !GameIsRunning()) { net_quit = true; return; } // out of the network game being set up
   if (!GameIsRunning()) return;
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;

@@ -48,6 +48,28 @@ void OverlayReset();
 /** One of the game's loading steps (LoadingScreen::StartLoading) for the progress bar. */
 void LoadingStep(unsigned step, unsigned steps, const std::string& label);
 
+// SDL_Delay at a safe point: the page's calls run while it waits.
+void WaitForPage(int ms);
+// The network lobby (web/lobby.cpp, menu/network_menu.cpp): the page draws it
+// from `lobby` snapshots (sent on change) and sends `lobby-*` commands, which
+// queue while a lobby is open (ignored otherwise) until its loop runs them.
+void LobbyOpen();
+void LobbyClose();
+bool LobbyQueue(const std::string& json); // false: no lobby open
+bool LobbyNext(std::string& json);
+void LobbyReport(const std::string& json);
+// The page asked to leave the network game (quit out of a running game).
+bool NetQuitRequested();
+// JSON of the lobby: a value of a command, a quoted string, a CSS color.
+std::string JsonStr(const std::string& json, const std::string& path);
+double JsonNum(const std::string& json, const std::string& path, double fallback);
+std::string JsonQuote(const std::string& s);
+// A network game's map: waits until the page mounted its pack (`need-map`,
+// answered by wx_command map-ready); the master picks it after the others joined.
+void WaitForMapPack(const std::string& map);
+// A peer left the network game (`peer-left`, the page tells the player).
+void PeerLeft(const std::string& who);
+
 }
 
 #endif

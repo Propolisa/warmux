@@ -67,5 +67,14 @@ public:
   bool HasOpenTeamSlot();
   void RequestTeam();
   void ChangeTeamListCallback(const std::vector<uint>& list);
+#ifdef __EMSCRIPTEN__
+  // The page's lobby (web/lobby.cpp): the slots and the teams one may pick
+  // as JSON, and what clicks on this box do.
+  std::string WebTeams() const;
+  std::string WebChoices() const;
+  void WebSetLocalCount(int count);
+  bool WebChangeTeam(const std::string& team_id, const std::string& new_id);
+  void WebSetOptions(const std::string& team_id, int group, int characters, const std::string& player);
+#endif
 };
 #endif

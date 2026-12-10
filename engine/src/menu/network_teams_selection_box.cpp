@@ -21,6 +21,9 @@
 
 #include "menu/teams_selection_box.h"
 #include "menu/network_teams_selection_box.h"
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 #include "menu/team_box.h"
 #include "game/config.h"
 #include "game/game_mode.h"
@@ -357,6 +360,72 @@ void NetworkTeamsSelectionBox::UpdateNbTeams()
   // screen has been refreshed, because of the callbacks
   list_box->NeedRedrawing();
 }
+
+#ifdef __EMSCRIPTEN__
+std::string NetworkTeamsSelectionBox::WebTeams() const
+{
+  std::string r;
+  for (uint i = 0; i < teams_selections.size(); i++) {
+    Team* t = teams_selections[i]->GetTeam();
+    if (!t) continue;
+    r += (r.empty() ? "" : ",") + std::string("{\"id\":") + web::JsonQuote(t->GetId())
+       + ",\"name\":" + web::JsonQuote(t->GetName()) + ",\"player\":" + web::JsonQuote(t->GetPlayerName())
+       + ",\"group\":" + std::to_string(teams_selections[i]->GetGroup())
+       + ",\"characters\":" + std::to_string(t->GetNbCharacters())
+       + ",\"ai\":" + web::JsonQuote(t->GetAIName()) + ",\"local\":" + (t->IsLocal() ? "true" : "false") + "}";
+  }
+  return "[" + r + "]";
+}
+
+std::string NetworkTeamsSelectionBox::WebChoices() const
+{
+  std::string r;
+  for (uint i = 0; i < team_list.size(); i++)
+    r += (r.empty() ? "" : ",") + web::JsonQuote(team_list[i]->GetId());
+  return "[" + r + "]";
+}
+
+// One team more or less (the spin button's click, one step at a time).
+void NetworkTeamsSelectionBox::WebSetLocalCount(int count)
+{
+  int local = 0;
+  for (uint i = 0; i < teams_selections.size(); i++)
+    if (teams_selections[i]->GetTeam() && teams_selections[i]->IsLocal())
+      local++;
+  if (count > local && local < GameMode::GetInstance()->GetMaxTeamsPerNetworkPlayer() && HasOpenTeamSlot())
+    RequestTeam();
+  else if (count < local)
+    RequestTeamRemoval();
+}
+
+// A local team becomes another one nobody plays (NextTeam's choice).
+bool NetworkTeamsSelectionBox::WebChangeTeam(const std::string& team_id, const std::string& new_id)
+{
+  int index;
+  Team* team = FindById(new_id, index);
+  if (!team || IsSelected(team))
+    return false;
+  for (uint i = 0; i < teams_selections.size(); i++) {
+    Team* t = teams_selections[i]->GetTeam();
+    if (t && t->GetId() == team_id && teams_selections[i]->IsLocal()) {
+      SetLocalTeam(i, *team);
+      return true;
+    }
+  }
+  return false;
+}
+
+void NetworkTeamsSelectionBox::WebSetOptions(const std::string& team_id, int group, int characters, const std::string& player)
+{
+  if (group < 0 && characters < 0 && player.empty())
+    return;
+  for (uint i = 0; i < teams_selections.size(); i++) {
+    Team* t = teams_selections[i]->GetTeam();
+    if (t && t->GetId() == team_id)
+      return teams_selections[i]->WebSet(group, characters, player);
+  }
+}
+#endif
 
 void NetworkTeamsSelectionBox::ChangeTeamListCallback(const std::vector<uint>& list)
 {

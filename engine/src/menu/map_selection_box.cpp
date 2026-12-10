@@ -23,6 +23,9 @@
 
 #include "interface/mouse.h"
 #include "menu/map_selection_box.h"
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 #include "game/config.h"
 #include "gui/button.h"
 #include "gui/label.h"
@@ -179,6 +182,23 @@ void MapSelectionBox::ChangeMapListCallback(const std::vector<uint>& index_list)
     common[i] = local[index_list[i]];
   }
 }
+
+#ifdef __EMSCRIPTEN__
+std::string MapSelectionBox::WebMaps() const
+{
+  std::string r;
+  for (uint i = 0; i < common.size(); i++)
+    r += (r.empty() ? "" : ",") + web::JsonQuote(common[i]->GetRawName());
+  return "[" + r + "]";
+}
+
+void MapSelectionBox::WebSelect(const std::string& id)
+{
+  for (uint i = 0; i < common.size(); i++)
+    if (common[i]->GetRawName() == id)
+      return ChangeMap(i);
+}
+#endif
 
 void MapSelectionBox::AllowSelection()
 {

@@ -52,6 +52,10 @@
 #include "team/teams_list.h"
 #include "team/team.h"
 #include "tool/resource_manager.h"
+#ifdef __EMSCRIPTEN__
+#  include <cstdio>
+#  include "web/bridge.h"
+#endif
 
 static const uint MARGIN_TOP    = 5;
 static const uint MARGIN_SIDE   = 5;
@@ -163,7 +167,7 @@ NetworkMenu::NetworkMenu()
 
     // First %s will be replaced with the name of the network game,
     // second %s by the server hostname
-    msg_box->NewMessage(Format(_("Welcome to %s on %s!"),
+    Message(Format(_("Welcome to %s on %s!"),
                                Network::GetInstance()->GetGameName().c_str(),
                                ((NetworkClient*)Network::GetInstance())->GetServerAddress().c_str())
                         , c_red);
@@ -173,7 +177,7 @@ NetworkMenu::NetworkMenu()
     // Client Mode
     mode_label->SetText(_("Client mode"));
     initialized_players->SetVisible(false);
-    msg_box->NewMessage(_("Don't forget to validate once you have selected your team(s)!"), c_red);
+    Message(_("Don't forget to validate once you have selected your team(s)!"), c_red);
 
   } else if (Network::GetInstance()->IsServer()) {
     // Server Mode
@@ -233,6 +237,9 @@ void NetworkMenu::SaveOptions()
 void NetworkMenu::PrepareForNewGame()
 {
   msg_box->Clear();
+#ifdef __EMSCRIPTEN__
+  chat.clear();
+#endif
   b_ok->SetVisible(true);
 
   Network::GetInstance()->SetState(WNet::NETWORK_NEXT_GAME);
@@ -284,7 +291,7 @@ bool NetworkMenu::signal_ok()
     }
 
     if (!found) {
-      msg_box->NewMessage(_("You won't be able to play before selecting a team!"));
+      Message(_("You won't be able to play before selecting a team!"));
       goto error;
     }
 
@@ -297,13 +304,13 @@ bool NetworkMenu::signal_ok()
 
   } else {
     if (Network::GetInstance()->GetNbPlayersConnected() == 0) {
-      msg_box->NewMessage(_("You are alone. :-/"), c_red);
+      Message(_("You are alone. :-/"), c_red);
       goto error;
     }
     if (Network::GetInstance()->GetNbPlayersConnected() != Network::GetInstance()->GetNbPlayersWithState(Player::STATE_INITIALIZED)) {
       int nbr = Network::GetInstance()->GetNbPlayersConnected() - Network::GetInstance()->GetNbPlayersWithState(Player::STATE_INITIALIZED);
       std::string pl = Format(ngettext("Wait! %i player is not ready yet!", "Wait! %i players are not ready yet!", nbr), nbr);
-      msg_box->NewMessage(pl, c_red);
+      Message(pl, c_red);
       goto error;
     }
   }
@@ -319,8 +326,12 @@ bool NetworkMenu::signal_ok()
     SaveOptions();
     play_ok_sound();
 
-    if (Network::GetInstance()->IsGameMaster())
+    if (Network::GetInstance()->IsGameMaster()) {
       GameMode::GetInstance()->Load();
+#ifdef __EMSCRIPTEN__
+      web::ApplyGameRules(); // the UI's Game tab, as for a local game
+#endif
+    }
 
     Game::GetInstance()->Start();
 
@@ -377,14 +388,14 @@ void NetworkMenu::Draw(const Point2i& /*mousePosition*/)
       pl = Format(ngettext("%i player ready", "%i players ready", nbr), nbr);
       if (initialized_players->GetText() != pl) {
         initialized_players->SetText(pl);
-        msg_box->NewMessage(pl, c_red);
+        Message(pl, c_red);
         if (Network::GetInstance()->GetNbPlayersConnected() ==
             Network::GetInstance()->GetNbPlayersWithState(Player::STATE_INITIALIZED)) {
-          msg_box->NewMessage(_("The others are waiting for you! Wake up! :-)"), c_red);
+          Message(_("The others are waiting for you! Wake up! :-)"), c_red);
           JukeBox::GetInstance()->Play("default", "menu/newcomer");
         }
         else if (Network::GetInstance()->GetNbPlayersConnected() == 0) {
-          msg_box->NewMessage(_("You are alone. :-/"), c_red);
+          Message(_("You are alone. :-/"), c_red);
         }
       }
     }
@@ -447,13 +458,25 @@ void NetworkMenu::SetGameMasterCallback()
   RedrawMenu();
 
   waiting_for_server = false;
-  msg_box->NewMessage(_("You are the new turn master! Learn about your new powers by typing /help"), c_red);
-  msg_box->NewMessage(_("Wait until some opponent(s) connect!"), c_red);
+  Message(_("You are the new turn master! Learn about your new powers by typing /help"), c_red);
+  Message(_("Wait until some opponent(s) connect!"), c_red);
 }
 
 void NetworkMenu::ReceiveMsgCallback(const std::string& msg, const Color& color)
 {
+  Message(msg, color);
+}
+
+void NetworkMenu::Message(const std::string& msg, const Color& color)
+{
   msg_box->NewMessage(msg, color);
+#ifdef __EMSCRIPTEN__
+  // The page's chat box (web/lobby.cpp)
+  char css[8];
+  snprintf(css, sizeof css, "#%02x%02x%02x", color.GetRed(), color.GetGreen(), color.GetBlue());
+  chat.push_back("{\"text\":" + web::JsonQuote(msg) + ",\"color\":\"" + css + "\"}");
+  if (chat.size() > 40) chat.erase(chat.begin());
+#endif
 }
 
 void NetworkMenu::SetMapsCallback(const std::vector<uint>& list)
@@ -524,20 +547,23 @@ void NetworkMenu::WaitingForGameMaster()
   b_ok->SetVisible(false);
   actions_buttons->NeedRedrawing();
 
-  msg_box->NewMessage(_("Waiting for the server. All you can do is cancel or chat!"), c_red);
+  Message(_("Waiting for the server. All you can do is cancel or chat!"), c_red);
 
   widgets.SetFocusOn(msg_box->GetTextBox());
 
   do {
+#ifdef __EMSCRIPTEN__
+    WebStep(); // the page's lobby: chat or leave
+#else
     HandleEvents();
 
     Point2i mousePosition = Mouse::GetInstance()->GetPosition();
 
     Display(mousePosition);
     Menu::Display(mousePosition);
-
-  } while (Network::GetInstance()->IsConnected() &&
-           Network::GetInstance()->GetState() == WNet::NETWORK_MENU_OK);
+#endif
+  } while (!close_menu && (Network::GetInstance()->IsConnected() &&
+           Network::GetInstance()->GetState() == WNet::NETWORK_MENU_OK));
 
   waiting_for_server = false;
 }

@@ -22,7 +22,10 @@
 #ifndef NETWORK_MENU_H
 #define NETWORK_MENU_H
 
+#include <string>
+#include <vector>
 #include "menu.h"
+#include "graphic/colors.h"
 
 class Team;
 class SpinButton;
@@ -70,6 +73,20 @@ class NetworkMenu : public Menu
   virtual void signal_begin_run();
 
   void RequestSavedTeams();
+  // A line of the chat box (and of the page's lobby on the web).
+  void Message(const std::string& msg, const Color& color = white_color);
+
+#ifdef __EMSCRIPTEN__
+  // The page draws the lobby (web/lobby.cpp): nothing is drawn here; the
+  // lobby's state goes out as `lobby` snapshots and the page's choices come
+  // back as commands, run from the lobby's own loop.
+  std::vector<std::string> chat; // the chat box's lines, as JSON
+  void WebStep();
+  void WebCommand(const std::string& json);
+  void WebReport();
+public:
+  void RunWeb();
+#endif
 
 public:
   NetworkMenu();

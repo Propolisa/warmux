@@ -392,6 +392,22 @@ void TeamBox::SetGroup(uint g)
   nullw->SetBackgroundColor(TeamGroup::Colors[g]);
 }
 
+#ifdef __EMSCRIPTEN__
+void TeamBox::WebSet(int g, int characters, const std::string& player)
+{
+  if (!associated_team || !associated_team->IsLocal())
+    return;
+  if (g >= 0 && g < (int)MAX_TEAM_GROUPS)
+    SetGroup(g);
+  if (characters > 0)
+    nb_characters->SetValue(characters);
+  if (!player.empty())
+    player_name->SetText(player);
+  previous_player_name = player_name->GetText();
+  UpdateTeam(associated_team->GetId());
+}
+#endif
+
 bool TeamBox::IsTeamSwitcherAt(const Point2i& mousePosition) const
 {
   return team_logo->Contains(mousePosition);

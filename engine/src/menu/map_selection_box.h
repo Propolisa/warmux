@@ -61,6 +61,11 @@ class MapSelectionBox : public VBox
   void ChangeMapCallback();
   void ChangeMapListCallback(const std::vector<uint>& list);
   void AllowSelection();
+#ifdef __EMSCRIPTEN__
+  // The page's lobby: the maps one may pick (JSON ids), and picking one.
+  std::string WebMaps() const;
+  void WebSelect(const std::string& id);
+#endif
 
   virtual Widget* ClickUp(const Point2i &mousePosition, uint button);
   virtual void Pack();

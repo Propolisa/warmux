@@ -83,6 +83,11 @@ public:
   virtual Widget* ClickUp(const Point2i &mousePosition, uint button);
 
   void SwitchPlayerType();
+#ifdef __EMSCRIPTEN__
+  // The page's lobby: sets what the widgets would (unchanged when < 0 or
+  // empty) and sends the team's update as they do.
+  void WebSet(int group, int characters, const std::string& player);
+#endif
 
   bool IsTeamSwitcherAt(const Point2i &mousePosition) const;
   bool IsAISwitcherAt(const Point2i &mousePosition) const;

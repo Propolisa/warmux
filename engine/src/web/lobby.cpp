@@ -1,0 +1,175 @@
+// The network lobby of the web build (docs/ARCHITECTURE.md, "Network lobby"):
+// NetworkMenu keeps its state and rules (team slots, common team and map
+// lists, ready/start sequence) but draws nothing; the page draws the lobby
+// from `lobby` snapshots, sent when they change, and sends the player's
+// choices as `lobby-*` commands. Those wait in a queue, accepted only while a
+// lobby is open, until the lobby's own loop runs them: never inside a page
+// call, and never stale (the queue is emptied whenever a game ends).
+#include <emscripten.h>
+#include <SDL.h>
+#include <cstdio>
+#include <deque>
+#include <string>
+#include <vector>
+#include <WARMUX_distant_cpu.h>
+#include <WARMUX_i18n.h>
+#include <WARMUX_player.h>
+
+#include "web/bridge.h"
+#include "game/game_mode.h"
+#include "include/app.h"
+#include "map/maps_list.h"
+#include "menu/map_selection_box.h"
+#include "menu/network_menu.h"
+#include "menu/network_teams_selection_box.h"
+#include "network/chat.h"
+#include "network/network.h"
+#include "team/team.h"
+
+EM_JS(void, lobby_emit, (const char* type, const char* json), {
+  Module.onEngineEvent?.(UTF8ToString(type), UTF8ToString(json));
+});
+
+static bool lobby_open = false;
+static std::deque<std::string> commands;
+static std::string last_report;
+static const size_t MAX_COMMANDS = 64; // a page flooding commands can't grow the queue
+
+void web::LobbyOpen() { lobby_open = true; commands.clear(); last_report.clear(); }
+void web::LobbyClose() { lobby_open = false; commands.clear(); }
+
+bool web::LobbyQueue(const std::string& json)
+{
+  if (!lobby_open) return false;
+  if (commands.size() < MAX_COMMANDS) commands.push_back(json);
+  return true;
+}
+
+bool web::LobbyNext(std::string& json)
+{
+  if (commands.empty()) return false;
+  json = commands.front();
+  commands.pop_front();
+  return true;
+}
+
+void web::LobbyReport(const std::string& json)
+{
+  if (json == last_report) return;
+  last_report = json;
+  lobby_emit("lobby", json.c_str());
+}
+
+void web::PeerLeft(const std::string& who)
+{
+  lobby_emit("peer-left", ("{\"name\":" + web::JsonQuote(who) + "}").c_str());
+}
+
+static std::string Bool(bool b) { return b ? "true" : "false"; }
+
+// --- NetworkMenu on the web -----------------------------------------------------
+
+// Menu::Run without drawing: the page draws the lobby.
+void NetworkMenu::RunWeb()
+{
+  web::LobbyOpen();
+  AppWarmux::GetInstance()->SetCurrentMenu(this);
+  signal_begin_run();
+  close_menu = false;
+  while (!close_menu)
+    WebStep();
+  web::LobbyClose();
+}
+
+// One pass of the lobby: what Menu::HandleEvents and NetworkMenu::Draw do
+// each frame natively, then the page's commands and the snapshot.
+void NetworkMenu::WebStep()
+{
+  AppWarmux::GetInstance()->SetCurrentMenu(this); // chat and errors come here (AppWarmux::ReceiveMsgCallback)
+  NetworkThread::Poll(); // no network thread on the web
+  SDL_PumpEvents(); // the canvas' input belongs to the page's lobby
+  SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  Draw(Point2i()); // player counters, a lost connection closes the lobby, received actions run
+  if (!close_menu && web::NetQuitRequested() && signal_cancel())
+    close_menu = true;
+  std::string json;
+  while (!close_menu && web::LobbyNext(json))
+    WebCommand(json);
+  if (!close_menu)
+    WebReport();
+  web::WaitForPage(20);
+}
+
+// {type: lobby-chat, text} | lobby-leave | lobby-ready (a client validates,
+// the master starts) | lobby-teams {count} | lobby-team {team, id?, group?,
+// characters?, player?} | lobby-map {id}: what the widgets' clicks do.
+void NetworkMenu::WebCommand(const std::string& json)
+{
+  std::string type = web::JsonStr(json, "type");
+  if (type == "lobby-chat") {
+    Chat::ProcessSendMessage(web::JsonStr(json, "text"));
+  } else if (type == "lobby-leave") {
+    if (signal_cancel()) close_menu = true;
+  } else if (waiting_for_server) {
+    return; // validated: only chat or leave, as natively
+  } else if (type == "lobby-ready") {
+    if (signal_ok()) close_menu = true;
+    web::LobbyOpen(); // after a game: commands sent meanwhile are stale, and the page needs a snapshot
+  } else if (type == "lobby-teams") {
+    team_box->WebSetLocalCount(web::JsonNum(json, "count", 0));
+  } else if (type == "lobby-team") {
+    std::string team = web::JsonStr(json, "team"), id = web::JsonStr(json, "id");
+    if (!id.empty() && id != team && team_box->WebChangeTeam(team, id))
+      team = id;
+    team_box->WebSetOptions(team, web::JsonNum(json, "group", -1), web::JsonNum(json, "characters", -1),
+                            web::JsonStr(json, "player"));
+  } else if (type == "lobby-map") {
+    if (Network::GetInstance()->IsGameMaster()) map_box->WebSelect(web::JsonStr(json, "id"));
+  }
+}
+
+// {master, server, waiting (validated, waits for the master), mode, maxTeams
+// (per player), teams: [{id, name, player, group, characters, ai, local}],
+// choices: team ids one may pick, map, maps: ids the master may pick,
+// players: [{id, name, ready, master, me, teams: [ids]}], chat: [{text, color}]}
+void NetworkMenu::WebReport()
+{
+  Network* net = Network::GetInstance();
+  bool master = net->IsGameMaster();
+  const std::string unnamed = _("Unnamed");
+  uint master_id = master ? net->GetPlayer().GetId() : ~0u;
+  std::vector<const Player*> players;
+  const std::list<DistantComputer*>& hosts = net->LockRemoteHosts();
+  for (std::list<DistantComputer*>::const_iterator h = hosts.begin(); h != hosts.end(); ++h)
+    for (std::list<Player>::const_iterator p = (*h)->GetPlayers().begin(); p != (*h)->GetPlayers().end(); ++p) {
+      players.push_back(&*p);
+      if (!master && p->GetId() < master_id) master_id = p->GetId(); // the server's player came first
+    }
+  std::string list;
+  for (int i = -1; i < (int)players.size(); i++) {
+    const Player& p = i < 0 ? net->GetPlayer() : *players[i];
+    bool me = i < 0;
+    std::string name = p.GetNickname(), teams;
+    for (std::list<ConfigTeam>::const_iterator t = p.GetTeams().begin(); t != p.GetTeams().end(); ++t) {
+      teams += (teams.empty() ? "" : ",") + web::JsonQuote(t->id);
+      if (name == unnamed || name.empty()) name = t->player_name; // clients only know the others' teams
+    }
+    bool ready = me ? net->GetState() == WNet::NETWORK_MENU_OK : p.GetState() == Player::STATE_INITIALIZED;
+    list += (list.empty() ? "" : ",") + std::string("{\"id\":") + std::to_string(p.GetId()) + ",\"name\":" + web::JsonQuote(name)
+          + ",\"ready\":" + Bool(ready) + ",\"master\":" + Bool(p.GetId() == master_id) + ",\"me\":" + Bool(me)
+          + ",\"teams\":[" + teams + "]}";
+  }
+  net->UnlockRemoteHosts();
+
+  std::string lines;
+  for (const std::string& line : chat) lines += (lines.empty() ? "" : ",") + line;
+  MapsList* maps = MapsList::GetInstance();
+  web::LobbyReport("{\"master\":" + Bool(master) + ",\"server\":" + Bool(net->IsServer())
+                   + ",\"waiting\":" + Bool(waiting_for_server)
+                   + ",\"mode\":" + web::JsonQuote(GameMode::GetInstance()->GetName())
+                   + ",\"maxTeams\":" + std::to_string(GameMode::GetInstance()->GetMaxTeamsPerNetworkPlayer())
+                   + ",\"teams\":" + team_box->WebTeams() + ",\"choices\":" + team_box->WebChoices()
+                   + ",\"map\":" + web::JsonQuote(maps->IsRandom() ? "random" : maps->ActiveMap()->GetRawName())
+                   + ",\"maps\":" + map_box->WebMaps()
+                   + ",\"players\":[" + list + "],\"chat\":[" + lines + "]}");
+}
