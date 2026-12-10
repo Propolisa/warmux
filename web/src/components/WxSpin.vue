@@ -41,16 +41,16 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
       <img :src="art('menu/annulus_foreground.png')" alt="" />
       <img class="picture" :src="art(icon)" alt="" />
       <span class="value">{{ shown }}</span>
+      <button type="button" class="half dec" :class="{ hidden: !canDec }" aria-label="Decrease" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
+      <button type="button" class="half inc" :class="{ hidden: !canInc }" aria-label="Increase" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
     </div>
-    <button type="button" class="half dec" :class="{ hidden: !canDec }" aria-label="Decrease" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
-    <button type="button" class="half inc" :class="{ hidden: !canInc }" aria-label="Increase" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
     <span class="label">{{ t(label) }}</span>
   </div>
 </template>
 
 <style scoped>
 .spin {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--margin);
   min-width: calc(110 * var(--px)); height: 100%; min-height: calc(130 * var(--px)); user-select: none;
 }
 .torus { position: relative; width: var(--torus); height: var(--torus); flex: none; }
@@ -67,16 +67,16 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
   color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option);
 }
 .label { font-size: var(--f-option); text-align: center; line-height: 1.1; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
-.half {
-  position: absolute; top: 0; height: var(--torus); width: calc(var(--torus) / 2 + 10 * var(--px)); border: 0; padding: 0;
+.torus > .half {
+  inset: 0 auto auto; margin: 0; height: 100%; width: calc(50% + 10 * var(--px)); border: 0; padding: 0;
   background: none;
 }
 .half i {
   position: absolute; top: calc(12 * var(--px)); width: calc(20 * var(--px)); height: calc(20 * var(--px));
   background: no-repeat 0 0 / 200% 100%;
 }
-.dec { right: 50%; }
-.inc { left: 50%; }
+.torus > .dec { right: 50%; }
+.torus > .inc { left: 50%; }
 .dec i { left: calc(5 * var(--px)); }
 .inc i { right: calc(5 * var(--px)); }
 .half:hover i { background-position: 100% 0; }

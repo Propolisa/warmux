@@ -21,7 +21,7 @@ defineProps<{ label: string; icon: string }>()
 
 <style scoped>
 .check {
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--margin);
   min-width: calc(110 * var(--px)); height: 100%; min-height: calc(130 * var(--px)); padding: 0; border: 0; background: none;
   color: var(--c-text); font-size: var(--f-option); text-align: center; overflow-wrap: break-word; hyphens: auto;
 }
