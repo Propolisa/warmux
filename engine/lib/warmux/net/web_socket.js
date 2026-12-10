@@ -12,6 +12,13 @@
 // (once per frame). Tests can simulate distance: Module.netSimDelayMs and
 // Module.netSimJitterMs delay what is received (order kept, like TCP/SCTP).
 //
+// A peer that vanishes (tab closed, network gone) is noticed within seconds,
+// not when SCTP or ICE consent give up (30 s to minutes): each WebRTC link
+// also carries a heartbeat channel (negotiated, so no signaling), any data
+// counts as a sign of life, and a link silent for HEARTBEAT_TIMEOUT_MS, whose
+// ICE transport failed, or whose relay socket closed without a heartbeat
+// since (RELAY_GRACE_MS) reads as closed, as a broken TCP connection would.
+//
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
 // bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
 // still connecting.
@@ -20,6 +27,7 @@ addToLibrary({
     OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, HEADER_SIZE: 5,
     OPENED: 0, CLOSED: -1, CONNECTING: -2,
     RTC_TIMEOUT_MS: 10000,
+    HEARTBEAT_MS: 1000, HEARTBEAT_TIMEOUT_MS: 5000, RELAY_GRACE_MS: 2000,
     sockets: [null],
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome }
 
@@ -49,7 +57,7 @@ addToLibrary({
     stream() {
       return {
         state: WxNet.CONNECTING, chunks: [], size: 0, out: [], transport: null,
-        connect(transport) { this.transport = transport; this.state = WxNet.OPENED; },
+        connect(transport) { this.transport = transport; this.state = WxNet.OPENED; this.seen = performance.now(); },
         delayed: [], // [arrival time, bytes] of simulated in-flight messages, in order
         push(bytes) {
           const { netSimDelayMs: delay = 0, netSimJitterMs: jitter = 0 } = Module;
@@ -81,13 +89,49 @@ addToLibrary({
       };
     },
 
-    // Game data over a WebRTC DataChannel
+    // The link is gone: reads report it as closed once what arrived is read.
+    lost(conn, why) {
+      if (conn.state === WxNet.CLOSED) return;
+      console.warn(`[warmux] network peer lost: ${why}`);
+      conn.state = WxNet.CLOSED;
+      try { conn.pc?.close(); } catch (e) {}
+    },
+
+    // The relay saw the peer's socket close: a peer still alive keeps beating
+    // over WebRTC (the relay may just have dropped it), a vanished one doesn't.
+    relayClosed(conn) {
+      if (conn.state === WxNet.CLOSED || !conn.transport?.rtc) return void (conn.state = WxNet.CLOSED);
+      const at = performance.now();
+      setTimeout(() => { if (!(conn.seen > at)) WxNet.lost(conn, 'relay closed, no heartbeat since'); }, WxNet.RELAY_GRACE_MS);
+    },
+
+    // Game data over a WebRTC DataChannel, with liveness checks (see the top).
     channelTransport(pc, channel, conn) {
+      conn.pc = pc;
       channel.binaryType = 'arraybuffer';
-      channel.onmessage = (e) => conn.push(new Uint8Array(e.data));
-      channel.onclose = () => { conn.state = WxNet.CLOSED; };
+      channel.onmessage = (e) => { conn.seen = performance.now(); conn.push(new Uint8Array(e.data)); };
+      channel.onclose = () => WxNet.lost(conn, 'data channel closed');
+      channel.onerror = () => WxNet.lost(conn, 'data channel error');
+      const beat = pc.createDataChannel('heartbeat', { negotiated: true, id: 1000 });
+      beat.onmessage = () => { conn.seen = performance.now(); };
+      let sent = 0;
+      // From a timer and from the engine's polls (wx_net_status), which keep
+      // running in a hidden tab whose timers the browser slows down.
+      conn.beat = () => {
+        const now = performance.now();
+        if (conn.state !== WxNet.OPENED || !conn.transport?.rtc) return; // relayed: the relay reports closes
+        if (now - conn.seen > WxNet.HEARTBEAT_TIMEOUT_MS) return WxNet.lost(conn, 'no heartbeat');
+        if (now - sent < WxNet.HEARTBEAT_MS || beat.readyState !== 'open') return;
+        sent = now;
+        try { beat.send(WxNet.PING); } catch (e) {}
+      };
+      const timer = setInterval(() => (conn.state === WxNet.CLOSED ? clearInterval(timer) : conn.beat()), WxNet.HEARTBEAT_MS / 2);
+      pc.addEventListener('iceconnectionstatechange', () => {
+        if (['failed', 'closed'].includes(pc.iceConnectionState) && conn.state === WxNet.OPENED) WxNet.lost(conn, `ICE ${pc.iceConnectionState}`);
+      });
       return { send: (bytes) => channel.send(bytes), close: () => pc.close(), rtc: true };
     },
+    PING: new Uint8Array([0]),
 
     peerConnection(iceServers, signal) {
       const pc = new RTCPeerConnection({ iceServers });
@@ -160,9 +204,9 @@ addToLibrary({
         WxNet.onHostSignal(room, id, JSON.parse(new TextDecoder().decode(payload))).catch(() => WxNet.dropPeer(room, id));
       } else if (peer && type === WxNet.DATA) {
         peer.conn.push(payload);
-      } else if (peer && type === WxNet.CLOSE && !peer.conn.transport?.rtc) {
-        peer.conn.state = WxNet.CLOSED; // a DataChannel outlives the relay's view of its peer
-        if (!peer.handle) room.peers.delete(id);
+      } else if (peer && type === WxNet.CLOSE) {
+        WxNet.relayClosed(peer.conn); // a DataChannel may outlive the relay's view of its peer
+        if (!peer.handle && !peer.conn.transport?.rtc) room.peers.delete(id);
       }
     },
 
@@ -206,8 +250,9 @@ addToLibrary({
       const room = WxNet.room = { ws, listening: true, pending: [], peers: new Map(), state: WxNet.CONNECTING };
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
       ws.onclose = ws.onerror = () => {
+        if (room.state === WxNet.CLOSED) return;
         room.state = WxNet.CLOSED;
-        for (const peer of room.peers.values()) if (!peer.conn.transport?.rtc) peer.conn.state = WxNet.CLOSED;
+        for (const peer of room.peers.values()) WxNet.relayClosed(peer.conn);
         if (WxNet.room === room) WxNet.room = null;
       };
     }
@@ -227,7 +272,8 @@ addToLibrary({
       else if (msg.sdp) conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
       else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
     };
-    ws.onclose = ws.onerror = () => { if (!conn.transport?.rtc) conn.state = WxNet.CLOSED; };
+    // The host leaving closes the room ('host left'): no need to wait for its silence.
+    ws.onclose = ws.onerror = (e) => (e.reason === 'host left' ? WxNet.lost(conn, 'host left') : WxNet.relayClosed(conn));
     return WxNet.add(conn);
   },
 
@@ -238,6 +284,7 @@ addToLibrary({
   wx_net_status: (handle) => {
     const sock = WxNet.sockets[handle];
     if (sock.room) return sock.room.pending.length || sock.room.state;
+    sock.beat?.();
     return sock.size || sock.state;
   },
 

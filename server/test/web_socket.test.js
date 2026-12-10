@@ -23,7 +23,7 @@ after(() => relay.close());
 function browser(Module = {}) {
   const HEAPU8 = new Uint8Array(1 << 16);
   const context = vm.createContext({
-    Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, queueMicrotask,
+    Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, queueMicrotask, performance, console,
     UTF8ToString: (ptr) => new TextDecoder().decode(HEAPU8.subarray(ptr, HEAPU8.indexOf(0, ptr))),
     addToLibrary: (lib) => { context.lib = lib; },
   });
