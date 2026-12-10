@@ -70,6 +70,11 @@ public:
   // in case of failure, it continues to use the old configuration
   // return true only if the change is successful (with hw acceleration)
   bool SetConfig(int width, int height, bool fullscreen);
+#ifdef __EMSCRIPTEN__
+  // The canvas' backing store, in device pixels (web/bridge.cpp): the frame
+  // set by SetConfig() is scaled up to it by a whole factor, pixel for pixel.
+  void SetWebOutput(int width, int height);
+#endif
   void ToggleFullscreen();
 
   // Present the frame, at the display's pace (vsync, requestAnimationFrame),

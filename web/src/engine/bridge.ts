@@ -195,6 +195,17 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     },
   })])
 
+  // The canvas' size in device pixels, exactly (web/bridge.cpp FitVideoToCanvas
+  // makes its backing store that size, so nothing is scaled by the browser).
+  const pixels = new ResizeObserver(([e]) => {
+    const box = e.devicePixelContentBoxSize?.[0]
+    const css = [e.contentRect.width * devicePixelRatio, e.contentRect.height * devicePixelRatio]
+    // Exact device pixels where reported (and plausible: emulated ratios report CSS pixels).
+    const size = box && Math.abs(box.inlineSize - css[0]) <= 1 ? [box.inlineSize, box.blockSize] : css.map(Math.round)
+    if (size[0] && size[1]) module.canvasPixels = size
+  })
+  try { pixels.observe(canvas, { box: 'device-pixel-content-box' }) } catch { pixels.observe(canvas) } // Safari: CSS pixels × devicePixelRatio
+
   // One mount per pack, shared by every caller.
   const mounted = new Map<string, Promise<void>>()
   const mount = (name: string): Promise<void> => {

@@ -87,27 +87,36 @@ static std::string List(const std::vector<std::string>& items)
   return r + "]";
 }
 
-// Internal (software) resolution: the canvas aspect ratio at a height set by
-// the quality option; the GPU scales frames to the canvas, so the cost does
-// not grow with the screen or its devicePixelRatio.
+// The canvas shows the frame pixel for pixel: its backing store is its size
+// in device pixels (Module.canvasPixels, from devicePixelContentBoxSize), and
+// the frame is that divided by a whole zoom, so the GPU scales every frame
+// pixel to exactly zoom × zoom device pixels (nearest, no smoothing) and the
+// world keeps its apparent size. The zoom brings the frame's short side
+// nearest the "Resolution" option (0: 480 or 600 from the screen and CPU);
+// the cost follows the frame, not the screen or its devicePixelRatio.
 static int frame_height = 0; // 0: from the canvas and core count
 
-EM_JS(double, canvas_aspect, (), { return Module.canvas.clientWidth / Math.max(1, Module.canvas.clientHeight); });
+EM_JS(void, canvas_pixels, (int* size), {
+  const c = Module.canvas, p = Module.canvasPixels, r = devicePixelRatio || 1;
+  HEAP32[size >> 2] = Math.max(1, p ? p[0] : Math.round(c.clientWidth * r));
+  HEAP32[(size >> 2) + 1] = Math.max(1, p ? p[1] : Math.round(c.clientHeight * r));
+});
 EM_JS(int, auto_frame_height, (), {
   const h = Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight);
   return (navigator.hardwareConcurrency || 4) <= 4 || h < 500 ? 480 : 600;
 });
 
-// The resolution sets the short side, so that portrait screens get a portrait frame.
 static void FitVideoToCanvas()
 {
-  int h = frame_height ? frame_height : auto_frame_height();
-  double aspect = std::min(std::max(canvas_aspect(), 9 / 21.0), 21 / 9.0);
-  if (aspect < 1) h = h / aspect;
-  int w = int(h * aspect + 1) & ~1;
+  int device[2];
+  canvas_pixels(device);
+  int target = frame_height ? frame_height : auto_frame_height();
+  int zoom = std::max(1, int(std::min(device[0], device[1]) / double(target) + 0.5));
+  int w = (device[0] / zoom) & ~1, h = device[1] / zoom; // the remainder (a few device pixels) is a black margin
   Video* video = AppWarmux::GetInstance()->video;
   if (video->window.GetWidth() != w || video->window.GetHeight() != h)
     video->SetConfig(w, h, false);
+  video->SetWebOutput(device[0], device[1]);
 }
 
 // --- engine hooks -------------------------------------------------------------

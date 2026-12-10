@@ -35,6 +35,7 @@ const current = computed(() => VIEWS[view.value])
 #canvas {
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-canvas);
   display: block; background: #000; touch-action: none; outline: none;
+  image-rendering: pixelated; /* drawn at its device-pixel size: never smoothed */
 }
 .fatal { padding: var(--s-5); text-align: center; }
 .fade-enter-active, .fade-leave-active { transition: opacity var(--dur-2) var(--ease); }

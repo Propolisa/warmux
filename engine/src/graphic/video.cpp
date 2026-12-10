@@ -156,8 +156,15 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
   Uint32 fs_flag = __fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
 
   if (!sdl_window) {
+#ifdef __EMSCRIPTEN__
+    // Not resizable: the page sizes the canvas (SetWebOutput), SDL must not follow its CSS size
+    Uint32 resizable = 0;
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+#else
+    Uint32 resizable = SDL_WINDOW_RESIZABLE;
+#endif
     sdl_window = SDL_CreateWindow("", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                  width, height, SDL_WINDOW_RESIZABLE | fs_flag);
+                                  width, height, resizable | fs_flag);
     if (!sdl_window)
       return false;
     renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
@@ -187,6 +194,9 @@ bool Video::__SetConfig(const int width, const int height, const bool _fullscree
   window.SetSurface(new_surface);
   // The GPU scales (and letterboxes) the game frame to the window
   SDL_RenderSetLogicalSize(renderer, width, height);
+#ifdef __EMSCRIPTEN__
+  SDL_RenderSetIntegerScale(renderer, SDL_TRUE); // whole device pixels per frame pixel
+#endif
 
   fullscreen = __fullscreen;
 
@@ -244,6 +254,16 @@ bool Video::SetConfig(const int width, const int height, const bool _fullscreen)
 
   return r;
 }
+
+#ifdef __EMSCRIPTEN__
+void Video::SetWebOutput(int width, int height)
+{
+  int w, h;
+  SDL_GetWindowSize(sdl_window, &w, &h);
+  if (w != width || h != height)
+    SDL_SetWindowSize(sdl_window, width, height);
+}
+#endif
 
 void Video::ToggleFullscreen()
 {
