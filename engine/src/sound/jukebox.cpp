@@ -21,6 +21,9 @@
 
 #include "web/bridge.h"
 #include "sound/jukebox.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include <iostream>
 #include <fstream>
@@ -161,6 +164,12 @@ void JukeBox::CloseDevice()
   Resource::ReleaseResources();
 #endif
 
+#ifdef __EMSCRIPTEN__
+  // SDL leaves the closed device's audio node handler attached: a callback
+  // already queued would then run on the freed device once audio reopens
+  // (e.g. a hidden then shown tab), crashing in the audio callback.
+  EM_ASM({ var SDL2 = Module['SDL2']; if (SDL2 && SDL2.audio && SDL2.audio.scriptProcessorNode) SDL2.audio.scriptProcessorNode['onaudioprocess'] = null; });
+#endif
   Mix_CloseAudio();
 
 #if SDL_MIXER_MAJOR_VERSION*1000 + SDL_MIXER_MINOR_VERSION*100 + SDL_MIXER_PATCHLEVEL > 1209
