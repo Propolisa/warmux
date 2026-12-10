@@ -53,11 +53,25 @@ EM_JS(int, engine_menu_requested, (), { return !!Module.engineMenu; });
 // which the game draws (simulation steps catch up with real time in between).
 // Hidden pages get no animation frames: yield with no delay there, so that
 // online games keep running.
+// The page may call into the engine (wx_*) only while it waits at a safe
+// point, between frames or idle in a loop that expects commands: elsewhere
+// (e.g. web::Breathe in the middle of loading) a call would run inside
+// half-done work. Module.safe tells bridge.ts when it may call.
 EM_ASYNC_JS(void, yield_to_browser, (), {
   Module.frames = (Module.frames | 0) + 1; // presented frames, for fps meters
-  if (!document.hidden) return new Promise(requestAnimationFrame);
-  const channel = (Module.yieldChannel ??= new MessageChannel());
-  await new Promise((resume) => { channel.port1.onmessage = resume; channel.port2.postMessage(0); });
+  Module.safe = true;
+  if (!document.hidden) await new Promise(requestAnimationFrame);
+  else {
+    const channel = (Module.yieldChannel ??= new MessageChannel());
+    await new Promise((resume) => { channel.port1.onmessage = resume; channel.port2.postMessage(0); });
+  }
+  Module.safe = false;
+});
+// SDL_Delay at a safe point: idle loops that wait for the page's commands.
+EM_ASYNC_JS(void, wait_for_page, (int ms), {
+  Module.safe = true;
+  await new Promise((resume) => setTimeout(resume, ms));
+  Module.safe = false;
 });
 
 static std::string Str(const char* json, const std::string& path)
@@ -213,7 +227,7 @@ bool web::WaitForGame()
       (*next_map++)->LoadBasicInfo();
     SDL_PumpEvents();
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
-    SDL_Delay(50);
+    wait_for_page(50);
   }
   FitVideoToCanvas();
   game_requested = false;
@@ -318,7 +332,7 @@ bool web::ShowMenu(const char* name)
   emit("menu", ("{\"name\":" + Quote(name) + "}").c_str());
   menu_state = IN_MENU;
   do {
-    SDL_Delay(20);
+    wait_for_page(20);
     NetworkThread::Poll(); // keep the connection alive, as Menu::HandleEvents does
     SDL_PumpEvents(); // the canvas' input belongs to the menu (e.g. the Esc that closes it)
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
