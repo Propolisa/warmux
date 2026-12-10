@@ -313,12 +313,11 @@ PORT=3000 node server/cli.js           # any VPS / free Node host ($PORT); --sta
 
 Cloudflare (free account): from `server/`, `npx wrangler login`, then
 `npx wrangler deploy`; the relay is `wss://warmux-relay.<subdomain>.workers.dev`
-(set it as the UI's relay URL). For TURN (peers behind strict NATs), create a
+(CI deploys it from main and builds the page with it as the default relay,
+given the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). For TURN (peers behind strict NATs), create a
 TURN key in the dashboard (Realtime → TURN) and add it as secrets:
 `npx wrangler secret put TURN_KEY_ID` and `npx wrangler secret put
-TURN_KEY_API_TOKEN`; without them peers get STUN only. CI can deploy with
-`npx wrangler deploy` and a `CLOUDFLARE_API_TOKEN` secret ("Edit Workers"
-template). Local check: `npx wrangler dev`, then
+TURN_KEY_API_TOKEN`; without them peers get STUN only. Local check: `npx wrangler dev`, then
 `RELAY_URL=http://127.0.0.1:8787 node --test test/relay.test.js`.
 
 Native builds still use plain TCP (host:port); bridging native clients into

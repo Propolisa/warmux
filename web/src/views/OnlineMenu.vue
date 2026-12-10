@@ -15,7 +15,8 @@ interface Room { name: string; version: string; locked: boolean; players: number
 
 const TABS = [{ id: 'connect', label: 'Connect to game' }, { id: 'host', label: 'Host a game' }]
 const tab = ref('connect')
-const origin = location.origin
+// The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host).
+const origin = import.meta.env.VITE_RELAY || location.origin
 const relay = computed(() => settings.relay || origin)
 const rooms = ref<Room[]>([])
 const selected = ref('')
