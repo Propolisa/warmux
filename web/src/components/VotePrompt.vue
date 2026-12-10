@@ -4,7 +4,7 @@
 // a shrinking ring; then the verdict for a moment. Its target only watches.
 // With a controller in a match, LT brings the focus here (B gives it back).
 // On the host's page it also counts the votes.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
 import VoteIcon from './VoteIcon.vue'
 import { command, game, me, players } from '../engine/session'
 import { tick, vote, VOTE_MS } from '../engine/vote'
@@ -24,7 +24,12 @@ const ticking = setInterval(() => {
 onBeforeUnmount(() => clearInterval(ticking))
 
 const shown = computed(() => vote.current ?? vote.result)
-const target = computed(() => game.lobby?.players.find((p) => p.id === shown.value?.target))
+// Its target as last seen: one voted out leaves the lobby while its verdict shows.
+const target = ref<NonNullable<typeof game.lobby>['players'][number]>()
+watchEffect(() => {
+  const p = game.lobby?.players.find((p) => p.id === shown.value?.target)
+  if (p || target.value?.id !== shown.value?.target) target.value = p
+})
 const flag = computed(() => catalog.value?.teams.find((c) => c.id === target.value?.teams[0])?.flag)
 const ballots = computed(() => Object.values(vote.current?.ballots ?? {}))
 const mine = computed(() => vote.current?.ballots[me.value?.id ?? -1])
