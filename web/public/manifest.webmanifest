@@ -2,6 +2,7 @@
   "name": "Warmux",
   "short_name": "Warmux",
   "description": "Convivial mass murder game: free, open-source artillery battles.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
