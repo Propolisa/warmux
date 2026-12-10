@@ -9,7 +9,7 @@
 // knows: tap (target, select), drag (camera), touch and hold (weapons menu),
 // double-tap (drop a bonus box). Coach marks teach all of it (coach.ts).
 // A controller in use hides them (input/gamepad.ts), but not the "more" sheet.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import CoachMark from './CoachMark.vue'
 import Joystick from './Joystick.vue'
 import { did, gameEnded, input, offerWalkthrough, startWalkthrough, watchHesitation, type Deed } from './coach'
@@ -49,6 +49,14 @@ const lift = computed(() => {
 })
 /** The weapons menu takes the screen's middle: the thumbs' controls step aside. */
 const aside = computed(() => !mine.value || hud.menu.open)
+// The minimap (hud/Minimap.vue) keeps above the fire cluster and its weapon row.
+const ACTIONS_HEIGHT = 76 + 2 * 52 + 3 * 10 + 10 // .actions' height
+watchEffect(() => {
+  const twoAbove = twoSticks.value && !besideStick.value
+  hud.controlsTop = shown.value && !aside.value && game.phase === 'playing'
+    ? size.value[1] - EDGE - lift.value - (twoAbove ? ZONE : 0) - ACTIONS_HEIGHT : Infinity
+})
+onBeforeUnmount(() => { hud.controlsTop = Infinity })
 
 // Walking and aiming, proportional (input/axis.ts).
 const key = (action: string, pressed: boolean) => command({ type: 'key', action, pressed })

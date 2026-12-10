@@ -121,6 +121,8 @@ const weaponIcons = Object.fromEntries([...read(join(data, 'weapons.xml')).match
 // ---- in-game HUD art (hud/GameHud.vue): the wind's leaves, the teams' death flags
 useArt('interface/whitetheme/wind.png')
 for (const t of teams) useArt(`team/${t.id}/dead.png`)
+// ...and what is drawn over the world (hud/WorldOverlay.vue, hud/Minimap.vue)
+for (const f of ['interface/not_skin/background_help.png', 'interface/whitetheme/lastfire.png', 'object/medkit.png', 'object/bonus_box.png', 'interface/whitetheme/box_big.png']) useArt(f)
 
 // ---- default key bindings ---------------------------------------------------
 const cfg = read(join(data, 'warmux_default_config.xml'))

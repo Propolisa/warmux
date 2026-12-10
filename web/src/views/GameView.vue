@@ -11,6 +11,7 @@ import HelpMenu from './HelpMenu.vue'
 import TouchControls from '../touch/TouchControls.vue'
 import GameHud from '../hud/GameHud.vue'
 import WeaponsMenu from '../hud/WeaponsMenu.vue'
+import WorldOverlay from '../hud/WorldOverlay.vue'
 import { command, game, startGame } from '../engine/session'
 import { art, catalog, go, network, setup } from '../store'
 import { play } from '../sound'
@@ -66,6 +67,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
     <template v-if="game.phase === 'playing' || game.phase === 'paused'">
+      <WorldOverlay />
       <GameHud />
       <WeaponsMenu />
     </template>

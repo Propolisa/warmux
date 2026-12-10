@@ -5,6 +5,7 @@
 // Engine interface so every screen works without the wasm build.
 
 import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
+import { sink } from '../hud/frame'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
@@ -85,7 +86,21 @@ export interface EngineEvents {
   'hud-time': HudTime
   /** The weapons menu: closed, or open with its weapons (on change). */
   'weapons-menu': WeaponsMenuState
+  /** The rest of what is drawn over the world (hud/WorldOverlay.vue), on change; null out of game. */
+  overlay: Overlay | null
+  /** The characters, in the order of the per-frame data (hud/frame.ts). */
+  labels: LabelInfo[]
 }
+/** web/overlay.cpp: game messages (`time`: when, ms of game time), the map's
+ *  author (two lines, at the start), the weapon help, the fps counter, the
+ *  network wait, whether the minimap shows, and the water's color. */
+export interface Overlay {
+  messages: { text: string; color: string; time: number }[]
+  author: [string, string] | null
+  help: { id: string; text: string } | null
+  fps: string | null; waiting: string | null; minimap: boolean; water: string | null
+}
+export interface LabelInfo { team: string; name: string; color: string }
 export interface HudTeam { id: string; name: string; energy: number; max: number; rank: number; color: string; active: boolean }
 /** What the engine's bottom bar shows (web/hud.cpp). `ammo` -1: unlimited. */
 export interface Hud {
@@ -117,6 +132,8 @@ export type Command =
   // the clock), the share of the frame's height it covers, the weapons menu.
   | { type: 'hud-click' | 'hud-long-click'; target: 'character' | 'weapon' | 'clock' } | { type: 'hud-rect'; bottom: number }
   | { type: 'pick-weapon'; id: string } | { type: 'close-weapons-menu' }
+  // The minimap: centre the camera on this point (minimap pixels).
+  | { type: 'minimap'; x: number; y: number }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -173,6 +190,20 @@ export async function prefetchMap(map: string) {
 // before the game that uses it, music once a game runs.
 async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Manifest): Promise<Engine> {
   const { packs } = manifest
+  // Full resolution by default; if frames come too slowly to keep up (the GPU
+  // filling a large canvas), the canvas falls back once to the frame's own
+  // size, scaled up by the browser (economy: the whole zoom it gave up).
+  const frames: number[] = []
+  let economy = 1, run = 0, frameSize = [0, 0], slow: (() => void) | null = null
+  const tick = (d: Float32Array) => {
+    const now = performance.now()
+    if (now - (frames.at(-1) ?? 0) > 1000) { frames.length = 0; run = now } // a new game, or back from a menu
+    frames.push(now)
+    while (frames[0] < now - 3000) frames.shift()
+    frameSize = [d[0], d[1]]
+    // Judged over 3 s, past the first 5 s of a run: fewer than 40 frames a second.
+    if (economy === 1 && now - run > 5000 && frames.length < 3 * 40) slow?.()
+  }
   let resolveReady!: () => void
   const ready = new Promise<void>((resolve) => (resolveReady = resolve))
   const preloaded = new Map<string, ArrayBuffer>()
@@ -189,6 +220,9 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     },
     locateFile: (path: string) => engineUrl(path),
     getPreloadedPackage: (url: string) => preloaded.get(url.slice(url.lastIndexOf('/') + 1)),
+    // The page draws what moves over the world from these (hud/frame.ts).
+    onFrame: (d: Float32Array) => { tick(d); sink.frame(d) },
+    onMinimap: sink.minimap,
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
       emit(type, json ? JSON.parse(json) : undefined)
@@ -197,12 +231,14 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
 
   // The canvas' size in device pixels, exactly (web/bridge.cpp FitVideoToCanvas
   // makes its backing store that size, so nothing is scaled by the browser).
+  let device = [0, 0]
+  const fit = () => { if (device[0] && device[1]) module.canvasPixels = device.map((v) => Math.floor(v / economy)) }
   const pixels = new ResizeObserver(([e]) => {
     const box = e.devicePixelContentBoxSize?.[0]
     const css = [e.contentRect.width * devicePixelRatio, e.contentRect.height * devicePixelRatio]
     // Exact device pixels where reported (and plausible: emulated ratios report CSS pixels).
-    const size = box && Math.abs(box.inlineSize - css[0]) <= 1 ? [box.inlineSize, box.blockSize] : css.map(Math.round)
-    if (size[0] && size[1]) module.canvasPixels = size
+    device = box && Math.abs(box.inlineSize - css[0]) <= 1 ? [box.inlineSize, box.blockSize] : css.map(Math.round)
+    fit()
   })
   try { pixels.observe(canvas, { box: 'device-pixel-content-box' }) } catch { pixels.observe(canvas) } // Safari: CSS pixels × devicePixelRatio
 
@@ -237,6 +273,14 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     for (let c; (c = queue.shift()); ) call(...c)
   }
   const send = (name: string, arg: unknown) => { queue.push([name, arg]); if (queue.length === 1) drain() }
+  slow = () => {
+    const zoom = Math.floor(Math.min(canvas.width / frameSize[0], canvas.height / frameSize[1]))
+    if (zoom < 2) return
+    economy = zoom
+    console.info(`[warmux] ${Math.round(frames.length / 3)} fps at ${canvas.width}x${canvas.height}: the canvas falls back to the frame's size (1/${zoom})`)
+    fit()
+    send('wx_command', { type: 'resize' })
+  }
   // Music is the largest pack and optional: it streams in once a game runs (so
   // it never competes with the game's own data), and the engine starts the
   // playlist it was asked for when it lands.
