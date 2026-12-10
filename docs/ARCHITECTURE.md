@@ -61,12 +61,14 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_catalog() -> json`        | teams, maps, game modes (incl. saved ones), custom teams      |
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
-| `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network` |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat; menus: save-team, delete-team, save-mode |
+| `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay |
+| `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
-(results), `quit`, `error`, `net`, `turn` (whose turn, weapon, weapons menu
+(results; `recorded` when its replay can be saved), `quit`, `error`, `net`,
+`question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
 open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
@@ -89,20 +91,24 @@ The UI closes its menus on Esc *release*, as the engine acts on release, so
 the key never reaches the game.
 
 **In-game HUD** (`web/src/hud`, `engine/src/web/hud.cpp`). On the web the
-engine no longer draws its bottom bar, small interface and weapons menu
-(`Interface::WebHud()`; the replay toolbar stays the engine's): once a frame
+engine no longer draws its bottom bar, small interface, replay toolbar and
+weapons menu (`Interface::WebHud()`): once a frame
 `web::ReportHud()` sends what they would show, each only on change: `hud`
 (the character under the cursor or playing: name, energy of
 `init_energy`, team, head commander; the active weapon, name, ammo (-1:
 unlimited); wind -100..100; every team's energy, rank, color; `shown` (F9,
 walking), `mine` (a local human plays), `menu`), `hud-time` (turn seconds
 or null, the hourglass' `total`, `emergency`, game `clock`; at most once a
-second) and `weapons-menu` (`open`; while open `current`, `usable` and the
-weapons: id, name, category 1-7, ammo, `wait` turns). Vue draws them in
+second), `weapons-menu` (`open`; while open `current`, `usable` and the
+weapons: id, name, category 1-7, ammo, `wait` turns) and, in replays,
+`replay` (`toolbar` shown, `paused`, `speed` 1-8, `progress` 0-1). Vue draws them in
 HTML/CSS/SVG and sends the clicks back through `wx_command`: `hud-click` /
 `hud-long-click` {target: character, weapon, clock} run the bar's own click
 logic (`Interface::WebClick`), `pick-weapon` {id} is `WeaponsMenu::Pick` (as a
-click on the engine's menu), `close-weapons-menu`, and `hud-rect` {bottom}
+click on the engine's menu), `close-weapons-menu`, `replay` {action: play
+(pause/resume), stop, skip, skip-long, slower, faster, bar} is
+`Interface::ReplayClick` (`WebReplay`; `bar` is the wind's switch between
+the replay toolbar and the normal bar), and `hud-rect` {bottom}
 keeps the strength bar above the HTML bar. Right click and keys still open
 and close the menu in the engine. The HUD publishes the rectangle it covers
 as `--hud-rect-{left,top,width,height}` and `--hud-clear` on `:root` (and
@@ -124,7 +130,32 @@ position, then the boxes (layout in `hud/frame.ts`). The page applies frames
 to the DOM directly, without reactivity. Labels and the minimap are sized
 in frame pixels (`--fp`: CSS px per frame pixel), the rest like the HUD
 (`--u`). `minimap` {x, y} centres the camera. The minimap shrinks to stay
-above the touch controls (`hud.controlsTop`).
+above the touch controls (`hud.controlsTop`). Labels near the top stay
+readable (`hud/labels.ts`): held under the screen's top edge and under the
+controls marked `data-label-avoid` (minimap, pause and top touch buttons)
+while their character is below them, faded out while it is behind one.
+
+The pointer over the world is the canvas' CSS cursor: `Mouse::Draw` draws
+nothing and `pointer` {name} reports the cursors.xml pointer (the catalog's
+`cursors`: art and hotspot), '' for the standard one, `none` while hidden;
+`hud/pointer.ts` sets `--wx-cursor`, which `#canvas` reads with `!important`
+over SDL's inline cursor.
+
+**Questions** (`gui/question.cpp`: network errors, disconnection...) are
+the page's: `Question::Ask` calls `web::Ask`, which emits `question` {text,
+warning} and waits in `wait_for_page` (network polled) until `wx_command`
+`answer` (the default choice); App.vue shows it (`WxQuestion`) in game or
+not. Inside a page call nothing can wait: the question gets its default.
+
+**Replays.** As natively, the results offer "Save replay?" and the main
+menu has Replay (`views/ReplayMenu.vue`). The engine saves the finished
+game's recording at `game-over` (`/tmp/last-game.wrf`); `save-replay`
+{name, comment} writes it into the personal data dir (IndexedDB) with that
+comment and answers `replay-saved`. `wx_replays` lists them;
+`wx_start_game` {replay} plays one (`StartPlaying`, from `WaitForGame`)
+once the page mounted its map's pack, with the same page HUD; the replay's
+version and map are checked first (the engine exits on either error).
+Its end, its stop button or Quit lead back to the replays.
 
 **Canvas resolution.** The canvas' backing store is its displayed size in
 device pixels (ResizeObserver `devicePixelContentBoxSize`, else CSS size ×
