@@ -49,7 +49,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 
 <template>
   <div class="game">
-    <div v-if="game.phase === 'loading'" class="loading" :style="{ backgroundImage: `url(${art('menu/background_loading.jpg')})` }">
+    <div v-if="game.phase === 'loading'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_loading.jpg')})` }">
       <p class="huge">{{ t('loading...') }}</p>
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
@@ -101,9 +101,8 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 .overlay { position: fixed; inset: 0; z-index: var(--z-overlay); }
 .loading {
   position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-content: center; justify-items: center; gap: var(--gap);
-  background: #000 center / 100% 100% no-repeat; color: var(--c-text-light); text-shadow: var(--text-shadow);
+  color: var(--c-text-light); text-shadow: var(--text-shadow);
 }
-@media (orientation: portrait) { .loading { background-size: cover; } }
 .huge { font-size: var(--f-huge); margin-bottom: calc(40 * var(--px)); }
 .progress { width: min(80vw, calc(400 * var(--px))); height: calc(12 * var(--px)); border: 1px solid #000; background: rgb(153 153 153 / 0.4); }
 .progress i { display: block; height: 100%; background: var(--c-annulus); transition: width var(--dur); }

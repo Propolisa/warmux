@@ -81,3 +81,14 @@ kbd {
   background: linear-gradient(#f5ecb5, #d8cb7c); border: 1px solid #8a7d3a; border-radius: 0.4em;
   box-shadow: 0 2px 0 #8a7d3a;
 }
+
+/* A full-screen menu picture (menu/background_*.jpg, set as --scene): stretched
+   like the original in landscape; in portrait shown whole on top (title and
+   logo never cropped), continued below by its own bottom-edge colors. */
+.wx-scene { background: #000 var(--scene) center / 100% 100% no-repeat; }
+@media (orientation: portrait) {
+  .wx-scene {
+    background: var(--scene) center top / 100% auto no-repeat,
+      linear-gradient(to right, rgb(54 80 32), rgb(87 108 67), rgb(120 137 103));
+  }
+}
