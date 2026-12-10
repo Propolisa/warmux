@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The game: engine canvas (owned by App.vue), a pause button, the touch
 // controls, and the overlays the engine's events drive — loading, pause (pause_menu.cpp),
-// results (results_menu.cpp) and errors.
+// results (results_menu.cpp, with its "Save replay?" tab) and errors. Also
+// plays a saved replay (the Replay screen's choice) with the same HUD.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
 import WxMenu from '../components/WxMenu.vue'
@@ -13,7 +14,8 @@ import GameHud from '../hud/GameHud.vue'
 import WeaponsMenu from '../hud/WeaponsMenu.vue'
 import WorldOverlay from '../hud/WorldOverlay.vue'
 import { command, game, startGame } from '../engine/session'
-import { art, catalog, go, network, setup } from '../store'
+import WxQuestion from '../components/WxQuestion.vue'
+import { art, catalog, go, network, replayToWatch, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -21,10 +23,16 @@ const canvas = () => document.getElementById('canvas') as HTMLCanvasElement
 const sub = ref<'' | 'options' | 'help'>('')
 const resultsTab = ref('podium')
 
+// A replay to watch (ReplayMenu), else a game of the setup.
+const watching = replayToWatch.value
+replayToWatch.value = undefined
 onMounted(() => {
   canvas().focus()
-  startGame({ ...setup, network: network.value })
+  startGame(watching ? { ...setup, map: watching.map, replay: watching.file, network: undefined } : { ...setup, network: network.value })
 })
+// After a replay (its end, its stop button, Quit): back to the replays.
+game.watching = !!watching
+const done = () => go(watching ? 'replay' : 'main')
 onBeforeUnmount(() => { if (game.phase !== 'results') command({ type: 'quit' }) })
 
 // The engine pauses (Esc, the clock of its control bar, F1, the options key)
@@ -33,7 +41,7 @@ watch(() => game.phase === 'paused' && game.menu, (menu) => { if (menu) sub.valu
 function pause() { play('clic'); command({ type: 'pause' }) }
 function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
 function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
-function quit() { play('cancel'); go('main') } // unmounting quits the engine's game
+function quit() { play('cancel'); done() } // unmounting quits the engine's game
 // Esc closes the menus, as in the original (the engine handles it in game).
 // On release, like the engine: its keyup then lands in the menu, not the game.
 const onKey = (e: KeyboardEvent) => {
@@ -53,6 +61,33 @@ const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id
 const winner = computed(() => team(game.results?.winner ?? null))
 const winnerPlayer = computed(() => setup.teams.find((t) => t.id === game.results?.winner)?.name)
 const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
+
+// ResultsMenu's "Save replay?" tab: a file name ("Record %Y-%m-%d %HH%Mm%S.wrf")
+// and a comment, saved by the Save button (or OK on this tab).
+const tabs = computed(() => [{ id: 'podium', label: 'Podium' }, { id: 'stats', label: 'Team stats' },
+  ...(game.results?.recorded ? [{ id: 'replay', label: 'Save replay?' }] : [])])
+const pad = (n: number) => String(n).padStart(2, '0')
+const now = new Date()
+const replayName = ref(`Record ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}H${pad(now.getMinutes())}m${pad(now.getSeconds())}.wrf`)
+const replayComment = ref(t('I like WarMUX :)'))
+const saveMessage = ref<{ text: string; warning: boolean } | null>(null)
+let leaveAfterSave = false
+function saveReplay(leave = false) {
+  if (!replayName.value.trim()) return void (saveMessage.value = { text: 'Invalid filename', warning: true })
+  play('clic')
+  leaveAfterSave = leave
+  command({ type: 'save-replay', name: replayName.value.trim(), comment: replayComment.value })
+}
+watch(() => game.replaySaved, (r) => {
+  if (!r) return
+  saveMessage.value = r.status === 'saved' ? { text: 'Replay saved', warning: false }
+    : { text: r.status === 'invalid' ? 'Invalid filename' : 'Failed to save replay', warning: true }
+  game.replaySaved = null
+  if (r.status !== 'saved') leaveAfterSave = false
+})
+function closeSaveMessage() { saveMessage.value = null; if (leaveAfterSave) done() }
+// OK saves on the replay tab (ResultsMenu::signal_ok), then leaves.
+function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : done() }
 </script>
 
 <template>
@@ -65,7 +100,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
       <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : t(game.progress.label) }}</p>
     </div>
 
-    <button v-if="game.phase === 'playing'" type="button" class="pause-btn" :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
+    <button v-if="game.phase === 'playing'" type="button" class="pause-btn" data-label-avoid :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
     <template v-if="game.phase === 'playing' || game.phase === 'paused'">
       <WorldOverlay />
       <GameHud />
@@ -86,14 +121,19 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
       </div>
     </div>
 
-    <WxMenu v-if="game.phase === 'results' && game.results" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
-      <WxTabs v-model="resultsTab" :tabs="[{ id: 'podium', label: 'Podium' }, { id: 'stats', label: 'Team stats' }]">
+    <WxMenu v-if="game.phase === 'results' && game.results" class="overlay" :ok="true" :cancel="false" @ok="resultsOk">
+      <WxTabs v-model="resultsTab" :tabs="tabs">
         <div v-if="resultsTab === 'podium'" class="podium">
           <p class="title big">{{ t('Winner') }}</p>
           <img v-if="winner?.flag" class="flag" :src="winner.flag" alt="" />
           <p class="bold">{{ winner?.name ?? t('Nobody!') }}</p>
           <p v-if="winnerPlayer" class="small">{{ t('Controlled by: ') }}{{ winnerPlayer }}</p>
           <img class="podium-img" :src="art('menu/podium.png')" alt="" />
+        </div>
+        <div v-else-if="resultsTab === 'replay'" class="save-replay">
+          <button type="button" class="save" :style="{ backgroundImage: `url(${art('menu/save.png')})` }" :aria-label="t('Save')" :title="t('Save')" @click="saveReplay()" />
+          <label class="field"><span>{{ t('Filename:') }}</span><input v-model="replayName" class="wx-input" maxlength="120" @keydown.enter="saveReplay()" /></label>
+          <label class="field"><span>{{ t('Comment:') }}</span><input v-model="replayComment" class="wx-input" maxlength="200" @keydown.enter="saveReplay()" /></label>
         </div>
         <table v-else class="stats">
           <tr v-for="t in game.results.teams" :key="t.id">
@@ -104,6 +144,8 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
         </table>
       </WxTabs>
     </WxMenu>
+
+    <WxQuestion v-if="saveMessage" :message="saveMessage.text" :warning="saveMessage.warning" @close="closeSaveMessage" />
 
     <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
       <div class="wx-box error"><p class="title">Error</p><p>{{ game.error }}</p></div>
@@ -136,4 +178,12 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 .stats td { padding: 2px var(--gap); }
 .stats img { width: 32px; }
 .error { max-width: 40rem; margin: auto; }
+/* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
+.save-replay {
+  display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);
+  align-items: center; font-size: var(--f-medium);
+}
+.save { grid-row: span 2; width: calc(64 * var(--px)); height: calc(64 * var(--px)); border: var(--border) solid var(--c-box-border); padding: 0; background: center / contain no-repeat; }
+.save:hover { border-color: var(--c-hover-frame); }
+.field { display: grid; grid-template-columns: minmax(5.5em, auto) 1fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 </style>

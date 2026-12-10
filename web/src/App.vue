@@ -7,15 +7,18 @@ import { catalog, catalogError, view, type View } from './store'
 import MainMenu from './views/MainMenu.vue'
 import LocalSetup from './views/LocalSetup.vue'
 import OnlineMenu from './views/OnlineMenu.vue'
+import ReplayMenu from './views/ReplayMenu.vue'
 import OptionsMenu from './views/OptionsMenu.vue'
 import HelpMenu from './views/HelpMenu.vue'
 import CreditsMenu from './views/CreditsMenu.vue'
 import GameView from './views/GameView.vue'
 import TitleBar from './components/TitleBar.vue'
 import PadToast from './input/PadToast.vue'
+import WxQuestion from './components/WxQuestion.vue'
+import { answer, game } from './engine/session'
 
 const VIEWS: Record<View, Component> = {
-  main: MainMenu, local: LocalSetup, online: OnlineMenu, options: OptionsMenu,
+  main: MainMenu, local: LocalSetup, online: OnlineMenu, replay: ReplayMenu, options: OptionsMenu,
   help: HelpMenu, credits: CreditsMenu, game: GameView,
 }
 const current = computed(() => VIEWS[view.value])
@@ -29,6 +32,8 @@ const current = computed(() => VIEWS[view.value])
     <component :is="current" :key="view" />
   </Transition>
   <PadToast />
+  <!-- The engine's questions (gui/question.cpp), in game or not: it waits for the answer. -->
+  <WxQuestion v-if="game.question" :key="game.question.text" class="engine-question" :message="game.question.text" :warning="game.question.warning" @close="answer" />
 </template>
 
 <style>
@@ -36,7 +41,9 @@ const current = computed(() => VIEWS[view.value])
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-canvas);
   display: block; background: #000; touch-action: none; outline: none;
   image-rendering: pixelated; /* drawn at its device-pixel size: never smoothed */
+  cursor: var(--wx-cursor, auto) !important; /* the engine's pointer (hud/pointer.ts), over SDL's inline one */
 }
+.engine-question { z-index: calc(var(--z-overlay) + 1); }
 .fatal { padding: var(--s-5); text-align: center; }
 .fade-enter-active, .fade-leave-active { transition: opacity var(--dur-2) var(--ease); }
 .fade-enter-from, .fade-leave-to { opacity: 0; }

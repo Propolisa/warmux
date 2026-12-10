@@ -4,7 +4,7 @@
 import { reactive, ref, watch } from 'vue'
 import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
 
-export const VIEWS = ['main', 'local', 'online', 'options', 'help', 'credits', 'game'] as const
+export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
 
 export function persisted<T extends object>(key: string, defaults: T): T {
@@ -71,6 +71,8 @@ export function addTeam(player: PlayerKind = 'ai') {
 
 /** Network block of the game being started (set by the Online screen). */
 export const network = ref<NetworkSetup | undefined>()
+/** The saved replay to watch instead of a game (set by the Replay screen): its file and map. */
+export const replayToWatch = ref<{ file: string; map: string } | undefined>()
 
 // ---- navigation -------------------------------------------------------------
 const fromHash = (): View => {

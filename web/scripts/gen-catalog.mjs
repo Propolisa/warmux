@@ -124,6 +124,11 @@ for (const t of teams) useArt(`team/${t.id}/dead.png`)
 // ...and what is drawn over the world (hud/WorldOverlay.vue, hud/Minimap.vue)
 for (const f of ['interface/not_skin/background_help.png', 'interface/whitetheme/lastfire.png', 'object/medkit.png', 'object/bonus_box.png', 'interface/whitetheme/box_big.png']) useArt(f)
 
+// ...the mouse pointers over the world (cursors.xml: file and hotspot)
+const cursors = Object.fromEntries([...read(join(data, 'cursors.xml')).matchAll(/<mouse_cursor\b[^>]*>/g)]
+  .map(([m]) => [attr(m, 'name'), { file: attr(m, 'file'), x: Number(attr(m, 'x')), y: Number(attr(m, 'y')) }])
+  .filter(([, c]) => useArt(c.file)))
+
 // ---- default key bindings ---------------------------------------------------
 const cfg = read(join(data, 'warmux_default_config.xml'))
 const kb = cfg.match(/<section name="default_keyboard_layout">([\s\S]*?)<\/section>/)?.[1] ?? ''
@@ -178,7 +183,7 @@ const credits = ['team', 'contributors', 'thanks'].map((group) => ({
 
 // ---- UI art, sounds, font (paths as in engine/data, see useArt) ----------
 for (const f of readdirSync(join(data, 'menu'))) if (/\.(png|jpg)$/.test(f) && !f.startsWith('help_')) useArt(`menu/${f}`)
-for (const f of ['help_team_selection.jpg', 'help_game_mode.jpg', 'help_ingame.jpg', 'help_interface.png', 'help_touch_interface.png', 'help_minimap.png']) useArt(`menu/${f}`)
+for (const f of ['help_team_selection.jpg', 'help_game_mode.jpg', 'help_ingame.jpg', 'help_interface.png', 'help_touch_interface.png', 'help_replay.png', 'help_minimap.png']) useArt(`menu/${f}`)
 // Touch controls: the original touch bar's buttons, the pointing hand of the coach marks.
 for (const f of ['interface/not_skin/background_control_interface.png', 'interface/whitetheme/cursors/hand-cursor.png']) useArt(f)
 for (const f of ['cancel', 'clic', 'error', 'ok']) useArt(`sound/default/misc/${f}.ogg`)
@@ -204,7 +209,7 @@ function engineVersion() {
 }
 const version = engineVersion()
 
-const catalog = { version, teams, maps, gameModes, weaponIcons, keyBindings, languages, credits, art }
+const catalog = { version, teams, maps, gameModes, weaponIcons, cursors, keyBindings, languages, credits, art }
 mkdirSync(pub, { recursive: true })
 writeFileSync(join(pub, 'catalog.json'), JSON.stringify(catalog))
 console.log(`catalog: ${teams.length} teams, ${maps.length} maps, ${gameModes.length} modes, ${languages.length} languages; ${copied} assets copied`)

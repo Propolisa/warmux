@@ -5,8 +5,13 @@
 // hourglass and the game clock, the wind, and every team's energy. Hidden by
 // F9 or while walking, it slides down and the small panel (wind and timer)
 // rises, as the engine's does. Its clicks are the engine's (hud-click).
+// In replays the replay toolbar (Interface::DrawReplayInfo) takes its place:
+// play/pause, stop, the progress bar (a click skips 30 s, a long one 60 s),
+// the clocks, the wind (a click shows the normal bar, whose wind brings the
+// toolbar back), slower, faster and the speed.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hourglass from './Hourglass.vue'
+import ReplayIcon from './ReplayIcon.vue'
 import { energyColor, hud, publishRect, windColor } from './hud'
 import { command, game } from '../engine/session'
 import { art, catalog } from '../store'
@@ -20,6 +25,10 @@ const weaponIcon = computed(() => bar.value && catalog.value?.weaponIcons[bar.va
 const percent = computed(() => (bar.value ? Math.max(0, Math.min(100, (100 * bar.value.energy) / Math.max(1, bar.value.maxEnergy))) : 0))
 const stock = computed(() => (bar.value?.ammo === -1 ? t('(unlimited)') : `${t('Stock:')}${bar.value?.ammo ?? 0}`))
 const wind = computed(() => bar.value?.wind ?? 0)
+const replay = computed(() => hud.replay)
+const toolbar = computed(() => !!replay.value?.toolbar)
+type ReplayAction = 'play' | 'stop' | 'skip' | 'skip-long' | 'slower' | 'faster' | 'bar'
+const rp = (action: ReplayAction) => command({ type: 'replay', action })
 
 // Layout: one row like the original where it fits, else two rows (portrait).
 const barBox = ref<HTMLElement>()
@@ -32,7 +41,7 @@ function layout() {
   const panel = el.firstElementChild
   const u = (panel && parseFloat(getComputedStyle(panel).borderTopLeftRadius) / 15) || 1 // its radius is 15 engine pixels
   // character ≥ 140 + weapon ~140 + clock 64 + wind 86 + teams + borders, in engine pixels
-  const need = 140 + 140 + 64 + 86 + Math.min(174, teamCount.value * 30 + 8) + 6
+  const need = toolbar.value ? 615 : 140 + 140 + 64 + 86 + Math.min(174, teamCount.value * 30 + 8) + 6
   stacked.value = el.clientWidth / u < need
 }
 
@@ -58,7 +67,7 @@ onBeforeUnmount(() => {
   removeEventListener('resize', refresh)
   publishRect({ left: 0, top: 0, width: 0, height: 0 }, 0)
 })
-watch(() => [bar.value?.shown, !!bar.value, teamCount.value, game.phase], () => nextTick(refresh))
+watch(() => [bar.value?.shown, !!bar.value, teamCount.value, game.phase, toolbar.value], () => nextTick(refresh))
 watch(barBox, (el) => { if (el) { observer?.observe(el); nextTick(refresh) } })
 watch(smallBox, (el) => { if (el) observer?.observe(el) })
 
@@ -69,21 +78,25 @@ watch([() => game.turn, () => hud.rect], () => {
 }, { immediate: true })
 
 // A press is a click, or a long click once held 600 ms (Mouse::LongClick).
-type Target = 'character' | 'weapon' | 'clock'
+// The replay's progress bar skips (ReplayClick's skip_button).
+type Target = 'character' | 'weapon' | 'clock' | 'skip'
+const click = (target: Target, long: boolean) => target === 'skip'
+  ? rp(long ? 'skip-long' : 'skip')
+  : command({ type: long ? 'hud-long-click' : 'hud-click', target })
 let hold: { target: Target; timer: number } | null = null
 function down(e: PointerEvent, target: Target) {
   if (e.button !== 0) return
-  hold = { target, timer: setTimeout(() => { command({ type: 'hud-long-click', target }); hold = null }, 600) }
+  hold = { target, timer: setTimeout(() => { click(target, true); hold = null }, 600) }
 }
 function up(target: Target) {
   if (hold?.target !== target) return
   clearTimeout(hold.timer)
   hold = null
-  command({ type: 'hud-click', target })
+  click(target, false)
 }
 function cancel() { if (hold) clearTimeout(hold.timer); hold = null }
 // Keyboard activation (Enter, Space): a click.
-const key = (e: MouseEvent, target: Target) => { if (e.detail === 0) command({ type: 'hud-click', target }) }
+const key = (e: MouseEvent, target: Target) => { if (e.detail === 0) click(target, false) }
 // A right click anywhere opens the weapons menu, as on the battlefield.
 const menu = () => command({ type: 'weapons-menu' })
 const press = (target: Target) => ({
@@ -96,7 +109,30 @@ const press = (target: Target) => ({
   <div v-if="bar && game.phase !== 'loading'" class="hud" :class="{ stacked }" :style="{ '--n': teamCount }" @contextmenu.prevent="menu">
     <!-- The bar; its box stays put (measured), the panel inside slides. -->
     <div ref="barBox" class="dock">
-      <section class="bar panel" :class="{ down: !bar.shown }" :aria-hidden="!bar.shown" :inert="!bar.shown">
+      <section v-if="replay && toolbar" class="replay panel" :aria-label="t('Replay')">
+        <button type="button" class="rbtn play" :aria-label="t(replay.paused ? 'Play' : 'Pause')" :aria-pressed="!replay.paused" @click="rp('play')">
+          <ReplayIcon :kind="replay.paused ? 'play' : 'pause'" />
+        </button>
+        <button type="button" class="rbtn stop" :aria-label="t('Stop')" @click="rp('stop')"><ReplayIcon kind="stop" /></button>
+        <button type="button" class="skip" :aria-label="t('Skip')" v-bind="press('skip')">
+          <span class="progress" role="progressbar" :aria-valuenow="Math.round(replay.progress * 100)" aria-valuemin="0" aria-valuemax="100">
+            <i :style="{ width: `${replay.progress * 100}%` }" />
+          </span>
+        </button>
+        <button type="button" class="clock" :class="{ emergency: time?.emergency }" :aria-label="t('Pause')" v-bind="press('clock')">
+          <span class="turn" :class="{ off: time?.turn == null }" role="timer">{{ time?.turn ?? '' }}</span>
+          <Hourglass class="glass" :left="time?.turn ?? 0" :total="time?.total ?? 0" :emergency="!!time?.emergency" />
+          <span class="global" role="timer">{{ time?.clock ?? '0:00' }}</span>
+        </button>
+        <button type="button" class="wind" :aria-label="t('Wind')" :title="`${t('Wind')}: ${wind}`" @click="rp('bar')">
+          <img class="leaves" :src="art('interface/whitetheme/wind.png')" alt="" draggable="false" />
+          <span class="gauge"><i :style="{ left: `${50 + Math.min(0, wind) / 2}%`, width: `${Math.abs(wind) / 2}%`, background: windColor(wind) }" /></span>
+        </button>
+        <button type="button" class="rbtn slower" :aria-label="t('Slower')" :disabled="replay.speed <= 1" @click="rp('slower')"><ReplayIcon kind="play" /></button>
+        <button type="button" class="rbtn faster" :aria-label="t('Faster')" :disabled="replay.speed >= 8" @click="rp('faster')"><ReplayIcon kind="fast" /></button>
+        <span class="speed" role="status">x{{ replay.speed }}</span>
+      </section>
+      <section v-else class="bar panel" :class="{ down: !bar.shown }" :aria-hidden="!bar.shown" :inert="!bar.shown">
         <button type="button" class="who" :aria-label="`${bar.character}, ${bar.teamName}`" v-bind="press('character')">
           <img class="flag" :src="flag(bar.team, bar.energy === 0)" alt="" draggable="false" />
           <span class="info">
@@ -122,10 +158,13 @@ const press = (target: Target) => ({
           <span class="global" role="timer">{{ time?.clock ?? '0:00' }}</span>
         </button>
 
-        <div class="wind" role="meter" :aria-label="t('Wind')" :aria-valuenow="wind" aria-valuemin="-100" aria-valuemax="100">
+        <component
+          :is="replay ? 'button' : 'div'" class="wind" :role="replay ? undefined : 'meter'" :aria-label="t('Wind')"
+          :aria-valuenow="wind" aria-valuemin="-100" aria-valuemax="100" v-bind="replay ? { type: 'button', onClick: () => rp('bar') } : {}"
+        >
           <img class="leaves" :src="art('interface/whitetheme/wind.png')" alt="" draggable="false" />
           <span class="gauge"><i :style="{ left: `${50 + Math.min(0, wind) / 2}%`, width: `${Math.abs(wind) / 2}%`, background: windColor(wind) }" /></span>
-        </div>
+        </component>
 
         <ol class="teams">
           <li
@@ -287,6 +326,51 @@ img { -webkit-user-drag: none; }
 .small.down { transition: translate 100ms linear, visibility 0s 100ms; }
 .small .gauge { left: calc(7 * var(--u)); top: calc(9 * var(--u)); }
 .small .turn { position: absolute; left: calc(96 * var(--u)); top: calc(7 * var(--u)); }
+
+/* --- the replay toolbar (not_skin/background_replay.png, 615 × 79): play at
+       10, stop at 72 (64 wide), the progress bar at 149 (128 × 11, from 35
+       down), the clocks in the middle, the wind at 343, slower at 433 (49),
+       faster at 482 (64), the speed (FONT_HUGE, bold, red) centred at 576 --- */
+.replay {
+  height: calc(79 * var(--u)); margin-bottom: max(2px, calc(2 * var(--u)));
+  display: grid; align-items: stretch;
+  grid-template-columns: calc(10 * var(--u)) calc(62 * var(--u)) calc(64 * var(--u)) calc(13 * var(--u)) calc(128 * var(--u))
+    minmax(calc(64 * var(--u)), 1fr) calc(86 * var(--u)) calc(4 * var(--u)) calc(49 * var(--u)) calc(64 * var(--u)) calc(64 * var(--u));
+  grid-template-areas: '. play stop . skip clock wind . slower faster speed';
+  font-size: calc(12 * var(--u));
+}
+.rbtn { display: grid; place-items: center; padding: calc(11 * var(--u)) calc(4 * var(--u)) calc(12 * var(--u)); }
+.rbtn:disabled { cursor: default; filter: saturate(0.35) opacity(0.6); }
+.rbtn:not(:disabled):active .ri, .skip:active .progress { translate: 0 calc(1 * var(--u)); }
+.play { grid-area: play; padding-right: calc(16 * var(--u)); }
+.stop { grid-area: stop; padding: calc(14 * var(--u)) calc(6 * var(--u)) calc(13 * var(--u)); }
+.slower { grid-area: slower; padding-inline: calc(4 * var(--u)) calc(1 * var(--u)); }
+.faster { grid-area: faster; padding-inline: calc(1 * var(--u)) calc(4 * var(--u)); }
+.skip { grid-area: skip; position: relative; }
+.progress {
+  position: absolute; left: 0; right: 0; top: calc(35 * var(--u)); height: calc(11 * var(--u)); box-sizing: border-box;
+  border: max(1px, calc(1 * var(--u))) solid rgb(8 8 8 / 0.92); border-radius: calc(3 * var(--u));
+  background: rgb(255 255 255 / 0.49); overflow: hidden;
+}
+.progress i { position: absolute; inset: 0 auto 0 0; background: rgb(255 0 0); } /* primary_red_color */
+.replay .clock { grid-area: clock; grid-template-rows: calc(18 * var(--u)) minmax(0, 1fr) calc(21 * var(--u)); }
+.replay .global { font-size: calc(21 * var(--u)); }
+.replay .wind { grid-area: wind; }
+.speed {
+  grid-area: speed; align-self: center; justify-self: center;
+  font-size: calc(32 * var(--u)); color: rgb(255 0 0); text-shadow: 0.08em 0.08em 0 #000; /* FONT_HUGE, bold, shadowed */
+}
+/* Two rows on narrow screens: the buttons and the progress, then the clocks and the speed */
+.stacked .replay {
+  height: auto; grid-template-rows: calc(52 * var(--u)) calc(44 * var(--u));
+  grid-template-columns: calc(52 * var(--u)) calc(52 * var(--u)) minmax(0, 1fr) calc(44 * var(--u)) calc(56 * var(--u)) calc(60 * var(--u));
+  grid-template-areas: 'play stop skip skip slower faster' 'clock clock wind wind speed speed';
+}
+.stacked .replay .rbtn { padding: calc(6 * var(--u)); }
+.stacked .progress { top: calc(20 * var(--u)); left: calc(6 * var(--u)); right: calc(6 * var(--u)); }
+.stacked .replay .clock { justify-content: start; }
+.stacked .replay .wind { justify-self: center; width: calc(86 * var(--u)); }
+.stacked .speed { font-size: calc(26 * var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
   .panel, .panel.down, .small, .teams li, .tbar i { transition: none; }

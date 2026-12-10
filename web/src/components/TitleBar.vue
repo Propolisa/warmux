@@ -10,7 +10,7 @@ import { t } from '../i18n'
 
 watchEffect(() => bindTitlebarCss(titlebar, document.documentElement.style))
 const TITLES: Record<View, string> = {
-  main: '', local: 'Play', online: 'Network Game', options: 'Options', help: 'Help', credits: 'Credits', game: '',
+  main: '', local: 'Play', online: 'Network Game', replay: 'Replay', options: 'Options', help: 'Help', credits: 'Credits', game: '',
 }
 const subtitle = computed(() => (view.value === 'game' ? (game.phase === 'paused' ? 'Pause' : '') : TITLES[view.value]))
 </script>

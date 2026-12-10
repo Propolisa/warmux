@@ -21,6 +21,7 @@ export interface Catalog {
   art: Record<string, string>
   teams: Team[]; maps: MapInfo[]; gameModes: GameMode[]; keyBindings: KeyBinding[]
   weaponIcons: Record<string, string> // weapon id -> engine/data path
+  cursors: Record<string, { file: string; x: number; y: number }> // cursors.xml: pointer name -> engine/data path, hotspot
   actions: { action: string; label: string; arg?: number }[] // key binding rows, label a msgid
   keyNames: string[] // the engine's key names
   languages: { code: string; name: string }[]
@@ -39,7 +40,14 @@ export interface GameRules {
 export type WeaponRules = Record<string, Record<string, number>>
 export interface GameSetup {
   map: string; mode: string; rules?: GameRules & { weapons?: WeaponRules }; teams: TeamSetup[]; network?: NetworkSetup
+  /** A saved replay (ReplayFile.file) to play instead; `map` is then its map. */
+  replay?: string
 }
+/** A saved replay (wx_replays, ReplayMenu): `date` in seconds since 1970, `duration` in ms;
+ *  `playable`: recorded by this engine version (LoadReplay refuses others). */
+export type ReplayFile = { file: string } & (
+  | { valid: true; version: string; playable: boolean; date: number; duration: number; comment: string; map: string; teams: string[] }
+  | { valid: false; error: string })
 
 /** Options menu values (options_menu.cpp); `resolution` is the internal height (0: auto). */
 export interface Config {
@@ -58,7 +66,8 @@ export interface WeaponConfig { id: string; name: string; ammo: number; settings
 export interface ModeConfig extends GameRules { weapons: WeaponConfig[] }
 
 export interface TeamResult { id: string; name: string; energy: number; alive: boolean }
-export interface Results { winner: string | null; teams: TeamResult[] }
+/** `recorded`: the game's replay can be saved (save-replay); `replay`: a replay was watched. */
+export interface Results { winner: string | null; teams: TeamResult[]; recorded?: boolean; replay?: boolean }
 
 /** Engine → UI events (`stage` from the module loader, the rest from the engine). */
 export interface EngineEvents {
@@ -90,7 +99,18 @@ export interface EngineEvents {
   overlay: Overlay | null
   /** The characters, in the order of the per-frame data (hud/frame.ts). */
   labels: LabelInfo[]
+  /** The replay toolbar (hud/ReplayBar.vue), on change; null out of replays. */
+  replay: ReplayState | null
+  /** A question of the engine (gui/question.cpp): it waits for `answer`. */
+  question: { text: string; warning: boolean }
+  /** After `save-replay`. */
+  'replay-saved': { status: 'saved' | 'failed' | 'invalid'; name: string }
+  /** The pointer over the world (Mouse): a cursors.xml name, '' standard, 'none' hidden. */
+  pointer: { name: string }
 }
+/** Interface::DrawReplayInfo: `toolbar` shown (else the normal bar), paused,
+ *  speed 1-8, `progress` 0-1 of the replay's duration. */
+export interface ReplayState { toolbar: boolean; paused: boolean; speed: number; progress: number }
 /** web/overlay.cpp: game messages (`time`: when, ms of game time), the map's
  *  author (two lines, at the start), the weapon help, the fps counter, the
  *  network wait, whether the minimap shows, and the water's color. */
@@ -134,6 +154,12 @@ export type Command =
   | { type: 'pick-weapon'; id: string } | { type: 'close-weapons-menu' }
   // The minimap: centre the camera on this point (minimap pixels).
   | { type: 'minimap'; x: number; y: number }
+  // The replay toolbar's buttons (Interface::ReplayClick); `bar` switches to the normal bar and back.
+  | { type: 'replay'; action: 'play' | 'stop' | 'skip' | 'skip-long' | 'slower' | 'faster' | 'bar' }
+  // The answer to the engine's question (default: its default choice).
+  | { type: 'answer'; value?: number }
+  // The last game's replay, saved under `name` (results' "Save replay?").
+  | { type: 'save-replay'; name: string; comment: string }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -145,6 +171,8 @@ export interface Engine {
   catalog(): LiveCatalog
   /** A game mode (built-in or saved) as its file sets it; null during a game. */
   gameMode(mode: string): ModeConfig | null
+  /** The saved replays, newest first. */
+  replays(): ReplayFile[]
 }
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
@@ -297,14 +325,15 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       send('wx_set_config', config)
     },
     async startGame(setup) {
-      const map = await resolveMap(setup.map)
-      drawn = ''
+      const map = setup.replay ? setup.map : await resolveMap(setup.map)
+      if (!setup.replay) drawn = ''
       await mount(`map-${map}`)
-      send('wx_start_game', { ...setup, map })
+      send('wx_start_game', setup.replay ? { replay: setup.replay } : { ...setup, map })
       loadMusic()
     },
     command: (cmd) => send('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
+    replays: () => JSON.parse(call('wx_replays', '')),
   }
 }

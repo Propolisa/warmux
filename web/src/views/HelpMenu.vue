@@ -2,7 +2,7 @@
 // HelpMenu (menu/help_menu.cpp). Figure tabs keep the original pictures with
 // the original captions as real text at the engine's coordinates (x center,
 // y center, width, in the picture's pixels; 800 wide). The keyboard figure is
-// rebuilt as keycaps. The replay tab is left out: there are no replays here.
+// rebuilt as keycaps.
 // The touch and controller tabs list the web's touch and controller controls
 // (their walkthroughs' steps).
 import { ref } from 'vue'
@@ -43,6 +43,13 @@ const FIGURES: Record<string, { img: string; size: number; height?: number; capt
     ['Current weapon and ammo left, long click to display its help.\nClick to open selection menu.', 238, 392, 474],
     ['Time left in this turn and time elapsed since game start.\nClick to pause', 639, 392, 315],
   ] },
+  replay: { img: 'menu/help_replay.png', size: 32, height: 461, captions: [
+    ['Switch between classical and replay interface', 415, 37, 707],
+    ['Right button to resume/pause replay.\nSquare right button to immediately exit it.', 230, 138, 445],
+    ['Change replay speed.\nRight part displays current speed.', 624, 138, 327],
+    ['Replay progress bar, not used for precise seeking.\nShort click for a +30s jump, long for +60s jump.', 238, 375, 475],
+    ['Current turn time info.\nClick to launch the pause menu.', 640, 375, 315],
+  ] },
   minimap: { img: 'menu/help_minimap.png', size: 40, captions: [
     ['Area currently displayed', 205, 270, 405],
     ['Position of the characters.\nA circle surrounds the active character.', 610, 335, 375],
@@ -81,7 +88,7 @@ const SHORTKEYS: [string[], string][] = [
 const TABS = [
   { id: 'game', label: 'Game menu' }, { id: 'mode', label: 'Game mode' },
   { id: 'ingame', label: 'Ingame display' }, { id: 'interface', label: 'Interface' },
-  { id: 'touch', label: 'Touch controls' }, { id: 'pad', label: 'Controller' }, { id: 'minimap', label: 'Minimap' },
+  { id: 'touch', label: 'Touch controls' }, { id: 'pad', label: 'Controller' }, { id: 'replay', label: 'Replay controls' }, { id: 'minimap', label: 'Minimap' },
   { id: 'keyboard', label: 'Keyboard' }, { id: 'controls', label: 'Current controls' },
 ]
 const tab = ref('game')

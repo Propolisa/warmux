@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // main_menu.cpp: a bordered box of picture buttons (4 per row) centered on
 // background_main.jpg, version and website in orange at the bottom.
-// (Benchmark, Replay and Quit have no meaning in a browser tab.)
+// (Benchmark and Quit have no meaning in a browser tab.)
 import WxButtonPic from '../components/WxButtonPic.vue'
 import { art, go, type View } from '../store'
 import { play } from '../sound'
@@ -11,6 +11,7 @@ import { t } from '../i18n'
 const ITEMS: { view: View; label: string; icon: string }[] = [
   { view: 'local', label: 'Play', icon: 'menu/i_play.png' },
   { view: 'online', label: 'Network Game', icon: 'menu/i_network.png' },
+  { view: 'replay', label: 'Replay', icon: 'menu/i_replay.png' },
   { view: 'options', label: 'Options', icon: 'menu/i_options.png' },
   { view: 'help', label: 'Help', icon: 'menu/i_help.png' },
   { view: 'credits', label: 'Credits', icon: 'menu/i_credits.png' },

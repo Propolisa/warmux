@@ -3,11 +3,12 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { watch as watchDownloads } from './loader'
-import { go, settings, view } from '../store'
+import { art, catalog, go, settings, view } from '../store'
 import { language } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
+import { applyPointer, pointerCss } from '../hud/pointer'
 
 type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -24,6 +25,12 @@ export const game = reactive({
   turn: null as Turn | null,
   /** Total energy of the local players' teams (-1 out of game), to feel hits. */
   energy: -1,
+  /** The engine's question it waits on (gui/question.cpp), until answered. */
+  question: null as EngineEvents['question'] | null,
+  /** A saved replay is being watched (its end leads back to the replays). */
+  watching: false,
+  /** The outcome of the last save-replay. */
+  replaySaved: null as EngineEvents['replay-saved'] | null,
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -63,13 +70,17 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'game-started': game.phase = 'playing'; break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
-    case 'quit': if (view.value === 'game') go('main'); break
+    case 'quit': if (view.value === 'game') go(game.watching ? 'replay' : 'main'); break
     case 'turn': game.turn = d; break
     case 'hud': hud.bar = d; break
     case 'hud-time': hud.time = d; break
     case 'weapons-menu': hud.menu = d; break
     case 'overlay': hud.overlay = d; break
     case 'labels': hud.labels = d; break
+    case 'replay': hud.replay = d; break
+    case 'question': game.question = d; break
+    case 'replay-saved': game.replaySaved = d; break
+    case 'pointer': applyPointer(pointerCss((d as EngineEvents['pointer']).name, catalog.value?.cursors, art)); break
     case 'energy': game.energy = (d as EngineEvents['energy']).value; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
@@ -92,10 +103,11 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
-  Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, progress: { label: '', value: 0, stalled: false } })
+  Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
   steps = { at: 0, step: 0, steps: 0, label: '' }
   prepare = 0
   resetHud()
+  applyPointer('')
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })
@@ -119,6 +131,15 @@ export async function command(cmd: Command) {
   e?.command(cmd)
   if (e && cmd.type.match(/^(save|delete|set)-/)) Object.assign(live, e.catalog())
 }
+
+/** Answers the engine's question (its default choice). */
+export function answer() {
+  game.question = null
+  command({ type: 'answer' })
+}
+
+/** The saved replays (ReplayMenu), newest first. */
+export const replays = async (): Promise<ReplayFile[]> => (await useEngine()).replays()
 
 /** A game mode as its file sets it, rules and weapons (null with the mock). */
 export const gameMode = async (mode: string): Promise<ModeConfig | null> => (await useEngine()).gameMode(mode)

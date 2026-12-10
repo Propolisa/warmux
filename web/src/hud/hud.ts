@@ -2,7 +2,7 @@
 // `hud`, `hud-time` and `weapons-menu` events (engine/src/web/hud.cpp), and the
 // rectangle the HUD covers, for the controls that must stay clear of it.
 import { reactive } from 'vue'
-import type { Hud, HudTime, LabelInfo, Overlay, WeaponsMenuState } from '../engine/bridge'
+import type { Hud, HudTime, LabelInfo, Overlay, ReplayState, WeaponsMenuState } from '../engine/bridge'
 import { sink } from './frame'
 
 export const hud = reactive({
@@ -12,6 +12,8 @@ export const hud = reactive({
   /** Messages, help, minimap... (WorldOverlay.vue); `labels`: the characters, for the per-frame data. */
   overlay: null as Overlay | null,
   labels: [] as LabelInfo[],
+  /** The replay toolbar (ReplayBar.vue); null out of replays. */
+  replay: null as ReplayState | null,
   /** The top of the touch controls on the right (CSS px; Infinity: none):
    *  the minimap, in the top right corner, shrinks to stay above them. */
   controlsTop: Infinity,
@@ -21,7 +23,7 @@ export const hud = reactive({
 })
 
 export function resetHud() {
-  Object.assign(hud, { bar: null, time: null, menu: { open: false }, overlay: null, labels: [] })
+  Object.assign(hud, { bar: null, time: null, menu: { open: false }, overlay: null, labels: [], replay: null })
   sink.reset()
 }
 
