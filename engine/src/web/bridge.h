@@ -16,6 +16,9 @@ bool WaitForGame();
 void GameStarted();
 // Reports the results of the finished game to the UI.
 void GameOver();
+// Question::Ask: the page shows the question and returns its answer
+// (`fallback`, the default choice, when it cannot wait).
+int Ask(const std::string& text, bool warning, int fallback);
 // Persists the personal config dir (IndexedDB).
 void SyncConfig();
 // Applies the Game tab of the UI (rules, weapons) over the loaded game mode.

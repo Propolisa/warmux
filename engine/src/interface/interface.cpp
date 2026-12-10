@@ -1278,4 +1278,24 @@ void Interface::WebClick(const std::string& target, bool long_click)
     Game::GetInstance()->UserAsksForMenu();
   }
 }
+
+void Interface::WebReplay(const std::string& action)
+{
+  if (!Replay::GetConstInstance()->IsPlaying())
+    return;
+  Game *game = Game::GetInstance();
+  const GameTime *time = GameTime::GetConstInstance();
+  if (action == "bar") // AnyClick(), wind_button
+    mode = (mode==MODE_REPLAY) ? MODE_NORMAL : MODE_REPLAY;
+  else if (action == "play")
+    game->RequestPause(!time->IsPaused());
+  else if (action == "stop")
+    game->UserAsksForEnd();
+  else if (action == "skip" || action == "skip-long")
+    game->RequestTime(time->Read() + (action == "skip" ? 30000 : 60000));
+  else if (action == "slower")
+    SetSpeed(time->GetSpeed()-ONE);
+  else if (action == "faster" && game->GetLastFrameRate()>10)
+    SetSpeed(time->GetSpeed()+ONE);
+}
 #endif

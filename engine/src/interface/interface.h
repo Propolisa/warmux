@@ -164,10 +164,10 @@ protected:
 public:
   const WeaponsMenu &GetWeaponsMenu() const { return weapons_menu; }
 #ifdef __EMSCRIPTEN__
-  // Out of replays, the web page draws every screen-space element (the bar,
-  // the weapons menu, the minimap, messages, labels...): web/hud.cpp and
-  // web/overlay.cpp report their state; the engine keeps their logic.
-  bool WebHud() const { return mode != MODE_REPLAY; }
+  // The web page draws every screen-space element (the bar, the replay
+  // toolbar, the weapons menu, the minimap, messages, labels...): web/hud.cpp
+  // and web/overlay.cpp report their state; the engine keeps their logic.
+  bool WebHud() const { return true; }
 #else
   bool WebHud() const { return false; }
 #endif
@@ -219,6 +219,10 @@ public:
   WeaponHelp& GetHelp() { return *help; }
   // A click on the page's minimap, in preview pixels: centres the camera there.
   void WebMinimapClick(const Point2i& preview_pos);
+  // A button of the page's replay toolbar, as ReplayClick() handles it on the
+  // engine's: play (pause/resume), stop, skip (30 s; skip-long: 60 s),
+  // slower, faster; bar: the wind button's switch to the normal bar and back.
+  void WebReplay(const std::string& action);
 #endif
 };
 

@@ -385,6 +385,9 @@ void Mouse::Draw() const
 {
   if (visible != MOUSE_VISIBLE)
     return;
+#ifdef __EMSCRIPTEN__
+  return; // the page shows it as the canvas' CSS cursor (WebPointer)
+#endif
 
   if (current_pointer == POINTER_STANDARD)
     return; // use standard SDL cursor
@@ -395,6 +398,21 @@ void Mouse::Draw() const
   GetMainWindow().Blit(surf, pos);
   GetWorld().ToRedrawOnScreen(Rectanglei(pos, surf.GetSize()));
 }
+
+#ifdef __EMSCRIPTEN__
+std::string Mouse::WebPointer() const
+{
+  if (Config::GetConstInstance()->GetDefaultMouseCursor() || current_pointer == POINTER_STANDARD)
+    return visible == MOUSE_VISIBLE ? "" : "none";
+  if (visible != MOUSE_VISIBLE)
+    return "none";
+  pointer_t pointer = current_pointer;
+  if (pointer == POINTER_ATTACK) // GetCursor()
+    pointer = ActiveCharacter().GetDirection() == DIRECTION_RIGHT ? POINTER_ATTACK_FROM_LEFT : POINTER_ATTACK_FROM_RIGHT;
+  const std::string& name = __pointers[pointer];
+  return name.substr(name.find('/') + 1);
+}
+#endif
 
 void Mouse::Show()
 {

@@ -19,6 +19,7 @@
 #include "graphic/video.h"
 #include "interface/game_msg.h"
 #include "interface/interface.h"
+#include "interface/mouse.h"
 #include "interface/weapon_help.h"
 #include "map/camera.h"
 #include "map/map.h"
@@ -59,7 +60,7 @@ static std::string Hex(const Color& c)
   return s;
 }
 
-static std::string last_overlay, last_labels;
+static std::string last_overlay, last_labels, last_pointer = "\x01";
 static uint last_preview = ~0u;
 static Point2i last_preview_size;
 static std::vector<float> frame;
@@ -145,8 +146,17 @@ static void ReportMinimap()
   overlay_minimap(pixels.data(), size.x, size.y);
 }
 
+// The pointer over the world (Mouse::Draw): `pointer` {name} on change, a
+// cursors.xml name, "" (standard) or "none"; "" out of game.
+static void ReportPointer()
+{
+  std::string name = GameIsRunning() ? Mouse::GetInstance()->WebPointer() : "";
+  if (name != last_pointer) overlay_emit("pointer", ("{\"name\":" + Quote(last_pointer = name) + "}").c_str());
+}
+
 void web::ReportOverlay()
 {
+  ReportPointer();
   if (!GameIsRunning() || !Interface::GetInstance()->WebHud()) {
     if (!last_overlay.empty() && last_overlay != "null") overlay_emit("overlay", (last_overlay = "null").c_str());
     return;

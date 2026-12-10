@@ -27,6 +27,9 @@
 #include "include/app.h"
 #include "interface/mouse.h"
 #include "tool/resource_manager.h"
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 
 Question::Question(type _type)
 {
@@ -120,6 +123,13 @@ void Question::Draw() const
 
 int Question::Ask(bool onKeyUp)
 {
+#ifdef __EMSCRIPTEN__
+  // The page shows it (web::Ask, WxQuestion.vue): its single answer is the
+  // default choice, else the first key's.
+  (void)onKeyUp;
+  int fallback = default_choice.active || choices.empty() ? default_choice.value : choices.front().val();
+  return web::Ask(text ? text->GetText() : std::string(), icon != NULL, fallback);
+#endif
   SDL_Event evnt;
 
   int  answer = default_choice.value;

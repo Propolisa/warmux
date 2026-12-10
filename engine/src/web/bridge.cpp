@@ -5,7 +5,10 @@
 #include <SDL.h>
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
+#include <ctime>
 #include <string>
+#include <WARMUX_file_tools.h>
 
 #include "web/bridge.h"
 #include "game/config.h"
@@ -25,6 +28,10 @@
 #include "network/net_error_msg.h"
 #include "network/chat.h"
 #include "network/network.h"
+#include "replay/replay.h"
+#include "replay/replay_info.h"
+#include "include/constant.h"
+#include <WARMUX_i18n.h>
 #include "sound/jukebox.h"
 #include "team/custom_team.h"
 #include "team/custom_teams_list.h"
@@ -135,6 +142,7 @@ static void FitVideoToCanvas()
 
 // --- engine hooks -------------------------------------------------------------
 static bool game_requested = false;
+static std::string replay_requested; // a replay file of the personal data dir, to play instead of a game
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
 // Online game requested by wx_start_game; role is empty for a local game.
@@ -176,7 +184,7 @@ static void RunNetworkGame()
 static bool MyTurn()
 {
   Game::game_loop_state_t state = Game::GetInstance()->ReadState();
-  return (state == Game::PLAYING || state == Game::HAS_PLAYED)
+  return (state == Game::PLAYING || state == Game::HAS_PLAYED) && !Replay::GetConstInstance()->IsPlaying()
       && ActiveTeam().IsLocalHuman() && !ActiveCharacter().IsDead();
 }
 static std::string Fraction(int part, int whole)
@@ -274,6 +282,12 @@ bool web::WaitForGame()
   FitVideoToCanvas();
   game_requested = false;
   game_reported = false;
+  if (!replay_requested.empty()) { // ReplayMenu::signal_ok
+    std::string file = Config::GetInstance()->GetPersonalDataDir() + replay_requested;
+    replay_requested.clear();
+    StartPlaying(file);
+    return WaitForGame();
+  }
   if (net.role.empty())
     return true;
   RunNetworkGame();
@@ -282,9 +296,18 @@ bool web::WaitForGame()
 
 void web::GameStarted() { web::HudReset(); web::OverlayReset(); emit("game-started", NULL); }
 
+// The game just played, as ResultsMenu's "Save replay?" tab would save it
+// (the recorder is reset once the results are up): saved again under the
+// player's name and comment by wx_command save-replay.
+static const char* LAST_REPLAY = "/tmp/last-game.wrf";
+static bool last_replay = false;
+
 void web::GameOver()
 {
   game_reported = true;
+  Replay* replay = Replay::GetInstance();
+  last_replay = replay->IsRecording() && replay->SaveReplay(LAST_REPLAY);
+  bool replaying = replay->IsPlaying();
   std::string teams, winner = "null";
   for (Team* t : GetTeamsList().playing_list) {
     bool alive = t->NbAliveCharacter() > 0;
@@ -292,7 +315,8 @@ void web::GameOver()
     teams += (teams.empty() ? "" : ",") + std::string("{\"id\":") + Quote(t->GetId()) + ",\"name\":" + Quote(t->GetName())
            + ",\"energy\":" + std::to_string(t->ReadEnergy()) + ",\"alive\":" + (alive ? "true" : "false") + "}";
   }
-  emit("game-over", ("{\"winner\":" + winner + ",\"teams\":[" + teams + "]}").c_str());
+  emit("game-over", ("{\"winner\":" + winner + ",\"teams\":[" + teams + "]"
+                     + ",\"recorded\":" + (last_replay ? "true" : "false") + ",\"replay\":" + (replaying ? "true" : "false") + "}").c_str());
 }
 
 void web::SyncConfig()
@@ -384,6 +408,68 @@ bool web::ShowMenu(const char* name)
   return quit;
 }
 
+// Question::Ask (gui/question.cpp) on the web: the page shows the question
+// and answers with wx_command answer; the game waits (network still polled,
+// as the native network thread would be). Inside a page call nothing can
+// wait: the question is only logged and gets its default answer.
+static enum { NO_QUESTION, ASKING, ANSWERED } question_state = NO_QUESTION;
+static int question_answer = 0;
+
+int web::Ask(const std::string& text, bool warning, int fallback)
+{
+  if (page_calls || question_state == ASKING) return fallback;
+  emit("question", ("{\"text\":" + Quote(text) + ",\"warning\":" + (warning ? "true" : "false") + "}").c_str());
+  question_state = ASKING;
+  question_answer = fallback;
+  do {
+    wait_for_page(20);
+    NetworkThread::Poll();
+    SDL_PumpEvents(); // the canvas' input belongs to the question (the click or key that closes it)
+    SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+  } while (question_state == ASKING);
+  question_state = NO_QUESTION;
+  return question_answer;
+}
+
+// --- replays (ReplayMenu, ResultsMenu's "Save replay?" tab) ------------------
+// Replays live in the personal data dir (IndexedDB), as FileListBox lists it natively.
+static std::string ReplayDir() { return Config::GetInstance()->GetPersonalDataDir(); }
+
+// {name, comment}: the last game's replay under that name (".wrf" added),
+// then a `replay-saved` event {status: saved|failed|invalid, name}.
+static void SaveReplayAs(const char* json)
+{
+  std::string name = Str(json, "name"), comment = Str(json, "comment"), status = "invalid";
+  for (char& c : comment) if (c == '\n' || c == '\r') c = ' ';
+  if (comment.empty()) comment = _("No comment."); // an empty line would not read back (ReplayInfoFromFile)
+  if (!name.empty() && name.find('/') == std::string::npos && name[0] != '.') {
+    if (name.size() < 4 || strcasecmp(name.c_str() + name.size() - 4, ".wrf")) name += ".wrf";
+    status = "failed";
+    std::string data;
+    if (FILE* in = last_replay ? fopen(LAST_REPLAY, "rb") : NULL) {
+      char chunk[4096];
+      for (size_t n; (n = fread(chunk, 1, sizeof chunk, in)) > 0; ) data.append(chunk, n);
+      fclose(in);
+    }
+    // ReplayInfo::DumpToFile: magic (4), version line, duration and date (8), comment line, ...
+    size_t version_end = data.size() > 4 ? data.find('\n', 4) : std::string::npos;
+    size_t comment_end = version_end == std::string::npos || data.size() < version_end + 9 ? std::string::npos
+                       : data.find('\n', version_end + 9);
+    if (comment_end != std::string::npos) {
+      data.replace(version_end + 9, comment_end - (version_end + 9), comment);
+      std::string dir = ReplayDir();
+      if (!DoesFolderExist(dir)) CreateFolder(dir);
+      if (FILE* out = fopen((dir + name).c_str(), "wb")) {
+        bool good = fwrite(data.data(), 1, data.size(), out) == data.size();
+        good = fclose(out) == 0 && good;
+        if (good) status = "saved";
+        web::SyncConfig();
+      }
+    }
+  }
+  emit("replay-saved", ("{\"status\":" + Quote(status) + ",\"name\":" + Quote(name) + "}").c_str());
+}
+
 // --- exports ------------------------------------------------------------------
 static bool Bool(const char* json, const char* path, bool current)
 {
@@ -392,6 +478,48 @@ static bool Bool(const char* json, const char* path, bool current)
 }
 
 extern "C" {
+
+// The saved replays (ReplayMenu: version, date, duration, comment, teams):
+// [{file, valid, error?, version, playable (this version), date (s since
+//  1970), duration (ms), comment, map, teams: [id]}], newest first.
+EMSCRIPTEN_KEEPALIVE const char* wx_replays()
+{
+  PageCall call;
+  static std::string json;
+  std::vector<std::pair<time_t, std::string>> found;
+  std::string dir = ReplayDir();
+  if (FolderSearch* f = OpenFolder(dir)) {
+    bool file = true; // in: files wanted too; out: whether it is one
+    for (const char* name; (name = FolderSearchNext(f, file)); file = true) {
+      size_t n = strlen(name);
+      if (!file || n < 5 || strcasecmp(name + n - 4, ".wrf")) continue;
+      FILE* in = fopen((dir + name).c_str(), "rb");
+      if (!in) continue;
+      ReplayInfo* info = ReplayInfo::ReplayInfoFromFile(in);
+      fclose(in);
+      std::string item = "{\"file\":" + Quote(name) + ",\"valid\":" + (info->IsValid() ? "true" : "false");
+      if (!info->IsValid()) item += ",\"error\":" + Quote(info->GetLastError());
+      else {
+        std::string teams;
+        for (const ConfigTeam& t : info->GetTeams()) teams += (teams.empty() ? "" : ",") + Quote(t.id);
+        item += ",\"version\":" + Quote(info->GetVersion())
+              + ",\"playable\":" + (info->GetVersion() == Constants::WARMUX_VERSION ? "true" : "false")
+              + ",\"date\":" + std::to_string((long long)info->GetDate())
+              + ",\"duration\":" + std::to_string(info->GetMillisecondsDuration())
+              + ",\"comment\":" + Quote(info->GetComment()) + ",\"map\":" + Quote(info->GetMapId())
+              + ",\"teams\":[" + teams + "]";
+      }
+      found.push_back({info->IsValid() ? info->GetDate() : 0, item + "}"});
+      delete info;
+    }
+    CloseFolder(f);
+  }
+  std::sort(found.begin(), found.end(), [](const std::pair<time_t, std::string>& a, const std::pair<time_t, std::string>& b) { return a.first > b.first; });
+  json = "[";
+  for (auto& r : found) json += (json.size() > 1 ? "," : "") + r.second;
+  json += "]";
+  return json.c_str();
+}
 
 // Engine-side data for the menus: teams, maps and game modes (built-in and
 // saved), the custom teams of the Teams editor, and the volumes.
@@ -511,6 +639,13 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   PageCall call;
+  // {replay: a file of wx_replays}: plays it (its map's pack mounted) instead.
+  replay_requested = Str(json, "replay");
+  if (!replay_requested.empty()) {
+    if (replay_requested.find('/') != std::string::npos) replay_requested.clear();
+    else game_requested = true;
+    return;
+  }
   Config* cfg = Config::GetInstance();
   cfg->SetMapName(Str(json, "map"));
   MapsList::GetInstance()->SelectMapByName(cfg->GetMapName()); // the game menu shows the active map
@@ -566,6 +701,14 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     GameMode::GetInstance()->ExportToFile(Str(json, "name"));
     return web::SyncConfig();
   }
+  if (type == "answer") { // {value?}: the answer to the question shown (web::Ask)
+    if (question_state == ASKING) {
+      question_answer = json_num(json, "value", question_answer);
+      question_state = ANSWERED;
+    }
+    return;
+  }
+  if (type == "save-replay") return SaveReplayAs(json);
   if (type == "music-loaded") return JukeBox::GetInstance()->LoadMusicXML(); // pack mounted after start
   if (type == "delete-team") {
     GetCustomTeamsList().LoadList();
@@ -574,7 +717,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   }
   if (!GameIsRunning()) return;
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
-  if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
+  if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)
     FitVideoToCanvas();
   } else if (type == "pause") {

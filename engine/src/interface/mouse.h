@@ -115,6 +115,12 @@ public:
   pointer_t GetPointer() const { return current_pointer; }
   pointer_t SetPointer(pointer_t pointer);
   void Draw() const;
+#ifdef __EMSCRIPTEN__
+  // The pointer the page shows over the world instead (web/overlay.cpp): a
+  // name of cursors.xml (pointer_select...), "" for the standard one, "none"
+  // while hidden.
+  std::string WebPointer() const;
+#endif
 
   // Hide/show mouse pointer
   void Show();

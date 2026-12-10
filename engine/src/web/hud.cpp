@@ -17,6 +17,7 @@
 #include "include/app.h"
 #include "interface/interface.h"
 #include "map/maps_list.h"
+#include "replay/replay.h"
 #include "team/team.h"
 #include "team/teams_list.h"
 #include "tool/string_tools.h"
@@ -47,21 +48,21 @@ static std::string Hex(const Color& c)
 }
 
 static uint team_max = 1; // the energy of a full team bar (TeamsList::InitEnergy)
-static std::string last_hud, last_time, last_menu;
+static std::string last_hud, last_time, last_menu, last_replay;
 static double last_time_at = 0;
 
 void web::HudReset()
 {
   team_max = 1;
   for (Team* t : GetTeamsList().playing_list) team_max = std::max(team_max, t->ReadEnergy());
-  last_hud = last_time = last_menu = "";
+  last_hud = last_time = last_menu = last_replay = "";
 }
 
 // A local human plays now (the weapons menu and the bar's buttons work).
 static bool Mine()
 {
   Game::game_loop_state_t state = Game::GetInstance()->ReadState();
-  return (state == Game::PLAYING || state == Game::HAS_PLAYED)
+  return (state == Game::PLAYING || state == Game::HAS_PLAYED) && !Replay::GetConstInstance()->IsPlaying()
       && ActiveTeam().IsLocalHuman() && !ActiveCharacter().IsDead();
 }
 
@@ -138,10 +139,28 @@ static std::string MenuState()
        + ",\"usable\":" + Bool(team.GetWeapon().CanChangeWeapon()) + ",\"weapons\":[" + items + "]}";
 }
 
+// The replay toolbar (Interface::DrawReplayInfo), null out of replays:
+// {toolbar: shown (else the normal bar, after a click on the wind), paused,
+//  speed: 1-8, progress: 0-1 of the replay's duration, in 128ths as drawn}
+static std::string ReplayState()
+{
+  const Replay* replay = Replay::GetConstInstance();
+  if (!replay->IsPlaying()) return "null";
+  const GameTime* time = GameTime::GetConstInstance();
+  uint duration = std::max(1u, (uint)replay->GetDuration());
+  int progress = std::min(128u, time->Read() * 128u / duration);
+  char p[16];
+  snprintf(p, sizeof p, "%.4f", progress / 128.0);
+  return std::string("{\"toolbar\":") + Bool(Interface::GetInstance()->GetMode() == Interface::MODE_REPLAY)
+       + ",\"paused\":" + Bool(time->IsPaused()) + ",\"speed\":" + Int(time->GetSpeed().tofloat() + 0.5f)
+       + ",\"progress\":" + p + "}";
+}
+
 void web::ReportHud()
 {
   if (!GameIsRunning()) {
     if (!last_hud.empty() && last_hud != "null") hud_emit("hud", (last_hud = "null").c_str());
+    if (!last_replay.empty() && last_replay != "null") hud_emit("replay", (last_replay = "null").c_str());
     return;
   }
   std::string s = HudState();
@@ -155,6 +174,8 @@ void web::ReportHud()
   }
   s = MenuState();
   if (s != last_menu) hud_emit("weapons-menu", (last_menu = s).c_str());
+  s = ReplayState();
+  if (s != last_replay) hud_emit("replay", (last_replay = s).c_str());
 }
 
 bool web::HudCommand(const std::string& type, const std::string& arg, double value, double y)
@@ -171,6 +192,8 @@ bool web::HudCommand(const std::string& type, const std::string& arg, double val
       if (w->GetID() == arg && Listed(w)) menu.Pick(w);
   } else if (type == "close-weapons-menu") {
     hud->weapons_menu.Hide();
+  } else if (type == "replay") { // {action}: a button of the replay toolbar
+    hud->WebReplay(arg);
   } else if (type == "minimap") { // {x, y}: minimap pixels, where the camera centres
     hud->WebMinimapClick(Point2i(int(value), int(y)));
   } else {
