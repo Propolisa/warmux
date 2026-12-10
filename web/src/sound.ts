@@ -2,6 +2,7 @@
 // on the action buttons, main_menu.cpp: clic; jukebox "menu" playlist).
 import { watch } from 'vue'
 import { art, settings, view } from './store'
+import { game } from './engine/session'
 
 export type MenuSound = 'ok' | 'cancel' | 'clic' | 'error'
 
@@ -12,13 +13,16 @@ export function play(name: MenuSound) {
   audio.play().catch(() => {}) // autoplay policy: ignore until first gesture
 }
 
-// Menu music: starts on the first gesture (browsers forbid autoplay), stops in game.
+// Menu music, the only one outside matches (the engine plays none on the web):
+// starts on the first gesture (browsers forbid autoplay), stops while a match
+// loads or plays, and goes on in the network lobby and the results, as natively.
 let music: HTMLAudioElement | null = null
 function updateMusic() {
   music ??= Object.assign(new Audio(art('music/menu/Divertissement_pour_flute.ogg')), { loop: true })
   music.volume = settings.music / 100
-  if (view.value === 'game' || !settings.musicOn || !settings.music) music.pause()
+  const match = view.value === 'game' && !['lobby', 'results', 'error'].includes(game.phase)
+  if (match || !settings.musicOn || !settings.music) music.pause()
   else music.play().catch(() => {})
 }
 addEventListener('pointerdown', updateMusic, { once: true })
-watch([view, () => settings.music, () => settings.musicOn], () => music && updateMusic())
+watch([view, () => game.phase, () => settings.music, () => settings.musicOn], () => music && updateMusic())

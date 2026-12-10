@@ -413,7 +413,9 @@ uint Game::Start(bool bench)
   UnloadDatas(game_finished);
 
   Mouse::GetInstance()->SetPointer(Mouse::POINTER_STANDARD);
+#ifndef __EMSCRIPTEN__ // on the web, the page plays the menu music (web/src/sound.ts)
   JukeBox::GetInstance()->PlayMusic("menu");
+#endif
 
   benching = false;
   return (ask_for_end) ? 0 : fps->GetTotalFrames();
