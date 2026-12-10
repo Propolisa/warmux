@@ -60,6 +60,8 @@ function setWeaponValue(w: WeaponConfig, key: string, value: number) {
   const weapons = (setup.rules!.weapons ??= {})
   ;(weapons[w.id] ??= {})[key] = value
 }
+// Settings are named as in the config ("max_rope_length"); shown as words, so they wrap between them
+const settingLabel = (name: string) => t(name[0].toUpperCase() + name.slice(1).replaceAll('_', ' '))
 const settingRange = (s: WeaponSetting) => s.bool ? { min: 0, max: 1, step: 1 } : { min: s.min, max: s.value ? 2 * s.value : 10, step: findStep(s.value) }
 
 // The original warns once about blitz (WarnBlitz).
@@ -107,7 +109,7 @@ const switching = computed(() => [
         <div class="who"><img :src="art(c.weaponIcons[w.id] ?? '')" alt="" /><span class="bold small">{{ w.name }}</span></div>
         <WxSpin :model-value="weaponValue(w, 'ammo', w.ammo)" :label="t('Ammos')" icon="menu/sound_effects_enable.png"
                 :min="-1" :max="Math.max(w.ammo, 10)" @update:model-value="setWeaponValue(w, 'ammo', $event as number)" />
-        <WxSpin v-for="s in w.settings" :key="s.name" :model-value="weaponValue(w, s.name, s.value)" :label="t(s.name)" icon="menu/i_help.png"
+        <WxSpin v-for="s in w.settings" :key="s.name" :model-value="weaponValue(w, s.name, s.value)" :label="settingLabel(s.name)" icon="menu/i_help.png"
                 v-bind="settingRange(s)" @update:model-value="setWeaponValue(w, s.name, $event as number)" />
       </li>
     </ul>
