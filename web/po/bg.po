@@ -53,6 +53,9 @@ msgstr "Автоматично"
 msgid "Bad version: %s != %s"
 msgstr "Грешна версия: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Хостът е недостъпен: вашата мрежа или тази на хоста блокира преките връзки между играчите. Опитайте друга мрежа или помолете собственика на сървъра да включи TURN."
+
 msgid "Cancel"
 msgstr "Отказ"
 

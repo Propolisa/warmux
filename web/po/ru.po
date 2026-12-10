@@ -53,6 +53,9 @@ msgstr "Авто"
 msgid "Bad version: %s != %s"
 msgstr "Неверная версия: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Не удаётся связаться с хостом: ваша сеть или сеть хоста блокирует прямые соединения между игроками. Попробуйте другую сеть или попросите владельца сервера включить TURN."
+
 msgid "Cancel"
 msgstr "Отмена"
 

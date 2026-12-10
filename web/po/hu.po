@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Rossz verzió: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "A gazda nem érhető el: a te hálózatod vagy a gazdáé letiltja a játékosok közötti közvetlen kapcsolatot. Próbálj másik hálózatot, vagy kérd meg a szerver tulajdonosát, hogy kapcsolja be a TURN-t."
+
 msgid "Cancel"
 msgstr "Mégse"
 

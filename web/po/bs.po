@@ -53,6 +53,9 @@ msgstr "Automatski"
 msgid "Bad version: %s != %s"
 msgstr "Pogrešna verzija: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Domaćin nije dostupan: vaša mreža ili mreža domaćina blokira direktne veze između igrača. Pokušajte s drugom mrežom ili zamolite vlasnika servera da uključi TURN."
+
 msgid "Cancel"
 msgstr "Otkaži"
 

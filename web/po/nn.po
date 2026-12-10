@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Feil versjon: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Får ikkje kontakt med verten: nettverket ditt eller vertens blokkerer direkte sambindingar mellom spelarar. Prøv eit anna nettverk, eller be eigaren av tenaren slå på TURN."
+
 msgid "Cancel"
 msgstr "Avbryt"
 

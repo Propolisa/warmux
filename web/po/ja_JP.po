@@ -53,6 +53,9 @@ msgstr "自動"
 msgid "Bad version: %s != %s"
 msgstr "バージョンが違います：%s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "ホストに接続できません: あなたかホストのネットワークがプレイヤー同士の直接接続をブロックしています。別のネットワークを試すか、サーバーの管理者に TURN を有効にするよう頼んでください。"
+
 msgid "Cancel"
 msgstr "キャンセル"
 

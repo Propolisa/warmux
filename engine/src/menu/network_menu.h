@@ -85,6 +85,7 @@ class NetworkMenu : public Menu
   void WebCommand(const std::string& json);
   void WebReport();
 public:
+  bool WaitForHost(); // a client: until its host answered (web/lobby.cpp)
   void RunWeb();
 #endif
 

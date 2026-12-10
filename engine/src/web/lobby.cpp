@@ -81,6 +81,26 @@ void NetworkMenu::RunWeb()
   web::LobbyClose();
 }
 
+// A client's lobby opens once its host answered: the handshake goes through
+// the link, but the host's game info (its teams, its player, the map) comes
+// after, from its own lobby. Until then the page shows "Connecting to..."
+// rather than a lobby without host nor teams. False if the link closed, the
+// host stayed silent for HOST_ANSWER_MS or the page left.
+static const double HOST_ANSWER_MS = 15000;
+bool NetworkMenu::WaitForHost()
+{
+  const double start = emscripten_get_now();
+  while (Network::GetInstance()->GetState() == WNet::NO_NETWORK) { // until its game info (Action_Game_Info)
+    AppWarmux::GetInstance()->SetCurrentMenu(this);
+    NetworkThread::Poll();
+    Draw(Point2i()); // a lost connection closes the lobby, received actions run
+    if (close_menu || web::NetQuitRequested() || emscripten_get_now() - start > HOST_ANSWER_MS)
+      return false;
+    web::WaitForPage(20);
+  }
+  return true;
+}
+
 // One pass of the lobby: what Menu::HandleEvents and NetworkMenu::Draw do
 // each frame natively, then the page's commands and the snapshot.
 void NetworkMenu::WebStep()

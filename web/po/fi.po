@@ -53,6 +53,9 @@ msgstr "Automaattinen"
 msgid "Bad version: %s != %s"
 msgstr "Väärä versio: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Isäntään ei saada yhteyttä: sinun tai isännän verkko estää suorat yhteydet pelaajien välillä. Kokeile toista verkkoa tai pyydä palvelimen omistajaa ottamaan TURN käyttöön."
+
 msgid "Cancel"
 msgstr "Peruuta"
 

@@ -136,7 +136,12 @@ function onNet({ state, message }: EngineEvents['net']) {
   const wasMaster = game.lobby?.master
   game.net = 'closed'
   game.lobby = null
-  if (state === 'error') game.netMessage = message || t('Unable to contact the host.')
+  // unreachable: WebRTC found no way between the two (web_socket.js, join)
+  if (state === 'error') {
+    game.netMessage = message === 'unreachable'
+      ? t("Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN.")
+      : message || t('Unable to contact the host.')
+  }
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
     game.netMessage = message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
   }

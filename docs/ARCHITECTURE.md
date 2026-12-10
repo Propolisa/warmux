@@ -238,7 +238,9 @@ rooms and passes WebRTC signaling. Game data then flows peer-to-peer over
 reliable, ordered DataChannels (TCP-like), in a star: the engine's host
 forwards everything, as it always did over TCP. When WebRTC cannot connect
 (10 s) and the relay allows it, data falls back to being relayed over the
-same WebSockets. The engine protocol is unchanged. The relay also lists rooms
+same WebSockets; otherwise the guest is told it can't reach the host (its
+network or the host's blocks direct connections: another network, or TURN
+on the relay, would do), with nothing of the attempt left open on either side. The engine protocol is unchanged. The relay also lists rooms
 (replacing the old index server and libcurl).
 
 Two deployments of one protocol (`server/protocol.js`):
@@ -357,7 +359,10 @@ relay rooms is a possible follow-up.
 **Lobby.** The page draws the lobby (`web/src/views/NetworkLobby.vue`); the
 engine keeps its rules. `RunNetworkGame` (`web/bridge.cpp`) connects, then
 runs the engine's own `NetworkMenu` headless (`NetworkMenu::RunWeb`,
-`engine/src/web/lobby.cpp`): each pass does what `HandleEvents` and `Draw` do
+`engine/src/web/lobby.cpp`). A client's lobby opens (`net` `connected`) only
+once its host answered with its game info (`NetworkMenu::WaitForHost`, 15 s at
+most, else "The connection to the host was lost."): the handshake alone does
+not make a lobby with its host and teams. In the lobby, each pass does what `HandleEvents` and `Draw` do
 natively (network polled, received actions run, a lost connection closes
 it), runs the page's queued commands and emits `lobby` when its snapshot
 changed: `master`, `server`, `waiting` (a client that validated), `mode`,
@@ -424,7 +429,9 @@ no such rules) is told so by a question instead of nothing.
 
 `scripts/web-net-smoke.mjs` plays it all through the page in two to three
 headless Chromium players over a local relay, or another with `RELAY=`
-(under two minutes, in CI's web job).
+(under two minutes, in CI's web job). `scripts/web-net-unreachable.mjs` (30 s)
+joins a host with WebRTC blocked over a relay that carries no data: the guest
+is told why, never left in a lobby without its host.
 
 ## Budgets
 

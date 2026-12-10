@@ -53,6 +53,9 @@ msgstr "Automātiski"
 msgid "Bad version: %s != %s"
 msgstr "Nepareiza versija: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Nevar sasniegt saimnieku: jūsu vai saimnieka tīkls bloķē tiešus savienojumus starp spēlētājiem. Izmēģiniet citu tīklu vai palūdziet servera īpašniekam ieslēgt TURN."
+
 msgid "Cancel"
 msgstr "Atcelt"
 

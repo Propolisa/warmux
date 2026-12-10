@@ -53,6 +53,9 @@ msgstr "自动"
 msgid "Bad version: %s != %s"
 msgstr "版本不符：%s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "无法连接主机：你或主机的网络阻止了玩家之间的直接连接。请换一个网络，或请服务器的所有者启用 TURN。"
+
 msgid "Cancel"
 msgstr "取消"
 

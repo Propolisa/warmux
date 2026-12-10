@@ -53,6 +53,9 @@ msgstr "Automàtic"
 msgid "Bad version: %s != %s"
 msgstr "Versió incorrecta: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "No es pot arribar a l'amfitrió: la vostra xarxa o la de l'amfitrió bloqueja les connexions directes entre jugadors. Proveu una altra xarxa o demaneu al propietari del servidor que activi TURN."
+
 msgid "Cancel"
 msgstr "Cancel·la"
 

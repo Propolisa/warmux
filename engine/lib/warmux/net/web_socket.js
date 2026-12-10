@@ -91,7 +91,9 @@ addToLibrary({
         close() {
           this.flush();
           this.state = WxNet.CLOSED;
-          this.transport?.close();
+          if (this.transport) return this.transport.close();
+          try { this.pc?.close(); } catch (e) {} // a join given up while connecting: nothing may open later
+          this.ws?.close();
         },
       };
     },
@@ -156,13 +158,14 @@ addToLibrary({
     accept(room, id, transport) {
       const peer = room.peers.get(id);
       if (!peer || peer.handle) return transport.close();
-      if (!room.listening) return WxNet.dropPeer(room, id);
+      if (!room.listening) return WxNet.dropPeer(room, id, 'not listening');
       peer.conn.connect(transport);
       peer.handle = WxNet.add(peer.conn);
       room.pending.push(peer.handle);
     },
 
-    dropPeer(room, id) {
+    dropPeer(room, id, why) {
+      if (why) console.warn(`[warmux] network peer dropped: ${why}`);
       room.peers.get(id)?.pc?.close();
       room.peers.delete(id);
       WxNet.hostSend(room, WxNet.CLOSE, id);
@@ -197,7 +200,8 @@ addToLibrary({
         await pc.setLocalDescription(await pc.createAnswer());
         WxNet.hostSend(room, WxNet.SIGNAL, id, JSON.stringify({ sdp: pc.localDescription }));
       } else if (msg.candidate) {
-        await peer.pc?.addIceCandidate(msg.candidate);
+        // A candidate the browser cannot use is no reason to drop the peer (ICE tries the others)
+        await peer.pc?.addIceCandidate(msg.candidate).catch((e) => console.warn(`[warmux] ICE candidate: ${e}`));
       }
     },
 
@@ -214,12 +218,15 @@ addToLibrary({
       if (type === WxNet.OPEN) {
         room.peers.set(id, { conn: WxNet.stream() });
       } else if (peer && type === WxNet.SIGNAL) {
-        WxNet.onHostSignal(room, id, JSON.parse(new TextDecoder().decode(payload))).catch(() => WxNet.dropPeer(room, id));
+        WxNet.onHostSignal(room, id, JSON.parse(new TextDecoder().decode(payload))).catch((e) => WxNet.dropPeer(room, id, `signaling: ${e}`));
       } else if (peer && type === WxNet.DATA) {
         peer.conn.push(payload);
       } else if (peer && type === WxNet.CLOSE) {
         WxNet.relayClosed(peer.conn); // a DataChannel may outlive the relay's view of its peer
-        if (!peer.handle && !peer.conn.transport?.rtc) room.peers.delete(id);
+        if (!peer.handle && !peer.conn.transport?.rtc) { // gone before its link opened
+          peer.pc?.close();
+          room.peers.delete(id);
+        }
       }
     },
 
@@ -240,7 +247,10 @@ addToLibrary({
     },
     VERDICT_MS: 5000,
 
-    // Joining side: WebRTC first, relayed WebSocket data as the fallback
+    // Joining side: WebRTC first, relayed WebSocket data as the fallback. With
+    // no fallback, a host WebRTC cannot reach in RTC_TIMEOUT_MS is unreachable
+    // (wx_net_unreachable): both sides' networks block direct connections and
+    // the relay offers no TURN server that could carry them.
     async join(ws, conn, welcome) {
       const signal = (m) => ws.send(JSON.stringify(m));
       const relay = () => {
@@ -255,7 +265,9 @@ addToLibrary({
       setTimeout(() => {
         if (conn.state !== WxNet.CONNECTING) return;
         pc.close();
-        welcome.relayData ? relay() : ws.close();
+        if (welcome.relayData) return relay();
+        conn.unreachable = true;
+        conn.close();
       }, WxNet.RTC_TIMEOUT_MS);
       await pc.setLocalDescription(await pc.createOffer());
       signal({ sdp: pc.localDescription });
@@ -324,6 +336,11 @@ addToLibrary({
     WxNet.room = null;
     room?.ws.close(1000, 'host left');
   },
+
+  // Whether this client's last join failed because WebRTC could not reach
+  // its host and the relay does not carry data (see join).
+  wx_net_unreachable__deps: ['$WxNet'],
+  wx_net_unreachable: () => +!!WxNet.host?.unreachable,
 
   // Whether the host closed this client's last connection (it left), rather
   // than the connection failing.

@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Versiune greșită: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Gazda nu poate fi contactată: rețeaua ta sau a gazdei blochează conexiunile directe între jucători. Încearcă altă rețea sau roagă proprietarul serverului să activeze TURN."
+
 msgid "Cancel"
 msgstr "Anulează"
 

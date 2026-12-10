@@ -53,6 +53,9 @@ msgstr "Samodejno"
 msgid "Bad version: %s != %s"
 msgstr "Napačna različica: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Gostitelj ni dosegljiv: vaše omrežje ali omrežje gostitelja blokira neposredne povezave med igralci. Poskusite drugo omrežje ali prosite lastnika strežnika, naj vklopi TURN."
+
 msgid "Cancel"
 msgstr "Prekliči"
 

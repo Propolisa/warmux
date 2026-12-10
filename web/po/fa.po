@@ -53,6 +53,9 @@ msgstr "خودکار"
 msgid "Bad version: %s != %s"
 msgstr "نسخه‌ی نادرست: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "دسترسی به میزبان ممکن نیست: شبکهٔ شما یا شبکهٔ میزبان اتصال مستقیم بین بازیکنان را مسدود می‌کند. شبکهٔ دیگری را امتحان کنید یا از مالک سرور بخواهید TURN را فعال کند."
+
 msgid "Cancel"
 msgstr "لغو"
 

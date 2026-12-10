@@ -53,6 +53,9 @@ msgstr "Otomatik"
 msgid "Bad version: %s != %s"
 msgstr "Yanlış sürüm: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Sunucuya ulaşılamıyor: sizin ya da sunucunun ağı oyuncular arasındaki doğrudan bağlantıları engelliyor. Başka bir ağ deneyin ya da sunucunun sahibinden TURN'ü etkinleştirmesini isteyin."
+
 msgid "Cancel"
 msgstr "İptal"
 

@@ -76,11 +76,12 @@ jobs:
           sub=$(curl -sf -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" | jq -r '.result.subdomain // empty')
           if [ -n "$sub" ]; then echo "VITE_RELAY=wss://warmux-relay.$sub.workers.dev" >> "$GITHUB_ENV"; fi
       - run: npm ci && npm run build --workspace web && npm run typecheck --workspace web && npm test --workspace web
-      - name: Online play smoke test (relay, lobby, a game, players leaving; about a minute)
-        timeout-minutes: 4
+      - name: Online play smoke tests (relay, lobby, a game, players leaving, an unreachable host; about two minutes)
+        timeout-minutes: 5
         run: |
           npm i --no-save --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install --with-deps chromium
           NODE_PATH=/tmp/pw/node_modules node scripts/web-net-smoke.mjs web/dist
+          NODE_PATH=/tmp/pw/node_modules node scripts/web-net-unreachable.mjs web/dist
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
 

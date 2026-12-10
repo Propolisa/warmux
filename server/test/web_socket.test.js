@@ -20,12 +20,12 @@ before(async () => {
 });
 after(() => relay.close());
 
-function browser(Module = {}) {
+function browser(Module = {}, globals = {}) {
   const HEAPU8 = new Uint8Array(1 << 16);
   const context = vm.createContext({
-    Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, queueMicrotask, performance, console,
+    Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, setInterval, clearInterval, queueMicrotask, performance, console,
     UTF8ToString: (ptr) => new TextDecoder().decode(HEAPU8.subarray(ptr, HEAPU8.indexOf(0, ptr))),
-    addToLibrary: (lib) => { context.lib = lib; },
+    addToLibrary: (lib) => { context.lib = lib; }, ...globals,
   });
   vm.runInContext(fs.readFileSync(LIBRARY, 'utf8'), context);
   context.WxNet = context.lib.$WxNet;
@@ -105,4 +105,38 @@ test('joining a missing room fails', async () => {
   const h = lost.connect(`${base}/nowhere`);
   await until(() => lost.status(h) === CLOSED);
   assert.equal(lost.send(h, 'x'), CLOSED);
+});
+
+// A relay that carries no data (as on Cloudflare) and a WebRTC link that never
+// opens: the join fails as unreachable, and nothing of it is left open.
+test('a host WebRTC cannot reach, with no relayed fallback, is unreachable', async () => {
+  const signaling = createRelay({ relayData: false }).listen(0);
+  await once(signaling, 'listening');
+  const url = `ws://127.0.0.1:${signaling.address().port}`;
+  const pcs = [];
+  class RTCPeerConnection { // its channel never opens
+    constructor() { pcs.push(this); }
+    createDataChannel() { return {}; }
+    addEventListener() {}
+    async createOffer() { return { type: 'offer', sdp: '' }; }
+    async createAnswer() { return { type: 'answer', sdp: '' }; }
+    async setLocalDescription(d) { this.localDescription = d; }
+    async setRemoteDescription() {}
+    async addIceCandidate() {}
+    close() { this.closed = true; }
+  }
+  const host = browser({ netHost: { address: `${url}/far`, locked: false } }, { RTCPeerConnection });
+  const listener = host.listen('11.04');
+  await until(() => host.status(listener) === 0);
+
+  const guest = browser({}, { RTCPeerConnection });
+  guest.WxNet.RTC_TIMEOUT_MS = 50;
+  const g = guest.connect(`${url}/far`);
+  await until(() => guest.status(g) === CLOSED);
+  assert.equal(guest.unreachable(), 1);
+  await until(() => guest.WxNet.sockets[g].ws.readyState === 3);
+  await until(() => host.WxNet.room.peers.size === 0);
+  assert.ok(pcs.length === 2 && pcs.every((pc) => pc.closed), 'no WebRTC connection left on either side');
+  host.close(listener);
+  signaling.close();
 });

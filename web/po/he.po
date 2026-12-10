@@ -53,6 +53,9 @@ msgstr "אוטומטי"
 msgid "Bad version: %s != %s"
 msgstr "גרסה שגויה: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "לא ניתן להגיע למארח: הרשת שלך או של המארח חוסמת חיבורים ישירים בין שחקנים. נסה רשת אחרת, או בקש מבעל השרת להפעיל TURN."
+
 msgid "Cancel"
 msgstr "ביטול"
 

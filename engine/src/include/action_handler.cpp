@@ -647,6 +647,8 @@ static void _Action_AddTeam(Action *a, Player* player, bool skip = false)
   player->AddTeam(the_team);
 }
 
+static void _Info_ConnectHost(const std::string& host_info);
+
 static void Action_Game_Info(Action *a)
 {
   FAIL_IF_GAMEMASTER(a);
@@ -672,6 +674,7 @@ static void Action_Game_Info(Action *a)
       _Action_AddTeam(a, player, skip);
     }
   }
+  _Info_ConnectHost(a->GetCreator()->ToString()); // the server, now with its player's name (WARMUX_ConnectHost)
 }
 
 static void Action_Game_SetMap(Action *a)
@@ -1147,6 +1150,9 @@ static void Action_Info_ClientConnect(Action *a)
 
 void WARMUX_ConnectHost(DistantComputer& host)
 {
+  // A client's server has no player yet: it is told once its name is known (Action_Game_Info)
+  if (host.GetPlayers().empty())
+    return;
   std::string host_info = host.ToString();
 
   _Info_ConnectHost(host_info);

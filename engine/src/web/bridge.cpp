@@ -177,7 +177,7 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
-extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
+extern "C" int wx_net_host_left(), wx_net_migration(), wx_net_unreachable(); // lib/warmux/net/web_socket.js
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
 });
@@ -212,9 +212,11 @@ static connection_state_t Connect(bool host, bool rejoin)
 }
 
 // Connects through the relay, then runs the engine's lobby (team choice,
-// chat, start) and the game, as NetworkConnectionMenu does natively. When a
-// client's host leaves, the room goes on: its heir hosts it again and the
-// others rejoin (`net` migrating {message: host|join}).
+// chat, start) and the game, as NetworkConnectionMenu does natively. A client
+// is `connected` once its host answered in its lobby (NetworkMenu::WaitForHost);
+// `error` unreachable: WebRTC could not link it to its host, and the relay
+// carries no data. When a client's host leaves, the room goes on: its heir
+// hosts it again and the others rejoin (`net` migrating {message: host|join}).
 static void RunNetworkGame()
 {
   GetTeamsList(); // load teams before networking starts
@@ -224,16 +226,20 @@ static void RunNetworkGame()
     connection_state_t conn = Connect(host, migration == 1);
     if (conn != CONNECTED || !Network::IsConnected()) {
       Network::Disconnect();
-      return migration == 1 ? NetEvent("disconnected", "host-left") : NetEvent("error", NetworkErrorToString(conn));
+      return migration == 1 ? NetEvent("disconnected", "host-left")
+           : NetEvent("error", wx_net_unreachable() ? "unreachable" : NetworkErrorToString(conn));
     }
+    bool answered = false;
     if (!web::NetQuitRequested()) { // the page may have left while connecting
-      NetEvent("connected");
       NetworkMenu lobby;
       Network::GetInstance()->network_menu = &lobby;
-      lobby.RunWeb(); // the page draws the lobby (web/lobby.cpp)
+      if ((answered = host || lobby.WaitForHost())) {
+        NetEvent("connected");
+        lobby.RunWeb(); // the page draws the lobby (web/lobby.cpp)
+      }
       Network::GetInstance()->network_menu = NULL;
     }
-    migration = host || web::NetQuitRequested() ? 0 : web::HostMigration();
+    migration = host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
     if (!migration) {
       // left: the player chose to; host-left: a client's host closed the game;

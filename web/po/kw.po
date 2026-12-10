@@ -53,6 +53,9 @@ msgstr "Awtomatek"
 msgid "Bad version: %s != %s"
 msgstr "Versyon kamm: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Ny yllir drehedhes an ost: agas rosweyth po rosweyth an ost a lett kevrennow didro yntra gwarioryon. Assayewgh rosweyth aral, po govynnewgh orth perghen an servell gweythresa TURN."
+
 msgid "Cancel"
 msgstr "Hedhi"
 

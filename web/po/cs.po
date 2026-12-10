@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Špatná verze: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Hostitel je nedostupný: vaše síť nebo síť hostitele blokuje přímá spojení mezi hráči. Zkuste jinou síť nebo požádejte vlastníka serveru, aby zapnul TURN."
+
 msgid "Cancel"
 msgstr "Zrušit"
 

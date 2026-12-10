@@ -53,6 +53,9 @@ msgstr "Automaatne"
 msgid "Bad version: %s != %s"
 msgstr "Vale versioon: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Hostini ei jõua: sinu või hosti võrk blokeerib mängijate otseühendused. Proovi teist võrku või palu serveri omanikul TURN sisse lülitada."
+
 msgid "Cancel"
 msgstr "Loobu"
 

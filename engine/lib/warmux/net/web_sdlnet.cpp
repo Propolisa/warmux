@@ -43,7 +43,9 @@ extern "C" {
 }
 static const int CLOSED = -1;
 static const int CONNECTING = -2;
-static const Uint32 CONNECT_TIMEOUT_MS = 10000;
+// A safety net: web_socket.js decides first (WebRTC gets RTC_TIMEOUT_MS from
+// the relay's welcome, then the relayed fallback or failure).
+static const Uint32 CONNECT_TIMEOUT_MS = 20000;
 static const Uint32 POLL_MS = 5;
 
 // `ready` must come first: SDLNet_SocketReady() reads it through SDLNet_GenericSocket

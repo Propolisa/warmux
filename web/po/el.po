@@ -53,6 +53,9 @@ msgstr "Αυτόματα"
 msgid "Bad version: %s != %s"
 msgstr "Λάθος έκδοση: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Ο οικοδεσπότης δεν είναι προσβάσιμος: το δίκτυό σας ή του οικοδεσπότη μπλοκάρει τις άμεσες συνδέσεις μεταξύ παικτών. Δοκιμάστε άλλο δίκτυο ή ζητήστε από τον ιδιοκτήτη του διακομιστή να ενεργοποιήσει το TURN."
+
 msgid "Cancel"
 msgstr "Ακύρωση"
 

@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Forkert version: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Kan ikke nå værten: dit netværk eller værtens blokerer direkte forbindelser mellem spillere. Prøv et andet netværk, eller bed serverens ejer om at slå TURN til."
+
 msgid "Cancel"
 msgstr "Annuller"
 

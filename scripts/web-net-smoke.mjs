@@ -74,7 +74,7 @@ async function player(name, device, setup) {
   page.on('console', (m) => {
     const text = m.text()
     if (text.startsWith('Playing team')) page.turns++
-    if (process.env.VERBOSE || /network peer (lost|left)/.test(text)) log(`[${name}] ${text}`)
+    if (process.env.VERBOSE || /network peer (lost|left|dropped)/.test(text)) log(`[${name}] ${text}`)
     // (the engine's stderr is console.error: only what goes wrong counts)
     if (/assert|abort|exception|out of sync|desync|unreachable/i.test(text)) problems.push(`[${name}] ${text.slice(0, 200)}`)
   })

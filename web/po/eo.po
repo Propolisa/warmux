@@ -53,6 +53,9 @@ msgstr "Aŭtomate"
 msgid "Bad version: %s != %s"
 msgstr "Malĝusta versio: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Ne eblas atingi la gastiganton: via reto aŭ tiu de la gastiganto blokas rektajn konektojn inter ludantoj. Provu alian reton, aŭ petu la posedanton de la servilo ŝalti TURN."
+
 msgid "Cancel"
 msgstr "Nuligi"
 

@@ -53,6 +53,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Versão errada: %s != %s"
 
+msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
+msgstr "Não foi possível alcançar o anfitrião: a sua rede ou a do anfitrião bloqueia conexões diretas entre jogadores. Tente outra rede ou peça ao dono do servidor para ativar o TURN."
+
 msgid "Cancel"
 msgstr "Cancelar"
 
