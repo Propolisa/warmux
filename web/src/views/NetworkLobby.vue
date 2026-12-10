@@ -145,8 +145,7 @@ function ok() { send({ type: 'lobby-ready' }) }
           <li v-for="(c, i) in l.chat" :key="i" :style="{ color: c.color }">{{ c.text }}</li>
         </ul>
         <form class="say" @submit.prevent="say">
-          <!-- Enter by keydown: SDL prevents the default of keys outside text (no implicit submit) -->
-          <input v-model="line" class="wx-input small" maxlength="200" :aria-label="t('Chat')" :placeholder="t('Chat')" @keydown.esc.stop @keydown.enter.prevent="say" />
+          <input v-model="line" class="wx-input small" maxlength="200" :aria-label="t('Chat')" :placeholder="t('Chat')" @keydown.esc.stop />
           <button type="submit" class="send" :style="{ backgroundImage: `url(${art('menu/send_txt.png')})` }" :aria-label="t('Send')" />
         </form>
       </div>

@@ -9,3 +9,11 @@ Module.preRun = [].concat(Module.preRun || [], () => {
     removeRunDependency('idbfs');
   });
 });
+
+// SDL takes the keys on window and prevents their default (no typing, no
+// Backspace or Tab), so keys typed into the page's text fields stop before
+// they reach it; Escape still closes the menus. Anywhere else, the game gets them.
+if (typeof document !== 'undefined') {
+  const typing = (e) => e.key !== 'Escape' && (e.target.isContentEditable || e.target.matches?.('input, textarea, select'));
+  for (const type of ['keydown', 'keypress', 'keyup']) document.addEventListener(type, (e) => typing(e) && e.stopPropagation());
+}

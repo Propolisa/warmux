@@ -102,6 +102,20 @@ for (const rate of [4, 6]) {
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 await page.screenshot({ path: `${out}/game-later.png` })
 
+// Keys typed into a page's text field are the field's (SDL would prevent their
+// default: nothing typed); with no field focused, the game gets them.
+await page.evaluate(() => document.body.append(Object.assign(document.createElement('input'), { id: 'field' })))
+await page.locator('#field').focus()
+await page.keyboard.type('Bob x')
+await page.keyboard.press('Backspace')
+const typed = await page.locator('#field').inputValue()
+await page.evaluate(() => document.getElementById('field').remove())
+const gameKey = page.evaluate(() => new Promise((r) => addEventListener('keydown', (e) => r(e.defaultPrevented), { once: true })))
+await page.keyboard.press('ArrowLeft')
+const keys = { typed, game: await gameKey }
+console.log('keys:', JSON.stringify(keys))
+if (keys.typed !== 'Bob ' || !keys.game) errors.push(`keys: ${JSON.stringify(keys)}`)
+
 await page.evaluate(() => Module.ccall('wx_command', null, ['string'], ['{"type":"quit"}']))
 await event('quit', 15_000)
 await context.close()
