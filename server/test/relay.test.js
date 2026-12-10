@@ -11,7 +11,7 @@ const remote = process.env.RELAY_URL;
 let relay, base;
 before(async () => {
   if (remote) return (base = remote.replace(/^http/, 'ws'));
-  relay = createRelay({ limits: { host: 6, join: 60, rooms: 60 } }).listen(0); // tests make 6 host attempts
+  relay = createRelay({ limits: { host: 9, join: 60, rooms: 60 } }).listen(0); // tests make 9 host attempts
   await once(relay, 'listening');
   base = `ws://127.0.0.1:${relay.address().port}`;
 });
@@ -78,6 +78,35 @@ test('host and two peers signal (and relay data) through one room', async () => 
   do pushed = JSON.parse(await list.next());
   while (pushed.some((r) => r.name === room));
   list.close();
+});
+
+test('the earliest joined peer takes over a room its host left', async () => {
+  const room = unique('migrate');
+  const host = await connect(`/host/${room}?version=11.04&locked=1`);
+  const a = await connect(`/join/${room}`);
+  const b = await connect(`/join/${room}`);
+  await read(host); await read(host); // both OPEN
+  const closed = (ws) => new Promise((resolve) => ws.on('close', (code, reason) => resolve(reason.toString())));
+  const reasons = [closed(a), closed(b)];
+  host.close();
+  const heir = JSON.parse(await a.next()), other = JSON.parse(await b.next());
+  assert.equal(heir.type, 'host-left');
+  assert.match(heir.token, /\S{16}/);
+  assert.deepEqual(other, { type: 'host-left' });
+  assert.deepEqual(await Promise.all(reasons), ['host left', 'host left']);
+
+  // Listed meanwhile, with its lock; only the heir may host it.
+  assert.equal((await (await http('/rooms')).json()).find((r) => r.name === room)?.locked, true);
+  assert.equal(await status(`/join/${room}`), 404);
+  assert.equal(await status(`/host/${room}?token=nope`), 409);
+  const next = await connect(`/host/${room}?version=11.04&locked=1&token=${heir.token}`);
+  const c = await connect(`/join/${room}`);
+  assert.equal((await read(next)).type, OPEN);
+  c.close();
+  assert.equal((await read(next)).type, CLOSE);
+  next.close();
+  for (let i = 0; i < 50 && (await (await http('/rooms')).json()).some((r) => r.name === room); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(!(await (await http('/rooms')).json()).some((r) => r.name === room), 'gone once its last host left alone');
 });
 
 test('rejects unknown rooms, taken names and bad paths', async () => {

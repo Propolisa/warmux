@@ -2,11 +2,13 @@
 // protocol of relay.js (see protocol.js), signaling only: game data goes
 // peer-to-peer over WebRTC, so DATA frames are not relayed here. One Room
 // object per room and one Lobby object for the room list, both using the
-// WebSocket Hibernation API (no timers), so idle sockets cost no duration.
+// WebSocket Hibernation API (no timers but an alarm to end a host migration
+// whose heir never came), so idle sockets cost no duration.
 //
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
-import { CLOSE, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, frame, parseFrame, parseRoute, roomInfo, welcome }
-  from './protocol.js';
+import {
+  CLOSE, MAX_CLIENTS_PER_ROOM, MIGRATE_MS, OPEN, SIGNAL, STUN, frame, migrate, parseFrame, parseRoute, roomInfo, welcome,
+} from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 const text = (body, status = 200, type = 'text/plain') =>
@@ -55,7 +57,7 @@ function accept(ctx, tag, attachment, welcomeText) {
 export class Room {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
 
-  host() { return this.ctx.getWebSockets('host')[0]; }
+  host() { return this.ctx.getWebSockets('host').find((ws) => ws.readyState === WebSocket.OPEN); }
   peer(id) { return this.ctx.getWebSockets(`peer${id}`)[0]; }
 
   async fetch(request) {
@@ -63,8 +65,10 @@ export class Room {
     const hello = welcome(JSON.parse(request.headers.get('X-Ice-Servers')), false);
     const host = this.host();
     if (route.role === 'host') {
-      if (host) return text('room exists', 409);
-      await this.ctx.storage.put('room', { name: route.name, version: route.version, locked: route.locked, nextId: 1 });
+      const room = await this.ctx.storage.get('room');
+      if (host || (room?.token && route.token !== room.token)) return text('room exists', 409);
+      if (room?.token) await this.ctx.storage.deleteAlarm(); // its heir
+      await this.ctx.storage.put('room', { name: route.name, version: route.version, locked: route.locked, nextId: room?.nextId ?? 1 });
       const res = accept(this.ctx, 'host', { host: true }, hello);
       await this.publish();
       return res;
@@ -95,12 +99,29 @@ export class Room {
   async webSocketClose(ws) {
     const { host, id } = ws.deserializeAttachment();
     try { ws.close(1000); } catch {}
+    let gone = false;
     if (host) {
-      for (const peer of this.ctx.getWebSockets()) if (peer !== ws) peer.close(1001, 'host left');
+      const peers = this.ctx.getWebSockets().filter((peer) => peer !== ws && peer.readyState === WebSocket.OPEN)
+        .map((peer) => ({ id: peer.deserializeAttachment().id, ws: peer }));
+      const room = await this.ctx.storage.get('room');
+      if (!room.token) { // (an error and a close may both report it)
+        room.token = migrate(peers);
+        await this.ctx.storage.put('room', room);
+        if (room.token) await this.ctx.storage.setAlarm(Date.now() + MIGRATE_MS);
+      }
+      gone = !room.token;
     } else {
       this.host()?.send(frame(CLOSE, id));
     }
-    await this.publish(host);
+    await this.publish(gone);
+  }
+
+  // The heir did not host the room again in time.
+  async alarm() {
+    const room = await this.ctx.storage.get('room');
+    if (!room?.token || this.host()) return;
+    await this.ctx.storage.put('room', { ...room, token: null });
+    await this.publish(true);
   }
 
   async webSocketError(ws) { await this.webSocketClose(ws); }
@@ -109,7 +130,7 @@ export class Room {
   async publish(gone = false) {
     const room = await this.ctx.storage.get('room');
     const peers = this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN).length - 1;
-    const info = !gone && this.host() && roomInfo(room.name, { ...room, peers: Math.max(peers, 0) });
+    const info = !gone && (this.host() || room.token) && roomInfo(room.name, { ...room, peers: Math.max(peers, 0) });
     await this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby'))
       .fetch('https://lobby/update', { method: 'POST', body: JSON.stringify({ name: room.name, info }) });
   }
