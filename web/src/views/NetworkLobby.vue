@@ -121,9 +121,13 @@ function ok() { send({ type: 'lobby-ready' }) }
 
     <div class="bottom">
       <div class="status wx-box">
-        <p class="mode title">{{ mode }}</p>
-        <InviteLink />
-        <p class="small bold">{{ t('Game mode') }}: {{ l.mode }}</p>
+        <div class="head">
+          <div>
+            <p class="mode title">{{ mode }}</p>
+            <p class="small bold">{{ t('Game mode') }}: {{ l.mode }}</p>
+          </div>
+          <InviteLink />
+        </div>
         <ul class="players" :aria-label="t('Players')">
           <li v-for="p in l.players" :key="p.id" :class="{ me: p.me }">
             <span class="dot" :class="{ ready: p.ready || p.master }" />
@@ -190,9 +194,12 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 /* The options box (mode, players, ready) beside the chat (TalkBox), a quarter of the height. */
 .bottom { flex: none; display: flex; gap: var(--margin); height: clamp(calc(110 * var(--px)), 25vh, calc(200 * var(--px))); }
 .status { flex: 0 0 clamp(150px, 28%, calc(260 * var(--px))); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+/* The modes beside the invite, the players in columns where they fit: all in view on a phone. */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--margin); }
 .mode { font-size: var(--f-medium); }
-.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.players li { display: flex; align-items: center; gap: var(--margin); }
+.players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(120 * var(--px))), 1fr)); }
+.players li { display: flex; align-items: center; gap: var(--margin); min-width: 0; }
+.players li .bold { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .players .me .bold { color: var(--c-title); }
 .players .flag { width: calc(18 * var(--px)); height: calc(18 * var(--px)); object-fit: contain; }
 .log .host-notice { color: var(--c-title); }
@@ -207,6 +214,11 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .say input { flex: 1; min-width: 0; }
 .send { flex: none; width: max(var(--hit), calc(26 * var(--px))); height: max(var(--hit), calc(26 * var(--px))); border: 0; background: center / contain no-repeat; }
 .hint { text-align: center; color: var(--c-text-light); text-shadow: var(--text-shadow); margin: 0; }
+/* Landscape phones: a taller, wider options box (two columns of players). */
+@media (max-height: 480px) {
+  .bottom { height: 30vh; }
+  .status { flex-basis: 40%; }
+}
 @media (max-width: 640px) {
   .teams { flex-direction: column; align-items: stretch; }
   .count { align-self: center; border-right: 0; }

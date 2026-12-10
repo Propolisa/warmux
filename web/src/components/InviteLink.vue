@@ -52,14 +52,13 @@ async function share() {
 </template>
 
 <style scoped>
-/* One row of small ButtonPics (picture over label), however narrow the box. */
-.invite { flex: none; display: flex; flex-wrap: wrap; gap: var(--margin); }
+/* Small ButtonPics, picture beside label, beside the lobby's mode (one line on a phone). */
+.invite { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--margin); }
 button {
-  flex: 1 1 0; min-width: 0; min-height: var(--hit); padding: 2px; line-height: 1;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  flex: none; min-width: 0; min-height: var(--hit); padding: 2px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; gap: 2px;
   border: 1px solid transparent; background: none; color: var(--c-text);
 }
-button span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 button:hover, button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
 img { height: calc(22 * var(--px)); min-height: 20px; }
 input { flex: 1 1 100%; min-width: 0; }
