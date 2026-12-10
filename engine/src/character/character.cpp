@@ -324,6 +324,9 @@ bool Character::MustDrawName() const
 
 void Character::DrawEnergyBar() const
 {
+#ifdef __EMSCRIPTEN__
+  if (Interface::GetInstance()->WebHud()) return; // the page draws it (web/overlay.cpp)
+#endif
   if (!MustDrawEnergyBar())
     return;
 
@@ -334,6 +337,9 @@ void Character::DrawEnergyBar() const
 
 void Character::DrawLostEnergy() const
 {
+#ifdef __EMSCRIPTEN__
+  if (Interface::GetInstance()->WebHud()) return; // the page draws it (web/overlay.cpp)
+#endif
   if (!MustDrawLostEnergy())
     return;
 
@@ -350,6 +356,9 @@ void Character::DrawLostEnergy() const
 
 void Character::DrawName() const
 {
+#ifdef __EMSCRIPTEN__
+  if (Interface::GetInstance()->WebHud()) return; // the page draws it (web/overlay.cpp)
+#endif
   if (!MustDrawName())
     return;
 
@@ -362,6 +371,18 @@ void Character::DrawName() const
   const int y = GetY() + dy;
   name_text->DrawCenterTopOnMap(Point2i(x,y));
 }
+
+#ifdef __EMSCRIPTEN__
+int Character::WebLabel(float* out) const
+{
+  int flags = (MustDrawName() ? 1 : 0) | (MustDrawEnergyBar() ? 2 : 0) | (MustDrawLostEnergy() ? 4 : 0);
+  out[0] = GetCenterX();
+  out[1] = GetY();
+  out[2] = m_energy;
+  out[3] = lost_energy;
+  return flags;
+}
+#endif
 
 void Character::ResetDamageStats()
 {

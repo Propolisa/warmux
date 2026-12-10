@@ -168,3 +168,7 @@ Sprite* ObjBox::CreateIcon()
   icon->FixParameters();
   return icon;
 }
+
+#ifdef __EMSCRIPTEN__
+uint ObjBox::GetFrame() const { return anim ? anim->GetCurrentFrame() : 0; }
+#endif

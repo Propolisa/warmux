@@ -106,6 +106,9 @@ public:
     Render();
   }
   const std::string & GetText() const { return txt; }
+#ifdef __EMSCRIPTEN__
+  const Color & GetColor() const { return color; }
+#endif
   void SetColor(const Color & new_color)
   {
     if (color == new_color)

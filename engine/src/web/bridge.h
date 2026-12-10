@@ -35,7 +35,13 @@ inline void Breathe() {}
 // HUD's commands of wx_command (false: not one of them).
 void ReportHud();
 void HudReset();
-bool HudCommand(const std::string& type, const std::string& arg, double value);
+bool HudCommand(const std::string& type, const std::string& arg, double x, double y = 0);
+// The rest of what the page draws over the world (web/overlay.cpp): events on
+// change (once a frame, from WaitFrame), and the moving parts once a frame
+// (ReportFrame, from Game::Draw, while positions are the drawn ones).
+void ReportOverlay();
+void ReportFrame();
+void OverlayReset();
 /** One of the game's loading steps (LoadingScreen::StartLoading) for the progress bar. */
 void LoadingStep(unsigned step, unsigned steps, const std::string& label);
 

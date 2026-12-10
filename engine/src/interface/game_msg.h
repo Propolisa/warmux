@@ -73,6 +73,11 @@ public:
   // Add a message
   void Add(const std::string &message, const Color& color);
 
+#ifdef __EMSCRIPTEN__
+  // For the page, which draws them (web/overlay.cpp)
+  const std::list<Message *>& GetList() const { return list; }
+#endif
+
 private:
   std::list<Message *> list;
   typedef std::list<Message *>::iterator iterator;

@@ -41,6 +41,9 @@ WeaponHelp::WeaponHelp()
   , help("", black_color, Font::FONT_SMALL, Font::FONT_NORMAL, false)
   , show(false)
   , motion_start_time(0)
+#ifdef __EMSCRIPTEN__
+  , weapon(NULL)
+#endif
 {
   // Loading value from XML
   Profile *res = GetResourceManager().LoadXMLProfile("graphism.xml", false);
@@ -60,7 +63,18 @@ void WeaponHelp::SetWeapon(Weapon& item)
 {
   weapon_icon = &item.GetIcon();
   help.SetText(item.GetHelp());
+#ifdef __EMSCRIPTEN__
+  weapon = &item;
+#endif
 }
+
+#ifdef __EMSCRIPTEN__
+void WeaponHelp::WebUpdate()
+{
+  if (show && GameTime::GetInstance()->Read() - motion_start_time > HIDE_TIMEOUT + ICONS_DRAW_TIME)
+    Hide();
+}
+#endif
 
 // Weapon menu display (init of the animation)
 void WeaponHelp::Show()

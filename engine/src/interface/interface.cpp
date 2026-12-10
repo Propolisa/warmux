@@ -588,18 +588,15 @@ void Interface::Draw()
     LoadData();
   }
 
-  if (display_minimap)
-    DrawMapPreview();
-
 #ifdef __EMSCRIPTEN__
-  if (WebHud()) { // the page draws the bar and the weapons menu
-    Point2i pos((window.GetWidth() - weapon_strength_bar.GetWidth())>>1,
-                window.GetHeight() - weapon_strength_bar.GetHeight() - web_bottom - MARGIN);
-    weapon_strength_bar.DrawXY(pos);
-    help->Draw();
+  if (WebHud()) { // the page draws all of it (web/hud.cpp, web/overlay.cpp)
+    help->WebUpdate();
     return;
   }
 #endif
+
+  if (display_minimap)
+    DrawMapPreview();
 
   // Position on the screen
   Point2i barPos((window.GetWidth() - weapon_strength_bar.GetWidth())>>1,
@@ -1198,7 +1195,7 @@ bool Interface::ActionClickUp(const Point2i &mouse_pos, const Point2i &old_click
     }
   }
 
-  if (display_minimap) {
+  if (display_minimap && !WebHud()) {
     Point2i    offset(window.GetWidth() - GetWorld().ground.GetPreviewSize().x - 2*MARGIN, 2*MARGIN);
     Rectanglei rect_preview(offset, GetWorld().ground.GetPreviewSize());
     if (rect_preview.Contains(mouse_pos)) {
@@ -1229,6 +1226,16 @@ bool Interface::Intersect(const Point2i &mouse_pos)
 
   return Rectanglei(GetMenuPosition(), GetSize()).Contains(mouse_pos);
 }
+
+#ifdef __EMSCRIPTEN__
+void Interface::WebMinimapClick(const Point2i& preview_pos)
+{
+  Point2i pos = GetWorld().ground.FromPreviewCoordinates(preview_pos);
+  Camera *cam = Camera::GetInstance();
+  cam->SetAutoCrop(false);
+  cam->SetXYabs(pos - (cam->GetSize()>>1));
+}
+#endif
 
 void Interface::MinimapSizeDelta(int delta)
 {

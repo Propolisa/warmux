@@ -157,7 +157,7 @@ void web::ReportHud()
   if (s != last_menu) hud_emit("weapons-menu", (last_menu = s).c_str());
 }
 
-bool web::HudCommand(const std::string& type, const std::string& arg, double value)
+bool web::HudCommand(const std::string& type, const std::string& arg, double value, double y)
 {
   Interface* hud = Interface::GetInstance();
   if (type == "hud-click" || type == "hud-long-click") { // {target: character|weapon|clock}
@@ -171,6 +171,8 @@ bool web::HudCommand(const std::string& type, const std::string& arg, double val
       if (w->GetID() == arg && Listed(w)) menu.Pick(w);
   } else if (type == "close-weapons-menu") {
     hud->weapons_menu.Hide();
+  } else if (type == "minimap") { // {x, y}: minimap pixels, where the camera centres
+    hud->WebMinimapClick(Point2i(int(value), int(y)));
   } else {
     return false;
   }

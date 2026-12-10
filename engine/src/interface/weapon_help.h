@@ -51,6 +51,13 @@ public:
   void Hide(bool play_sound=true);
   void Reset();
   bool IsDisplayed() const { return show; }
+#ifdef __EMSCRIPTEN__
+  // The web page draws the help (web/overlay.cpp): this only hides it on time.
+  void WebUpdate();
+  const Weapon* GetWeapon() const { return weapon; }
+private:
+  const Weapon* weapon;
+#endif
 };
 
 #endif //WEAPON_MENU_H

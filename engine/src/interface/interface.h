@@ -146,9 +146,6 @@ private:
   // (web/hud.cpp reports their state); the engine keeps their logic.
   int web_bottom;      // frame pixels at the bottom covered by the page's HUD
   uint turn_duration;  // the turn timer when its hourglass was last turned
-  bool WebHud() const { return mode != MODE_REPLAY; }
-#else
-  bool WebHud() const { return false; }
 #endif
   Point2i GetSize() const { return Point2i(GetWidth(), GetHeight()); }
 
@@ -166,6 +163,14 @@ protected:
 
 public:
   const WeaponsMenu &GetWeaponsMenu() const { return weapons_menu; }
+#ifdef __EMSCRIPTEN__
+  // Out of replays, the web page draws every screen-space element (the bar,
+  // the weapons menu, the minimap, messages, labels...): web/hud.cpp and
+  // web/overlay.cpp report their state; the engine keeps their logic.
+  bool WebHud() const { return mode != MODE_REPLAY; }
+#else
+  bool WebHud() const { return false; }
+#endif
 
   void Reset();
   void Draw();
@@ -210,6 +215,10 @@ public:
   // A click (or long click) on the page's character, weapon or clock, as
   // AnyClick() and DefaultClick() handle it on the engine's bar.
   void WebClick(const std::string& target, bool long_click);
+  bool IsMinimapDisplayed() const { return display_minimap; }
+  WeaponHelp& GetHelp() { return *help; }
+  // A click on the page's minimap, in preview pixels: centres the camera there.
+  void WebMinimapClick(const Point2i& preview_pos);
 #endif
 };
 

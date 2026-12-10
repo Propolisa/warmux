@@ -119,6 +119,12 @@ private:
 public:
 
   bool MustBeDrawn() const;
+#ifdef __EMSCRIPTEN__
+  // For the page's labels (web/overlay.cpp): the head's centre and top in the
+  // world, the energy and the last loss; returns what shows (1 name, 2 energy
+  // bar, 4 loss).
+  int WebLabel(float* out) const;
+#endif
   Character (Team& my_team, const std::string &name, Body *char_body);
   Character (const Character& acharacter);
   ~Character();

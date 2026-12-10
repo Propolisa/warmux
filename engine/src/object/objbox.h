@@ -53,6 +53,10 @@ public:
 
   // You must implement this, ideally using a static Sprite*
   virtual const Surface* GetIcon() const = 0;
+#ifdef __EMSCRIPTEN__
+  // The animation's frame (the page draws the minimap's icon: web/overlay.cpp)
+  uint GetFrame() const;
+#endif
 
 protected:
   bool parachute;

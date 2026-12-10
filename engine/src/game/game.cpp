@@ -632,9 +632,17 @@ void Game::Draw()
   GetWorld().DrawWater();
   StatStop("GameDraw:water");
 
+#ifdef __EMSCRIPTEN__
+  // Out of replays the page draws everything in screen space (web/overlay.cpp)
+  const bool page_ui = Interface::GetInstance()->WebHud();
+#else
+  const bool page_ui = false;
+#endif
+
   // Draw optionals
   StatStart("GameDraw:fps_and_map_author_name");
-  GetWorld().DrawAuthorName();
+  if (!page_ui)
+    GetWorld().DrawAuthorName();
   StatStop("GameDraw:fps_and_map_author_name");
 
   StatStop("GameDraw:other");
@@ -647,11 +655,13 @@ void Game::Draw()
 
   // Draw game messages
   StatStart("GameDraw::game_messages");
-  GameMessages::GetInstance()->Draw();
+  if (!page_ui)
+    GameMessages::GetInstance()->Draw();
   StatStop("GameDraw::game_messages");
 
   // Draw fps counter, even if over the minimap
-  fps->Draw();
+  if (!page_ui)
+    fps->Draw();
   if (benching) {
     float avg = fps->GetLastValue();
     if (avg > 0.0) {
@@ -670,8 +680,17 @@ void Game::Draw()
     Point2i pos = GetMainWindow().GetSize()/2;
     std::string text = Format(_("Waiting for %s"), ActiveTeam().GetPlayerName().c_str());
     waiting_for_network_text.SetText(text);
-    waiting_for_network_text.DrawCenter(pos);
+    if (!page_ui)
+      waiting_for_network_text.DrawCenter(pos);
   }
+#ifdef __EMSCRIPTEN__
+  else
+    waiting_for_network_text.SetText("");
+#endif
+
+#ifdef __EMSCRIPTEN__
+  web::ReportFrame(); // the page's labels, minimap and strength bar
+#endif
 
   // Add one frame to the fps counter ;-)
   fps->AddOneFrame();
@@ -1383,3 +1402,8 @@ float Game::GetLastFrameRate() const
 {
   return fps->GetLastValue();
 }
+
+#ifdef __EMSCRIPTEN__
+float Game::GetFps() const { return fps->GetLastValue(); }
+const std::string& Game::GetWaitingText() const { return waiting_for_network_text.GetText(); }
+#endif

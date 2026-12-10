@@ -234,6 +234,7 @@ void web::WaitFrame()
   ReportTurn();
   ReportEnergy();
   web::ReportHud();
+  web::ReportOverlay();
   yield_to_browser();
 }
 
@@ -279,7 +280,7 @@ bool web::WaitForGame()
   return WaitForGame();
 }
 
-void web::GameStarted() { web::HudReset(); emit("game-started", NULL); }
+void web::GameStarted() { web::HudReset(); web::OverlayReset(); emit("game-started", NULL); }
 
 void web::GameOver()
 {
@@ -573,7 +574,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   }
   if (!GameIsRunning()) return;
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
-  if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : "target"), json_num(json, "bottom", 0))) return;
+  if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)
     FitVideoToCanvas();
   } else if (type == "pause") {

@@ -166,6 +166,12 @@ public:
   Chat                chatsession;
 
   void DisplayError(const std::string &msg);
+#ifdef __EMSCRIPTEN__
+  // For the page (web/overlay.cpp): the fps average (< 0: not yet known) and
+  // the "Waiting for" text ("" when not waiting).
+  float GetFps() const;
+  const std::string& GetWaitingText() const;
+#endif
 
   // Set mode
   static Game * UpdateGameRules();
