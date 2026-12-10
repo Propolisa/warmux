@@ -398,6 +398,7 @@ void Game::DisplayError(const std::string &msg)
 uint Game::Start(bool bench)
 {
   benching = bench;
+  inGame = true;
 
   Keyboard::GetInstance()->Reset();
   Joystick::GetInstance()->Reset();
@@ -425,6 +426,7 @@ uint Game::Start(bool bench)
 #endif
 
   benching = false;
+  inGame = false;
   return (ask_for_end) ? 0 : fps->GetTotalFrames();
 }
 
@@ -484,6 +486,7 @@ Game::Game()
   , give_objbox(true)
   , last_clock_update(0)
   , isGameLaunched(false)
+  , inGame(false)
   , current_ObjBox(NULL)
   , ask_for_menu(false)
   , ask_for_help_menu(false)

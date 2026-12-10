@@ -733,7 +733,7 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 {
   PageCall call;
   static std::string json;
-  if (GameIsRunning()) return "null";
+  if (GameIsUnderway()) return "null"; // not under a game, nor one loading
   LoadGameMode(name);
   json = web::GameModeJson();
   return json.c_str();
@@ -852,7 +852,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   std::string type = Str(json, "type");
   if (type == "save-team") return SaveCustomTeam(json);
   if (type == "save-mode") { // the Game tab's Save button: {name, mode, rules}
-    if (GameIsRunning()) return;
+    if (GameIsUnderway()) return;
     LoadGameMode(Str(json, "mode"));
     ApplyRules(json);
     GameMode::GetInstance()->ExportToFile(Str(json, "name"));

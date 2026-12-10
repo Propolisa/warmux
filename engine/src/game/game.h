@@ -78,6 +78,7 @@ protected:
 
   friend class Singleton<Game>;
   friend bool GameIsRunning();
+  friend bool GameIsUnderway();
   Game();
   virtual ~Game();
 
@@ -86,6 +87,7 @@ private:
   std::string         current_mode;
 
   bool                isGameLaunched;
+  bool                inGame; // from loading to unloading: Start() is on the stack
   ObjBox              *current_ObjBox;
   // Set that the user requested a pause/end of the game
   bool                ask_for_menu;
@@ -226,5 +228,7 @@ public:
 };
 
 inline bool GameIsRunning() { return (Game::singleton) ? Game::singleton->IsGameLaunched() : false; }
+// Also while the game loads (the page may be called back then, e.g. while a map pack downloads)
+inline bool GameIsUnderway() { return Game::singleton && Game::singleton->inGame; }
 
 #endif // GAME_H
