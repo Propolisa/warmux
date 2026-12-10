@@ -110,8 +110,10 @@ await page.keyboard.type('Bob x')
 await page.keyboard.press('Backspace')
 const typed = await page.locator('#field').inputValue()
 await page.evaluate(() => document.getElementById('field').remove())
-const gameKey = page.evaluate(() => new Promise((r) => addEventListener('keydown', (e) => r(e.defaultPrevented), { once: true })))
+// Listening before the press (a pending evaluate may run after it: the wait never ended)
+await page.evaluate(() => { window.gameKey = new Promise((r) => addEventListener('keydown', (e) => r(e.defaultPrevented), { once: true })) })
 await page.keyboard.press('ArrowLeft')
+const gameKey = page.evaluate(() => window.gameKey)
 // Outside a match the page says so (<html data-keys="page">): Tab moves on
 // between its controls instead of reaching the game.
 await page.evaluate(() => {

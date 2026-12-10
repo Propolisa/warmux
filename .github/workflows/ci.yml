@@ -42,6 +42,7 @@ jobs:
         run: python3 -c "import glob, xml.dom.minidom as m; [m.parse(f) for f in glob.glob('engine/data/**/*.xml', recursive=True)]"
       - run: scripts/build-web.sh # deps + engine + data packs, all cached
       - name: Browser smoke test (boots engine, plays, checks fps)
+        timeout-minutes: 6 # a hang fails in minutes, not at the job's limit
         run: |
           npm i --no-save --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install --with-deps chromium
           NODE_PATH=/tmp/pw/node_modules node scripts/web-smoke.mjs
