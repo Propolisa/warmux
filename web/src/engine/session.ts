@@ -30,9 +30,10 @@ let engine: Promise<Engine> | null = null
 // count real bytes; the others, which report only when they begin and end,
 // creep toward their end while they run (never past it), so the bar never
 // stands still and never claims work that is not done.
-const SHARE = { bytes: 0.55, unpack: 0.05, start: 0.15, steps: 0.25 }
+const SHARE = { bytes: 0.55, unpack: 0.05, start: 0.15, prepare: 0.05, steps: 0.2 }
 const now = () => performance.now()
 const boot = { unpack: 0, start: 0, ready: 0 } // when each began (ms); ready ends `start`
+let prepare = 0 // when the engine was handed the game (until its first loading step)
 let steps = { at: 0, step: 0, steps: 0, label: '' } // the game's loading step running
 let bytes = { frac: 0, label: '', stalled: false }
 const creep = (since: number, tau: number) => (since ? 0.9 * (1 - Math.exp(-(now() - since) / tau)) : 0)
@@ -42,8 +43,9 @@ function refreshProgress() {
   const value = SHARE.bytes * bytes.frac
     + SHARE.unpack * phase(boot.unpack, boot.start || boot.ready, 500)
     + SHARE.start * phase(boot.start, boot.ready, 2000)
+    + SHARE.prepare * phase(prepare, steps.at, 1500)
     + SHARE.steps * (steps.steps ? (steps.step - 1 + creep(steps.at, 600)) / steps.steps : 0)
-  const label = steps.label || (bytes.frac < 1 ? bytes.label : boot.ready ? '' : boot.start ? 'Starting engine' : 'Unpacking data')
+  const label = steps.label || (bytes.frac < 1 ? bytes.label : prepare ? 'Initialisation' : boot.start && !boot.ready ? 'Starting engine' : boot.unpack ? 'Unpacking data' : '')
   game.progress = { value: Math.max(game.progress.value, Math.min(value, 1)), label, stalled: bytes.stalled }
 }
 
@@ -80,6 +82,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', progress: { label: '', value: 0, stalled: false } })
   steps = { at: 0, step: 0, steps: 0, label: '' }
+  prepare = 0
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })
@@ -88,6 +91,7 @@ export async function startGame(setup: GameSetup) {
   refreshProgress()
   try {
     await (await useEngine()).startGame(JSON.parse(JSON.stringify(setup)))
+    prepare = now()
   } catch (err) {
     onEvent('error', { message: String(err) })
   }

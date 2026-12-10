@@ -19,6 +19,7 @@
  * Sound engine
  *****************************************************************************/
 
+#include "web/bridge.h"
 #include "sound/jukebox.h"
 
 #include <iostream>
@@ -439,8 +440,9 @@ void JukeBox::LoadXML(const std::string& profile)
     sample_info inf = { sample_filename, level };
     m_soundsamples.insert(sound_sample(profile+"/"+sample, inf));
 
-    // Precache
+    // Precache (decoding takes a while: let the page repaint in between)
     m_cache.Precache(sample_filename.c_str());
+    web::Breathe();
   }
 
   // The profile is loaded

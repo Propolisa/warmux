@@ -25,6 +25,7 @@
  * TODO:       Keep reference to resources, better exceptions
  *****************************************************************************/
 
+#include "web/bridge.h"
 #include "tool/resource_manager.h"
 #include <libxml/xmlreader.h>
 #include <string>
@@ -143,6 +144,7 @@ MouseCursor ResourceManager::LoadMouseCursor(const Profile *profile, const std::
 Surface ResourceManager::LoadImage(const std::string& filename,
                                    bool alpha, bool set_colorkey, Uint32 colorkey) const
 {
+  web::Breathe(); // menus and game starts load many images in a row
   Surface surface(filename.c_str());
 
   if (set_colorkey)
