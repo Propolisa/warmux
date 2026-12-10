@@ -78,6 +78,13 @@ bool force_refresh = false;
 #define MAX_STEPS_PER_FRAME                    3
 // Online spectators: frames kept queued (beyond the next one) against jitter
 #define SPECTATOR_SPARE_FRAMES                 2
+// A spectator this many frames behind (1 s) warps back to the present within
+// CATCH_UP_MS (2 s less a few frames' slack). A step costs ~0.1 ms, a frame
+// tens: far behind, each frame runs steps for up to CATCH_UP_FRAME_MS, so
+// minutes of play fit too (at a few frames a second)
+#define CATCH_UP_MIN_FRAMES                   50
+#define CATCH_UP_MS                         1800
+#define CATCH_UP_FRAME_MS                    100
 
 std::string Game::current_rules = "none";
 
@@ -487,6 +494,8 @@ Game::Game()
   , spectator_window_start(0)
   , spectator_min_queued(0)
   , spectator_calm_seconds(0)
+  , catch_up_start(0)
+  , catch_up_frames(0)
   , character_already_chosen(false)
   , m_current_turn(0)
   , waiting_for_network_text("Waiting for turn master")
@@ -792,6 +801,7 @@ bool Game::Run()
   // Our last frames, still in a pack: peers need them to finish the game too.
   if (Network::GetInstance()->IsConnected())
     Network::GetInstance()->SendFramesPack();
+  EndCatchUp();
 
   isGameLaunched = false;
 
@@ -948,14 +958,19 @@ void Game::MainLoop()
     return;
   }
 
+  // Steps a spectator's catch-up owes are due now
+  uint owed = 0;
   if (Network::IsConnected() && !replay->IsPlaying())
-    PaceSpectator(!Network::GetInstance()->IsTurnMaster());
+    owed = PaceSpectator(!Network::GetInstance()->IsTurnMaster());
+  if (owed)
+    time->Resynch(owed * time->GetDelta());
 
   // Fixed-length simulation steps catch up with real time, whatever the display
   // rate, then one frame is drawn (interpolated between the last two steps) and
   // presented at the display's pace (vsync / requestAnimationFrame).
-  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME;
-  for (uint steps = 0; steps < max_steps && !time->IsWaitingForUser(); steps++) {
+  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME + owed;
+  uint deadline = SDL_GetTicks() + CATCH_UP_FRAME_MS;
+  for (uint steps = 0; steps < max_steps && !time->IsWaitingForUser() && SDL_GetTicks() < deadline; steps++) {
     if (!time->IsWaitingForNetwork() && !time->CanBeIncreased())
       break;
     if (!Step())
@@ -976,7 +991,13 @@ void Game::MainLoop()
 // the arrival jitter seen so far: never a jump, at worst a short freeze. To shed
 // delay no longer needed, the clock runs 10% fast once more than
 // SPECTATOR_SPARE_FRAMES stayed queued for 3 seconds in a row.
-void Game::PaceSpectator(bool spectating)
+// A spectator far behind (its page was hidden, or frozen) warps back to the
+// present instead: what is queued beyond the spare frames plays out within
+// CATCH_UP_MS, fast at first, then easing into normal speed. The lag shrinks
+// as (1 - t/CATCH_UP_MS)², so the speed falls linearly to 1x. Only the pace
+// changes (steps per drawn frame), never the steps: peers stay in sync.
+// Returns the steps owed to the warp now, beyond the clock's.
+uint Game::PaceSpectator(bool spectating)
 {
   uint queued = spectating ? ActionHandler::GetInstance()->GetQueuedFrames() : 0;
   spectator_min_queued = std::min(spectator_min_queued, queued);
@@ -990,6 +1011,31 @@ void Game::PaceSpectator(bool spectating)
   Double speed = drain ? Double(1.1) : ONE;
   if (GameTime::GetInstance()->GetSpeed() != speed)
     GameTime::GetInstance()->SetSpeed(speed);
+
+  if (!catch_up_frames && queued >= CATCH_UP_MIN_FRAMES) {
+    catch_up_start = now;
+    catch_up_frames = queued - SPECTATOR_SPARE_FRAMES;
+  }
+  if (queued <= SPECTATOR_SPARE_FRAMES) { // caught up (or its own turn came)
+    EndCatchUp();
+    return 0;
+  }
+  if (!catch_up_frames)
+    return 0;
+  float left = 1 - std::min((now - catch_up_start) / float(CATCH_UP_MS), 1.f);
+  uint lag = catch_up_frames * left * left;
+  // Effects only at under twice the normal speed (2 x lag / time left > 1)
+  JukeBox::GetInstance()->SetQuiet(2 * catch_up_frames * GameTime::GetInstance()->GetDelta() * left > CATCH_UP_MS);
+  return queued > SPECTATOR_SPARE_FRAMES + lag ? queued - SPECTATOR_SPARE_FRAMES - lag : 0;
+}
+
+void Game::EndCatchUp()
+{
+  if (catch_up_frames)
+    std::cout << "Caught up " << catch_up_frames * GameTime::GetInstance()->GetDelta() << " ms of play in "
+              << SDL_GetTicks() - catch_up_start << " ms" << std::endl;
+  catch_up_frames = 0;
+  JukeBox::GetInstance()->SetQuiet(false);
 }
 
 #ifdef WMX_LOG

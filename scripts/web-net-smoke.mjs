@@ -4,7 +4,8 @@
 // (server/relay.js, which also serves the client), driven through the page's
 // own menus: Online menu, the Vue network lobby (teams, alliance, chat,
 // ready, start; the host's room has a password, the guests join it by its
-// invite link), a classic game of three with a few shots, then
+// invite link), a classic game of three with a few shots; a guest hides its
+// page for a while: back, it warps to the present within 2 s; then
 //   1. a guest closes its tab mid-game: the others notice within seconds,
 //      the guest's teams leave and the game goes on; the other guest closes
 //      its tab too: the game ends with the results;
@@ -87,6 +88,7 @@ async function player(name, device, setup) {
 const shot = (page, file) => shots && page.screenshot({ path: `${shots}/${file}.png` })
 const ok = (page) => page.getByRole('button', { name: 'OK', exact: true }).last().click()
 const lobby = (page) => page.locator('.lobby')
+const HIDDEN_S = 10 // a guest hides its page that long (round 1)
 const inGame = (page, timeout = 90_000) => page.locator('.pause-btn').waitFor({ timeout })
 
 async function host(page, room, locked = false) {
@@ -232,6 +234,36 @@ try {
     if (a.turns < 2 || b.turns < 2 || f.turns < 2) throw new Error('no turn change')
   })
   await shot(a, 'game-host')
+  await step('a guest hides its page during a turn: back, it catches up within 2 s', async () => {
+    // Another's turn with time left (nobody fires in it): the frames keep coming
+    const fays = async () => (await a.locator('.bar .player').innerText()).includes(f.name)
+    const left = async () => Number(await a.locator('.bar .clock .turn').innerText()) || 0
+    await until('a turn of the others', async () => {
+      if (!await fays() && await left() >= HIDDEN_S + 10) return true
+      await play([a, b, f], 1) // the turn passes
+    }, 90_000)
+    const clock = async (page) => {
+      const [m, s] = (await page.locator('.bar .clock .global').innerText()).split(':').map(Number)
+      return m * 60 + s
+    }
+    const hide = (hidden) => f.evaluate((hidden) => { // what the browser does (SDL: SDL_WINDOWEVENT_HIDDEN/SHOWN)
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+    await hide(true)
+    await f.waitForTimeout(HIDDEN_S * 1000)
+    const behind = await clock(a) - await clock(f)
+    const caughtUp = f.waitForEvent('console', { predicate: (m) => m.text().startsWith('Caught up'), timeout: 10_000 })
+    const shown = Date.now()
+    await hide(false)
+    log(`[${f.name}] ${(await caughtUp).text()}`)
+    timings.catchUpMs = since(shown)
+    await shot(f, 'caught-up-guest')
+    await until('the clocks agree', async () => Math.abs(await clock(a) - await clock(f)) <= 1, 3_000)
+    log(`hidden ${HIDDEN_S} s, ${behind} s behind: in sync again after ${timings.catchUpMs} ms`)
+    if (behind < HIDDEN_S - 2 || timings.catchUpMs > 2500) throw new Error(`${behind} s behind, caught up in ${timings.catchUpMs} ms`)
+  })
   const left = Date.now()
   await b.context().close()
   await step('a guest closes its tab: the others notice, the game goes on', async () => {

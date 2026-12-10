@@ -62,7 +62,8 @@ protected:
   bool IsAnythingMoving() const;
   void MainLoop();
   bool Step();
-  void PaceSpectator(bool spectating);
+  uint PaceSpectator(bool spectating);
+  void EndCatchUp();
   void ApplyDiseaseDamage() const;
   uint RemainingGroups() const;
   bool MenuQuitPause();
@@ -101,6 +102,8 @@ private:
   uint                spectator_window_start;
   uint                spectator_min_queued;
   uint                spectator_calm_seconds;
+  uint                catch_up_start;  // SDL ticks
+  uint                catch_up_frames; // excess frames queued then, 0: not catching up
 
   bool                character_already_chosen;
 

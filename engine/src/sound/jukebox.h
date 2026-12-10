@@ -92,6 +92,7 @@ class JukeBox : public Singleton<JukeBox>
 
   int channels; // (1 channel = mono, 2 = stereo, etc)
   bool m_init;
+  bool quiet;
   SampleCache m_cache;
 
   std::set<std::string> m_profiles_loaded;
@@ -143,6 +144,9 @@ public:
   int Play(const std::string& category,
            const std::string& sample,
            const int loop = 1);
+  // While quiet (time warps), one-shot effects are skipped as if they were
+  // turned off, rather than machine-gunned; loops still play.
+  void SetQuiet(bool value) { quiet = value; }
 
   int Stop(int channel) const;
 

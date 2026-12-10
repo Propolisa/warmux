@@ -40,7 +40,13 @@ previous and the current step; the simulation only ever sees step values
 `SkipDrawInterpolation()`. Online spectators pause their clock whenever the
 next frame has not arrived (that delay becomes their jitter buffer) and run
 10% fast to shed it once frames stayed queued for a few seconds
-(`Game::PaceSpectator`).
+(`Game::PaceSpectator`). A spectator over a second behind (its page was
+hidden or frozen while the others played on) warps back to the present
+instead: the backlog plays out within 1.8 s, fast at first, easing into
+normal speed (the lag shrinks as (1 − t/T)²); a frame runs the steps it owes
+for up to 100 ms, so minutes of play (a step costs ~0.1 ms) take the same 2 s
+at a few frames a second. One-shot sound effects are skipped while it runs
+over twice the normal speed (`JukeBox::SetQuiet`). Only the pace changes, never the steps.
 
 ## Engine on the web
 

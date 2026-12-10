@@ -59,7 +59,8 @@ public:
   void Increase();
   // Real time has reached the current step: the next one is due.
   bool CanBeIncreased() const { return stopwatch.GetValue() >= current_time; }
-  void Resynch() { stopwatch.Resynch(current_time); }
+  // The clock carries on from the current step (plus `ahead` ms: steps due now).
+  void Resynch(uint ahead = 0) { stopwatch.Resynch(current_time + ahead); }
 
   // Render interpolation. Frames are drawn at the display rate, between two
   // steps: drawing code sees moving things (Physics positions, Camera) where

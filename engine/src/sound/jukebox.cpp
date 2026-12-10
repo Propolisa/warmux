@@ -45,6 +45,7 @@
 JukeBox::JukeBox()
   : music(NULL)
   , m_init(false)
+  , quiet(false)
   , m_cache(0) // Defaults to unlimited cache
 {
   channels = 2; // stereo
@@ -478,7 +479,7 @@ void JukeBox::LoadXML(const std::string& profile)
 int JukeBox::Play(const std::string& category, const std::string& sample,
                   const int loop)
 {
-  if (!Config::GetInstance()->GetSoundEffects() || !m_init) return -1;
+  if (!Config::GetInstance()->GetSoundEffects() || !m_init || (quiet && loop != -1)) return -1;
 
   uint nb_sounds= m_soundsamples.count(category+ "/" +sample);
   if (nb_sounds) {
