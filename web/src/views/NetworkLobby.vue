@@ -218,6 +218,7 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
   .status { flex-basis: 40%; }
 }
 @media (max-width: 640px) {
+  .bottom { height: clamp(calc(110 * var(--px)), 18vh, calc(160 * var(--px))); } /* portrait: the tabs first */
   .teams { flex-direction: column; align-items: stretch; }
   .count { align-self: center; border-right: 0; }
   .team-grid { grid-template-columns: 1fr; }

@@ -85,7 +85,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
       <i class="progress" />
       <img :src="art('menu/annulus_foreground.png')" alt="" />
       <img class="picture" :src="art(icon)" alt="" />
-      <span class="value">{{ shown }}</span>
+      <span class="value" :style="{ '--chars': shown.length }">{{ shown }}</span>
       <button type="button" class="half dec" :class="{ hidden: !canDec }" :aria-label="t('Decrease')" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
       <button type="button" class="half inc" :class="{ hidden: !canInc }" :aria-label="t('Increase')" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
     </div>
@@ -109,7 +109,8 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 }
 .value {
   top: auto; bottom: calc(var(--torus) * 18 / 110); height: fit-content; width: max-content; max-width: 100%; text-align: center; line-height: 1;
-  color: var(--c-text-light); text-shadow: 1px 1px 0 #000; font-size: var(--f-option);
+  color: var(--c-text-light); text-shadow: 1px 1px 0 #000; white-space: nowrap;
+  font-size: min(var(--f-option), var(--torus) * 1.6 / var(--chars)); /* long values shrink to fit the ring */
 }
 .label { font-size: var(--f-option); text-align: center; line-height: 1.1; max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
 .torus > .half {
@@ -122,8 +123,9 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 }
 .torus > .dec { right: 50%; }
 .torus > .inc { left: 50%; }
-.dec i { left: calc(5 * var(--px)); }
-.inc i { right: calc(5 * var(--px)); }
+/* At the torus' top corners, as the original (IMG_BUTTONS_W, _H: 5, 12); the halves overhang it by 10. */
+.dec i { left: calc(15 * var(--px)); }
+.inc i { right: calc(15 * var(--px)); }
 .half:hover i { background-position: 100% 0; }
 .hidden, fieldset:disabled .half { visibility: hidden; }
 fieldset:disabled .torus { cursor: default; }

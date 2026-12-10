@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// GameModeEditor (menu/game_mode_editor.cpp), the "Game" tab: the mode list
-// and a scrolling row of settings on top, the weapons below. It edits the
+// GameModeEditor (menu/game_mode_editor.cpp), the "Game" tab: a row of
+// dials on top (the mode first, as one of them; a grid on narrow screens),
+// the file name and save beside their title, the weapons below. It edits the
 // game setup (store): opening it or picking a mode loads the mode's file
 // (LoadGameMode), whose values stay editable for this game; the engine
 // (started in the background) adds saved modes and the weapon settings.
@@ -26,7 +27,8 @@ const MINUTES = computed(() => Array.from({ length: 10 }, (_, i) => ({ value: St
 
 const c = computed(() => catalog.value!)
 const modeId = computed(() => props.shown?.mode ?? setup.mode)
-const modes = computed(() => [...new Set([...c.value.gameModes.map((m) => m.id), ...live.gameModes, modeId.value])].filter((id) => id !== 'skin_viewer'))
+const modeChoices = computed(() => [...new Set([...c.value.gameModes.map((m) => m.id), ...live.gameModes, modeId.value])]
+  .filter((id) => id !== 'skin_viewer').map((id) => ({ value: id, label: t(id[0].toUpperCase() + id.slice(1)) })))
 const fromMode = (m: GameRules) => ({
   rules: m.rules, turnDuration: m.turnDuration, initialEnergy: m.initialEnergy, maxEnergy: m.maxEnergy,
   deathModeDelay: m.deathModeDelay, deathModeDamage: m.deathModeDamage, gravity: m.gravity,
@@ -46,7 +48,6 @@ watch([() => setup.mode, () => live.ready, language], async ([id]) => { // the e
 }, { immediate: true })
 const rules = computed(() => props.shown ? fromMode(props.shown.config) : setup.rules)
 const weapons = computed(() => (props.shown?.config ?? loaded.value)?.weapons)
-const capitalize = (s: string) => s[0].toUpperCase() + s.slice(1)
 function saveMode() {
   if (filename.value) command({ type: 'save-mode', name: filename.value, mode: setup.mode, rules: JSON.parse(JSON.stringify(setup.rules)) })
 }
@@ -74,40 +75,31 @@ const switching = computed(() => [
 
 <template>
   <fieldset v-if="rules" class="editor" :disabled="!!shown">
-    <div class="top">
-      <div class="modes">
-        <p class="title">{{ t('Game mode') }}</p>
-        <ul class="wx-list small" role="listbox" :aria-label="t('Game mode')">
-          <li v-for="id in modes" :key="id">
-            <button type="button" role="option" :aria-selected="modeId === id" @click="setup.mode = id">{{ t(capitalize(id)) }}</button>
-          </li>
-        </ul>
-        <template v-if="!shown">
-          <input v-model.trim="filename" class="wx-input small" :aria-label="t('Game mode file name')" />
-          <button type="button" class="save" :disabled="!live.ready" @click="play('clic'); saveMode()"><img :src="art('menu/save.png')" :alt="t('Save')" :title="t('Save')" /></button>
-        </template>
-      </div>
-      <div class="settings">
-        <p class="title">{{ t('Settings') }}</p>
-        <div class="row">
-          <WxSpin v-model="rules.rules" :label="t('Rules')" icon="menu/timing_switch.png" :choices="ruleChoices" />
-          <WxSpin v-model="rules.turnDuration" :label="t('Duration of a turn')" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
-          <WxSpin v-model="rules.characterSwitching" :label="t('Character switching')" icon="menu/timing_switch.png" :choices="switching" />
-          <WxSpin v-model="rules.initialEnergy" :label="t('Initial energy')" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
-          <WxSpin v-model="rules.maxEnergy" :label="t('Max energy')" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
-          <WxSpin v-model="rules.deathModeDelay" :label="t('Duration before death mode')" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
-          <WxSpin v-model="rules.deathModeDamage" :label="t('Damage per turn during death mode')" icon="menu/death_energy.png" :min="1" :max="20" />
-          <WxSpin v-model="rules.gravity" :label="t('Gravity')" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
-          <div v-if="room" class="room">
-            <WxCheckbox v-model="room.wait" :label="t('Wait for paused players')" />
-            <fieldset :disabled="!room.wait">
-              <WxCheckbox v-model="giveUp" :label="t('Give up waiting after')" />
-              <fieldset :disabled="!giveUp" class="dial">
-                <WxSpin v-model="minutes" :label="t('Give up waiting after')" icon="menu/timing_end_turn.png" :choices="MINUTES" />
-              </fieldset>
-            </fieldset>
-          </div>
-        </div>
+    <div class="head">
+      <p class="title">{{ t('Settings') }}</p>
+      <form v-if="!shown" class="save" @submit.prevent="play('clic'); saveMode()">
+        <input v-model.trim="filename" class="wx-input small" :aria-label="t('Game mode file name')" />
+        <button type="submit" :disabled="!live.ready"><img :src="art('menu/save.png')" :alt="t('Save')" :title="t('Save')" /></button>
+      </form>
+    </div>
+    <div class="row">
+      <WxSpin :model-value="modeId" :label="t('Game mode')" icon="menu/game_mode.png" :choices="modeChoices" @update:model-value="setup.mode = $event as string" />
+      <WxSpin v-model="rules.rules" :label="t('Rules')" icon="menu/timing_switch.png" :choices="ruleChoices" />
+      <WxSpin v-model="rules.turnDuration" :label="t('Duration of a turn')" icon="menu/timing_turn.png" :min="10" :max="240" :step="10" />
+      <WxSpin v-model="rules.characterSwitching" :label="t('Character switching')" icon="menu/timing_switch.png" :choices="switching" />
+      <WxSpin v-model="rules.initialEnergy" :label="t('Initial energy')" icon="menu/init_energy.png" :min="10" :max="500" :step="10" />
+      <WxSpin v-model="rules.maxEnergy" :label="t('Max energy')" icon="menu/max_energy.png" :min="10" :max="500" :step="10" />
+      <WxSpin v-model="rules.deathModeDelay" :label="t('Duration before death mode')" icon="menu/timing_death.png" :min="200" :max="3000" :step="50" />
+      <WxSpin v-model="rules.deathModeDamage" :label="t('Damage per turn during death mode')" icon="menu/death_energy.png" :min="1" :max="20" />
+      <WxSpin v-model="rules.gravity" :label="t('Gravity')" icon="menu/gravity.png" :min="10" :max="60" :step="5" />
+      <div v-if="room" class="room">
+        <WxCheckbox v-model="room.wait" :label="t('Wait for paused players')" />
+        <fieldset :disabled="!room.wait">
+          <WxCheckbox v-model="giveUp" :label="t('Give up waiting after')" />
+          <fieldset :disabled="!giveUp" class="dial">
+            <WxSpin v-model="minutes" :label="t('Give up waiting after')" icon="menu/timing_end_turn.png" :choices="MINUTES" />
+          </fieldset>
+        </fieldset>
       </div>
     </div>
     <ul v-if="weapons" class="weapons" :aria-label="t('Weapons')">
@@ -125,23 +117,25 @@ const switching = computed(() => [
 
 <style scoped>
 .editor { display: flex; flex-direction: column; gap: var(--gap); height: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
-.top { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.modes { width: calc(160 * var(--px)); display: flex; flex-direction: column; gap: var(--margin); }
-.modes button:disabled { opacity: 1; cursor: default; }
-.modes button:disabled:hover:not([aria-selected='true']) { background: none; }
-.save { align-self: center; padding: 0; border: var(--border) solid var(--c-box-border); background: none; }
-.save img { width: calc(64 * var(--px)); }
+/* The title, and the file name with its save button beside it. */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--margin) var(--gap); }
+.save { flex: 0 1 calc(240 * var(--px)); display: flex; align-items: center; gap: var(--margin); }
+.save button { flex: none; width: max(var(--hit), calc(32 * var(--px))); aspect-ratio: 1; padding: 0; border: 0; background: none; }
+.save img { width: 100%; }
 .weapons { flex: 1 0 calc(200 * var(--px)); height: 0; overflow-y: scroll; list-style: none; margin: 0; padding: var(--margin); border: 1px solid #fff;
   display: grid; align-content: start; gap: var(--margin);
   scrollbar-color: rgb(128 128 128) rgb(64 64 64); /* ScrollBox: gray thumb on a dark track */ }
 .weapon { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .weapon > * { --torus: calc(100 * var(--px)); --f-option: var(--f-small); min-height: calc(100 * var(--px)); min-width: calc(100 * var(--px)); }
+.weapon > .spin { height: auto; } /* not the row's: the dials may wrap */
 .weapon :deep(.value) { font-size: var(--f-medium); }
 .who { display: grid; justify-items: center; align-content: center; width: calc(80 * var(--px)); text-align: center; color: var(--c-text-dark, #555); }
-.settings { flex: 1; min-width: min(100%, 300px); }
+.who img { width: calc(48 * var(--px)); } /* the icon's size in the original's pixels (the art may be HD) */
+.head, .row { flex: none; }
 .row { display: flex; gap: var(--gap); overflow-x: auto; border: 1px solid #fff; padding: var(--margin); }
-/* As wide as the longest word of the label, so labels wrap between words */
+/* As wide as the longest word of the label, so labels wrap between words; dials level whatever their labels' lines */
 .row > * { flex: none; width: min-content; min-width: calc(130 * var(--px)); }
+.row > .spin { justify-content: flex-start; }
 /* The room's options: two checkboxes, the dial of the second under it (its label is the checkbox's). */
 .row > .room { width: calc(230 * var(--px)); display: grid; align-content: center; gap: var(--margin); font-size: var(--f-small); }
 .room fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--margin); }
@@ -151,5 +145,15 @@ const switching = computed(() => [
 .dial .spin { min-height: 0; }
 .dial :deep(.label) { display: none; }
 /* Labels of the original's size (FONT_MEDIUM × zoom, as the option pages) */
-.title { font-size: var(--f-option); line-height: 1; margin-bottom: var(--margin); }
+.title { font-size: var(--f-option); line-height: 1; }
+/* Narrow screens: the dials wrap, two or three a row, and everything scrolls as one. */
+@media (max-width: 640px) {
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--torus), 1fr)); overflow: visible; }
+  .row > * { width: auto; min-width: 0; }
+  .row > .room { width: auto; grid-column: span 2; }
+  .editor { height: auto; }
+  .weapons { flex: none; height: auto; overflow: visible; }
+  .weapon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); --torus: min(calc(90 * var(--px)), 21vw); } /* the weapon and three dials a row */
+  .weapon > *, .weapon > .spin { --torus: inherit; min-width: 0; width: auto; }
+}
 </style>

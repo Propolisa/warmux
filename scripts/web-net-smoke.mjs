@@ -306,7 +306,8 @@ try {
   await step('round 2: the host picks the map and the rules, the guest sees them', async () => {
     await c.getByRole('option', { name: 'Cheese' }).click()
     await c.getByRole('tab', { name: 'Game' }).click()
-    await c.getByRole('option', { name: 'Blitz' }).click()
+    const mode = (page) => page.getByRole('spinbutton', { name: 'Game mode' })
+    while ((await mode(c).getAttribute('aria-valuetext')) !== 'Blitz') await mode(c).getByRole('button', { name: 'Increase' }).click()
     await c.getByRole('alertdialog').click() // the original's word on blitz
     const turn = (page) => page.getByRole('spinbutton', { name: 'Duration of a turn' })
     while ((await turn(c).getAttribute('aria-valuetext')) !== '10') await turn(c).getByRole('button', { name: 'Decrease' }).click()
@@ -316,7 +317,7 @@ try {
     await d.getByRole('option', { name: 'Cheese', selected: true }).waitFor({ timeout: 10_000 })
     await shot(d, 'lobby-map-guest-phone')
     await d.getByRole('tab', { name: 'Game' }).click()
-    await d.getByRole('option', { name: 'Blitz', selected: true }).waitFor({ timeout: 10_000 })
+    await until('the guest sees blitz', async () => (await mode(d).getAttribute('aria-valuetext')) === 'Blitz', 10_000)
     await until('the guest sees 10 s turns', async () => (await turn(d).getAttribute('aria-valuetext')) === '10', 10_000)
     await shot(d, 'lobby-rules-guest-phone')
     for (const p of [c, d]) await p.getByRole('tab', { name: /^Teams/ }).click()

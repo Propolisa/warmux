@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { revealSelected } from '../scroll'
 // MultiTabs (gui/tabs.cpp): titles in a header, current one red and bold,
-// border lines open under the current tab; big arrows when titles overflow.
+// border lines open under the current tab; arrows only when titles overflow.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import WxSprite from './WxSprite.vue'
 import { t } from '../i18n'
@@ -23,14 +23,14 @@ onBeforeUnmount(() => observer.disconnect())
 <template>
   <section class="tabs wx-box">
     <div class="head">
-      <span class="cell"><WxSprite v-show="overflow" src="menu/big_left.png" :label="t('Previous tab')" :w="40" :h="40" @click="step(-1)" /></span>
+      <span v-show="overflow" class="cell"><WxSprite src="menu/big_left.png" :label="t('Previous tab')" :w="32" :h="32" @click="step(-1)" /></span>
       <div ref="header" class="titles" role="tablist">
         <button
           v-for="tb in tabs" :key="tb.id" type="button" role="tab"
           :aria-selected="tb.id === tab" :class="{ title: tb.id === tab }" @click="tab = tb.id"
         >{{ tb.label }}</button>
       </div>
-      <WxSprite v-show="overflow" src="menu/big_right.png" :label="t('Next tab')" :w="40" :h="40" @click="step(1)" />
+      <span v-show="overflow" class="cell"><WxSprite src="menu/big_right.png" :label="t('Next tab')" :w="32" :h="32" @click="step(1)" /></span>
     </div>
     <div class="page" role="tabpanel"><slot /></div>
   </section>
@@ -39,11 +39,10 @@ onBeforeUnmount(() => observer.disconnect())
 <style scoped>
 .tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; }
 .head { display: flex; align-items: stretch; height: calc(44 * var(--px)); min-height: var(--hit); flex: none; }
-.head > .sprite, .head > .cell { flex: none; border-bottom: var(--border) solid var(--c-box-border); }
-.cell { width: calc(48 * var(--px)); display: grid; place-items: center; }
+.cell { flex: none; width: max(var(--hit), calc(40 * var(--px))); display: grid; place-items: center; border-bottom: var(--border) solid var(--c-box-border); }
 .titles { flex: 1; display: flex; overflow-x: auto; scrollbar-width: none; }
 .titles button {
-  flex: 1 0 auto; min-width: calc(140 * var(--px)); padding: 0 var(--gap);
+  flex: 1 0 0; min-width: max-content; padding: 0 var(--gap); /* equal widths, as long as they fit */
   border: 0; border-bottom: var(--border) solid var(--c-box-border); background: none;
   font-size: var(--f-tab); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
 }
