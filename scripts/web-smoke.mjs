@@ -67,21 +67,23 @@ const steer = await page.evaluate(async () => {
   send({ type: 'weapon', id: 'bazooka' })
   await new Promise((r) => setTimeout(r, 500))
   const samples = [state()]
+  // Aim toward the side with room: the angle may start at a limit.
+  const bases = ['move_right', samples[0].angle > 0 ? 'up' : 'down']
   let held = ''
   for (let i = 0; i < 12; i++) {
     const pace = i % 2 ? '_slowly' : ''
-    for (const base of ['move_right', 'up']) { key(base + pace, true); if (held) key(base + held, false) }
+    for (const base of bases) { key(base + pace, true); if (held) key(base + held, false) }
     held = pace
     for (const end = performance.now() + 120; performance.now() < end;) {
       await new Promise(requestAnimationFrame)
       samples.push(state())
     }
   }
-  for (const base of ['move_right', 'up']) key(base + held, false)
+  for (const base of bases) key(base + held, false)
   const [first, last] = [samples[0], samples.at(-1)]
   // Stops: the walk giving way to the standing pose (a fall's landing may, once).
   const stops = samples.filter((s, i) => i && samples[i - 1].movement === 'walk' && s.movement === 'breathe').length
-  return { walked: last.x - first.x, aimed: first.angle - last.angle, stops }
+  return { walked: last.x - first.x, aimed: Math.abs(first.angle - last.angle), from: first.angle, to: last.angle, stops }
 })
 console.log('walk and aim at once:', JSON.stringify(steer))
 if (steer.stops > 1 || steer.aimed <= 0) errors.push(`walk and aim at once: ${JSON.stringify(steer)}`)
