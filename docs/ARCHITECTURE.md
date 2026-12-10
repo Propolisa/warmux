@@ -62,12 +62,13 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, map-ready |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
-(results; `recorded` when its replay can be saved), `quit`, `error`, `net`,
+(results; `recorded` when its replay can be saved), `quit`, `error`, `net`
+(`connected`, `error`, `disconnected` `left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
 open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
 
@@ -323,38 +324,53 @@ template). Local check: `npx wrangler dev`, then
 Native builds still use plain TCP (host:port); bridging native clients into
 relay rooms is a possible follow-up.
 
-### Network lobby: design note (not implemented)
+### Network lobby and lost players
 
-Online games still run the engine's own `NetworkMenu` lobby on the canvas
-(team choice, chat, map and game mode by the game master, ready/start). A Vue
-lobby needs a seam that does not exist yet: the lobby's state lives in its
-widgets (`TeamBox`, `NetworkTeamsSelectionBox`, `MapSelectionBox`), and the
-network code calls back into the concrete `NetworkMenu` through
-`Network::network_menu` (`AddTeamCallback`, `UpdateTeamCallback`,
-`DelTeamCallback`, `ChangeMapCallback`, `SetGameMasterCallback`,
-`ReceiveMsgCallback`, `SetMapsCallback`, `SetTeamsCallback`,
-`FindUnusedTeam`, `HasOpenTeamSlot`, in `network/` and
-`include/action_handler.cpp`). The clean way:
+**Lobby.** The page draws the lobby (`web/src/views/NetworkLobby.vue`); the
+engine keeps its rules. `RunNetworkGame` (`web/bridge.cpp`) connects, then
+runs the engine's own `NetworkMenu` headless (`NetworkMenu::RunWeb`,
+`engine/src/web/lobby.cpp`): each pass does what `HandleEvents` and `Draw` do
+natively (network polled, received actions run, a lost connection closes
+it), runs the page's queued commands and emits `lobby` when its snapshot
+changed: `master`, `server`, `waiting` (a client that validated), `mode`,
+`maxTeams`, `teams` (slots: id, name, player, group, characters, ai,
+`local`), `choices` (selectable team ids), `map` and `maps`, `players` (id,
+name, ready, master, me, teams) and `chat` (the menu's messages with their
+colour). Commands do what the widgets' clicks do: `lobby-chat` {text},
+`lobby-teams` {count} (`RequestTeam` / `RequestTeamRemoval`), `lobby-team`
+{team, id?, group?, characters?, player?} (`SetLocalTeam`, `TeamBox`
+fields), `lobby-map` {id} (master only), `lobby-ready` (`signal_ok`: a
+client validates, the master starts) and `lobby-leave`. Commands are queued
+only while the lobby is open, ignored while a client waits for the master,
+and the queue is cleared when a game starts, so a late or repeated click
+cannot start the next game. A client loads the map the master chose: the
+engine emits `need-map` {id} and waits (network polled) for `map-ready`
+{id}, sent once the page mounted its pack. After the results, a connected
+player is back in the same lobby.
 
-1. Extract an abstract `Lobby` interface with those callbacks; `NetworkMenu`
-   implements it natively, `web::Lobby` on the web.
-2. `web::Lobby` keeps no rules of its own: it emits a `lobby` event with a
-   snapshot built from the engine's state (`GetTeamsList().playing_list` with
-   `IsLocal()`, player names, groups, characters, AI; the active map;
-   `Network::GetNbPlayersConnected()` / `GetNbPlayersWithState()`;
-   `IsGameMaster()`; chat lines) after each callback.
-3. `wx_command` lobby commands call what the widgets call today:
-   `ActionHandler::NewRequestTeamAction`, `ACTION_GAME_UPDATE_TEAM` /
-   `ACTION_GAME_REQUEST_TEAM_REMOVAL`, `ACTION_CHAT_MENU_MESSAGE`, the map
-   selection actions, and `NetworkMenu::signal_ok`'s ready/start sequence
-   (moved into a function both lobbies call).
+**Liveness** (`engine/lib/warmux/net/web_socket.js`). A peer is lost when
+its DataChannel closes or errors, ICE fails, the relay reports it gone
+(after a 2 s grace for peer-to-peer channels, unless data still arrives) or
+the host's relay connection closes (`host left`), and when nothing (data or
+the 1 s heartbeat on a second negotiated channel) arrived for 5 s. Its
+socket then reads as closed and the engine handles it as a TCP disconnect.
 
-That touches `network/**` and `include/action_handler.cpp` (owned by the
-network work) and moves `signal_ok`'s sequencing out of a widget class, so
-it is left as a follow-up rather than forced. Both players' team colour
-boxes are black in the lobby because each player's first team asks for
-group 0 (`NetworkTeamsSelectionBox::RequestTeam`); that is the original's
-behaviour (players click the box to pick an alliance), not a web bug.
+**Players leaving.** As natively, a left player's teams are abandoned
+(`WARMUX_DisconnectPlayer`) and the page gets `peer-left` {name} ("%s left
+the game"). The game master then removes them at the same frame for every
+peer with the frame-bound `ACTION_GAME_ABANDON_TEAM` (their characters die
+without exploding): at once when one of its teams plays, or when a left
+team's turn stalls, which it takes over (`Game::AbandonLeftTeams`). The game
+goes on, or ends with the results if one alliance remains. (Natively the
+stalled team is deleted, which leaves it in its group.) A client whose host
+left stops its game; when the engine leaves `RunNetworkGame` it emits `net`
+`disconnected` (`left` when the player chose to, else `lost`) and the page
+shows why (App.vue `net-message`) over the Online menu. The master's last
+frame pack is flushed at the end of a game, so clients finish it too.
+
+`scripts/web-net-smoke.mjs` plays it all through the page in two or three
+headless Chromium players over a local relay (about a minute, in CI's web
+job).
 
 ## Budgets
 

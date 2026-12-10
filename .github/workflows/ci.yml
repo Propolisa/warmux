@@ -59,15 +59,20 @@ jobs:
   web:
     needs: wasm
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "web\nserver\nengine/data\nengine/po\nengine/src/menu\npackage.json\npackage-lock.json", filter: "blob:none" }
+        with: { sparse-checkout: "web\nserver\nengine/data\nengine/po\nengine/src/menu\nscripts\npackage.json\npackage-lock.json", filter: "blob:none" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/download-artifact@v4
         with: { name: engine-web, path: web/public/engine }
       - run: npm ci && npm run build --workspace web && npm run typecheck --workspace web && npm test --workspace web
+      - name: Online play smoke test (relay, lobby, a game, players leaving; about a minute)
+        timeout-minutes: 4
+        run: |
+          npm i --no-save --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install --with-deps chromium
+          NODE_PATH=/tmp/pw/node_modules node scripts/web-net-smoke.mjs web/dist
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
 
