@@ -15,10 +15,7 @@ import { t } from '../i18n'
 const terrain = ref<HTMLCanvasElement>()
 const markers = ref<HTMLElement>()
 const size = ref<[number, number]>([0, 0])
-const flags = computed(() => hud.labels.map((l) => {
-  const flag = catalog.value?.teams.find((t) => t.id === l.team)?.flag
-  return flag || art(`team/${l.team}/flag.png`) // the catalog's flags are URLs already
-}))
+const flags = computed(() => hud.labels.map((l) => catalog.value?.teams.find((t) => t.id === l.team)?.flag ?? ''))
 
 let offImage = () => {}, offFrame = () => {}
 onMounted(() => {

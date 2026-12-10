@@ -5,7 +5,7 @@ import { expect, test } from 'vitest'
 
 const sources = import.meta.glob<string>(['./**/*.{vue,ts}', '!./**/*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const catalog = Object.values(import.meta.glob<{ art: Record<string, string> }>('../public/catalog.json', { import: 'default', eager: true }))[0]
-const PATH = /(['"`])((?:menu|icon|team|map|weapon|interface|sound|music|font)\/[^'"`\s]+\.(?:png|jpe?g|webp|ogg|ttf|svg))\1/g
+const PATH = /(['"`])((?:menu|icon|team|map|weapon|interface|object|sound|music|font|body|particle|water)\/[^'"`\s]+\.(?:png|jpe?g|webp|ogg|ttf|svg))\1/g
 
 test('all art the UI refers to is in the catalog', () => {
   const art = Object.keys(catalog.art)
