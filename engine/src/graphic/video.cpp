@@ -273,7 +273,9 @@ void Video::ToggleFullscreen()
 
 void Video::SetWindowCaption(const std::string& caption) const
 {
+#ifndef __EMSCRIPTEN__ // on the web, the window is the page: its title is the page's
   SDL_SetWindowTitle(sdl_window, caption.c_str());
+#endif
 }
 
 // SDL2 reports the wheel as SDL_MOUSEWHEEL, but the GUI expects a click of

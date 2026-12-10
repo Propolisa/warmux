@@ -91,7 +91,7 @@ watch(invite, (i) => {
             <button type="button" role="option" :aria-selected="selected === r.name" @click="selected = r.name" @dblclick="selected = r.name; ok()">
               <img v-if="r.locked" :src="art('menu/padlock.png')" :alt="t('Password')" />
               <span class="bold">{{ r.name }}</span>
-              <span class="small">{{ r.players }} · {{ r.version }}{{ r.version !== catalog?.version ? ' ⚠' : '' }}</span>
+              <span class="small">{{ r.players }}<template v-if="r.version !== catalog?.version"> · ⚠ {{ r.version }}</template></span>
             </button>
           </li>
         </ul>

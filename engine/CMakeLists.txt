@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(Warmux CXX C)
-set(VERSION "svn")
+set(VERSION "11.04.2") # peers, replays and saved files of another version are told apart
 
 list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/build/cmake)
 include(GNUInstallDirs)
