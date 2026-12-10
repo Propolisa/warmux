@@ -34,6 +34,8 @@ const current = computed(() => VIEWS[view.value])
   <PadToast />
   <!-- The engine's questions (gui/question.cpp), in game or not: it waits for the answer. -->
   <WxQuestion v-if="game.question" :key="game.question.text" class="engine-question" :message="game.question.text" :warning="game.question.warning" @close="answer" />
+  <!-- What ended a network game (the host left, a lost connection...), over whatever screen follows. -->
+  <WxQuestion v-else-if="game.netMessage" class="engine-question net-message" :message="game.netMessage" warning @close="game.netMessage = ''" />
 </template>
 
 <style>

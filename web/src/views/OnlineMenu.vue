@@ -2,7 +2,7 @@
 // NetworkConnectionMenu (menu/network_connection_menu.cpp) over the relay
 // (server/): "Connect to game" takes the relay address (the original's
 // "Server address:") and lists its rooms; "Host a game" opens one.
-// The engine's own network lobby takes over once the game starts.
+// The lobby (NetworkLobby.vue, the engine's NetworkMenu) follows.
 import { computed, onMounted, ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
@@ -42,7 +42,7 @@ onMounted(refresh)
 function ok() {
   const room = tab.value === 'host' ? gameName.value.trim() : selected.value
   if (!room) return say(tab.value === 'host' ? 'Please choose a game name' : 'Please select a game', true)
-  network.value = { relay: relay.value, role: tab.value === 'host' ? 'host' : 'join', room, password: password.value || undefined }
+  network.value = { relay: relay.value, role: tab.value === 'host' ? 'host' : 'join', room, password: password.value || undefined, nickname: settings.nickname.trim() || undefined }
   go('game')
 }
 </script>
@@ -51,6 +51,7 @@ function ok() {
   <WxMenu wide ok @ok="ok">
     <WxTabs v-model="tab" :tabs="TABS">
       <div v-if="tab === 'connect'" class="form option-page">
+        <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
         <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
         <div class="head">
@@ -68,6 +69,7 @@ function ok() {
         </ul>
       </div>
       <div v-else class="form option-page">
+        <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Game name:') }}</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
         <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
       </div>

@@ -8,6 +8,7 @@ import WxButtonPic from '../components/WxButtonPic.vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import OptionsMenu from './OptionsMenu.vue'
+import NetworkLobby from './NetworkLobby.vue'
 import HelpMenu from './HelpMenu.vue'
 import TouchControls from '../touch/TouchControls.vue'
 import GameHud from '../hud/GameHud.vue'
@@ -30,10 +31,20 @@ onMounted(() => {
   canvas().focus()
   startGame(watching ? { ...setup, map: watching.map, replay: watching.file, network: undefined } : { ...setup, network: network.value })
 })
-// After a replay (its end, its stop button, Quit): back to the replays.
+// After a replay (its end, its stop button, Quit): back to the replays;
+// after a network game, to the Online menu.
 game.watching = !!watching
-const done = () => go(watching ? 'replay' : 'main')
-onBeforeUnmount(() => { if (game.phase !== 'results') command({ type: 'quit' }) })
+const done = () => go(watching ? 'replay' : game.network ? 'online' : 'main')
+// Leaving the view ends the game; a network game also leaves its lobby (back
+// in it after a game's results), or gives up connecting.
+onBeforeUnmount(() => {
+  if (game.network && game.net !== 'closed') {
+    game.leaving = true
+    command({ type: 'lobby-leave' })
+    command({ type: 'quit' })
+  } else if (game.phase !== 'results') command({ type: 'quit' })
+})
+function leaveLobby() { play('cancel'); game.leaving = true; done() }
 
 // The engine pauses (Esc, the clock of its control bar, F1, the options key)
 // and waits in one of our menus until we resume or quit.
@@ -85,9 +96,22 @@ watch(() => game.replaySaved, (r) => {
   game.replaySaved = null
   if (r.status !== 'saved') leaveAfterSave = false
 })
-function closeSaveMessage() { saveMessage.value = null; if (leaveAfterSave) done() }
-// OK saves on the replay tab (ResultsMenu::signal_ok), then leaves.
-function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : done() }
+function closeSaveMessage() { saveMessage.value = null; if (leaveAfterSave) afterResults() }
+// OK saves on the replay tab (ResultsMenu::signal_ok), then leaves: to the
+// lobby when the network game goes on (the engine is back in it).
+function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : afterResults() }
+function afterResults() {
+  if (game.network && game.net === 'connected' && game.lobby) game.phase = 'lobby'
+  else done()
+}
+
+// Players who left a network game: a notice for a few seconds (the game goes on
+// without their teams, or ends, as in the original).
+const clock = ref(Date.now())
+const ticking = setInterval(() => (clock.value = Date.now()), 1000)
+onBeforeUnmount(() => clearInterval(ticking))
+const leftNotice = computed(() => game.left.filter((p) => clock.value - p.at < 6000).map((p) => p.name))
+const connecting = computed(() => game.network && game.net === 'connecting' && game.progress.label === 'Initialisation')
 </script>
 
 <template>
@@ -97,7 +121,13 @@ function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : done()
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
       </div>
-      <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : t(game.progress.label) }}</p>
+      <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : connecting ? t('Connecting to %s...', network?.room ?? '') : t(game.progress.label) }}</p>
+    </div>
+
+    <NetworkLobby v-if="game.phase === 'lobby' && game.lobby" class="overlay" :lobby="game.lobby" @leave="leaveLobby" />
+    <div v-if="leftNotice.length && game.phase !== 'lobby'" class="left-notice wx-box" role="alert">
+      <img :src="art('menu/warning.png')" alt="" />
+      <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
     </div>
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" data-label-avoid :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
@@ -147,7 +177,7 @@ function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : done()
 
     <WxQuestion v-if="saveMessage" :message="saveMessage.text" :warning="saveMessage.warning" @close="closeSaveMessage" />
 
-    <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="go('main')">
+    <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="done()">
       <div class="wx-box error"><p class="title">Error</p><p>{{ game.error }}</p></div>
     </WxMenu>
   </div>
@@ -178,6 +208,13 @@ function resultsOk() { resultsTab.value === 'replay' ? saveReplay(true) : done()
 .stats td { padding: 2px var(--gap); }
 .stats img { width: 32px; }
 .error { max-width: 40rem; margin: auto; }
+/* A player left the network game: top centre, over the game, not in its way. */
+.left-notice {
+  position: fixed; z-index: calc(var(--z-overlay) + 1); top: calc(var(--safe-t) + 8px); left: 50%; translate: -50% 0;
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--gap); pointer-events: none;
+  font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow);
+}
+.left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
 .save-replay {
   display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);

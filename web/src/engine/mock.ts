@@ -2,7 +2,7 @@
 // missing, or with ?mock). Draws the chosen map's preview, the teams, and the
 // keys and taps it receives. Every third shot (Space or tap) ends the game,
 // to exercise the results screen.
-import type { Command, CustomTeam, Engine, GameSetup, Listener, MenuWeapon, Results } from './bridge'
+import type { Command, CustomTeam, Engine, GameSetup, Listener, Lobby, MenuWeapon, Results } from './bridge'
 import { art, catalog } from '../store'
 
 export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
@@ -96,11 +96,52 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
   }
   requestAnimationFrame(draw)
 
-  return {
+  // A network lobby with one remote player (web/lobby.cpp): chat, teams, ready/start.
+  let lobby: Lobby | null = null
+  function openLobby(s: GameSetup) {
+    const teams = catalog.value?.teams ?? []
+    const master = s.network!.role === 'host'
+    const me = s.network!.nickname || 'me'
+    lobby = {
+      master, server: master, waiting: false, mode: s.mode, maxTeams: 7, map: s.map === 'random' ? catalog.value?.maps[0]?.id ?? '' : s.map,
+      maps: catalog.value?.maps.map((m) => m.id) ?? [], choices: teams.map((t) => t.id),
+      teams: [{ id: teams[0]?.id ?? '', name: teams[0]?.name ?? '', player: me, group: 0, characters: 6, ai: 'none', local: true },
+        { id: teams[1]?.id ?? '', name: teams[1]?.name ?? '', player: 'Friend', group: 1, characters: 6, ai: 'none', local: false }],
+      players: [{ id: 1, name: me, ready: false, master, me: true, teams: [teams[0]?.id ?? ''] },
+        { id: 2, name: 'Friend', ready: master, master: !master, me: false, teams: [teams[1]?.id ?? ''] }],
+      chat: [{ text: 'Friend just connected', color: '#ff0000' }],
+    }
+    setTimeout(() => { emit('net', { state: 'connected' }); emit('lobby', structuredClone(lobby!)) }, 300)
+  }
+  function lobbyCommand(cmd: Command) {
+    const l = lobby!
+    if (cmd.type === 'lobby-chat') l.chat.push({ text: `${l.players[0].name}> ${cmd.text}`, color: '#ffffff' })
+    if (cmd.type === 'lobby-map' && l.master) l.map = cmd.id
+    if (cmd.type === 'lobby-team') {
+      const t = l.teams.find((t) => t.id === cmd.team && t.local)
+      if (t) Object.assign(t, { group: cmd.group ?? t.group, characters: cmd.characters ?? t.characters, player: cmd.player || t.player },
+        cmd.id ? { id: cmd.id, name: catalog.value?.teams.find((c) => c.id === cmd.id)?.name ?? cmd.id } : {})
+    }
+    if (cmd.type === 'lobby-leave') {
+      lobby = null
+      emit('net', { state: 'disconnected', message: 'left' })
+      return emit('quit', undefined)
+    }
+    if (cmd.type === 'lobby-ready') {
+      if (!l.master) { l.waiting = true; l.players[0].ready = true; emit('lobby', structuredClone(l)) }
+      return void setTimeout(() => { lobby = null; engine.startGame({ ...setup!, network: undefined }) }, l.master ? 0 : 1500)
+    }
+    emit('lobby', structuredClone(l))
+  }
+
+  const engine: Engine = {
     mock: true,
+    mountMap: async () => {},
     setConfig: () => {},
     startGame(s) {
       setup = s
+      if (s.network && !lobby) return openLobby(s)
+      lobby = null
       shots = 0
       keys.length = 0
       paused = false
@@ -135,8 +176,10 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       if (cmd.type === 'set-keys') keyBindings = cmd.keys
       if (cmd.type === 'key') cmd.pressed ? press(cmd.action === 'shoot' ? 'Space' : cmd.action) : cmd.action === 'shoot' && release()
       if (cmd.type === 'weapons-menu' || cmd.type === 'wheel' || cmd.type === 'cycle-weapon') press(cmd.type)
-      if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
+      if (cmd.type === 'quit') { setup = null; if (lobby) emit('net', { state: 'disconnected', message: 'left' }); lobby = null; emit('quit', undefined) }
+      if (lobby && cmd.type.startsWith('lobby-')) lobbyCommand(cmd)
       mockHud(cmd)
     },
   }
+  return engine
 }

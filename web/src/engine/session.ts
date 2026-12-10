@@ -3,14 +3,14 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { watch as watchDownloads } from './loader'
 import { art, catalog, go, settings, view } from '../store'
 import { language } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
 
-type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
+type Phase = 'loading' | 'lobby' | 'playing' | 'paused' | 'results' | 'error'
 
 export const game = reactive({
   phase: 'loading' as Phase,
@@ -31,6 +31,17 @@ export const game = reactive({
   watching: false,
   /** The outcome of the last save-replay. */
   replaySaved: null as EngineEvents['replay-saved'] | null,
+  /** A network game: the engine's lobby while it runs (null otherwise), and
+   *  whether the connection is up (connecting: until `net` connected). */
+  network: false,
+  lobby: null as Lobby | null,
+  net: 'none' as 'none' | 'connecting' | 'connected' | 'closed',
+  /** The player chose to leave the network game (its end is no news). */
+  leaving: false,
+  /** Players who left the network game (`at`: when, ms), for a notice. */
+  left: [] as { name: string; at: number }[],
+  /** What ended the network game, shown wherever the player is (App.vue). */
+  netMessage: '',
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -66,11 +77,23 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   switch (type) {
     case 'stage': boot[(d as EngineEvents['stage']).name] = now(); break
     case 'ready': boot.ready = now(); break
-    case 'loading': steps = { at: now(), ...(d as EngineEvents['loading']) }; break
+    case 'loading':
+      if (game.phase === 'lobby') trackLoading(true) // the master started the network game
+      steps = { at: now(), ...(d as EngineEvents['loading']) }
+      break
     case 'game-started': game.phase = 'playing'; break
+    case 'net': onNet(d); break
+    case 'lobby':
+      if (game.lobby?.map !== (d as Lobby).map && (d as Lobby).map !== 'random') mountMap((d as Lobby).map) // before its master starts
+      game.lobby = d
+      // Back from a game, the results stay until their OK (GameView).
+      if (game.phase !== 'results' && game.phase !== 'error') game.phase = 'lobby'
+      break
+    case 'need-map': mountMap((d as EngineEvents['need-map']).id); break
+    case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name.replace(/ \([^)]*\)$/, ''), at: Date.now() }); break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
-    case 'quit': if (view.value === 'game') go(game.watching ? 'replay' : 'main'); break
+    case 'quit': if (view.value === 'game') go(game.watching ? 'replay' : game.network ? 'online' : 'main'); break
     case 'turn': game.turn = d; break
     case 'hud': hud.bar = d; break
     case 'hud-time': hud.time = d; break
@@ -84,6 +107,22 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'energy': game.energy = (d as EngineEvents['energy']).value; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
+}
+
+const mountMap = (map: string) => useEngine().then((e) => e.mountMap(map)).catch((err) => console.warn('[warmux] map pack:', err))
+
+// A network game's connection: its errors and its end go back to the Online
+// menu with a message, unless the player left or reads the results.
+function onNet({ state, message }: EngineEvents['net']) {
+  if (state === 'connected') return void (game.net = 'connected')
+  const wasMaster = game.lobby?.master
+  game.net = 'closed'
+  game.lobby = null
+  if (state === 'error') game.netMessage = message || 'Unable to contact the host.'
+  else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
+    game.netMessage = wasMaster ? 'All the other players left the game.' : 'The connection to the host was lost: the host left the game, or the network failed.'
+  }
+  if (view.value === 'game' && game.phase !== 'results') go('online')
 }
 
 const config = () => ({ ...settings, language: language.value })
@@ -104,22 +143,33 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  steps = { at: 0, step: 0, steps: 0, label: '' }
-  prepare = 0
-  resetHud()
-  applyPointer('')
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [] })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })
-  const ticker = setInterval(refreshProgress, 100)
-  const stop = watch(() => game.phase, (p) => p !== 'loading' && (clearInterval(ticker), stopWatching(), stop()))
-  refreshProgress()
+  trackLoading(false, stopWatching)
   try {
     await (await useEngine()).startGame(JSON.parse(JSON.stringify(setup)))
     prepare = now()
   } catch (err) {
     onEvent('error', { message: String(err) })
   }
+}
+
+/** The loading bar runs until the phase changes (a network game: again once
+ *  its master starts it from the lobby, its downloads already done). */
+function trackLoading(fromLobby: boolean, stopWatching = () => {}) {
+  if (fromLobby) {
+    Object.assign(game, { phase: 'loading', results: null, turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
+    bytes = { frac: 1, label: '', stalled: false }
+    prepare = now()
+  } else prepare = 0
+  steps = { at: 0, step: 0, steps: 0, label: '' }
+  resetHud()
+  applyPointer('')
+  const ticker = setInterval(refreshProgress, 100)
+  const stop = watch(() => game.phase, (p) => p !== 'loading' && (clearInterval(ticker), stopWatching(), stop()))
+  refreshProgress()
 }
 
 /** Downloads what a game on `map` needs while the player is still in the menus. */

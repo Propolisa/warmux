@@ -30,7 +30,19 @@ export interface Catalog {
 
 export type PlayerKind = 'human' | 'ai' | 'ai_dumb' | 'ai_strong'
 export interface TeamSetup { id: string; player: PlayerKind; characters: number; name: string; group: number }
-export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string }
+/** `nickname`: the player's name for the others (the engine's default player and team player names). */
+export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string }
+/** The network lobby (web/lobby.cpp, NetworkMenu): `master` starts the game and
+ *  picks the map; a client validates (`waiting` until the master starts).
+ *  `teams`: every player's teams; `choices`: the teams one may switch to;
+ *  `maps`: what the master may pick; `maxTeams` per player. */
+export interface Lobby {
+  master: boolean; server: boolean; waiting: boolean; mode: string; maxTeams: number
+  teams: LobbyTeam[]; choices: string[]; map: string; maps: string[]
+  players: LobbyPlayer[]; chat: { text: string; color: string }[]
+}
+export interface LobbyTeam { id: string; name: string; player: string; group: number; characters: number; ai: string; local: boolean }
+export interface LobbyPlayer { id: number; name: string; ready: boolean; master: boolean; me: boolean; teams: string[] }
 /** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */
 export interface GameRules {
   rules: string; turnDuration: number; characterSwitching: string; initialEnergy: number
@@ -76,7 +88,15 @@ export interface EngineEvents {
   'game-over': Results
   quit: void
   error: { message: string }
-  net: { state: string; message?: string }
+  /** A network game: connected (the lobby follows), error (could not connect:
+   *  `message`), disconnected (`message`: left, by the player's choice, or lost). */
+  net: { state: 'connected' | 'error' | 'disconnected'; message?: string }
+  /** The network lobby, on change, while it runs. */
+  lobby: Lobby
+  /** A network game's map whose pack must be mounted (Engine.mountMap) before it loads. */
+  'need-map': { id: string }
+  /** A player left the network game (`name`: as the engine names them). */
+  'peer-left': { name: string }
   /** The game waits in an in-game menu until `resume` or `quit`. */
   menu: { name: 'pause' | 'help' | 'options' }
   /** Boot phases after the downloads: unpacking the core data, then the engine starting (until `ready`). */
@@ -160,6 +180,12 @@ export type Command =
   | { type: 'answer'; value?: number }
   // The last game's replay, saved under `name` (results' "Save replay?").
   | { type: 'save-replay'; name: string; comment: string }
+  // The network lobby: chat, leave, validate (client) or start (master), one
+  // local team more or less, a local team's change (another team, alliance,
+  // characters, player name), the master's map. A map's pack is mounted.
+  | { type: 'lobby-chat'; text: string } | { type: 'lobby-leave' | 'lobby-ready' } | { type: 'lobby-teams'; count: number }
+  | { type: 'lobby-team'; team: string; id?: string; group?: number; characters?: number; player?: string }
+  | { type: 'lobby-map'; id: string } | { type: 'map-ready'; id: string }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -173,6 +199,8 @@ export interface Engine {
   gameMode(mode: string): ModeConfig | null
   /** The saved replays, newest first. */
   replays(): ReplayFile[]
+  /** Mounts a map's pack (a network game's map, chosen by its master). */
+  mountMap(map: string): Promise<void>
 }
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
@@ -284,6 +312,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       if (name === 'core') emit('stage', { name: 'unpack' })
       await load(module)
       preloaded.delete(`${name}.data`) // its files now live in the engine's file system
+      if (pack.map) send('wx_command', { type: 'map-ready', id: pack.map }) // a network game may wait for it
     })())
     return mounted.get(name)!
   }
@@ -335,5 +364,6 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
     replays: () => JSON.parse(call('wx_replays', '')),
+    mountMap: (map) => mount(`map-${map}`),
   }
 }
