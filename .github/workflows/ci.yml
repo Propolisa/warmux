@@ -72,7 +72,7 @@ jobs:
         if: env.CF_TOKEN != ''
         run: |
           sub=$(curl -sf -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" | jq -r '.result.subdomain // empty')
-          [ -n "$sub" ] && echo "VITE_RELAY=wss://warmux-relay.$sub.workers.dev" >> "$GITHUB_ENV"
+          if [ -n "$sub" ]; then echo "VITE_RELAY=wss://warmux-relay.$sub.workers.dev" >> "$GITHUB_ENV"; fi
       - run: npm ci && npm run build --workspace web && npm run typecheck --workspace web && npm test --workspace web
       - name: Online play smoke test (relay, lobby, a game, players leaving; about a minute)
         timeout-minutes: 4
