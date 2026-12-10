@@ -14,7 +14,8 @@
 //      connection was lost.
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
-// instead (the relay still runs here). Exits non-zero on any failure.
+// instead (the relay still runs here). RELAY=<wss url>: play over that relay
+// (e.g. the public one) instead of the local one. Exits non-zero on any failure.
 import { once } from 'node:events'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -34,7 +35,7 @@ if (!process.env.BASE && !fs.existsSync(`${dist}/engine/packs.json`)) {
 const relay = createRelay({ staticDir: process.env.BASE ? undefined : dist }).listen(0)
 await once(relay, 'listening')
 const port = relay.address().port
-const relayUrl = `ws://localhost:${port}`
+const relayUrl = process.env.RELAY ?? `ws://localhost:${port}`
 const base = process.env.BASE ?? `http://localhost:${port}`
 
 const t0 = Date.now()
