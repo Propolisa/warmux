@@ -73,9 +73,11 @@ private:
   SDL_TimerID long_click_timer;
   Point2i     click_pos;
   bool        is_long_click, was_long_click;
+  bool        touch; // the click comes from a finger
   uint clickup_time;
 
   void EndLongClickTimer();
+  bool LongClick();
 
   void GetDesignatedCharacter() const;
 

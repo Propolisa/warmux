@@ -15,10 +15,14 @@
 #include "graphic/video.h"
 #include "include/app.h"
 #include "include/action_handler.h"
+#include "interface/interface.h"
+#include "interface/keyboard.h"
+#include "character/character.h"
 #include "map/maps_list.h"
 #include "map/wind.h"
 #include "menu/network_menu.h"
 #include "network/net_error_msg.h"
+#include "network/chat.h"
 #include "network/network.h"
 #include "sound/jukebox.h"
 #include "team/custom_team.h"
@@ -89,14 +93,16 @@ static int frame_height = 0; // 0: from the canvas and core count
 
 EM_JS(double, canvas_aspect, (), { return Module.canvas.clientWidth / Math.max(1, Module.canvas.clientHeight); });
 EM_JS(int, auto_frame_height, (), {
-  const h = Module.canvas.clientHeight;
+  const h = Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight);
   return (navigator.hardwareConcurrency || 4) <= 4 || h < 500 ? 480 : 600;
 });
 
+// The resolution sets the short side, so that portrait screens get a portrait frame.
 static void FitVideoToCanvas()
 {
   int h = frame_height ? frame_height : auto_frame_height();
-  double aspect = std::min(std::max(canvas_aspect(), 4 / 3.0), 21 / 9.0);
+  double aspect = std::min(std::max(canvas_aspect(), 9 / 21.0), 21 / 9.0);
+  if (aspect < 1) h = h / aspect;
   int w = int(h * aspect + 1) & ~1;
   Video* video = AppWarmux::GetInstance()->video;
   if (video->window.GetWidth() != w || video->window.GetHeight() != h)
@@ -140,7 +146,40 @@ static void RunNetworkGame()
   NetEvent("disconnected");
 }
 
-void web::WaitFrame() { yield_to_browser(); }
+// Whose turn it is, for the touch controls: {mine: a local human plays now,
+// weapon: its id, menu: the weapons menu is open, bar: [width, height] of the
+// bottom bar in fractions of the screen}. Sent when it changes.
+static bool MyTurn()
+{
+  Game::game_loop_state_t state = Game::GetInstance()->ReadState();
+  return (state == Game::PLAYING || state == Game::HAS_PLAYED)
+      && ActiveTeam().IsLocalHuman() && !ActiveCharacter().IsDead();
+}
+static std::string Fraction(int part, int whole)
+{
+  char s[16];
+  snprintf(s, sizeof s, "%.3f", whole ? part / double(whole) : 0.0);
+  return s;
+}
+static void ReportTurn()
+{
+  static std::string last;
+  std::string turn = "null";
+  if (GameIsRunning()) {
+    const Interface* hud = Interface::GetInstance();
+    const Surface& window = AppWarmux::GetInstance()->video->window;
+    turn = std::string("{\"mine\":") + (MyTurn() ? "true" : "false") + ",\"weapon\":" + Quote(ActiveTeam().GetWeapon().GetID())
+         + ",\"menu\":" + (hud->weapons_menu.IsDisplayed() ? "true" : "false")
+         + ",\"bar\":[" + Fraction(hud->GetWidth(), window.GetWidth()) + "," + Fraction(hud->GetMenuHeight(), window.GetHeight()) + "]}";
+  }
+  if (turn != last) emit("turn", (last = turn).c_str());
+}
+
+void web::WaitFrame()
+{
+  ReportTurn();
+  yield_to_browser();
+}
 
 EM_ASYNC_JS(void, wait_paint, (), { await new Promise(document.hidden ? setTimeout : requestAnimationFrame); });
 // The page's calls into the engine (the wx_* exports) are synchronous: no
@@ -363,7 +402,7 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 // The Options menu (options_menu.cpp SaveOptions); every key is optional.
 // {music, effects: 0-100, musicOn, effectsOn, frequency: Hz, warnNewPlayer,
 //  wind: 0-100, multisky, energy, names, quality: low|medium|high, maxFps,
-//  resolution: internal height (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize,
+//  resolution: internal height, of the short side (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize,
 //  language: a code of engine/po, whose locale pack (and font) the UI mounted}
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
@@ -455,7 +494,8 @@ static void SaveCustomTeam(const char* json)
   web::SyncConfig();
 }
 
-// {type: pause|resume|quit} or {type: weapon, id} in game;
+// {type: pause|resume|quit|resize}, {type: weapon, id}, {type: key|wheel|weapons-menu|chat}
+// (the touch controls, below) in game;
 // {type: save-team, ...}, {type: delete-team, name} or {type: save-mode, ...} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
 {
@@ -476,11 +516,24 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     return web::SyncConfig();
   }
   if (!GameIsRunning()) return;
-  if (type == "pause") {
+  if (type == "resize") { // the canvas changed size (rotation)
+    FitVideoToCanvas();
+  } else if (type == "pause") {
     if (menu_state == NO_MENU) Game::GetInstance()->UserAsksForMenu(); // as Esc does
   } else if (type == "resume" || type == "quit") {
     if (menu_state == IN_MENU) menu_state = type == "quit" ? QUIT : RESUMED;
     else if (type == "quit") Game::GetInstance()->UserAsksForEnd();
+  } else if (type == "key") { // {action: as in the key bindings, pressed}
+    Keyboard::GetInstance()->HandleAction(Str(json, "action"), Bool(json, "pressed", false));
+  } else if (type == "wheel") { // {up}: the mouse wheel's weapon setting (timer, girder angle...)
+    if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;
+    Weapon& w = ActiveTeam().AccessWeapon();
+    if (Bool(json, "up", true)) w.HandleMouseWheelUp(false); else w.HandleMouseWheelDown(false);
+  } else if (type == "weapons-menu") { // toggles the engine's weapons menu
+    WeaponsMenu& menu = Interface::GetInstance()->weapons_menu;
+    if (menu.IsDisplayed() || (MyTurn() && Game::GetInstance()->ReadState() == Game::PLAYING)) menu.SwitchDisplay();
+  } else if (type == "chat") { // {text}: a message (or /command) of a network game
+    if (Network::IsConnected()) Chat::ProcessSendMessage(Str(json, "text"));
   } else if (type == "weapon") {
     std::string id = Str(json, "id");
     for (Weapon* w : Game::GetInstance()->GetWeaponsList()->GetList())

@@ -1042,11 +1042,14 @@ int Interface::AnyClick(const Point2i &mouse_pos, ClickType type, Point2i old_mo
       case CLICK_TYPE_UP:
         if (Replay::GetConstInstance()->IsPlaying()) {
           mode = (mode==MODE_REPLAY) ? MODE_NORMAL : MODE_REPLAY;
-        } else if (ateam.IsLocalHuman() && !ActiveCharacter().IsDead() &&
+        }
+#ifndef __EMSCRIPTEN__ // the web UI has its own touch controls
+        else if (ateam.IsLocalHuman() && !ActiveCharacter().IsDead() &&
                    Game::GetInstance()->ReadState() == Game::PLAYING &&
                    wind_button.Contains(old_mouse_pos)) {
           mode = (mode==MODE_CONTROL) ? MODE_NORMAL : MODE_CONTROL;
         }
+#endif
         return 1;
     }
   }

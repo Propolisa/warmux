@@ -72,6 +72,7 @@ Mouse::Mouse()
   , click_pos(-1,-1)
   , is_long_click(false)
   , was_long_click(false)
+  , touch(false)
   , clickup_time(0)
 {
   visible = MOUSE_VISIBLE;
@@ -191,6 +192,23 @@ uint8_t Mouse::BUTTON_LEFT() // static method
   return Config::GetConstRef().GetLeftHandedMouse() ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
 }
 
+// A click held still: the interface's long-click action (weapon help,
+// centering); on the battlefield, a held finger opens the weapons menu, as a
+// right click does. Runs as soon as the delay is over, while still held.
+bool Mouse::LongClick()
+{
+  is_long_click = false;
+  was_long_click = true; // its release is no click
+  Point2i pos = GetPosition();
+  if (touch && !Interface::GetInstance()->Intersect(pos)
+      && Game::GetInstance()->ReadState() == Game::PLAYING
+      && !Replay::GetConstInstance()->IsPlaying() && ActiveTeam().IsLocalHuman()) {
+    ActionRightClick();
+    return true;
+  }
+  return Interface::GetInstance()->ActionLongClick(pos, click_pos);
+}
+
 static Uint32 HandleLongClick(Uint32 /*interval*/, void *param)
 {
   ((Mouse*)param)->SetLongClick();
@@ -211,11 +229,10 @@ bool Mouse::HandleEvent(const SDL_Event& evnt)
   }
 
   if (is_long_click) {
-    is_long_click = false;
-    was_long_click = true;
-    if (Interface::GetInstance()->ActionLongClick(pos, click_pos))
-      return true;
-    return false;
+    bool handled = LongClick();
+    if (evnt.type == SDL_MOUSEBUTTONUP && evnt.button.button == BUTTON_LEFT())
+      was_long_click = false; // its release, done
+    return handled;
   }
 
   if (evnt.type != SDL_MOUSEBUTTONDOWN && evnt.type != SDL_MOUSEBUTTONUP) {
@@ -224,6 +241,7 @@ bool Mouse::HandleEvent(const SDL_Event& evnt)
 
   if (evnt.type==SDL_MOUSEBUTTONDOWN && evnt.button.button==BUTTON_LEFT()) {
     click_pos = pos;
+    touch = evnt.button.which == SDL_TOUCH_MOUSEID;
     if (Interface::GetInstance()->ActionClickDown(pos))
       return true;
 
@@ -302,6 +320,8 @@ void Mouse::Refresh()
 #define NB_LOOP_BEFORE_HIDE 200
   static int counter = 0;
   GetDesignatedCharacter();
+  if (is_long_click)
+    LongClick();
 
   Point2i pos = GetPosition();
 

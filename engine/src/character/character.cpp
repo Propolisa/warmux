@@ -889,8 +889,14 @@ void Character::StartPlaying()
   ActiveTeam().crosshair.Draw();
  // SetRebounding(false);
   ShowGameInterface();
-  if (!Replay::GetConstInstance()->IsPlaying())
-    Interface::GetInstance()->SetMode(ActiveTeam().IsLocalHuman() ? Interface::MODE_CONTROL : Interface::MODE_NORMAL);
+  if (!Replay::GetConstInstance()->IsPlaying()) {
+#ifdef __EMSCRIPTEN__
+    bool control_bar = false; // the web UI has its own touch controls
+#else
+    bool control_bar = ActiveTeam().IsLocalHuman();
+#endif
+    Interface::GetInstance()->SetMode(control_bar ? Interface::MODE_CONTROL : Interface::MODE_NORMAL);
+  }
   m_team.crosshair.Refresh(GetFiringAngle());
 }
 

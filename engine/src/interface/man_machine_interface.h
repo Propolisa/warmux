@@ -25,6 +25,7 @@
 #include <map>
 #include <list>
 #include <vector>
+#include <string>
 #include <WARMUX_base.h>
 //-----------------------------------------------------------------------------
 
@@ -134,6 +135,9 @@ protected:
 public:
   virtual bool HandleKeyEvent(const SDL_Event& evnt) = 0;
   virtual void Reset();
+  // Presses or releases the action named as in the key bindings ("shoot",
+  // "move_left"...), whatever key it is bound to. False for unknown names.
+  bool HandleAction(const std::string& name, bool pressed);
 
   // Get the key associated to an action.
   int GetKeyAssociatedToAction(Key_t at) const;

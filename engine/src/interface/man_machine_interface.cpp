@@ -60,6 +60,18 @@ bool ManMachineInterface::IsRegistredEvent(uint32_t event_type)
   return false;
 }
 
+bool ManMachineInterface::HandleAction(const std::string& name, bool pressed)
+{
+  Key_t key = GetActionFromActionName(name);
+  if (key == KEY_NONE)
+    return false;
+  if (pressed)
+    HandleKeyPressed(key);
+  else
+    HandleKeyReleased(key);
+  return true;
+}
+
 // Get the key associated to an action.
 int ManMachineInterface::GetKeyAssociatedToAction(Key_t at) const
 {

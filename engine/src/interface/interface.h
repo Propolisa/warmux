@@ -138,7 +138,6 @@ private:
   void DrawSmallInterface() const;
 
   void LoadDataInternal(Profile *res);
-  int GetWidth() const { return default_toolbar.GetWidth(); }
   int GetHeight() const;
   Point2i GetSize() const { return Point2i(GetWidth(), GetHeight()); }
 
@@ -187,6 +186,7 @@ public:
   bool ActionDoubleClick(const Point2i &mouse_pos);
 
   int GetMenuHeight() const;
+  int GetWidth() const { return default_toolbar.GetWidth(); }
 };
 
 void AbsoluteDraw(const Surface& s, const Point2i& pos);
