@@ -309,14 +309,26 @@ msgstr "與主機的連線已中斷。"
 msgid "The host"
 msgstr "主機"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "主機沒有回應：可能仍在載入，或其頁面在背景中。"
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "主機不接受新玩家：遊戲已經開始，或已滿。"
+
 msgid "The host left the game."
 msgstr "主機離開了遊戲。"
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "中繼伺服器拒絕讓你加入此遊戲：可能已滿，或正在更換主機。請稍後再試。"
 
 msgid "The walkthrough will show in game"
 msgstr "教學將在遊戲中顯示"
 
 msgid "The weapon's timer or angle"
 msgstr "武器的定時或角度"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "此遊戲已不存在：主機已離開或關閉了它。"
 
 msgid "Touch and hold"
 msgstr "長按"
@@ -329,6 +341,10 @@ msgstr "長按戰場來開啟武器選單"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "雙搖桿（移動、瞄準）？"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "無法連線至中繼伺服器 %s。"
 
 msgid "Unpacking data"
 msgstr "正在解壓縮資料"

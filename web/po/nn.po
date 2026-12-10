@@ -309,14 +309,26 @@ msgstr "Sambandet med verten vart brote."
 msgid "The host"
 msgstr "Verten"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Verten svarte ikkje: han lastar kanskje framleis, eller sida er i bakgrunnen."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Verten tek ikkje imot nye spelarar: spelet har alt starta, eller det er fullt."
+
 msgid "The host left the game."
 msgstr "Verten forlét spelet."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Reléserveren let deg ikkje bli med i dette spelet: det kan vere fullt, eller byte vert. Prøv igjen om eit augeblikk."
 
 msgid "The walkthrough will show in game"
 msgstr "Gjennomgangen blir vist i spelet"
 
 msgid "The weapon's timer or angle"
 msgstr "Tidsinnstillinga eller vinkelen til våpenet"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Dette spelet finst ikkje lenger: verten forlét eller lukka det."
 
 msgid "Touch and hold"
 msgstr "Trykk og hald"
@@ -329,6 +341,10 @@ msgstr "Trykk og hald på slagmarka for å opna våpenmenyen"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "To styrespakar (gå, sikta)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Kan ikkje kontakte reléserveren %s."
 
 msgid "Unpacking data"
 msgstr "Pakkar ut data"

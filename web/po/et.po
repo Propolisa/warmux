@@ -309,14 +309,26 @@ msgstr "Ühendus hostiga katkes."
 msgid "The host"
 msgstr "Host"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Host ei vastanud: see võib veel laadida või on tema leht taustal."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Host ei võta uusi mängijaid vastu: tema mäng on juba alanud või täis."
+
 msgid "The host left the game."
 msgstr "Host lahkus mängust."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Releeserver ei lasknud sind selle mänguga liituda: see võib olla täis või vahetab hosti. Proovi mõne hetke pärast uuesti."
 
 msgid "The walkthrough will show in game"
 msgstr "Juhend ilmub mängus"
 
 msgid "The weapon's timer or angle"
 msgstr "Relva taimer või nurk"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Seda mängu pole enam: selle host lahkus või sulges selle."
 
 msgid "Touch and hold"
 msgstr "Pikk puudutus"
@@ -329,6 +341,10 @@ msgstr "Hoia sõrme lahinguväljal, et relvamenüü avada"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Kaks juhtkangi (liikumine, sihtimine)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Releeserveriga %s ei saa ühendust."
 
 msgid "Unpacking data"
 msgstr "Andmete lahtipakkimine"

@@ -24,7 +24,9 @@ function browser(Module = {}, globals = {}) {
   const HEAPU8 = new Uint8Array(1 << 16);
   const context = vm.createContext({
     Module, HEAPU8, WebSocket, URL, TextEncoder, TextDecoder, setTimeout, setInterval, clearInterval, queueMicrotask, performance, console,
+    fetch, AbortSignal,
     UTF8ToString: (ptr) => new TextDecoder().decode(HEAPU8.subarray(ptr, HEAPU8.indexOf(0, ptr))),
+    stringToNewUTF8: (text) => (HEAPU8.set(new TextEncoder().encode(`${text}\0`), 3072), 3072),
     addToLibrary: (lib) => { context.lib = lib; }, ...globals,
   });
   vm.runInContext(fs.readFileSync(LIBRARY, 'utf8'), context);
@@ -38,6 +40,7 @@ function browser(Module = {}, globals = {}) {
     listen: (version) => net.listen(put(version)),
     connect: (address) => net.connect(put(address)),
     send: (h, text) => net.send(h, put(text), text.length),
+    failure: () => context.UTF8ToString(net.failure()),
     recv: (h) => {
       const n = net.recv(h, 2048, 4096);
       return n < 0 ? n : new TextDecoder().decode(HEAPU8.subarray(2048, 2048 + n));
@@ -105,6 +108,7 @@ test('joining a missing room fails', async () => {
   const h = lost.connect(`${base}/nowhere`);
   await until(() => lost.status(h) === CLOSED);
   assert.equal(lost.send(h, 'x'), CLOSED);
+  assert.equal(lost.failure(), 'no-room');
 });
 
 // A relay that carries no data (as on Cloudflare) and a WebRTC link that never
@@ -133,7 +137,7 @@ test('a host WebRTC cannot reach, with no relayed fallback, is unreachable', asy
   guest.WxNet.RTC_TIMEOUT_MS = 50;
   const g = guest.connect(`${url}/far`);
   await until(() => guest.status(g) === CLOSED);
-  assert.equal(guest.unreachable(), 1);
+  assert.equal(guest.failure(), 'unreachable');
   await until(() => guest.WxNet.sockets[g].ws.readyState === 3);
   await until(() => host.WxNet.room.peers.size === 0);
   assert.ok(pcs.length === 2 && pcs.every((pc) => pc.closed), 'no WebRTC connection left on either side');

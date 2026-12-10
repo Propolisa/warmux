@@ -309,14 +309,26 @@ msgstr "Se perdió la conexión con el anfitrión."
 msgid "The host"
 msgstr "El anfitrión"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "El anfitrión no respondió: puede que aún esté cargando, o que su página esté en segundo plano."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "El anfitrión no acepta jugadores nuevos: su partida ya ha empezado, o está llena."
+
 msgid "The host left the game."
 msgstr "El anfitrión ha dejado la partida."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "El servidor de retransmisión no te dejó unirte a esta partida: puede que esté llena o cambiando de anfitrión. Inténtalo de nuevo en un momento."
 
 msgid "The walkthrough will show in game"
 msgstr "El tutorial se mostrará en el juego"
 
 msgid "The weapon's timer or angle"
 msgstr "El temporizador o el ángulo del arma"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Esta partida ya no existe: su anfitrión la dejó o la cerró."
 
 msgid "Touch and hold"
 msgstr "Mantener pulsado"
@@ -329,6 +341,10 @@ msgstr "Mantén pulsado el campo de batalla para abrir el menú de armas"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "¿Dos joysticks (mover, apuntar)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "No se puede contactar con el servidor de retransmisión %s."
 
 msgid "Unpacking data"
 msgstr "Descomprimiendo datos"

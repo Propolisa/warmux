@@ -309,14 +309,26 @@ msgstr "Η σύνδεση με τον οικοδεσπότη χάθηκε."
 msgid "The host"
 msgstr "Ο οικοδεσπότης"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Ο οικοδεσπότης δεν απάντησε: ίσως φορτώνει ακόμα ή η σελίδα του είναι στο παρασκήνιο."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Ο οικοδεσπότης δεν δέχεται νέους παίκτες: το παιχνίδι του έχει ήδη αρχίσει ή είναι γεμάτο."
+
 msgid "The host left the game."
 msgstr "Ο οικοδεσπότης έφυγε από το παιχνίδι."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Ο διακομιστής αναμετάδοσης δεν σας άφησε να μπείτε σε αυτό το παιχνίδι: ίσως είναι γεμάτο ή αλλάζει οικοδεσπότη. Δοκιμάστε ξανά σε λίγο."
 
 msgid "The walkthrough will show in game"
 msgstr "Ο οδηγός θα εμφανιστεί στο παιχνίδι"
 
 msgid "The weapon's timer or angle"
 msgstr "Το χρονόμετρο ή η γωνία του όπλου"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Αυτό το παιχνίδι δεν υπάρχει πια: ο οικοδεσπότης του έφυγε ή το έκλεισε."
 
 msgid "Touch and hold"
 msgstr "Παρατεταμένο πάτημα"
@@ -329,6 +341,10 @@ msgstr "Κρατήστε πατημένο το πεδίο της μάχης γι
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Δύο χειριστήρια (κίνηση, σημάδι);"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Αδύνατη η επικοινωνία με τον διακομιστή αναμετάδοσης %s."
 
 msgid "Unpacking data"
 msgstr "Αποσυμπίεση δεδομένων"

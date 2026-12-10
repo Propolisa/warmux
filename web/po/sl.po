@@ -309,14 +309,26 @@ msgstr "Povezava z gostiteljem je bila prekinjena."
 msgid "The host"
 msgstr "Gostitelj"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Gostitelj ni odgovoril: morda se še nalaga ali pa je njegova stran v ozadju."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Gostitelj ne sprejema novih igralcev: njegova igra se je že začela ali pa je polna."
+
 msgid "The host left the game."
 msgstr "Gostitelj je zapustil igro."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Posredovalni strežnik vam ni dovolil pridružitve tej igri: morda je polna ali pa menja gostitelja. Poskusite znova čez trenutek."
 
 msgid "The walkthrough will show in game"
 msgstr "Vodnik se bo prikazal v igri"
 
 msgid "The weapon's timer or angle"
 msgstr "Časovnik ali kot orožja"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Ta igra ne obstaja več: njen gostitelj jo je zapustil ali zaprl."
 
 msgid "Touch and hold"
 msgstr "Dolg dotik"
@@ -329,6 +341,10 @@ msgstr "Pridrži prst na bojišču, da odpreš meni orožij"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Dve igralni palici (hoja, merjenje)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Ni mogoče vzpostaviti stika s posredovalnim strežnikom %s."
 
 msgid "Unpacking data"
 msgstr "Razširjanje podatkov"

@@ -50,6 +50,7 @@ public:
   connection_state_t StartServer(const std::string &port, uint max_nb_players);
 
   void RejectIncoming();
+  void AcceptIncomingInLobby();
   void CloseConnection(std::list<DistantComputer*>::iterator closed);
   void SetMaxNumberOfPlayers(uint num) { max_nb_players = num; }
   void SendMapsList();

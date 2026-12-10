@@ -309,14 +309,26 @@ msgstr "Megszakadt a kapcsolat a házigazdával."
 msgid "The host"
 msgstr "A házigazda"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "A gazda nem válaszolt: lehet, hogy még töltődik, vagy az oldala a háttérben van."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "A gazda nem fogad új játékosokat: a játéka már elkezdődött, vagy megtelt."
+
 msgid "The host left the game."
 msgstr "A házigazda kilépett a játékból."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "A közvetítő szerver nem engedett be ebbe a játékba: lehet, hogy megtelt, vagy épp gazdát vált. Próbáld újra egy pillanat múlva."
 
 msgid "The walkthrough will show in game"
 msgstr "A bemutató játék közben jelenik meg"
 
 msgid "The weapon's timer or angle"
 msgstr "A fegyver időzítője vagy szöge"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Ez a játék már nem létezik: a gazdája kilépett belőle vagy bezárta."
 
 msgid "Touch and hold"
 msgstr "Hosszú érintés"
@@ -329,6 +341,10 @@ msgstr "Tartsd az ujjad a csatatéren a fegyvermenü megnyitásához"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Két joystick (mozgás, célzás)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Nem sikerült kapcsolódni a közvetítő szerverhez: %s."
 
 msgid "Unpacking data"
 msgstr "Adatok kicsomagolása"

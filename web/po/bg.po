@@ -309,14 +309,26 @@ msgstr "Връзката с домакина беше прекъсната."
 msgid "The host"
 msgstr "Домакинът"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Домакинът не отговори: може още да зарежда или страницата му е във фонов режим."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Домакинът не приема нови играчи: играта му вече е започнала или е пълна."
+
 msgid "The host left the game."
 msgstr "Домакинът напусна играта."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Сървърът-посредник отказа да ви пусне в тази игра: може да е пълна или да сменя домакина си. Опитайте отново след малко."
 
 msgid "The walkthrough will show in game"
 msgstr "Обучението ще се покаже в играта"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймерът или ъгълът на оръжието"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Тази игра вече не съществува: домакинът ѝ е излязъл или я е затворил."
 
 msgid "Touch and hold"
 msgstr "Задържане с пръст"
@@ -329,6 +341,10 @@ msgstr "Задръж пръст върху бойното поле, за да о
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Два джойстика (движение, прицелване)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Неуспешна връзка със сървъра-посредник %s."
 
 msgid "Unpacking data"
 msgstr "Разархивиране на данните"

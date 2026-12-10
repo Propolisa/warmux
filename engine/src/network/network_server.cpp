@@ -121,6 +121,20 @@ void NetworkServer::RejectIncoming()
   server_socket.Disconnect();
 }
 
+// Players may join again while the lobby is open and not full: the socket
+// closed when the game started (Game::InitGameData_NetGameMaster) or the
+// lobby filled up. (A joiner the host closes meanwhile is told the game has
+// started or is full.)
+void NetworkServer::AcceptIncomingInLobby()
+{
+  WNet::net_game_state_t state = GetState();
+  bool lobby = state == WNet::NETWORK_MENU_INIT || state == WNet::NETWORK_MENU_OK || state == WNet::NETWORK_NEXT_GAME;
+  if (lobby && !server_socket.IsConnected() && GetNbPlayersConnected() < max_nb_players) {
+    printf("Allowing new connections\n");
+    server_socket.AcceptIncoming(port);
+  }
+}
+
 //-----------------------------------------------------------------------------
 
 connection_state_t NetworkServer::StartServer(const std::string &net_port, uint _max_nb_players)
@@ -161,11 +175,5 @@ connection_state_t NetworkServer::StartServer(const std::string &net_port, uint 
 void NetworkServer::CloseConnection(std::list<DistantComputer*>::iterator closed)
 {
   RemoveRemoteHost(closed);
-
-  if (GetNbPlayersConnected() == max_nb_players) {
-    // A new player will be able to connect, so we reopen the socket
-    // For incoming connections
-    printf("Allowing new connections\n");
-    server_socket.AcceptIncoming(port);
-  }
+  AcceptIncomingInLobby(); // a new player may take its place
 }

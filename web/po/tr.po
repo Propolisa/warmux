@@ -309,14 +309,26 @@ msgstr "Sunucuyla bağlantı koptu."
 msgid "The host"
 msgstr "Sunucu"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Ev sahibi yanıt vermedi: hâlâ yükleniyor olabilir ya da sayfası arka planda."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Ev sahibi yeni oyuncu kabul etmiyor: oyunu zaten başladı ya da dolu."
+
 msgid "The host left the game."
 msgstr "Sunucu oyundan ayrıldı."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Aktarma sunucusu bu oyuna katılmanıza izin vermedi: dolu olabilir ya da ev sahibi değişiyor. Biraz sonra yeniden deneyin."
 
 msgid "The walkthrough will show in game"
 msgstr "Rehber oyunda gösterilecek"
 
 msgid "The weapon's timer or angle"
 msgstr "Silahın zamanlayıcısı ya da açısı"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Bu oyun artık yok: ev sahibi ayrıldı ya da kapattı."
 
 msgid "Touch and hold"
 msgstr "Dokunup basılı tutma"
@@ -329,6 +341,10 @@ msgstr "Silah menüsünü açmak için savaş alanına basılı tut"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "İki kumanda çubuğu (yürü, nişan al)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "%s aktarma sunucusuyla bağlantı kurulamıyor."
 
 msgid "Unpacking data"
 msgstr "Veriler açılıyor"

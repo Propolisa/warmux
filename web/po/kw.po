@@ -309,14 +309,26 @@ msgstr "Kellys veu an gevren gans an ost."
 msgid "The host"
 msgstr "An ost"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Ny worthybis an ost: martesen yma ow karga hwath, po yma y folen y'n kilva."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Ny dhegemmer an ost gwarioryon nowydh: re dhallathas y wari, po leun yw."
+
 msgid "The host left the game."
 msgstr "An ost a asas an gwari."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Ny assas an servyer daskorra dhywgh junya an gwari ma: martesen leun yw, po ow chanjya ost. Assayewgh arta yn berr."
 
 msgid "The walkthrough will show in game"
 msgstr "An tour a vydh diskwedhys y'n gwari"
 
 msgid "The weapon's timer or angle"
 msgstr "Euryer po kornel an arv"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Ny vos an gwari ma na moy: y ost re'n gasas po re'n degeas."
 
 msgid "Touch and hold"
 msgstr "Tava hir"
@@ -329,6 +341,10 @@ msgstr "Tav ha syns an gaslann rag ygeri rol an arvow"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Dew lorgh-gwari (gwaya, medra)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Ny yll kestava an servyer daskorra %s."
 
 msgid "Unpacking data"
 msgstr "Ow tispaka data"

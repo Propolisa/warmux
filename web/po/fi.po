@@ -309,14 +309,26 @@ msgstr "Yhteys isäntään katkesi."
 msgid "The host"
 msgstr "Isäntä"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Isäntä ei vastannut: se voi yhä latautua, tai sen sivu on taustalla."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Isäntä ei ota uusia pelaajia: sen peli on jo alkanut tai se on täynnä."
+
 msgid "The host left the game."
 msgstr "Isäntä poistui pelistä."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Välityspalvelin ei päästänyt sinua tähän peliin: se voi olla täynnä tai vaihtaa isäntää. Yritä hetken päästä uudelleen."
 
 msgid "The walkthrough will show in game"
 msgstr "Opastus näytetään pelissä"
 
 msgid "The weapon's timer or angle"
 msgstr "Aseen ajastin tai kulma"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Tätä peliä ei enää ole: sen isäntä poistui tai sulki sen."
 
 msgid "Touch and hold"
 msgstr "Pitkä painallus"
@@ -329,6 +341,10 @@ msgstr "Pidä taistelukenttää painettuna avataksesi asevalikon"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Kaksi ohjainsauvaa (liiku, tähtää)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Välityspalvelimeen %s ei saada yhteyttä."
 
 msgid "Unpacking data"
 msgstr "Puretaan tietoja"

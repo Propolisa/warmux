@@ -309,14 +309,26 @@ msgstr "La connexion avec l'hôte a été perdue."
 msgid "The host"
 msgstr "L'hôte"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "L'hôte n'a pas répondu : il charge peut-être encore, ou sa page est en arrière-plan."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "L'hôte n'accepte pas de nouveaux joueurs : sa partie a déjà commencé, ou elle est pleine."
+
 msgid "The host left the game."
 msgstr "L'hôte a quitté la partie."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Le serveur relais a refusé de vous laisser rejoindre cette partie : elle est peut-être pleine, ou change d'hôte. Réessayez dans un instant."
 
 msgid "The walkthrough will show in game"
 msgstr "Le didacticiel s'affichera en jeu"
 
 msgid "The weapon's timer or angle"
 msgstr "Le retardateur ou l'angle de l'arme"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Cette partie n'existe plus : son hôte l'a quittée ou fermée."
 
 msgid "Touch and hold"
 msgstr "Toucher longuement"
@@ -329,6 +341,10 @@ msgstr "Touchez longuement le champ de bataille pour ouvrir le menu des armes"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Deux joysticks (marcher, viser) ?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Impossible de contacter le serveur relais %s."
 
 msgid "Unpacking data"
 msgstr "Décompression des données"

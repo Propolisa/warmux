@@ -309,14 +309,26 @@ msgstr "З'єднання з хостом втрачено."
 msgid "The host"
 msgstr "Хост"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Хост не відповів: можливо, він ще завантажується або його сторінка у фоні."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Хост не приймає нових гравців: його гра вже почалася або заповнена."
+
 msgid "The host left the game."
 msgstr "Хост покинув гру."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Сервер-ретранслятор не впустив вас у цю гру: можливо, вона заповнена або змінює хоста. Спробуйте ще раз за хвилину."
 
 msgid "The walkthrough will show in game"
 msgstr "Навчання буде показано в грі"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймер або кут зброї"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Цієї гри більше немає: її хост вийшов або закрив її."
 
 msgid "Touch and hold"
 msgstr "Довгий дотик"
@@ -329,6 +341,10 @@ msgstr "Торкніться поля бою й утримуйте, щоб ві�
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Два джойстики (рух, приціл)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Не вдається зв'язатися з сервером-ретранслятором %s."
 
 msgid "Unpacking data"
 msgstr "Розпакування даних"

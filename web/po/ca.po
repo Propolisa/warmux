@@ -309,14 +309,26 @@ msgstr "S'ha perdut la connexió amb l'amfitrió."
 msgid "The host"
 msgstr "L'amfitrió"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "L'amfitrió no ha respost: potser encara s'està carregant, o la seva pàgina és en segon pla."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "L'amfitrió no accepta jugadors nous: la seva partida ja ha començat, o és plena."
+
 msgid "The host left the game."
 msgstr "L'amfitrió ha deixat la partida."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "El servidor de retransmissió no us ha deixat entrar en aquesta partida: potser és plena, o canvia d'amfitrió. Torneu-ho a provar d'aquí a un moment."
 
 msgid "The walkthrough will show in game"
 msgstr "El tutorial es mostrarà durant el joc"
 
 msgid "The weapon's timer or angle"
 msgstr "El temporitzador o l'angle de l'arma"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Aquesta partida ja no existeix: el seu amfitrió l'ha deixada o tancada."
 
 msgid "Touch and hold"
 msgstr "Toc llarg"
@@ -329,6 +341,10 @@ msgstr "Mantén premut el camp de batalla per obrir el menú d'armes"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Dos joysticks (moure, apuntar)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "No es pot contactar amb el servidor de retransmissió %s."
 
 msgid "Unpacking data"
 msgstr "Descomprimint les dades"

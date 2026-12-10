@@ -319,6 +319,16 @@ port)` joins (port ignored). Blocking waits use `emscripten_sleep`
 (Asyncify); with no network thread on the web, the main loop and the loops
 waiting for peers call `NetworkThread::Poll()`. Everything the engine writes
 during one frame leaves as one message (`Module.netBatchMs` batches longer).
+A join that fails says why rather than the engine's catch-all "The server
+rejected the connection." (`wx_net_failure`, `WxNet.refused`; the page's
+`JOIN_FAILURES` in session.ts): no such room (gone), the relay refused it
+(full, changing hosts: told apart by whether `GET /rooms` lists the room), the
+relay unreachable, the host never answered (loading, page in the
+background), the host closed the link (its game started or it is full), the
+host left meanwhile, the link failed, WebRTC unreachable. A host's lobby
+takes new players again after a game (`NetworkServer::AcceptIncomingInLobby`;
+it stopped at the game's start and, natively, reopened only when a full
+game lost a player).
 
 **Measured traffic** (`npm run e2e -w server`: two headless Chromium engines
 play over the relay through the engine menus; numbers per second of play).

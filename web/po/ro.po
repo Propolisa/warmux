@@ -309,14 +309,26 @@ msgstr "Conexiunea cu gazda s-a pierdut."
 msgid "The host"
 msgstr "Gazda"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "Gazda nu a răspuns: poate încă se încarcă, sau pagina ei este în fundal."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "Gazda nu primește jucători noi: jocul ei a început deja, sau este plin."
+
 msgid "The host left the game."
 msgstr "Gazda a părăsit jocul."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "Serverul releu nu v-a lăsat să intrați în acest joc: poate este plin, sau își schimbă gazda. Încercați din nou peste o clipă."
 
 msgid "The walkthrough will show in game"
 msgstr "Ghidul va apărea în joc"
 
 msgid "The weapon's timer or angle"
 msgstr "Temporizatorul sau unghiul armei"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "Acest joc nu mai există: gazda lui l-a părăsit sau l-a închis."
 
 msgid "Touch and hold"
 msgstr "Atingere lungă"
@@ -329,6 +341,10 @@ msgstr "Ține apăsat pe câmpul de bătălie pentru a deschide meniul de arme"
 
 msgid "Two joysticks (move, aim)?"
 msgstr "Două joystickuri (mers, țintire)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "Nu se poate contacta serverul releu %s."
 
 msgid "Unpacking data"
 msgstr "Despachetare date"

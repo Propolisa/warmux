@@ -25,6 +25,8 @@
 // leaving on purpose closes its room first (wx_net_leave), so that its
 // clients are not dropped one by one before.
 //
+// A join that fails says why (wx_net_failure, see `why` below).
+//
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
 // bytes (or pending peers, for a listener) ready, -1 once closed, -2 while
 // still connecting.
@@ -55,10 +57,38 @@ addToLibrary({
       return WxNet.sockets.length - 1;
     },
 
-    endpoint(address, role) {
+    // [relay origin (ws:// or wss://), room] of an address
+    parse(address) {
       const [, base, room] = /^(.*?)\/?([^/]*)$/.exec(address.trim());
       const origin = base || Module.relayUrl || globalThis.location?.origin || '';
-      return `${origin.replace(/^http/, 'ws').replace(/\/$/, '')}/${role}/${encodeURIComponent(room)}`;
+      return [origin.replace(/^http/, 'ws').replace(/\/$/, ''), room];
+    },
+    endpoint(address, role) {
+      const [origin, room] = WxNet.parse(address);
+      return `${origin}/${role}/${encodeURIComponent(room)}`;
+    },
+
+    // Why a join failed, for the player (wx_net_failure): '' when the engine
+    // knows better (a wrong password), else one of
+    //   no-room: the relay has no such room (its host left or closed it);
+    //   busy: the relay refused the join though the room exists (full,
+    //     changing hosts, too many joins from this address);
+    //   relay: the relay itself can't be reached;
+    //   unreachable: WebRTC can't link the two, and the relay carries no data;
+    //   no-answer: the host never answered (still loading, page frozen in
+    //     the background): no WebRTC answer, or no handshake within its time;
+    //   refused: the host closed the link (its game has started, or is full);
+    //   host-left: the host left the room meanwhile;
+    //   lost: the link failed.
+    // A relay closes a join it refuses before the WebSocket opens, and the
+    // browser does not say why: whether the room is listed tells.
+    async refused(conn, address) {
+      const [origin, room] = WxNet.parse(address);
+      const rooms = await fetch(`${origin.replace(/^ws/, 'http')}/rooms`, { signal: AbortSignal.timeout(3000) })
+        .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      conn.why = !rooms ? 'relay' : rooms.some((r) => r.name === room) ? 'busy' : 'no-room';
+      console.warn(`[warmux] join refused by the relay: ${conn.why}`);
+      conn.state = WxNet.CLOSED;
     },
 
     // A byte stream over a transport { send(bytes), close() } set by connect().
@@ -91,6 +121,7 @@ addToLibrary({
         },
         close() {
           this.flush();
+          if (this.state !== WxNet.CLOSED) this.why ??= 'no-answer'; // the engine gave up waiting
           this.state = WxNet.CLOSED;
           if (this.transport) return this.transport.close();
           try { this.pc?.close(); } catch (e) {} // a join given up while connecting: nothing may open later
@@ -106,6 +137,7 @@ addToLibrary({
       if (conn.state === WxNet.CLOSED) return;
       console.warn(`[warmux] network peer ${byPeer ? 'left' : 'lost'}: ${why}`);
       conn.state = WxNet.CLOSED;
+      conn.why ??= conn.hostLeft ? 'host-left' : byPeer ? 'refused' : 'lost';
       conn.byPeer = byPeer;
       conn.lost = true;
       conn.silent = silent;
@@ -115,7 +147,7 @@ addToLibrary({
     // The relay saw the peer's socket close: a peer still alive keeps beating
     // over WebRTC (the relay may just have dropped it), a vanished one doesn't.
     relayClosed(conn) {
-      if (conn.state === WxNet.CLOSED || !conn.transport?.rtc) return void (conn.state = WxNet.CLOSED);
+      if (conn.state === WxNet.CLOSED || !conn.transport?.rtc) return void (conn.why ??= 'lost', conn.state = WxNet.CLOSED);
       const at = performance.now();
       setTimeout(() => { if (!(conn.seen > at)) WxNet.lost(conn, 'relay closed, no heartbeat since'); }, WxNet.RELAY_GRACE_MS);
     },
@@ -260,7 +292,7 @@ addToLibrary({
 
     // Joining side: WebRTC first, relayed WebSocket data as the fallback. With
     // no fallback, a host WebRTC cannot reach in RTC_TIMEOUT_MS is unreachable
-    // (wx_net_unreachable): both sides' networks block direct connections and
+    // (wx_net_failure): both sides' networks block direct connections and
     // the relay offers no TURN server that could carry them.
     async join(ws, conn, welcome) {
       const signal = (m) => ws.send(JSON.stringify(m));
@@ -277,7 +309,7 @@ addToLibrary({
         if (conn.state !== WxNet.CONNECTING) return;
         pc.close();
         if (welcome.relayData) return relay();
-        conn.unreachable = true;
+        conn.why = conn.answered ? 'unreachable' : 'no-answer';
         conn.close();
       }, WxNet.RTC_TIMEOUT_MS);
       await pc.setLocalDescription(await pc.createOffer());
@@ -308,21 +340,26 @@ addToLibrary({
 
   wx_net_connect__deps: ['$WxNet', '$UTF8ToString'],
   wx_net_connect: (address) => {
-    const ws = WxNet.open(WxNet.endpoint(UTF8ToString(address), 'join'));
+    address = UTF8ToString(address);
+    WxNet.host = null;
+    const ws = WxNet.open(WxNet.endpoint(address, 'join'));
     if (!ws) return 0;
     const conn = WxNet.stream();
     ws.onmessage = (e) => {
       if (typeof e.data !== 'string') return conn.push(new Uint8Array(e.data));
       const msg = JSON.parse(e.data);
-      if (msg.type === 'welcome') WxNet.join(ws, conn, msg).catch(() => ws.close());
+      if (msg.type === 'welcome') WxNet.join(ws, conn, conn.welcome = msg).catch(() => ws.close());
       else if (msg.type === 'host-left') WxNet.heirToken = (conn.hostLeft = msg).token ?? '';
-      else if (msg.sdp) conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
+      else if (msg.sdp) {
+        conn.answered = true;
+        conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
+      }
       else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
     };
     // The host leaving closes the room ('host left'), or our link ('closed by
     // host'): no need to wait for its silence.
-    ws.onclose = ws.onerror = (e) => (['host left', 'closed by host'].includes(e.reason)
-      ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn));
+    ws.onclose = ws.onerror = (e) => (!conn.welcome && conn.state === WxNet.CONNECTING ? conn.refusal ??= WxNet.refused(conn, address)
+      : ['host left', 'closed by host'].includes(e.reason) ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn));
     conn.ws = ws;
     WxNet.host = conn;
     WxNet.heirToken = '';
@@ -348,10 +385,9 @@ addToLibrary({
     room?.ws.close(1000, 'host left');
   },
 
-  // Whether this client's last join failed because WebRTC could not reach
-  // its host and the relay does not carry data (see join).
-  wx_net_unreachable__deps: ['$WxNet'],
-  wx_net_unreachable: () => +!!WxNet.host?.unreachable,
+  // Why this client's last join failed ('' if unknown, see WxNet.refused), to free.
+  wx_net_failure__deps: ['$WxNet', '$stringToNewUTF8'],
+  wx_net_failure: () => stringToNewUTF8(WxNet.host?.why ?? ''),
 
   // Whether the host closed this client's last connection (it left), rather
   // than the connection failing.

@@ -309,14 +309,26 @@ msgstr "החיבור למארח אבד."
 msgid "The host"
 msgstr "המארח"
 
+msgid "The host did not answer: it may still be loading, or its page is in the background."
+msgstr "המארח לא ענה: אולי הוא עדיין נטען, או שהדף שלו ברקע."
+
+msgid "The host is not taking new players: its game has already started, or it is full."
+msgstr "המארח לא מקבל שחקנים חדשים: המשחק שלו כבר התחיל, או שהוא מלא."
+
 msgid "The host left the game."
 msgstr "המארח עזב את המשחק."
+
+msgid "The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment."
+msgstr "שרת הממסר סירב לצרף אותך למשחק הזה: אולי הוא מלא, או מחליף מארח. נסו שוב בעוד רגע."
 
 msgid "The walkthrough will show in game"
 msgstr "ההדרכה תוצג במשחק"
 
 msgid "The weapon's timer or angle"
 msgstr "הטיימר או הזווית של כלי הנשק"
+
+msgid "This game no longer exists: its host left or closed it."
+msgstr "המשחק הזה כבר לא קיים: המארח שלו עזב או סגר אותו."
 
 msgid "Touch and hold"
 msgstr "נגיעה ארוכה"
@@ -329,6 +341,10 @@ msgstr "גע והחזק את שדה הקרב כדי לפתוח את תפריט �
 
 msgid "Two joysticks (move, aim)?"
 msgstr "שני ג'ויסטיקים (תנועה, כיוון)?"
+
+#, c-format
+msgid "Unable to contact the relay server %s."
+msgstr "לא ניתן ליצור קשר עם שרת הממסר %s."
 
 msgid "Unpacking data"
 msgstr "פורס נתונים"

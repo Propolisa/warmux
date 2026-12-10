@@ -5,6 +5,7 @@
 #include <SDL.h>
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <set>
@@ -185,7 +186,8 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
-extern "C" int wx_net_host_left(), wx_net_migration(), wx_net_unreachable(); // lib/warmux/net/web_socket.js
+extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
+extern "C" char* wx_net_failure();
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
 });
@@ -219,12 +221,22 @@ static connection_state_t Connect(bool host, bool rejoin)
   return conn;
 }
 
+static std::string JoinFailure()
+{
+  char* why = wx_net_failure();
+  std::string s = *why ? why : NetworkErrorToString(CONN_REJECTED);
+  free(why);
+  return s;
+}
+
 // Connects through the relay, then runs the engine's lobby (team choice,
 // chat, start) and the game, as NetworkConnectionMenu does natively. A client
 // is `connected` once its host answered in its lobby (NetworkMenu::WaitForHost);
-// `error` unreachable: WebRTC could not link it to its host, and the relay
-// carries no data. When a client's host leaves, the room goes on: its heir
-// hosts it again and the others rejoin (`net` migrating {message: host|join}).
+// `error` {message}: why a join failed, as web_socket.js tells (no-room,
+// unreachable, refused...: see WxNet.refused) unless the engine knows better
+// (a wrong password), else the engine's message. When a client's host
+// leaves, the room goes on: its heir hosts it again and the others rejoin
+// (`net` migrating {message: host|join}).
 static void RunNetworkGame()
 {
   GetTeamsList(); // load teams before networking starts
@@ -235,7 +247,7 @@ static void RunNetworkGame()
     if (conn != CONNECTED || !Network::IsConnected()) {
       Network::Disconnect();
       return migration == 1 ? NetEvent("disconnected", "host-left")
-           : NetEvent("error", wx_net_unreachable() ? "unreachable" : NetworkErrorToString(conn));
+           : NetEvent("error", conn == CONN_REJECTED ? JoinFailure() : NetworkErrorToString(conn));
     }
     bool answered = false;
     if (!web::NetQuitRequested()) { // the page may have left while connecting

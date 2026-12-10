@@ -5,7 +5,7 @@
 import { computed, reactive, watch } from 'vue'
 import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { watch as watchDownloads } from './loader'
-import { art, catalog, go, settings, view } from '../store'
+import { art, catalog, go, network, settings, view } from '../store'
 import { language, t } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
@@ -124,6 +124,19 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
 
 const mountMap = (map: string) => useEngine().then((e) => e.mountMap(map)).catch((err) => console.warn('[warmux] map pack:', err))
 
+// Why a join failed, as web_socket.js tells (WxNet.refused); other errors
+// come as the engine's message.
+const JOIN_FAILURES: Record<string, () => string> = {
+  unreachable: () => t("Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."),
+  'no-room': () => t('This game no longer exists: its host left or closed it.'),
+  busy: () => t('The relay server refused to let you join this game: it may be full, or changing hosts. Try again in a moment.'),
+  relay: () => t('Unable to contact the relay server %s.', network.value?.relay ?? ''),
+  'no-answer': () => t('The host did not answer: it may still be loading, or its page is in the background.'),
+  refused: () => t('The host is not taking new players: its game has already started, or it is full.'),
+  'host-left': () => t('The host left the game.'),
+  lost: () => t('The connection to the host was lost.'),
+}
+
 // A network game's connection: its errors and its end go back to the Online
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
@@ -137,12 +150,7 @@ function onNet({ state, message }: EngineEvents['net']) {
   const wasMaster = game.lobby?.master
   game.net = 'closed'
   game.lobby = null
-  // unreachable: WebRTC found no way between the two (web_socket.js, join)
-  if (state === 'error') {
-    game.netMessage = message === 'unreachable'
-      ? t("Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN.")
-      : message || t('Unable to contact the host.')
-  }
+  if (state === 'error') game.netMessage = JOIN_FAILURES[message ?? '']?.() ?? (message || t('Unable to contact the host.'))
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
     game.netMessage = message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
   }
