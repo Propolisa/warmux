@@ -44,7 +44,7 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
 }
 /* Portrait: the menu below the whole picture (title, goat, penguin). */
 @media (orientation: portrait) {
-  .main { place-items: end center; padding-bottom: calc(var(--safe-b) + 4.5em); }
+  .main { place-items: end center; padding-bottom: calc(var(--safe-b) + 2 * var(--gap) + 5em); }
 }
 /* GridBox(2 rows, 4 columns), filled left to right. */
 .grid {
@@ -59,7 +59,7 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
 .install:hover { color: var(--c-text-hover); border-color: var(--c-hover-frame); }
 .install img { width: calc(24 * var(--px)); height: calc(24 * var(--px)); }
 footer {
-  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 1.5vh);
+  position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 2 * var(--gap) + 1.5vh);
   text-align: center; color: var(--c-orange); font-weight: var(--bold); text-shadow: var(--text-shadow); line-height: 1.25;
 }
 footer a { color: inherit; text-decoration: none; }

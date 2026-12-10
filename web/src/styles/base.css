@@ -88,7 +88,9 @@ kbd {
 .wx-scene { background: #000 var(--scene) center / 100% 100% no-repeat; }
 @media (orientation: portrait) {
   .wx-scene {
-    background: var(--scene) center top / 100% auto no-repeat,
+    --scene-top: calc(var(--safe-t) + 4 * var(--gap)); /* breathing room above the title, in the sky's color */
+    background: var(--scene) center var(--scene-top) / 100% auto no-repeat,
+      linear-gradient(rgb(198 217 221), rgb(198 217 221)) top / 100% calc(var(--scene-top) + 2px) no-repeat,
       linear-gradient(to right, rgb(54 80 32), rgb(87 108 67), rgb(120 137 103));
   }
 }
