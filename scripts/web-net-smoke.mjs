@@ -204,7 +204,7 @@ try {
     await host(a, 'smoke-1', true)
     const link = await inviteLink(a)
     log(`invite: ${link}`)
-    if (!/#join\?room=smoke-1&password=[a-z]+-[a-z]+-[a-z]+-\d+(&relay=|$)/.test(link)) throw new Error(`invite link: ${link}`)
+    if (!/#join\?room=smoke-1&key=[\w-]{22}(&relay=|$)/.test(link)) throw new Error(`invite link: ${link}`)
     await shot(a, 'invite-copied')
     await joinByLink(b, link, false)
     await joinByLink(f, link, true)

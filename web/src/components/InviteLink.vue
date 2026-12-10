@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The lobby's invite (invite.ts): a link to this room (relay, room, password)
+// The lobby's invite (invite.ts): a link to this room (relay, room, its key)
 // copied for a message, or shared where the device can (navigator.share). If
 // the clipboard is out of reach (a LAN page over http), the link is shown to
 // copy by hand.
@@ -9,7 +9,7 @@ import { art, DEFAULT_RELAY, network } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
-const link = computed(() => network.value && inviteUrl(location.origin + location.pathname, network.value, DEFAULT_RELAY))
+const link = computed(() => network.value && inviteUrl(location.origin + location.pathname, { ...network.value, key: network.value.password }, DEFAULT_RELAY))
 const canShare = 'share' in navigator
 const copied = ref(false)
 const manual = ref<HTMLInputElement>()

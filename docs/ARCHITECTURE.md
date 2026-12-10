@@ -263,9 +263,16 @@ Two deployments of one protocol (`server/protocol.js`):
 relay at `Module.relayUrl`, else the page's own origin. Room names match
 `[A-Za-z0-9_ .-]{1,32}`.
 
+**Room keys.** A room's password never leaves the page: host and guests
+alike hand the engine the room's key, `base64url(SHA-256("warmux:<room>:<password>"))`
+cut to 22 characters (`roomKey`, `crypto.subtle`, or a built-in SHA-256 on an
+http LAN page), and the host compares keys as it did passwords (no engine
+change; a room with a key is `locked` in the list).
+
 **Invite links** (`web/src/invite.ts`, the lobby's Invite and Share):
-`<page>#join?room=<room>[&password=<p>][&relay=<url>]`, the relay left out
-when it is the build's default. After the hash, the password never reaches a
+`<page>#join?room=<room>[&key=<key>][&relay=<url>]`, the relay left out
+when it is the build's default (an older link's `password=` still joins: its
+key is derived). After the hash, the key never reaches a
 server; the page reads it, takes the link's relay as the player's (as
 `?server=`), replaces the hash with `#online` and joins at once with the saved
 name, else once the player gave one. A hosted game's password checkbox

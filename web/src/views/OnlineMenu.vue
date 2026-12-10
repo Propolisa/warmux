@@ -9,7 +9,7 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSprite from '../components/WxSprite.vue'
 import { art, catalog, DEFAULT_RELAY as origin, go, invite, network, settings } from '../store'
-import { sillyPassword } from '../invite'
+import { roomKey, sillyPassword } from '../invite'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -21,6 +21,9 @@ const relay = computed(() => settings.relay || origin)
 const rooms = ref<Room[]>([])
 const selected = ref('')
 const password = ref('')
+// An invite link's key: its room's, unless a password is typed instead.
+const linked = ref<{ room: string; key: string }>()
+const linkedKey = computed(() => (!password.value && linked.value?.room === selected.value ? linked.value.key : undefined))
 // A hosted game's password is a choice; checking it suggests a silly, unguessable one.
 const locked = ref(false)
 const hostPassword = ref('')
@@ -45,12 +48,14 @@ async function refresh() {
 }
 onMounted(refresh)
 
-function ok() {
+// The engine gets the room's key, never its password (invite.ts).
+async function ok() {
   const host = tab.value === 'host'
   const room = host ? gameName.value.trim() : selected.value
   if (!room) return say(host ? t('Please choose a game name') : t('Please select a game'), true)
   const secret = host ? (locked.value && hostPassword.value) : password.value
-  network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: secret || undefined, nickname: settings.nickname.trim() || undefined }
+  const key = secret ? await roomKey(room, secret) : host ? undefined : linkedKey.value
+  network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: key, nickname: settings.nickname.trim() || undefined }
   go('game')
 }
 
@@ -60,7 +65,8 @@ watch(invite, (i) => {
   invite.value = undefined
   tab.value = 'connect'
   selected.value = i.room
-  password.value = i.password ?? ''
+  password.value = i.password ?? '' // an older link's
+  linked.value = i.key ? { room: i.room, key: i.key } : undefined
   if (settings.nickname.trim()) return ok()
   say(t('Enter your name, then OK to join %s', i.room))
   nextTick(() => nickname.value?.focus())
@@ -73,7 +79,7 @@ watch(invite, (i) => {
       <div v-if="tab === 'connect'" class="form option-page">
         <label class="field"><span>{{ t('Player\'s name?') }}</span><input ref="nickname" v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
-        <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
+        <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" :placeholder="linkedKey && '••••••••'" /></label>
         <div class="head">
           <p class="bold">{{ t('Public battles') }}</p>
           <WxSprite src="menu/refresh.png" :label="t('Refresh')" :w="32" :h="32" @click="play('clic'); refresh()" />

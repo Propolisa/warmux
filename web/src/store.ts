@@ -81,7 +81,7 @@ export const replayToWatch = ref<{ file: string; map: string } | undefined>()
 
 // ---- navigation -------------------------------------------------------------
 const fromHash = (): View => {
-  // An invite: its relay becomes the player's (as ?server=), and its password
+  // An invite: its relay becomes the player's (as ?server=), and its key
   // leaves the address bar and the history at once.
   const found = readInvite(location.hash, DEFAULT_RELAY)
   if (found) {
