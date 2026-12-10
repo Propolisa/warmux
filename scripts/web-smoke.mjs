@@ -112,9 +112,23 @@ const typed = await page.locator('#field').inputValue()
 await page.evaluate(() => document.getElementById('field').remove())
 const gameKey = page.evaluate(() => new Promise((r) => addEventListener('keydown', (e) => r(e.defaultPrevented), { once: true })))
 await page.keyboard.press('ArrowLeft')
-const keys = { typed, game: await gameKey }
+// Outside a match the page says so (<html data-keys="page">): Tab moves on
+// between its controls instead of reaching the game.
+await page.evaluate(() => {
+  document.documentElement.dataset.keys = 'page'
+  document.body.append(...['a', 'b'].map((id) => Object.assign(document.createElement('button'), { id })))
+  document.getElementById('a').focus()
+})
+await page.keyboard.press('Tab')
+const tabbed = await page.evaluate(() => {
+  const on = document.activeElement.id
+  for (const id of ['a', 'b']) document.getElementById(id).remove()
+  delete document.documentElement.dataset.keys
+  return on === 'b'
+})
+const keys = { typed, game: await gameKey, tabbed }
 console.log('keys:', JSON.stringify(keys))
-if (keys.typed !== 'Bob ' || !keys.game) errors.push(`keys: ${JSON.stringify(keys)}`)
+if (keys.typed !== 'Bob ' || !keys.game || !keys.tabbed) errors.push(`keys: ${JSON.stringify(keys)}`)
 
 await page.evaluate(() => Module.ccall('wx_command', null, ['string'], ['{"type":"quit"}']))
 await event('quit', 15_000)

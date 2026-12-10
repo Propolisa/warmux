@@ -50,6 +50,11 @@ export const game = reactive({
 })
 
 /** Who hosts the network game since its host left ('' if it did not). */
+// The game has the keyboard only while a match is played: elsewhere Tab, Enter
+// and Space work the page's controls (see engine/src/web/pre.js).
+watch(() => view.value === 'game' && game.phase === 'playing',
+  (playing) => { document.documentElement.dataset.keys = playing ? 'game' : 'page' }, { immediate: true })
+
 export const hostNotice = computed(() => {
   const m = game.migration
   if (!m) return ''

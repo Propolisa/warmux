@@ -10,10 +10,13 @@ Module.preRun = [].concat(Module.preRun || [], () => {
   });
 });
 
-// SDL takes the keys on window and prevents their default (no typing, no
-// Backspace or Tab), so keys typed into the page's text fields stop before
-// they reach it; Escape still closes the menus. Anywhere else, the game gets them.
+// SDL takes the keys on window and prevents their default (no typing, no Tab
+// or Enter on the page's controls), so it only gets them while the page says
+// the game has the keyboard (<html data-keys="page"> otherwise: menus, lobby,
+// results), and never those typed into a text field. Escape always goes
+// through: the page's menus close on it too.
 if (typeof document !== 'undefined') {
-  const typing = (e) => e.key !== 'Escape' && (e.target.isContentEditable || e.target.matches?.('input, textarea, select'));
-  for (const type of ['keydown', 'keypress', 'keyup']) document.addEventListener(type, (e) => typing(e) && e.stopPropagation());
+  const forPage = (e) => e.key !== 'Escape' && (document.documentElement.dataset.keys === 'page'
+    || e.target.isContentEditable || e.target.matches?.('input, textarea, select'));
+  for (const type of ['keydown', 'keypress', 'keyup']) document.addEventListener(type, (e) => forPage(e) && e.stopPropagation());
 }
