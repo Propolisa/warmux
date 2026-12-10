@@ -7,7 +7,7 @@ import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './eng
 export const VIEWS = ['main', 'local', 'online', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
 
-function persisted<T extends object>(key: string, defaults: T): T {
+export function persisted<T extends object>(key: string, defaults: T): T {
   let saved = {}
   try { saved = JSON.parse(localStorage.getItem(key) ?? '{}') } catch { /* corrupt: use defaults */ }
   const state = reactive({ ...defaults, ...saved }) as T

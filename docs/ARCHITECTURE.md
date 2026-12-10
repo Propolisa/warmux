@@ -62,11 +62,12 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network` |
-| `wx_command(json)`            | game: pause, resume, quit, weapon; menus: save-team, delete-team, save-mode |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, chat; menus: save-team, delete-team, save-mode |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
-(results), `quit`, `error`, `net`.
+(results), `quit`, `error`, `net`, `turn` (whose turn, weapon, weapons menu
+open, bottom bar size; for the touch controls).
 
 The bridge only feeds the engine's own code paths: options go through the
 `Config` setters the native Options menu uses; teams become the
@@ -83,12 +84,22 @@ faster.
 `Game::MenuQuitPause()` / `MenuHelpPause()` and the options key call
 `web::ShowMenu(name)`, which emits `menu` and keeps the game waiting (network
 still polled) until `wx_command` resume or quit. So Esc, the clock of the
-control bar and the UI's pause button all lead to the same Vue pause menu.
+bottom bar and the UI's pause button all lead to the same Vue pause menu.
 The UI closes its menus on Esc *release*, as the engine acts on release, so
 the key never reaches the game.
 
+**Touch controls** (`web/src/touch`) replace the engine's touch control
+bar on the web: HTML buttons press the engine's actions by name
+(`wx_command` `key`, through `ManMachineInterface::HandleAction`, so key
+bindings don't matter), and the battlefield keeps the engine's own gestures
+(SDL turns touches into mouse events): tap to target, drag to pan, double-tap
+to drop a bonus box, and touch-and-hold for the weapons menu (`Mouse`, for
+touches only). Coach marks (`coach.ts`) walk new players through them and
+hint at what they never did when they hesitate.
+
 **Settings.** "Resolution" is the engine's internal (software) resolution
-on the web (the canvas aspect ratio at a chosen height; "Auto" picks 480 or
+on the web (the canvas aspect ratio at a chosen height, of the short side
+so portrait screens get portrait frames; "Auto" picks 480 or
 600 from the screen and CPU); "Quality" keeps its original meaning
 (`Config::SetQuality`, surface depth). "Fullscreen?" drives the browser's
 Fullscreen API. "Maximum FPS" is the engine's frame cap, as natively.

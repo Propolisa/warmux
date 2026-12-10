@@ -3,7 +3,7 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results, type Turn } from './bridge'
 import { watch as watchDownloads } from './loader'
 import { go, settings, view } from '../store'
 import { language } from '../i18n'
@@ -19,6 +19,8 @@ export const game = reactive({
   results: null as Results | null,
   error: '',
   mock: false,
+  /** Whose turn it is (touch controls), null when unknown. */
+  turn: null as Turn | null,
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -59,6 +61,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
     case 'quit': if (view.value === 'game') go('main'); break
+    case 'turn': game.turn = d; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
 }
@@ -80,7 +83,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
-  Object.assign(game, { phase: 'loading', results: null, error: '', progress: { label: '', value: 0, stalled: false } })
+  Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, progress: { label: '', value: 0, stalled: false } })
   steps = { at: 0, step: 0, steps: 0, label: '' }
   prepare = 0
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {

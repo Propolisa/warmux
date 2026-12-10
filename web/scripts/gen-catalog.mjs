@@ -173,6 +173,8 @@ const credits = ['team', 'contributors', 'thanks'].map((group) => ({
 // ---- UI art, sounds, font (paths as in engine/data, see useArt) ----------
 for (const f of readdirSync(join(data, 'menu'))) if (/\.(png|jpg)$/.test(f) && !f.startsWith('help_')) useArt(`menu/${f}`)
 for (const f of ['help_team_selection.jpg', 'help_game_mode.jpg', 'help_ingame.jpg', 'help_interface.png', 'help_touch_interface.png', 'help_minimap.png']) useArt(`menu/${f}`)
+// Touch controls: the original touch bar's buttons, the pointing hand of the coach marks.
+for (const f of ['interface/not_skin/background_control_interface.png', 'interface/whitetheme/cursors/hand-cursor.png']) useArt(f)
 for (const f of ['cancel', 'clic', 'error', 'ok']) useArt(`sound/default/misc/${f}.ogg`)
 useArt('music/menu/Divertissement_pour_flute.ogg')
 useArt('font/Ubuntu-R.ttf')

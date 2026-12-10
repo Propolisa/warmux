@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// The game: engine canvas (owned by App.vue; the engine draws its own
-// original touch/click control bar), a pause button, and the
-// overlays the engine's events drive — loading, pause (pause_menu.cpp),
+// The game: engine canvas (owned by App.vue), a pause button, the touch
+// controls, and the overlays the engine's events drive — loading, pause (pause_menu.cpp),
 // results (results_menu.cpp) and errors.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
@@ -9,6 +8,7 @@ import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import OptionsMenu from './OptionsMenu.vue'
 import HelpMenu from './HelpMenu.vue'
+import TouchControls from '../touch/TouchControls.vue'
 import { command, game, startGame } from '../engine/session'
 import { art, catalog, go, network, setup } from '../store'
 import { play } from '../sound'
@@ -40,6 +40,11 @@ const onKey = (e: KeyboardEvent) => {
 }
 addEventListener('keyup', onKey)
 onBeforeUnmount(() => removeEventListener('keyup', onKey))
+// A rotated screen gets frames of its new shape.
+let resizing = 0
+const onResize = () => { clearTimeout(resizing); resizing = setTimeout(() => command({ type: 'resize' }), 250) }
+addEventListener('resize', onResize)
+onBeforeUnmount(() => removeEventListener('resize', onResize))
 
 const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
 const winner = computed(() => team(game.results?.winner ?? null))
@@ -58,6 +63,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
     </div>
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
+    <TouchControls />
 
     <div v-if="game.phase === 'paused'" class="overlay">
       <OptionsMenu v-if="sub === 'options'" :back="back" />
@@ -109,7 +115,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 .label { font-size: var(--f-medium); font-weight: var(--bold); }
 .pause-btn {
   position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px);
-  width: 36px; height: 36px; border: var(--border) solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
+  width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: var(--border) solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
 }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
 @media (max-height: 500px) { .pause { place-items: end center; padding-bottom: 3vh; } }

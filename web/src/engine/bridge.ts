@@ -73,15 +73,24 @@ export interface EngineEvents {
   stage: { name: 'unpack' | 'start' }
   /** One of the game's own loading steps (LoadingScreen), until game-started. */
   loading: { step: number; steps: number; label: string }
+  /** In game, on change: whether a local human plays now, the active weapon,
+   *  whether the weapons menu is open, and the size of the engine's bottom bar
+   *  (fractions of the screen); null out of game. */
+  turn: Turn | null
 }
+export interface Turn { mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number] }
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
 
 export type Command =
-  | { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; id: string }
+  | { type: 'pause' | 'resume' | 'quit' | 'resize' } | { type: 'weapon'; id: string }
   | ({ type: 'save-team'; previous?: string } & CustomTeam) | { type: 'delete-team'; name: string }
   | { type: 'save-mode'; name: string; mode: string; rules: GameSetup['rules'] }
   | { type: 'set-keys'; keys: KeyBinding[] }
+  // Touch controls: an action of the key bindings pressed/released (whatever its
+  // key), the mouse wheel's weapon setting, the weapons menu, a chat line.
+  | { type: 'key'; action: string; pressed: boolean } | { type: 'wheel'; up: boolean }
+  | { type: 'weapons-menu' } | { type: 'chat'; text: string }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

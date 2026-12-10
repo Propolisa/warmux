@@ -84,7 +84,12 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       const labels = ['Maps', 'Weapons', 'Teams', 'Sounds']
       let step = 0
       const tick = setInterval(() => {
-        if (++step > labels.length) { clearInterval(tick); emit('game-started', undefined); return }
+        if (++step > labels.length) {
+          clearInterval(tick)
+          emit('game-started', undefined)
+          emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0] })
+          return
+        }
         emit('loading', { step, steps: labels.length, label: labels[step - 1] })
       }, 150)
     },
@@ -99,6 +104,8 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
         if (cmd.type === 'save-team') customTeams.push({ name: cmd.name, characters: cmd.characters })
       }
       if (cmd.type === 'set-keys') keyBindings = cmd.keys
+      if (cmd.type === 'key') cmd.pressed ? press(cmd.action === 'shoot' ? 'Space' : cmd.action) : cmd.action === 'shoot' && release()
+      if (cmd.type === 'weapons-menu' || cmd.type === 'wheel') press(cmd.type)
       if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
     },
   }

@@ -3,12 +3,14 @@
 // the original captions as real text at the engine's coordinates (x center,
 // y center, width, in the picture's pixels; 800 wide). The keyboard figure is
 // rebuilt as keycaps. The replay tab is left out: there are no replays here.
+// The touch tab lists the web's touch controls (the walkthrough's steps).
 import { ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import { art } from '../store'
 import { t } from '../i18n'
+import { WALKTHROUGH, replayWalkthrough } from '../touch/coach'
 type Caption = [text: string, x: number, y: number, w: number]
 const FIGURES: Record<string, { img: string; size: number; height?: number; captions: Caption[] }> = {
   game: { img: 'menu/help_team_selection.jpg', size: 24, captions: [
@@ -34,18 +36,11 @@ const FIGURES: Record<string, { img: string; size: number; height?: number; capt
     ['Interface and touch controls, more details in other tabs', 399, 334, 737],
   ] },
   interface: { img: 'menu/help_interface.png', size: 32, captions: [
-    ['Wind strength and direction.\nClick here to switch to touch controls.', 389, 48, 775],
+    ['Wind strength and direction.', 389, 48, 775],
     ['Character name.\nCharacter energy.\nTeam name.', 228, 152, 445],
     ['Teams in decreasing order of total energy', 625, 150, 331],
     ['Current weapon and ammo left, long click to display its help.\nClick to open selection menu.', 238, 392, 474],
     ['Time left in this turn and time elapsed since game start.\nClick to pause', 639, 392, 315],
-  ] },
-  touch: { img: 'menu/help_touch_interface.png', size: 32, captions: [
-    ['Touch/click to fire / start filling weapon speed gauge', 415, 42, 707],
-    ['Touch/click the left or right arrows to move respectively left or right', 204, 150, 400],
-    ['Touch/click the left or right arrows to respectively raise or lower the aim', 597, 155, 359],
-    ['Touch/click to jump. Maintaining the touch/click to high jump.', 354, 345, 705],
-    ['Touch/click to change the weapon timer', 382, 428, 758],
   ] },
   minimap: { img: 'menu/help_minimap.png', size: 40, captions: [
     ['Area currently displayed', 205, 270, 405],
@@ -89,6 +84,8 @@ const TABS = [
   { id: 'keyboard', label: 'Keyboard' }, { id: 'controls', label: 'Current controls' },
 ]
 const tab = ref('game')
+const GESTURES = { tap: 'Tap', hold: 'Hold', drag: 'Drag', 'long-press': 'Touch and hold', 'double-tap': 'Double-tap' }
+const replayed = ref(false)
 </script>
 
 <template>
@@ -109,6 +106,18 @@ const tab = ref('game')
         </template>
       </dl>
 
+      <div v-else-if="tab === 'touch'" class="touch">
+        <dl class="shortkeys">
+          <template v-for="m in WALKTHROUGH" :key="m.caption">
+            <dt><kbd>{{ t(GESTURES[m.gesture]) }}</kbd></dt>
+            <dd>{{ t(m.caption) }}</dd>
+          </template>
+        </dl>
+        <button type="button" class="wx-input replay" :disabled="replayed" @click="replayWalkthrough(); replayed = true">
+          {{ t(replayed ? 'The walkthrough will show in game' : 'Show the walkthrough in game') }}
+        </button>
+      </div>
+
       <KeyBindings v-else />
     </WxTabs>
   </WxMenu>
@@ -126,4 +135,6 @@ const tab = ref('game')
 }
 .shortkeys dt { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
 .shortkeys dd { margin: 0; font-weight: var(--bold); }
+.touch { display: grid; gap: var(--gap); justify-items: center; }
+.replay { width: auto; padding: 0 var(--gap); }
 </style>
