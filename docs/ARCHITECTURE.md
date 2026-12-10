@@ -83,13 +83,14 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
 (results; `recorded` when its replay can be saved), `quit`, `error`, `net`
 (`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
+`away` (who the game waits for, see "Away players"), `vote`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
 open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
 
@@ -407,13 +408,13 @@ natively (network polled, received actions run, a lost connection closes
 it), runs the page's queued commands and emits `lobby` when its snapshot
 changed: `master`, `server`, `waiting` (a client that validated), `mode`
 and its `rules` (values and weapons, as `wx_game_mode`), `maxTeams`, `teams`
-(slots: id, name, player, group, characters, ai, `local`), `choices` (selectable team ids), `map` and `maps`, `players` (id,
+(slots: id, name, player, group, characters, ai, `local`), `room` (its options: `wait`, `timeout` in minutes), `choices` (selectable team ids), `map` and `maps`, `players` (id,
 name, ready, master, me, teams) and `chat` (the menu's messages with their
 colour). Commands do what the widgets' clicks do: `lobby-chat` {text},
 `lobby-teams` {count} (`RequestTeam` / `RequestTeamRemoval`), `lobby-team`
 {team, id?, group?, characters?, player?} (`SetLocalTeam`, `TeamBox`
-fields), `lobby-map` {id} and `lobby-rules` {mode, rules} (master only: its
-map and Game tab), `lobby-ready` (`signal_ok`: a
+fields), `lobby-map` {id} and `lobby-rules` {mode, rules, room} (master only: its
+map and Game tab; `room` {wait, timeout} as in the snapshot's `room`), `lobby-ready` (`signal_ok`: a
 client validates, the master starts) and `lobby-leave`. Commands are queued
 only while the lobby is open, ignored while a client waits for the master,
 and the queue is cleared when a game starts, so a late or repeated click
@@ -466,6 +467,43 @@ that dropped fails meanwhile waits for the relay's word (`wx_net_migration`
 over, it migrates. A host silent for 2 min with no word from the relay ends
 the game: "The connection to the host was lost."
 
+**Away players** (`engine/src/network/away.cpp`). A player whose page is
+hidden (`CheckInactive`, which keeps polling the network meanwhile) or who
+opened the pause, help or options menu is away (`Away::SetMine`); so is a
+peer whose link went silent (`away` in Liveness), which its host announces
+for it. The room's options, set by the host under the Game tab and carried
+after the game mode in `ACTION_RULES_SET_GAME_MODE`, say whether the game
+waits for them ("Wait for paused players", on by default) and for how long
+at most ("Give up waiting after" 1 to 10 min; unlimited by default). Who is
+away is news, each peer hearing it in its own time (frame-less
+`ACTION_ANNOUNCE_PAUSE`); while the game waits for someone the turn master
+sends no frame, so nobody's turn timer or game clock runs, and when they are
+back it just goes on. A player going away flushes its last frames, then hands
+its teams over: on its turn the game master plays it (`Away::Drives`), which
+here means waiting. Past the timeout, or with waiting off, the turn master
+says in a frame (`ACTION_PLAYER_AWAY`) that their teams sit out
+(`Team::sits_out`: their turns skipped, an ongoing one ended); back, another
+frame brings them in again and the player warps to the present like any
+late spectator. A silent link only holds the game (nobody plays for it)
+until its 30 s grace ends and it is dropped. The page gets `away` {wait,
+timeout, players: id, name, team, for (ms), out} and shows a banner per
+player (`AwayBanner.vue`: "Bob is away: waiting... 0:42", or what is left
+of the timeout, or "playing on without them"), with a thumb to vote them out.
+
+**Vote kick** (`web/src/engine/vote.ts`, `VotePrompt.vue`). Any player may
+start a vote against another, in the lobby (a thumb by their name) or in a
+game (the players button under the pause button, the away banner). Ballots
+are frame-less `ACTION_VOTE` {voter, kind, target}, relayed to every page as
+`vote` events (`wx_command` `vote` {kind: start, yes, no, kicked, kept,
+target}); starting a vote is a yes. Everyone but the target votes for 30 s
+in a prompt that never blocks the game (thumbs, live tally, countdown ring;
+LT focuses it on a gamepad). Only ballots cast count: a strict majority
+decides and a tie goes the host's way. The host's page closes the vote
+(early, once everyone voted) and announces `kicked` or `kept`; on `kicked`
+its engine drops the target as if it left (a kicked host migrates the room
+as usual) and the target's page leaves, telling its player "You were voted
+out. No hard feelings!".
+
 **Players leaving.** As natively, a left player's teams are abandoned
 (`WARMUX_DisconnectPlayer`) and the page gets `peer-left` {name} ("%s left
 the game"). The game master then removes them at the same frame for every
@@ -486,8 +524,9 @@ master whose OK cannot start the game (its game mode does not load or has
 no such rules) is told so by a question instead of nothing.
 
 `scripts/web-net-smoke.mjs` plays it all through the page in two to three
-headless Chromium players over a local relay, or another with `RELAY=`
-(under two minutes, in CI's web job). `scripts/web-net-unreachable.mjs` (30 s)
+headless Chromium players over a local relay (away players waited for or
+played without, a vote kick won on a tie), or another with `RELAY=`
+(about three minutes, in CI's web job). `scripts/web-net-unreachable.mjs` (30 s)
 joins a host with WebRTC blocked over a relay that carries no data: the guest
 is told why, never left in a lobby without its host.
 

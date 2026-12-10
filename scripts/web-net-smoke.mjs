@@ -4,17 +4,22 @@
 // (server/relay.js, which also serves the client), driven through the page's
 // own menus: Online menu, the Vue network lobby (teams, alliance, chat,
 // ready, start; the host's room has a password, the guests join it by its
-// invite link), a classic game of three with a few shots; a guest hides its
-// page for a while: back, it warps to the present within 2 s; then
+// invite link), a classic game of three with a few shots, not waiting for
+// away players (Game tab); a guest hides its page for a while: back, it warps
+// to the present within 2 s; then
 //   1. a guest closes its tab mid-game: the others notice within seconds,
 //      the guest's teams leave and the game goes on; the other guest closes
 //      its tab too: the game ends with the results;
 //   2. the host picks the map and a blitz game of 10 s turns in its lobby
 //      (Game tab), the guest sees both (read-only); the game, under them,
-//      ends normally and both return to the lobby, play again;
+//      ends normally and both return to the lobby, play again; the guest
+//      hides its page: the game waits for it (the host is told, its clock
+//      stands still) until it is back;
 //      the host closes its tab mid-game: the guest sees the results and is
 //      the host of the same room, still listed;
-//   3. two players join it (one with two teams: named once); the host's OK
+//   3. two players join it (one with two teams: named once); the host starts
+//      a vote to kick one out, the other votes no: a tie, the host's way: out
+//      it goes, told so, and joins again; the host's OK
 //      fails (its Game tab has no valid rules): it is told why; the host leaves
 //      its lobby: the earliest joined is the new host, the other rejoins
 //      it, both are told, and a game starts under the new host;
@@ -100,6 +105,17 @@ const ok = (page) => page.getByRole('button', { name: 'OK', exact: true }).last(
 const lobby = (page) => page.locator('.lobby')
 const HIDDEN_S = 10 // a guest hides its page that long (round 1)
 const inGame = (page, timeout = 90_000) => page.locator('.pause-btn').waitFor({ timeout })
+// What the browser does when a page is hidden or shown (SDL: SDL_WINDOWEVENT_HIDDEN/SHOWN).
+const hide = (page, hidden) => page.evaluate((hidden) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, hidden)
+// The game's clock (the bar's), in seconds.
+const clock = async (page) => {
+  const [m, s] = (await page.locator('.bar .clock .global').first().innerText()).split(':').map(Number)
+  return m * 60 + s
+}
 
 async function host(page, room, locked = false) {
   await page.getByRole('tab', { name: 'Host a game' }).click()
@@ -198,6 +214,9 @@ try {
   const [a, b, f] = await Promise.all([player('Alice', DESKTOP), player('Bob', PHONE), player('Fay', DESKTOP)])
   await step('host a room with a password, join it by its invite link', async () => {
     await host(a, 'smoke-1', true)
+    await a.getByRole('tab', { name: 'Game' }).click() // others play on while one is away
+    await a.getByRole('checkbox', { name: 'Wait for paused players' }).uncheck()
+    await a.getByRole('tab', { name: /^Teams/ }).click()
     const link = await inviteLink(a)
     log(`invite: ${link}`)
     if (!/#join\?room=smoke-1&key=[\w-]{22}(&relay=|$)/.test(link)) throw new Error(`invite link: ${link}`)
@@ -238,21 +257,12 @@ try {
       if (!await fays() && await left() >= HIDDEN_S + 10) return true
       await play([a, b, f], 1) // the turn passes
     }, 90_000)
-    const clock = async (page) => {
-      const [m, s] = (await page.locator('.bar .clock .global').innerText()).split(':').map(Number)
-      return m * 60 + s
-    }
-    const hide = (hidden) => f.evaluate((hidden) => { // what the browser does (SDL: SDL_WINDOWEVENT_HIDDEN/SHOWN)
-      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
-      document.dispatchEvent(new Event('visibilitychange'))
-    }, hidden)
-    await hide(true)
+    await hide(f, true)
     await f.waitForTimeout(HIDDEN_S * 1000)
     const behind = await clock(a) - await clock(f)
     const caughtUp = f.waitForEvent('console', { predicate: (m) => m.text().startsWith('Caught up'), timeout: 10_000 })
     const shown = Date.now()
-    await hide(false)
+    await hide(f, false)
     log(`[${f.name}] ${(await caughtUp).text()}`)
     timings.catchUpMs = since(shown)
     await shot(f, 'caught-up-guest')
@@ -300,6 +310,7 @@ try {
     await c.getByRole('alertdialog').click() // the original's word on blitz
     const turn = (page) => page.getByRole('spinbutton', { name: 'Duration of a turn' })
     while ((await turn(c).getAttribute('aria-valuetext')) !== '10') await turn(c).getByRole('button', { name: 'Decrease' }).click()
+    if (!await c.getByRole('checkbox', { name: 'Wait for paused players' }).isChecked()) throw new Error('not waiting by default')
     await shot(c, 'lobby-rules-host')
     await d.getByRole('tab', { name: 'Map' }).click() // a tab of its own on phones
     await d.getByRole('option', { name: 'Cheese', selected: true }).waitFor({ timeout: 10_000 })
@@ -326,6 +337,20 @@ try {
     await shot(c, 'lobby-again-host')
   })
   await step('round 2: play again', () => start(c, [d]))
+  await step('round 2: the guest hides its page: the game waits for it, the host is told', async () => {
+    const away = c.locator('.away', { hasText: 'Dave is away: waiting...' })
+    await hide(d, true)
+    await away.waitFor({ timeout: 10_000 })
+    const frozen = await clock(c)
+    await c.waitForTimeout(3000)
+    if (await clock(c) !== frozen) throw new Error(`the host's clock ran: ${frozen} s, then ${await clock(c)} s`)
+    await shot(c, 'away-host')
+    const t = Date.now()
+    await hide(d, false)
+    await away.waitFor({ state: 'detached', timeout: 10_000 })
+    timings.awayBackMs = since(t)
+    await until('the clock runs again', async () => (await clock(c)) > frozen, 10_000)
+  })
   const gone = Date.now()
   await c.context().close()
   await step('host closes its tab mid-game: the guest sees the results, then hosts the room', async () => {
@@ -353,6 +378,18 @@ try {
     log(`players: ${names.join(' | ')}`)
     if (!names.some((p) => /^Gus\b/.test(p)) || names.some((p) => p.includes('+'))) throw new Error(`player names: ${names}`)
     await shot(e, 'lobby-names')
+  })
+  await step('round 3: a vote to kick Gus out, a tie: the host has it', async () => {
+    await d.getByRole('button', { name: 'Vote to kick Gus' }).click() // the host: yes
+    await e.getByRole('button', { name: 'No', exact: true }).click()
+    await g.getByText('They are voting on you!').waitFor({ timeout: 5_000 }).catch(() => {}) // (may be over already)
+    await g.locator('.net-message', { hasText: 'You were voted out' }).waitFor({ timeout: 10_000 })
+    await d.getByText('Gus kicked from game').waitFor({ timeout: 5_000 })
+    await until('Gus is out', async () => (await players(d)).length === 2)
+    await shot(g, 'voted-out')
+    await g.locator('.net-message').click()
+    await join(g, 'smoke-2') // no hard feelings
+    await until('Gus is back', async () => (await players(e)).length === 3)
   })
   await step('round 3: the host cannot start (invalid rules): it is told', async () => {
     for (const guest of [e, g]) await ok(guest)
