@@ -120,6 +120,10 @@ msgstr "Плъзни бойното поле, за да се огледаш, д�
 msgid "Dumb AI"
 msgstr "Глупав ИИ"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Въведете името си и натиснете OK, за да влезете в %s"
+
 msgid "Error"
 msgstr "Грешка"
 
@@ -148,11 +152,23 @@ msgstr "Увеличи"
 msgid "Install"
 msgstr "Инсталирай"
 
+msgid "Invite"
+msgstr "Покана"
+
+msgid "Invite link"
+msgstr "Линк за покана"
+
+msgid "Join my Warmux game"
+msgstr "Ела в моята игра на Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Скок, висок скок и скок назад"
 
 msgid "Left click"
 msgstr "Ляво щракване"
+
+msgid "Link copied"
+msgstr "Линкът е копиран"
 
 msgid "Look around"
 msgstr "Огледай се"
@@ -240,6 +256,9 @@ msgstr "Запази"
 
 msgid "Send"
 msgstr "Изпрати"
+
+msgid "Share"
+msgstr "Сподели"
 
 msgid "Show the walkthrough in game"
 msgstr "Покажи обучението в играта"

@@ -3,6 +3,7 @@
 // and the app runs from any static host (GitHub Pages).
 import { reactive, ref, watch } from 'vue'
 import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
+import { readInvite, type Invite } from './invite'
 
 export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
@@ -29,6 +30,8 @@ export const settings = persisted<Config & { relay: string; twoSticks: boolean; 
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.
 const serverParam = new URLSearchParams(location.search).get('server')
 if (serverParam) settings.relay = serverParam
+/** The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host). */
+export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
 
 export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
 
@@ -71,11 +74,22 @@ export function addTeam(player: PlayerKind = 'ai') {
 
 /** Network block of the game being started (set by the Online screen). */
 export const network = ref<NetworkSetup | undefined>()
+/** An invite link just opened (invite.ts), for the Online screen to join. */
+export const invite = ref<Invite | undefined>()
 /** The saved replay to watch instead of a game (set by the Replay screen): its file and map. */
 export const replayToWatch = ref<{ file: string; map: string } | undefined>()
 
 // ---- navigation -------------------------------------------------------------
 const fromHash = (): View => {
+  // An invite: its relay becomes the player's (as ?server=), and its password
+  // leaves the address bar and the history at once.
+  const found = readInvite(location.hash, DEFAULT_RELAY)
+  if (found) {
+    invite.value = found
+    settings.relay = found.relay === DEFAULT_RELAY ? '' : found.relay
+    history.replaceState(null, '', '#online')
+    return 'online'
+  }
   const v = location.hash.slice(1) as View
   return VIEWS.includes(v) && v !== 'game' ? v : 'main' // a game can't be resumed by URL
 }

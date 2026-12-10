@@ -120,6 +120,10 @@ msgstr "Trage câmpul de bătălie ca să privești în jur, atinge-l ca să ale
 msgid "Dumb AI"
 msgstr "IA proastă"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Introdu-ți numele, apoi OK pentru a intra în %s"
+
 msgid "Error"
 msgstr "Eroare"
 
@@ -148,11 +152,23 @@ msgstr "Mărește"
 msgid "Install"
 msgstr "Instalează"
 
+msgid "Invite"
+msgstr "Invită"
+
+msgid "Invite link"
+msgstr "Link de invitație"
+
+msgid "Join my Warmux game"
+msgstr "Intră în jocul meu de Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Salt, salt înalt și salt înapoi"
 
 msgid "Left click"
 msgstr "Clic stânga"
+
+msgid "Link copied"
+msgstr "Link copiat"
 
 msgid "Look around"
 msgstr "Privește în jur"
@@ -240,6 +256,9 @@ msgstr "Salvează"
 
 msgid "Send"
 msgstr "Trimite"
+
+msgid "Share"
+msgstr "Distribuie"
 
 msgid "Show the walkthrough in game"
 msgstr "Arată ghidul în joc"

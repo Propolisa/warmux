@@ -120,6 +120,10 @@ msgstr "Vedä taistelukenttää katsellaksesi ympärillesi, napauta sitä valita
 msgid "Dumb AI"
 msgstr "Tyhmä tekoäly"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Kirjoita nimesi ja liity peliin %s painamalla OK"
+
 msgid "Error"
 msgstr "Virhe"
 
@@ -148,11 +152,23 @@ msgstr "Lisää"
 msgid "Install"
 msgstr "Asenna"
 
+msgid "Invite"
+msgstr "Kutsu"
+
+msgid "Invite link"
+msgstr "Kutsulinkki"
+
+msgid "Join my Warmux game"
+msgstr "Tule mukaan Warmux-peliini"
+
 msgid "Jump, high jump and back jump"
 msgstr "Hyppy, korkea hyppy ja voltti taakse"
 
 msgid "Left click"
 msgstr "Vasen napsautus"
+
+msgid "Link copied"
+msgstr "Linkki kopioitu"
 
 msgid "Look around"
 msgstr "Katsele ympärillesi"
@@ -240,6 +256,9 @@ msgstr "Tallenna"
 
 msgid "Send"
 msgstr "Lähetä"
+
+msgid "Share"
+msgstr "Jaa"
 
 msgid "Show the walkthrough in game"
 msgstr "Näytä opastus pelissä"

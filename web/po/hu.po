@@ -120,6 +120,10 @@ msgstr "Húzd a csatateret a körülnézéshez, koppints rá a célpont kiválas
 msgid "Dumb AI"
 msgstr "Buta MI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Írd be a neved, majd OK a csatlakozáshoz: %s"
+
 msgid "Error"
 msgstr "Hiba"
 
@@ -148,11 +152,23 @@ msgstr "Növelés"
 msgid "Install"
 msgstr "Telepítés"
 
+msgid "Invite"
+msgstr "Meghívás"
+
+msgid "Invite link"
+msgstr "Meghívó hivatkozás"
+
+msgid "Join my Warmux game"
+msgstr "Játssz velem Warmuxot"
+
 msgid "Jump, high jump and back jump"
 msgstr "Ugrás, magasugrás és hátraugrás"
 
 msgid "Left click"
 msgstr "Bal kattintás"
+
+msgid "Link copied"
+msgstr "Hivatkozás másolva"
 
 msgid "Look around"
 msgstr "Körülnézés"
@@ -240,6 +256,9 @@ msgstr "Mentés"
 
 msgid "Send"
 msgstr "Küldés"
+
+msgid "Share"
+msgstr "Megosztás"
 
 msgid "Show the walkthrough in game"
 msgstr "Bemutató megjelenítése játék közben"

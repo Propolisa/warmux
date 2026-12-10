@@ -120,6 +120,10 @@ msgstr "גרור את שדה הקרב כדי להסתכל מסביב, הקש ע�
 msgid "Dumb AI"
 msgstr "בינה מלאכותית טיפשה"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "הקלידו את שמכם ואז אישור כדי להצטרף אל %s"
+
 msgid "Error"
 msgstr "שגיאה"
 
@@ -148,11 +152,23 @@ msgstr "הגדל"
 msgid "Install"
 msgstr "התקן"
 
+msgid "Invite"
+msgstr "הזמנה"
+
+msgid "Invite link"
+msgstr "קישור הזמנה"
+
+msgid "Join my Warmux game"
+msgstr "בואו לשחק איתי Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "קפיצה, קפיצה גבוהה וקפיצה לאחור"
 
 msgid "Left click"
 msgstr "לחיצה שמאלית"
+
+msgid "Link copied"
+msgstr "הקישור הועתק"
 
 msgid "Look around"
 msgstr "הסתכל מסביב"
@@ -240,6 +256,9 @@ msgstr "שמור"
 
 msgid "Send"
 msgstr "שלח"
+
+msgid "Share"
+msgstr "שיתוף"
 
 msgid "Show the walkthrough in game"
 msgstr "הצג את ההדרכה במשחק"

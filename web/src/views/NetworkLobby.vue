@@ -10,6 +10,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSpin from '../components/WxSpin.vue'
+import InviteLink from '../components/InviteLink.vue'
 import type { Lobby, LobbyTeam } from '../engine/bridge'
 import { command, hostNotice } from '../engine/session'
 import { art, catalog } from '../store'
@@ -121,6 +122,7 @@ function ok() { send({ type: 'lobby-ready' }) }
     <div class="bottom">
       <div class="status wx-box">
         <p class="mode title">{{ mode }}</p>
+        <InviteLink />
         <p class="small bold">{{ t('Game mode') }}: {{ l.mode }}</p>
         <ul class="players" :aria-label="t('Players')">
           <li v-for="p in l.players" :key="p.id" :class="{ me: p.me }">

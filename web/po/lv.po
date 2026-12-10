@@ -120,6 +120,10 @@ msgstr "Velc kaujas lauku, lai paskatītos apkārt, pieskaries tam, lai izvēlē
 msgid "Dumb AI"
 msgstr "Muļķīgs MI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Ievadiet savu vārdu, tad OK, lai pievienotos %s"
+
 msgid "Error"
 msgstr "Kļūda"
 
@@ -148,11 +152,23 @@ msgstr "Palielināt"
 msgid "Install"
 msgstr "Instalēt"
 
+msgid "Invite"
+msgstr "Uzaicināt"
+
+msgid "Invite link"
+msgstr "Uzaicinājuma saite"
+
+msgid "Join my Warmux game"
+msgstr "Pievienojies manai Warmux spēlei"
+
 msgid "Jump, high jump and back jump"
 msgstr "Lēciens, augstlēciens un lēciens atpakaļ"
 
 msgid "Left click"
 msgstr "Kreisais klikšķis"
+
+msgid "Link copied"
+msgstr "Saite nokopēta"
 
 msgid "Look around"
 msgstr "Paskaties apkārt"
@@ -240,6 +256,9 @@ msgstr "Saglabāt"
 
 msgid "Send"
 msgstr "Sūtīt"
+
+msgid "Share"
+msgstr "Kopīgot"
 
 msgid "Show the walkthrough in game"
 msgstr "Rādīt ceļvedi spēlē"

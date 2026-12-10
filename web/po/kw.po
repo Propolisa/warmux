@@ -120,6 +120,10 @@ msgstr "Tenn an gaslann rag mires a-dro, tap warnedhi rag dewis kostenn"
 msgid "Dumb AI"
 msgstr "SA gokki"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Entrewgh agas hanow, ena OK dhe junya %s"
+
 msgid "Error"
 msgstr "Gwall"
 
@@ -148,11 +152,23 @@ msgstr "Ynkressya"
 msgid "Install"
 msgstr "Ynstallya"
 
+msgid "Invite"
+msgstr "Gelwel"
+
+msgid "Invite link"
+msgstr "Kevren galow"
+
+msgid "Join my Warmux game"
+msgstr "Junyewgh ow gwari Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Lamm, lamm yn uhel ha lamm war-dhelergh"
 
 msgid "Left click"
 msgstr "Klyk kledh"
+
+msgid "Link copied"
+msgstr "Kevren kopies"
 
 msgid "Look around"
 msgstr "Mires a-dro"
@@ -240,6 +256,9 @@ msgstr "Gwitha"
 
 msgid "Send"
 msgstr "Danvon"
+
+msgid "Share"
+msgstr "Kevrenna"
 
 msgid "Show the walkthrough in game"
 msgstr "Diskwedhes an tour y'n gwari"

@@ -120,6 +120,10 @@ msgstr "Glisse le champ de bataille pou guète alentour, tape dessus pou choisi 
 msgid "Dumb AI"
 msgstr "IA kouyon"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Mèt non a-w, apré sa OK pou rantré an %s"
+
 msgid "Error"
 msgstr "Erreur"
 
@@ -148,11 +152,23 @@ msgstr "Augmenter"
 msgid "Install"
 msgstr "Installer"
 
+msgid "Invite"
+msgstr "Envité"
+
+msgid "Invite link"
+msgstr "Lyen envitasyon"
+
+msgid "Join my Warmux game"
+msgstr "Vin jwé Warmux épi mwen"
+
 msgid "Jump, high jump and back jump"
 msgstr "Saut, gran saut ek saut en arrière"
 
 msgid "Left click"
 msgstr "Clic gauche"
+
+msgid "Link copied"
+msgstr "Lyen kopié"
 
 msgid "Look around"
 msgstr "Guète alentour"
@@ -240,6 +256,9 @@ msgstr "Enregistrer"
 
 msgid "Send"
 msgstr "Envoyer"
+
+msgid "Share"
+msgstr "Pataj"
 
 msgid "Show the walkthrough in game"
 msgstr "Montre le didacticiel dann le jeu"

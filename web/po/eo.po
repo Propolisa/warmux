@@ -120,6 +120,10 @@ msgstr "Trenu la batalkampon por ĉirkaŭrigardi, tuŝetu ĝin por elekti celon"
 msgid "Dumb AI"
 msgstr "Stulta AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Entajpu vian nomon, poste OK por aliĝi al %s"
+
 msgid "Error"
 msgstr "Eraro"
 
@@ -148,11 +152,23 @@ msgstr "Pliigi"
 msgid "Install"
 msgstr "Instali"
 
+msgid "Invite"
+msgstr "Inviti"
+
+msgid "Invite link"
+msgstr "Invita ligilo"
+
+msgid "Join my Warmux game"
+msgstr "Aliĝu al mia Warmux-ludo"
+
 msgid "Jump, high jump and back jump"
 msgstr "Salto, supersalto kaj malantaŭen-salto"
 
 msgid "Left click"
 msgstr "Maldekstra klako"
+
+msgid "Link copied"
+msgstr "Ligilo kopiita"
 
 msgid "Look around"
 msgstr "Ĉirkaŭrigardi"
@@ -240,6 +256,9 @@ msgstr "Konservi"
 
 msgid "Send"
 msgstr "Sendi"
+
+msgid "Share"
+msgstr "Kunhavigi"
 
 msgid "Show the walkthrough in game"
 msgstr "Montri la gvidilon dum la ludo"

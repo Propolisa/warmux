@@ -120,6 +120,10 @@ msgstr "戦場をドラッグして見回し、タップして標的を選ぶ"
 msgid "Dumb AI"
 msgstr "弱いAI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "名前を入力して OK を押すと %s に参加します"
+
 msgid "Error"
 msgstr "エラー"
 
@@ -148,11 +152,23 @@ msgstr "増やす"
 msgid "Install"
 msgstr "インストール"
 
+msgid "Invite"
+msgstr "招待"
+
+msgid "Invite link"
+msgstr "招待リンク"
+
+msgid "Join my Warmux game"
+msgstr "Warmux で一緒に遊ぼう"
+
 msgid "Jump, high jump and back jump"
 msgstr "ジャンプ、ハイジャンプ、バックジャンプ"
 
 msgid "Left click"
 msgstr "左クリック"
+
+msgid "Link copied"
+msgstr "リンクをコピーしました"
 
 msgid "Look around"
 msgstr "見回す"
@@ -240,6 +256,9 @@ msgstr "保存"
 
 msgid "Send"
 msgstr "送信"
+
+msgid "Share"
+msgstr "共有"
 
 msgid "Show the walkthrough in game"
 msgstr "ゲーム中にチュートリアルを表示"

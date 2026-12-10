@@ -255,6 +255,14 @@ Two deployments of one protocol (`server/protocol.js`):
 relay at `Module.relayUrl`, else the page's own origin. Room names match
 `[A-Za-z0-9_ .-]{1,32}`.
 
+**Invite links** (`web/src/invite.ts`, the lobby's Invite and Share):
+`<page>#join?room=<room>[&password=<p>][&relay=<url>]`, the relay left out
+when it is the build's default. After the hash, the password never reaches a
+server; the page reads it, takes the link's relay as the player's (as
+`?server=`), replaces the hash with `#online` and joins at once with the saved
+name, else once the player gave one. A hosted game's password checkbox
+suggests a random one (`wobbly-banana-bazooka-4821…`, 40 bits).
+
 **Endpoints** (one port, path based):
 
 | endpoint                                  | purpose                                                 |

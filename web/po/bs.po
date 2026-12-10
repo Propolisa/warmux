@@ -120,6 +120,10 @@ msgstr "Prevuci bojno polje da pogledaš okolo, dodirni ga da izabereš metu"
 msgid "Dumb AI"
 msgstr "Glupi AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Unesite svoje ime, zatim OK da se pridružite igri %s"
+
 msgid "Error"
 msgstr "Greška"
 
@@ -148,11 +152,23 @@ msgstr "Povećaj"
 msgid "Install"
 msgstr "Instaliraj"
 
+msgid "Invite"
+msgstr "Pozovi"
+
+msgid "Invite link"
+msgstr "Link za poziv"
+
+msgid "Join my Warmux game"
+msgstr "Pridruži se mojoj Warmux igri"
+
 msgid "Jump, high jump and back jump"
 msgstr "Skok, visoki skok i skok unazad"
 
 msgid "Left click"
 msgstr "Lijevi klik"
+
+msgid "Link copied"
+msgstr "Link kopiran"
 
 msgid "Look around"
 msgstr "Pogledaj okolo"
@@ -240,6 +256,9 @@ msgstr "Sačuvaj"
 
 msgid "Send"
 msgstr "Pošalji"
+
+msgid "Share"
+msgstr "Podijeli"
 
 msgid "Show the walkthrough in game"
 msgstr "Prikaži vodič u igri"

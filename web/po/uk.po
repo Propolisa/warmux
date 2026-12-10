@@ -120,6 +120,10 @@ msgstr "Перетягніть поле бою, щоб роззирнутися,
 msgid "Dumb AI"
 msgstr "Дурний ШІ"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Введіть своє ім'я, потім OK, щоб приєднатися до %s"
+
 msgid "Error"
 msgstr "Помилка"
 
@@ -148,11 +152,23 @@ msgstr "Збільшити"
 msgid "Install"
 msgstr "Встановити"
 
+msgid "Invite"
+msgstr "Запросити"
+
+msgid "Invite link"
+msgstr "Посилання-запрошення"
+
+msgid "Join my Warmux game"
+msgstr "Приєднуйся до моєї гри у Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Стрибок, високий стрибок і стрибок назад"
 
 msgid "Left click"
 msgstr "Лівий клік"
+
+msgid "Link copied"
+msgstr "Посилання скопійовано"
 
 msgid "Look around"
 msgstr "Роззирнутися"
@@ -240,6 +256,9 @@ msgstr "Зберегти"
 
 msgid "Send"
 msgstr "Надіслати"
+
+msgid "Share"
+msgstr "Поділитися"
 
 msgid "Show the walkthrough in game"
 msgstr "Показати навчання в грі"

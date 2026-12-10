@@ -120,6 +120,10 @@ msgstr "Lohista lahinguvälja, et ringi vaadata, puuduta seda, et sihtmärk vali
 msgid "Dumb AI"
 msgstr "Rumal TI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Sisesta oma nimi, siis OK, et liituda mänguga %s"
+
 msgid "Error"
 msgstr "Viga"
 
@@ -148,11 +152,23 @@ msgstr "Suurenda"
 msgid "Install"
 msgstr "Paigalda"
 
+msgid "Invite"
+msgstr "Kutsu"
+
+msgid "Invite link"
+msgstr "Kutse link"
+
+msgid "Join my Warmux game"
+msgstr "Tule minu Warmuxi mängu"
+
 msgid "Jump, high jump and back jump"
 msgstr "Hüpe, kõrgushüpe ja tagurpidi hüpe"
 
 msgid "Left click"
 msgstr "Vasak klõps"
+
+msgid "Link copied"
+msgstr "Link kopeeritud"
 
 msgid "Look around"
 msgstr "Vaata ringi"
@@ -240,6 +256,9 @@ msgstr "Salvesta"
 
 msgid "Send"
 msgstr "Saada"
+
+msgid "Share"
+msgstr "Jaga"
 
 msgid "Show the walkthrough in game"
 msgstr "Näita juhendit mängus"

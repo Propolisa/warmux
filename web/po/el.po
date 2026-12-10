@@ -120,6 +120,10 @@ msgstr "Σύρετε το πεδίο της μάχης για να κοιτάξ�
 msgid "Dumb AI"
 msgstr "Χαζή ΤΝ"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Γράψτε το όνομά σας και πατήστε OK για να μπείτε στο %s"
+
 msgid "Error"
 msgstr "Σφάλμα"
 
@@ -148,11 +152,23 @@ msgstr "Αύξηση"
 msgid "Install"
 msgstr "Εγκατάσταση"
 
+msgid "Invite"
+msgstr "Πρόσκληση"
+
+msgid "Invite link"
+msgstr "Σύνδεσμος πρόσκλησης"
+
+msgid "Join my Warmux game"
+msgstr "Έλα στο παιχνίδι μου στο Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Άλμα, ψηλό άλμα και άλμα προς τα πίσω"
 
 msgid "Left click"
 msgstr "Αριστερό κλικ"
+
+msgid "Link copied"
+msgstr "Ο σύνδεσμος αντιγράφηκε"
 
 msgid "Look around"
 msgstr "Κοιτάξτε γύρω"
@@ -240,6 +256,9 @@ msgstr "Αποθήκευση"
 
 msgid "Send"
 msgstr "Αποστολή"
+
+msgid "Share"
+msgstr "Κοινοποίηση"
 
 msgid "Show the walkthrough in game"
 msgstr "Εμφάνιση του οδηγού στο παιχνίδι"

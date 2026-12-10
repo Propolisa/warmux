@@ -3,7 +3,8 @@
 // given), two to three headless Chromium players over the local relay
 // (server/relay.js, which also serves the client), driven through the page's
 // own menus: Online menu, the Vue network lobby (teams, alliance, chat,
-// ready, start), a classic game of three with a few shots, then
+// ready, start; the host's room has a password, the guests join it by its
+// invite link), a classic game of three with a few shots, then
 //   1. a guest closes its tab mid-game: the others notice within seconds,
 //      the guest's teams leave and the game goes on; the other guest closes
 //      its tab too: the game ends with the results;
@@ -88,10 +89,11 @@ const ok = (page) => page.getByRole('button', { name: 'OK', exact: true }).last(
 const lobby = (page) => page.locator('.lobby')
 const inGame = (page, timeout = 90_000) => page.locator('.pause-btn').waitFor({ timeout })
 
-async function host(page, room) {
+async function host(page, room, locked = false) {
   await page.getByRole('tab', { name: 'Host a game' }).click()
   await page.getByLabel("Player's name?").fill(page.name)
   await page.getByLabel('Game name:').fill(room)
+  if (locked) await page.getByRole('checkbox', { name: 'Password:' }).check() // a generated password
   await ok(page)
   await lobby(page).waitFor({ timeout: 60_000 })
 }
@@ -106,6 +108,24 @@ async function join(page, room) {
   await option.click()
   await ok(page)
   await lobby(page).waitFor({ timeout: 60_000 })
+}
+// The invite link a player copies in its lobby.
+async function inviteLink(page) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Invite' }).click()
+  await page.getByText('Link copied').waitFor()
+  return page.evaluate(() => navigator.clipboard.readText())
+}
+// A guest opens it: in the lobby at once with a saved name, else after giving one.
+async function joinByLink(page, link, named) {
+  if (named) await page.getByLabel("Player's name?").fill(page.name)
+  await page.goto(link)
+  if (!named) {
+    await page.getByLabel("Player's name?").fill(page.name)
+    await ok(page)
+  }
+  await lobby(page).waitFor({ timeout: 60_000 })
+  if (page.url().includes('password')) throw new Error(`[${page.name}] password left in ${page.url()}`)
 }
 // The lobby's players as the page shows them: "name ready|not ready|(host)".
 const players = (page) => page.locator('.players li').allInnerTexts()
@@ -178,10 +198,14 @@ let failed = false
 try {
   // --- round 1: lobby, a classic game of three, the guests close their tabs ---------
   const [a, b, f] = await Promise.all([player('Alice', DESKTOP), player('Bob', PHONE), player('Fay', DESKTOP)])
-  await step('host and join a room', async () => {
-    await host(a, 'smoke-1')
-    await join(b, 'smoke-1')
-    await join(f, 'smoke-1')
+  await step('host a room with a password, join it by its invite link', async () => {
+    await host(a, 'smoke-1', true)
+    const link = await inviteLink(a)
+    log(`invite: ${link}`)
+    if (!/#join\?room=smoke-1&password=[a-z]+-[a-z]+-[a-z]+-\d+(&relay=|$)/.test(link)) throw new Error(`invite link: ${link}`)
+    await shot(a, 'invite-copied')
+    await joinByLink(b, link, false)
+    await joinByLink(f, link, true)
     await until('host sees 3 players', async () => (await players(a)).length === 3)
   })
   await step('lobby: change team and alliance, chat', async () => {

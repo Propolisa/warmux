@@ -120,6 +120,10 @@ msgstr "Dra slagfältet för att se dig omkring, tryck på det för att välja e
 msgid "Dumb AI"
 msgstr "Dum AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Skriv ditt namn och tryck sedan OK för att gå med i %s"
+
 msgid "Error"
 msgstr "Fel"
 
@@ -148,11 +152,23 @@ msgstr "Öka"
 msgid "Install"
 msgstr "Installera"
 
+msgid "Invite"
+msgstr "Bjud in"
+
+msgid "Invite link"
+msgstr "Inbjudningslänk"
+
+msgid "Join my Warmux game"
+msgstr "Häng med i mitt Warmux-spel"
+
 msgid "Jump, high jump and back jump"
 msgstr "Hopp, högt hopp och bakåthopp"
 
 msgid "Left click"
 msgstr "Vänsterklick"
+
+msgid "Link copied"
+msgstr "Länken kopierad"
 
 msgid "Look around"
 msgstr "Se dig omkring"
@@ -240,6 +256,9 @@ msgstr "Spara"
 
 msgid "Send"
 msgstr "Skicka"
+
+msgid "Share"
+msgstr "Dela"
 
 msgid "Show the walkthrough in game"
 msgstr "Visa genomgången i spelet"

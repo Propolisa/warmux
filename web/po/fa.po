@@ -120,6 +120,10 @@ msgstr "میدان نبرد را بکشید تا اطراف را ببینید، 
 msgid "Dumb AI"
 msgstr "هوش مصنوعی نادان"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "نام خود را وارد کنید، سپس برای پیوستن به %s تأیید را بزنید"
+
 msgid "Error"
 msgstr "خطا"
 
@@ -148,11 +152,23 @@ msgstr "افزایش"
 msgid "Install"
 msgstr "نصب"
 
+msgid "Invite"
+msgstr "دعوت"
+
+msgid "Invite link"
+msgstr "پیوند دعوت"
+
+msgid "Join my Warmux game"
+msgstr "به بازی Warmux من بپیوند"
+
 msgid "Jump, high jump and back jump"
 msgstr "پرش، پرش بلند و پرش به عقب"
 
 msgid "Left click"
 msgstr "کلیک چپ"
+
+msgid "Link copied"
+msgstr "پیوند کپی شد"
 
 msgid "Look around"
 msgstr "نگاه به اطراف"
@@ -240,6 +256,9 @@ msgstr "ذخیره"
 
 msgid "Send"
 msgstr "ارسال"
+
+msgid "Share"
+msgstr "اشتراک‌گذاری"
 
 msgid "Show the walkthrough in game"
 msgstr "نمایش راهنمای گام‌به‌گام در بازی"

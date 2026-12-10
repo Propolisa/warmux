@@ -2,12 +2,14 @@
 // NetworkConnectionMenu (menu/network_connection_menu.cpp) over the relay
 // (server/): "Connect to game" takes the relay address (the original's
 // "Server address:") and lists its rooms; "Host a game" opens one.
-// The lobby (NetworkLobby.vue, the engine's NetworkMenu) follows.
-import { computed, onMounted, ref } from 'vue'
+// The lobby (NetworkLobby.vue, the engine's NetworkMenu) follows. An invite
+// link (invite.ts) joins its room at once, or once the player has a name.
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import WxSprite from '../components/WxSprite.vue'
-import { art, catalog, go, network, settings } from '../store'
+import { art, catalog, DEFAULT_RELAY as origin, go, invite, network, settings } from '../store'
+import { sillyPassword } from '../invite'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -15,12 +17,15 @@ interface Room { name: string; version: string; locked: boolean; players: number
 
 const tabs = computed(() => [{ id: 'connect', label: t('Connect to game') }, { id: 'host', label: t('Host a game') }])
 const tab = ref('connect')
-// The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host).
-const origin = import.meta.env.VITE_RELAY || location.origin
 const relay = computed(() => settings.relay || origin)
 const rooms = ref<Room[]>([])
 const selected = ref('')
 const password = ref('')
+// A hosted game's password is a choice; checking it suggests a silly, unguessable one.
+const locked = ref(false)
+const hostPassword = ref('')
+watch(locked, (on) => { if (on && !hostPassword.value) hostPassword.value = sillyPassword() })
+const nickname = ref<HTMLInputElement>()
 const gameName = ref(t('Warmux party'))
 const messages = ref<{ text: string; error?: boolean }[]>([{ text: t('Have a good game!') }])
 
@@ -41,18 +46,32 @@ async function refresh() {
 onMounted(refresh)
 
 function ok() {
-  const room = tab.value === 'host' ? gameName.value.trim() : selected.value
-  if (!room) return say(tab.value === 'host' ? t('Please choose a game name') : t('Please select a game'), true)
-  network.value = { relay: relay.value, role: tab.value === 'host' ? 'host' : 'join', room, password: password.value || undefined, nickname: settings.nickname.trim() || undefined }
+  const host = tab.value === 'host'
+  const room = host ? gameName.value.trim() : selected.value
+  if (!room) return say(host ? t('Please choose a game name') : t('Please select a game'), true)
+  const secret = host ? (locked.value && hostPassword.value) : password.value
+  network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: secret || undefined, nickname: settings.nickname.trim() || undefined }
   go('game')
 }
+
+// An invite: straight into its room with the saved name, else ask for one first.
+watch(invite, (i) => {
+  if (!i) return
+  invite.value = undefined
+  tab.value = 'connect'
+  selected.value = i.room
+  password.value = i.password ?? ''
+  if (settings.nickname.trim()) return ok()
+  say(t('Enter your name, then OK to join %s', i.room))
+  nextTick(() => nickname.value?.focus())
+}, { immediate: true })
 </script>
 
 <template>
   <WxMenu wide ok @ok="ok">
     <WxTabs v-model="tab" :tabs="tabs">
       <div v-if="tab === 'connect'" class="form option-page">
-        <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
+        <label class="field"><span>{{ t('Player\'s name?') }}</span><input ref="nickname" v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
         <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
         <div class="head">
@@ -72,7 +91,10 @@ function ok() {
       <div v-else class="form option-page">
         <label class="field"><span>{{ t('Player\'s name?') }}</span><input v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
         <label class="field"><span>{{ t('Game name:') }}</span><input v-model="gameName" class="wx-input" maxlength="32" /></label>
-        <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" /></label>
+        <div class="field">
+          <label class="lock"><input v-model="locked" type="checkbox" class="check" :style="{ '--check': `url(${art('menu/check.png')})` }" />{{ t('Password:') }}</label>
+          <input v-model="hostPassword" class="wx-input" :disabled="!locked" :aria-label="t('Password')" autocomplete="off" spellcheck="false" />
+        </div>
       </div>
     </WxTabs>
      <ul class="msgs wx-box" aria-live="polite">
@@ -85,6 +107,14 @@ function ok() {
 .form { display: grid; gap: var(--margin); align-content: start; height: auto; font-size: var(--f-option-tab); } /* network_menu: adaptive medium → big */
 .field { display: grid; grid-template-columns: minmax(7em, 1fr) 2fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 .field .wx-input { font-size: inherit; color: var(--c-text-light); text-shadow: var(--text-shadow); background: transparent; }
+/* CheckBox (gui/check_box.cpp): the menu/check sprite, a green tick over a red cross. */
+.lock { display: flex; align-items: center; gap: var(--margin); }
+.check {
+  appearance: none; flex: none; margin: 0; width: max(var(--hit), calc(16 * var(--px))); height: max(var(--hit), calc(16 * var(--px)));
+  background: var(--check) 50% 100% / auto 200% no-repeat; image-rendering: pixelated;
+}
+.check:checked { background-position-y: 0; }
+.field .wx-input:disabled { opacity: 0.5; }
 .head { display: flex; align-items: center; justify-content: space-between; font-size: var(--f-medium); }
 .rooms { min-height: calc(100 * var(--px)); border: 1px solid var(--c-box-border); font-size: var(--f-medium); }
 .rooms button { display: flex; align-items: center; gap: var(--gap); }

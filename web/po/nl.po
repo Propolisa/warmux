@@ -120,6 +120,10 @@ msgstr "Sleep het slagveld om rond te kijken, tik erop om een doel te kiezen"
 msgid "Dumb AI"
 msgstr "Domme AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Vul je naam in en druk op OK om mee te doen met %s"
+
 msgid "Error"
 msgstr "Fout"
 
@@ -148,11 +152,23 @@ msgstr "Verhogen"
 msgid "Install"
 msgstr "Installeren"
 
+msgid "Invite"
+msgstr "Uitnodigen"
+
+msgid "Invite link"
+msgstr "Uitnodigingslink"
+
+msgid "Join my Warmux game"
+msgstr "Speel mee in mijn Warmux-spel"
+
 msgid "Jump, high jump and back jump"
 msgstr "Sprong, hoge sprong en achterwaartse sprong"
 
 msgid "Left click"
 msgstr "Linkerklik"
+
+msgid "Link copied"
+msgstr "Link gekopieerd"
 
 msgid "Look around"
 msgstr "Rondkijken"
@@ -240,6 +256,9 @@ msgstr "Opslaan"
 
 msgid "Send"
 msgstr "Versturen"
+
+msgid "Share"
+msgstr "Delen"
 
 msgid "Show the walkthrough in game"
 msgstr "Toon de rondleiding in het spel"

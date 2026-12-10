@@ -120,6 +120,10 @@ msgstr "Arrossega el camp de batalla per mirar al voltant, toca'l per triar un o
 msgid "Dumb AI"
 msgstr "IA ximple"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Escriviu el vostre nom i premeu D'acord per unir-vos a %s"
+
 msgid "Error"
 msgstr "Error"
 
@@ -148,11 +152,23 @@ msgstr "Augmenta"
 msgid "Install"
 msgstr "Instal·la"
 
+msgid "Invite"
+msgstr "Convida"
+
+msgid "Invite link"
+msgstr "Enllaç d'invitació"
+
+msgid "Join my Warmux game"
+msgstr "Uneix-te a la meva partida de Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Salt, salt gran i salt enrere"
 
 msgid "Left click"
 msgstr "Clic esquerre"
+
+msgid "Link copied"
+msgstr "Enllaç copiat"
 
 msgid "Look around"
 msgstr "Mira al voltant"
@@ -240,6 +256,9 @@ msgstr "Desa"
 
 msgid "Send"
 msgstr "Envia"
+
+msgid "Share"
+msgstr "Comparteix"
 
 msgid "Show the walkthrough in game"
 msgstr "Mostra el tutorial durant el joc"

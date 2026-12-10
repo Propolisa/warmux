@@ -120,6 +120,10 @@ msgstr "Ťahaj bojisko a rozhliadni sa, ťuknutím naň vyber cieľ"
 msgid "Dumb AI"
 msgstr "Hlúpa AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Zadajte svoje meno a potom OK na pripojenie k %s"
+
 msgid "Error"
 msgstr "Chyba"
 
@@ -148,11 +152,23 @@ msgstr "Zvýšiť"
 msgid "Install"
 msgstr "Nainštalovať"
 
+msgid "Invite"
+msgstr "Pozvať"
+
+msgid "Invite link"
+msgstr "Odkaz s pozvánkou"
+
+msgid "Join my Warmux game"
+msgstr "Pridaj sa k mojej hre Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Skok, vysoký skok a skok dozadu"
 
 msgid "Left click"
 msgstr "Ľavé kliknutie"
+
+msgid "Link copied"
+msgstr "Odkaz skopírovaný"
 
 msgid "Look around"
 msgstr "Rozhliadnuť sa"
@@ -240,6 +256,9 @@ msgstr "Uložiť"
 
 msgid "Send"
 msgstr "Odoslať"
+
+msgid "Share"
+msgstr "Zdieľať"
 
 msgid "Show the walkthrough in game"
 msgstr "Zobraziť sprievodcu v hre"

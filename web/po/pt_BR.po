@@ -120,6 +120,10 @@ msgstr "Arraste o campo de batalha para olhar em volta, toque nele para escolher
 msgid "Dumb AI"
 msgstr "IA burra"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Digite seu nome e depois OK para entrar em %s"
+
 msgid "Error"
 msgstr "Erro"
 
@@ -148,11 +152,23 @@ msgstr "Aumentar"
 msgid "Install"
 msgstr "Instalar"
 
+msgid "Invite"
+msgstr "Convidar"
+
+msgid "Invite link"
+msgstr "Link de convite"
+
+msgid "Join my Warmux game"
+msgstr "Entre no meu jogo de Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "Pulo, pulo alto e pulo para trás"
 
 msgid "Left click"
 msgstr "Clique esquerdo"
+
+msgid "Link copied"
+msgstr "Link copiado"
 
 msgid "Look around"
 msgstr "Olhar em volta"
@@ -240,6 +256,9 @@ msgstr "Salvar"
 
 msgid "Send"
 msgstr "Enviar"
+
+msgid "Share"
+msgstr "Compartilhar"
 
 msgid "Show the walkthrough in game"
 msgstr "Mostrar o tutorial no jogo"

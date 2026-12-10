@@ -120,6 +120,10 @@ msgstr "拖曳戰場來四處看看，點一下戰場來選擇目標"
 msgid "Dumb AI"
 msgstr "笨蛋 AI"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "輸入你的名字，然後按確定加入 %s"
+
 msgid "Error"
 msgstr "錯誤"
 
@@ -148,11 +152,23 @@ msgstr "增加"
 msgid "Install"
 msgstr "安裝"
 
+msgid "Invite"
+msgstr "邀請"
+
+msgid "Invite link"
+msgstr "邀請連結"
+
+msgid "Join my Warmux game"
+msgstr "來和我一起玩 Warmux"
+
 msgid "Jump, high jump and back jump"
 msgstr "跳躍、高跳和後空翻"
 
 msgid "Left click"
 msgstr "按左鍵"
+
+msgid "Link copied"
+msgstr "連結已複製"
 
 msgid "Look around"
 msgstr "四處看看"
@@ -240,6 +256,9 @@ msgstr "儲存"
 
 msgid "Send"
 msgstr "傳送"
+
+msgid "Share"
+msgstr "分享"
 
 msgid "Show the walkthrough in game"
 msgstr "在遊戲中顯示教學"

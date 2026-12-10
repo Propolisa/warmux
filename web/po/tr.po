@@ -120,6 +120,10 @@ msgstr "Etrafa bakmak için savaş alanını sürükle, hedef seçmek için ona 
 msgid "Dumb AI"
 msgstr "Aptal YZ"
 
+#, c-format
+msgid "Enter your name, then OK to join %s"
+msgstr "Adınızı girin, ardından %s oyununa katılmak için Tamam"
+
 msgid "Error"
 msgstr "Hata"
 
@@ -148,11 +152,23 @@ msgstr "Artır"
 msgid "Install"
 msgstr "Yükle"
 
+msgid "Invite"
+msgstr "Davet et"
+
+msgid "Invite link"
+msgstr "Davet bağlantısı"
+
+msgid "Join my Warmux game"
+msgstr "Warmux oyunuma katıl"
+
 msgid "Jump, high jump and back jump"
 msgstr "Zıplama, yüksek zıplama ve geri zıplama"
 
 msgid "Left click"
 msgstr "Sol tık"
+
+msgid "Link copied"
+msgstr "Bağlantı kopyalandı"
 
 msgid "Look around"
 msgstr "Etrafa bak"
@@ -240,6 +256,9 @@ msgstr "Kaydet"
 
 msgid "Send"
 msgstr "Gönder"
+
+msgid "Share"
+msgstr "Paylaş"
 
 msgid "Show the walkthrough in game"
 msgstr "Oyunda rehberi göster"
