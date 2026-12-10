@@ -1,19 +1,21 @@
-// Coach marks for the touch controls: a first-time walkthrough, and hints when
-// a player in their first touch games hesitates during their turn. Both are
-// lists of marks (target, caption, gesture) drawn by CoachMark.vue; targets are
-// the controls' `data-coach` names ('field' is the battlefield).
+// Coach marks for the touch controls and the controller: a first-time
+// walkthrough, and hints when a player in their first games hesitates during
+// their turn. Both are lists of marks (target, caption, gesture) drawn by
+// CoachMark.vue; targets are the controls' `data-coach` names ('field' is the
+// battlefield). With a controller (coach.pad), marks name its buttons
+// (`glyphs`, as printed on the pad) instead of pointing at the screen.
 import { reactive, ref } from 'vue'
 import { persisted } from '../store'
 
 export type Gesture = 'tap' | 'hold' | 'drag' | 'long-press' | 'double-tap'
-export interface Mark { target: string; caption: string; gesture: Gesture }
+export interface Mark { target: string; caption: string; gesture: Gesture; glyphs?: string[] }
+type PadMark = Omit<Mark, 'target' | 'gesture'>
 
-/** Bump when WALKTHROUGH changes: players who saw an older one see it again. */
-export const WALKTHROUGH_VERSION = 1
+/** Bump when a walkthrough changes: players who saw an older one see it again. */
+export const WALKTHROUGH_VERSION = 2
 export const WALKTHROUGH: Mark[] = [
-  { target: 'move', caption: 'Hold an arrow to walk', gesture: 'hold' },
-  { target: 'aim', caption: 'Hold up or down to aim', gesture: 'hold' },
-  { target: 'fine', caption: 'Precise mode: smaller steps and finer aim', gesture: 'tap' },
+  { target: 'move', caption: 'Push the stick sideways to walk: a little for small careful steps, fully to run', gesture: 'drag' },
+  { target: 'aim', caption: 'Push it up or down to aim: a little for fine aim', gesture: 'drag' },
   { target: 'fire', caption: 'Hold to charge, release to fire', gesture: 'hold' },
   { target: 'jump', caption: 'Jump, high jump and back jump', gesture: 'tap' },
   { target: 'weapon', caption: 'Choose a weapon; − and + set its timer or angle', gesture: 'tap' },
@@ -22,34 +24,54 @@ export const WALKTHROUGH: Mark[] = [
   { target: 'field', caption: 'Double-tap to drop a falling bonus box', gesture: 'double-tap' },
   { target: 'top', caption: 'More (minimap, volume, chat, help), center the camera, next character', gesture: 'tap' },
 ]
+/** The controller's walkthrough, for one stick (walk and aim) or two (sticks: 2). */
+const PAD_WALKTHROUGH: (PadMark & { sticks?: 1 | 2 })[] = [
+  { sticks: 1, glyphs: ['LS'], caption: 'Sideways to walk, up or down to aim: a little for precision, fully for speed' },
+  { sticks: 2, glyphs: ['LS'], caption: 'Walk: a little for small careful steps, fully to run' },
+  { sticks: 2, glyphs: ['RS'], caption: 'Aim: a little for fine aim' },
+  { glyphs: ['RT'], caption: 'Hold to charge, release to fire' },
+  { glyphs: ['A', 'X', 'B'], caption: 'Jump, high jump and back jump' },
+  { glyphs: ['Y', 'LB', 'RB'], caption: 'Weapons menu, previous and next weapon' },
+  { glyphs: ['↑', '↓'], caption: "The weapon's timer or angle" },
+  { sticks: 1, glyphs: ['RS', 'L3'], caption: 'Look around, center the camera' },
+  { sticks: 2, glyphs: ['L3'], caption: 'Center the camera' },
+  { glyphs: ['Start', 'View'], caption: 'Pause; more (minimap, volume, chat, help)' },
+]
+/** The controller's walkthrough for the current stick mode (also the Help menu's list). */
+export const padWalkthrough = (twoSticks = coach.twoSticks): Mark[] =>
+  PAD_WALKTHROUGH.filter((m) => !m.sticks || m.sticks === (twoSticks ? 2 : 1)).map((m) => ({ target: 'pad', gesture: 'tap', ...m }))
 
 /** Things a player does (noted by the controls), which hints teach until done. */
 export type Deed = 'move' | 'aim' | 'fire' | 'weapon' | 'pan'
 /** Hesitation hints, by priority: shown once each, only while `deed` was never
  *  done, and once `after` was. */
-const HINTS: (Mark & { deed: Deed; after?: Deed })[] = [
-  { deed: 'move', target: 'move', caption: 'Hold an arrow to walk', gesture: 'hold' },
-  { deed: 'weapon', target: 'field', caption: 'Touch and hold the battlefield to choose a weapon', gesture: 'long-press' },
-  { deed: 'aim', target: 'aim', caption: 'Hold up or down to aim', gesture: 'hold' },
-  { deed: 'fire', after: 'aim', target: 'fire', caption: 'Hold to charge, release to fire', gesture: 'hold' },
-  { deed: 'pan', target: 'field', caption: 'Drag the battlefield to look around', gesture: 'drag' },
+const HINTS: (Mark & { deed: Deed; after?: Deed; pad: PadMark | ((twoSticks: boolean) => PadMark) })[] = [
+  { deed: 'move', target: 'move', caption: 'Push the stick sideways to walk', gesture: 'drag', pad: { glyphs: ['LS'], caption: 'Push the stick sideways to walk' } },
+  { deed: 'weapon', target: 'field', caption: 'Touch and hold the battlefield to choose a weapon', gesture: 'long-press', pad: { glyphs: ['Y'], caption: 'Choose a weapon' } },
+  { deed: 'aim', target: 'aim', caption: 'Push the stick up or down to aim', gesture: 'drag', pad: (two) => ({ glyphs: [two ? 'RS' : 'LS'], caption: 'Push the stick up or down to aim' }) },
+  { deed: 'fire', after: 'aim', target: 'fire', caption: 'Hold to charge, release to fire', gesture: 'hold', pad: { glyphs: ['RT'], caption: 'Hold to charge, release to fire' } },
+  { deed: 'pan', target: 'field', caption: 'Drag the battlefield to look around', gesture: 'drag', pad: (two) => (two ? { glyphs: ['L3'], caption: 'Center the camera' } : { glyphs: ['RS'], caption: 'Look around' }) },
 ]
 const HESITATION_MS = 6000
-const HINTED_GAMES = 2 // hints only in the first touch games
+const HINTED_GAMES = 2 // hints only in the first games
 
-const record = persisted('warmux.touch', { walkthrough: 0, games: 0, done: [] as Deed[], hinted: [] as Deed[] })
+const record = persisted('warmux.touch', { walkthrough: 0, padWalkthrough: 0, games: 0, done: [] as Deed[], hinted: [] as Deed[] })
 
-export const coach = reactive({ step: -1, hint: null as Mark | null })
+/** pad: the player uses a controller; twoSticks: the two-joystick setting. */
+export const coach = reactive({ step: -1, hint: null as Mark | null, pad: false, twoSticks: false })
+const walkthrough = () => (coach.pad ? padWalkthrough() : WALKTHROUGH)
+const seen = (): 'padWalkthrough' | 'walkthrough' => (coach.pad ? 'padWalkthrough' : 'walkthrough')
 /** The mark on screen: the walkthrough's step, else a hint. */
-export const currentMark = () => WALKTHROUGH[coach.step] ?? coach.hint
+export const currentMark = (): Mark | null => walkthrough()[coach.step] ?? coach.hint
+export const walkthroughLength = () => walkthrough().length
 
 export function startWalkthrough() { coach.hint = null; coach.step = 0 }
-export function nextStep() { if (++coach.step >= WALKTHROUGH.length) endWalkthrough() }
-export function endWalkthrough() { coach.step = -1; record.walkthrough = WALKTHROUGH_VERSION }
-/** Shows the walkthrough unless this version was seen. */
-export function offerWalkthrough() { if (record.walkthrough < WALKTHROUGH_VERSION && coach.step < 0) startWalkthrough() }
-/** Shows the walkthrough again at the next chance (Help menu). */
-export function replayWalkthrough() { record.walkthrough = 0 }
+export function nextStep() { if (++coach.step >= walkthrough().length) endWalkthrough() }
+export function endWalkthrough() { coach.step = -1; record[seen()] = WALKTHROUGH_VERSION }
+/** Shows the walkthrough (touch or controller) unless this version was seen. */
+export function offerWalkthrough() { if (record[seen()] < WALKTHROUGH_VERSION && coach.step < 0) startWalkthrough() }
+/** Shows the walkthroughs again at the next chance (Help menu). */
+export function replayWalkthrough() { record.walkthrough = record.padWalkthrough = 0 }
 
 export function did(deed: Deed) { if (!record.done.includes(deed)) record.done.push(deed) }
 export function gameEnded() { record.games++ }
@@ -67,7 +89,8 @@ export function watchHesitation(playing: () => boolean): () => void {
     const due = HINTS.find((h) => !record.done.includes(h.deed) && !record.hinted.includes(h.deed) && (!h.after || record.done.includes(h.after)))
     if (!due) return
     record.hinted.push(due.deed)
-    coach.hint = due
+    const pad = typeof due.pad === 'function' ? due.pad(coach.twoSticks) : due.pad
+    coach.hint = coach.pad ? { target: 'pad', gesture: 'tap', ...pad } : due
   }, 500)
   return () => clearInterval(timer)
 }

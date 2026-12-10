@@ -1,15 +1,22 @@
 <script setup lang="ts">
-// In-game touch controls, shown while the player uses touch: a pad (walk, aim,
-// precise mode) under the left thumb, fire and jumps under the right one, the
-// weapon above them, and a top bar (more, center camera, next character).
+// In-game touch controls, shown while the player uses touch: a joystick under
+// the left thumb (sideways walks, up/down aims, the further the faster), fire
+// and jumps under the right one, the weapon above them, and a top bar (more,
+// center camera, next character). With the two-joystick setting, the left
+// stick walks and a right one aims, fire and jumps sitting beside or above it.
 // They press the engine's actions directly (wx_command key), whatever keys
 // they are bound to. The battlefield itself takes the gestures the engine
 // knows: tap (target, select), drag (camera), touch and hold (weapons menu),
 // double-tap (drop a bonus box). Coach marks teach all of it (coach.ts).
+// A controller in use hides them (input/gamepad.ts), but not the "more" sheet.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import CoachMark from './CoachMark.vue'
+import Joystick from './Joystick.vue'
 import { did, gameEnded, input, offerWalkthrough, startWalkthrough, watchHesitation, type Deed } from './coach'
+import { Axis, split } from '../input/axis'
+import { moreSheet as sheet, pad } from '../input/gamepad'
 import { command, game } from '../engine/session'
+import { hud } from '../hud/hud'
 import { art, catalog, network, settings } from '../store'
 import { t } from '../i18n'
 
@@ -19,31 +26,44 @@ const onPointer = (e: PointerEvent) => {
   touch.value = e.pointerType === 'touch'
   input()
 }
+const shown = computed(() => touch.value && !pad.inUse)
 
 const mine = computed(() => game.phase === 'playing' && !!game.turn?.mine)
-// The pad and the fire buttons sit beside the engine's bottom bar (centered),
-// or above it when the screen is too narrow for that.
-const CLUSTER_WIDTH = 180 // px, with its margin
+const twoSticks = computed(() => settings.twoSticks)
+// The sticks and the fire buttons sit beside the HUD (hud.rect), or above it
+// when it reaches under them: `lift` is the one place that keeps them off it.
+// All in CSS pixels, whatever the engine's resolution.
+const ZONE = 160 // px, a stick's zone
+const CLUSTER = 150 // px, fire and jumps
+const EDGE = 12
 const size = ref([innerWidth, innerHeight])
 const onResize = () => (size.value = [innerWidth, innerHeight])
+const landscape = computed(() => size.value[0] > size.value[1])
+/** Two sticks in landscape: fire and jumps beside the right stick, else above it. */
+const besideStick = computed(() => twoSticks.value && landscape.value)
 const lift = computed(() => {
-  const [barWidth, barHeight] = game.turn?.bar ?? [0, 0]
+  const { left, top, width, height } = hud.rect
   const [w, h] = size.value
-  return (w * (1 - barWidth)) / 2 < CLUSTER_WIDTH ? barHeight * h : 0
+  const right = EDGE + (besideStick.value ? ZONE + CLUSTER : Math.max(ZONE, CLUSTER))
+  return height && (left < EDGE + ZONE || left + width > w - right) ? Math.max(0, h - top) : 0
 })
-const fine = ref(false) // precise mode: the "slowly" walk and aim actions
-const sheet = ref(false) // the "more" sheet
+/** The weapons menu takes the screen's middle: the thumbs' controls step aside. */
+const aside = computed(() => !mine.value || hud.menu.open)
+
+// Walking and aiming, proportional (input/axis.ts).
+const key = (action: string, pressed: boolean) => command({ type: 'key', action, pressed })
+const walk = new Axis(['move_left', 'move_right'], { slow: true }, key)
+const aim = new Axis(['down', 'up'], { slow: true, min: 0.04 }, key)
+function steer(walkBy: number | null, aimBy: number | null) {
+  if (walkBy !== null) { walk.set(walkBy); if (walkBy) did('move') }
+  if (aimBy !== null) { aim.set(-aimBy); if (aimBy) did('aim') } // up aims up
+}
+const oneStick = (x: number, y: number) => steer(...split([x, y]))
 
 // Hold buttons: an action pressed per finger, released when it lifts.
-interface Key { action: string; label: string; coach: string; tile: number; deed?: Deed; slow?: boolean }
+interface Key { action: string; label: string; coach: string; tile: number; deed?: Deed }
 // Their pictures are the buttons of the original touch bar
 // (interface/not_skin/background_control_interface.png): x of each 56px tile.
-const PAD: (Key & { area: string })[] = [
-  { area: 'up', action: 'up', label: 'Up', coach: 'aim', tile: 433, deed: 'aim', slow: true },
-  { area: 'left', action: 'move_left', label: 'Move left', coach: 'move', tile: 3, deed: 'move', slow: true },
-  { area: 'right', action: 'move_right', label: 'Move right', coach: 'move', tile: 60, deed: 'move', slow: true },
-  { area: 'down', action: 'down', label: 'Down', coach: 'aim', tile: 490, deed: 'aim', slow: true },
-]
 const ACTIONS: (Key & { cls: string })[] = [
   { cls: 'fire', action: 'shoot', label: 'Shoot', coach: 'fire', tile: 546, deed: 'fire' },
   { cls: 'jump', action: 'jump', label: 'Jump', coach: 'jump', tile: 120 },
@@ -51,13 +71,11 @@ const ACTIONS: (Key & { cls: string })[] = [
   { cls: 'back', action: 'back_jump', label: 'Back jump', coach: 'jump', tile: 120 },
 ]
 const held = reactive(new Map<number, string>()) // pointerId → action
-const isHeld = (k: Key) => [...held.values()].some((a) => a.startsWith(k.action))
-const key = (action: string, pressed: boolean) => command({ type: 'key', action, pressed })
+const isHeld = (k: Key) => [...held.values()].includes(k.action)
 function press(e: PointerEvent, k: Key) {
   (e.currentTarget as Element).setPointerCapture(e.pointerId)
-  const action = k.slow && fine.value ? `${k.action}_slowly` : k.action
-  held.set(e.pointerId, action)
-  key(action, true)
+  held.set(e.pointerId, k.action)
+  key(k.action, true)
   navigator.vibrate?.(8)
   if (k.deed) did(k.deed)
 }
@@ -69,8 +87,10 @@ function release(e: PointerEvent) {
 function releaseAll() {
   held.forEach((action) => key(action, false))
   held.clear()
+  walk.stop()
+  aim.stop()
 }
-watch(mine, (m) => m || releaseAll())
+watch(() => mine.value && shown.value, (on) => on || releaseAll())
 
 const tap = (action: string) => { key(action, true); key(action, false) }
 function weaponsMenu() { command({ type: 'weapons-menu' }); did('weapon') }
@@ -98,9 +118,11 @@ const onFieldMove = (e: PointerEvent) => {
 const onFieldUp = () => { if (down) clearTimeout(down.timer); down = null }
 const canvas = () => document.getElementById('canvas')!
 
-let played = false // touch was used in this game (first touch games get hints)
-watch(() => touch.value && mine.value, (on) => { if (on) { played = true; offerWalkthrough() } }, { immediate: true })
-const stopHints = watchHesitation(() => touch.value && mine.value && !sheet.value)
+// Walkthrough and hints, for touch or the controller (coach.pad).
+const coached = computed(() => shown.value || pad.inUse)
+let played = false // touch or a controller was used in this game (first games get hints)
+watch(() => coached.value && mine.value, (on) => { if (on) { played = true; offerWalkthrough() } }, { immediate: true })
+const stopHints = watchHesitation(() => coached.value && mine.value && !sheet.value)
 
 onMounted(() => {
   addEventListener('pointerdown', onPointer, { capture: true, passive: true })
@@ -113,6 +135,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   releaseAll()
   stopHints()
+  sheet.value = false
   if (played) gameEnded()
   removeEventListener('pointerdown', onPointer, { capture: true })
   removeEventListener('resize', onResize)
@@ -125,42 +148,45 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-if="touch && game.phase === 'playing'" class="touch" @contextmenu.prevent
-    :style="{ '--art': `url(${art('interface/not_skin/background_control_interface.png')})`, '--lift': `${lift}px` }"
+    v-if="game.phase === 'playing'" class="touch" :class="{ two: twoSticks, beside: besideStick }" @contextmenu.prevent
+    :style="{ '--art': `url(${art('interface/not_skin/background_control_interface.png')})`, '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
   >
-    <nav class="top" data-coach="top">
-      <button type="button" class="ctl small" :aria-label="t('More')" :aria-expanded="sheet" @pointerdown.prevent @click="sheet = !sheet"><b>⋯</b></button>
-      <button type="button" class="ctl small" :aria-label="t('Center on active character')" @pointerdown.prevent @click="tap('center')"><b>⌖</b></button>
-      <button v-if="mine" type="button" class="ctl small" :aria-label="t('Next character')" @pointerdown.prevent @click="tap('next_character')">
-        <img :src="art('menu/player_local_human.png')" alt="" />
-      </button>
-    </nav>
-
-    <div class="pad" :class="{ off: !mine }">
-      <button
-        v-for="k in PAD" :key="k.action" type="button" class="ctl" :class="{ on: isHeld(k) }" :style="{ gridArea: k.area }" :data-coach="k.coach"
-        :aria-label="t(k.label)" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
-      ><i class="tile" :style="{ '--x': k.tile }" /></button>
-      <button
-        type="button" class="ctl fine" :class="{ on: fine }" data-coach="fine" :aria-pressed="fine" :aria-label="t('Precise')"
-        @pointerdown.prevent @click="fine = !fine"
-      ><b>{{ t('Fine') }}</b></button>
-    </div>
-
-    <!-- Out of the way of the engine's weapons menu while it is open. -->
-    <div class="actions" :class="{ off: !mine || game.turn?.menu }">
-      <button
-        v-for="k in ACTIONS" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" :data-coach="k.coach"
-        :aria-label="t(k.label)" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
-      ><i class="tile" :style="{ '--x': k.tile }" /></button>
-      <div class="weapon" data-coach="weapon">
-        <button type="button" class="ctl small" :aria-label="t('Decrease explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: false })"><b>−</b></button>
-        <button type="button" class="ctl" :aria-label="t('Weapons')" @pointerdown.prevent @click="weaponsMenu">
-          <img v-if="weaponIcon" :src="art(weaponIcon)" alt="" />
+    <template v-if="shown">
+      <nav class="top" data-coach="top">
+        <button type="button" class="ctl small" :aria-label="t('More')" :aria-expanded="sheet" @pointerdown.prevent @click="sheet = !sheet"><b>⋯</b></button>
+        <button type="button" class="ctl small" :aria-label="t('Center on active character')" @pointerdown.prevent @click="tap('center')"><b>⌖</b></button>
+        <button v-if="mine" type="button" class="ctl small" :aria-label="t('Next character')" @pointerdown.prevent @click="tap('next_character')">
+          <img :src="art('menu/player_local_human.png')" alt="" />
         </button>
-        <button type="button" class="ctl small" :aria-label="t('Increase explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: true })"><b>+</b></button>
+      </nav>
+
+      <Joystick
+        v-if="twoSticks" class="stick left" :class="{ off: aside }" data-coach="move"
+        :arrows="['left', 'right']" @move="(x) => steer(x, null)"
+      />
+      <Joystick
+        v-else class="stick left" :class="{ off: aside }" data-coach="move aim"
+        :arrows="['up', 'left', 'right', 'down']" @move="oneStick"
+      />
+      <Joystick
+        v-if="twoSticks" class="stick right" :class="{ off: aside }" data-coach="aim"
+        :arrows="['up', 'down']" @move="(_, y) => steer(null, y)"
+      />
+
+      <div class="actions" :class="{ off: aside }">
+        <button
+          v-for="k in ACTIONS" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" :data-coach="k.coach"
+          :aria-label="t(k.label)" @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
+        ><i class="tile" :style="{ '--x': k.tile }" /></button>
+        <div class="weapon" data-coach="weapon">
+          <button type="button" class="ctl small" :aria-label="t('Decrease explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: false })"><b>−</b></button>
+          <button type="button" class="ctl" :aria-label="t('Weapons')" @pointerdown.prevent @click="weaponsMenu">
+            <img v-if="weaponIcon" :src="art(weaponIcon)" alt="" />
+          </button>
+          <button type="button" class="ctl small" :aria-label="t('Increase explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: true })"><b>+</b></button>
+        </div>
       </div>
-    </div>
+    </template>
 
     <!-- Last: over the controls. -->
     <div v-if="sheet" class="sheet wx-box" role="dialog" :aria-label="t('More')">
@@ -175,21 +201,23 @@ onBeforeUnmount(() => {
         <button type="button" class="step" :aria-label="t('Increase sound volume')" @click="volume(10)">+</button>
       </div>
       <button type="button" class="item" @click="tap('toggle_interface')"><img :src="art('menu/resolution.png')" alt="" />{{ t('Toggle interface') }}</button>
-      <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ t('Touch controls') }}</button>
+      <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ t(pad.inUse ? 'Controller' : 'Touch controls') }}</button>
       <button type="button" class="item" @click="sheet = false; tap('help')"><img :src="art('menu/i_help.png')" alt="" />{{ t('Help') }}</button>
       <form v-if="network" class="row" @submit.prevent="sendChat">
         <input v-model="chat" class="wx-input" :placeholder="t('Chat')" enterkeyhint="send" />
         <button type="submit" class="step" :aria-label="t('Send')"><img :src="art('menu/send_txt.png')" alt="" /></button>
       </form>
+      <button type="button" class="item close" data-pad-back @click="sheet = false"><img :src="art('menu/cancel.png')" alt="" />{{ t('Close') }}</button>
     </div>
 
-    <CoachMark />
+    <CoachMark v-if="shown || pad.inUse" />
   </div>
 </template>
 
 <style scoped>
 .touch {
-  --b: 52px; --fire: 76px; --gap-t: 10px; --edge: 12px;
+  --b: 52px; --fire: 76px; --gap-t: 10px;
+  --bottom: calc(var(--safe-b) + var(--edge) + var(--lift));
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .touch > * { position: fixed; z-index: var(--z-touch); }
@@ -205,24 +233,22 @@ onBeforeUnmount(() => {
 .ctl.small { --b: max(var(--hit), 44px); }
 .ctl b { font-size: calc(var(--b) * 0.45); line-height: 1; }
 .ctl img { width: 70%; height: 70%; object-fit: contain; }
-/* A tile of the original bar (its middle 56px square), its white multiplied away. */
-.tile {
-  --t: calc(var(--b) * 0.8);
-  width: var(--t); height: var(--t); mix-blend-mode: multiply; pointer-events: none;
-  background: var(--art) calc(var(--x) * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
-}
 
 .top { top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px + max(36px, var(--hit)) + 8px); display: flex; gap: 8px; }
 
-.pad {
-  left: calc(var(--safe-l) + var(--edge)); bottom: calc(var(--safe-b) + var(--edge) + var(--lift));
-  display: grid; grid-template: '. up .' var(--b) 'left fine right' var(--b) '. down .' var(--b) / var(--b) var(--b) var(--b); gap: 2px;
-}
-.fine { grid-area: fine; --b: 46px; place-self: center; }
-.fine b { font-size: 12px; }
+/* Sticks in the bottom corners; the zone is where a thumb may land. */
+.stick { bottom: var(--bottom); }
+.stick.left { left: calc(var(--safe-l) + var(--edge) / 2); }
+.stick.right { right: calc(var(--safe-r) + var(--edge) / 2); }
 
-/* Fire in the corner, the jumps on an arc around it, the weapon above. */
-.actions { right: calc(var(--safe-r) + var(--edge)); bottom: calc(var(--safe-b) + var(--edge) + var(--lift)); width: 150px; height: calc(var(--fire) + 2 * var(--b) + 3 * var(--gap-t) + 10px); }
+/* Fire in the corner, the jumps on an arc around it, the weapon above; with
+   two sticks, above the right one (portrait) or beside it (landscape). */
+.actions {
+  right: calc(var(--safe-r) + var(--edge)); bottom: var(--bottom);
+  width: var(--cluster); height: calc(var(--fire) + 2 * var(--b) + 3 * var(--gap-t) + 10px);
+}
+.two .actions { bottom: calc(var(--bottom) + var(--zone)); }
+.two.beside .actions { bottom: var(--bottom); right: calc(var(--safe-r) + var(--edge) + var(--zone)); }
 .actions > .ctl { position: absolute; --r: calc(var(--fire) / 2 + var(--gap-t) + var(--b) / 2); }
 .fire { --b: var(--fire); right: 0; bottom: 0; }
 .jump { right: calc(var(--fire) / 2 + var(--r) - var(--b) / 2); bottom: calc((var(--fire) - var(--b)) / 2); }
@@ -233,7 +259,7 @@ onBeforeUnmount(() => {
 .weapon { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 4px; }
 
 .off { opacity: 0; pointer-events: none; transition: opacity var(--dur); }
-.pad, .actions { transition: opacity var(--dur), bottom var(--dur); }
+.stick, .actions { transition: opacity var(--dur), bottom var(--dur); }
 
 .sheet {
   top: calc(var(--safe-t) + 16px + max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
@@ -248,4 +274,14 @@ onBeforeUnmount(() => {
 .sheet button.item:active { background: var(--c-list-hover); }
 .sheet .step { width: var(--hit); height: var(--hit); border: 1px solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold); font-size: 1.3em; }
 .sheet .step img { margin: auto; }
+</style>
+
+<style>
+/* A tile of the original bar (its middle 56px square), its white multiplied
+   away; here and in the sticks' arrows (Joystick.vue). */
+.touch .tile {
+  --t: calc(var(--b) * 0.8);
+  width: var(--t); height: var(--t); mix-blend-mode: multiply; pointer-events: none;
+  background: var(--art) calc(var(--x) * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
+}
 </style>

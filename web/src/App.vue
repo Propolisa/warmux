@@ -12,6 +12,7 @@ import HelpMenu from './views/HelpMenu.vue'
 import CreditsMenu from './views/CreditsMenu.vue'
 import GameView from './views/GameView.vue'
 import TitleBar from './components/TitleBar.vue'
+import PadToast from './input/PadToast.vue'
 
 const VIEWS: Record<View, Component> = {
   main: MainMenu, local: LocalSetup, online: OnlineMenu, options: OptionsMenu,
@@ -27,6 +28,7 @@ const current = computed(() => VIEWS[view.value])
   <Transition v-else-if="catalog" name="fade" mode="out-in">
     <component :is="current" :key="view" />
   </Transition>
+  <PadToast />
 </template>
 
 <style>

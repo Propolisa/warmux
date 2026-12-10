@@ -3,14 +3,15 @@
 // the original captions as real text at the engine's coordinates (x center,
 // y center, width, in the picture's pixels; 800 wide). The keyboard figure is
 // rebuilt as keycaps. The replay tab is left out: there are no replays here.
-// The touch tab lists the web's touch controls (the walkthrough's steps).
+// The touch and controller tabs list the web's touch and controller controls
+// (their walkthroughs' steps).
 import { ref } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
 import KeyBindings from '../components/KeyBindings.vue'
-import { art } from '../store'
+import { art, settings } from '../store'
 import { t } from '../i18n'
-import { WALKTHROUGH, replayWalkthrough } from '../touch/coach'
+import { WALKTHROUGH, padWalkthrough, replayWalkthrough } from '../touch/coach'
 type Caption = [text: string, x: number, y: number, w: number]
 const FIGURES: Record<string, { img: string; size: number; height?: number; captions: Caption[] }> = {
   game: { img: 'menu/help_team_selection.jpg', size: 24, captions: [
@@ -80,7 +81,7 @@ const SHORTKEYS: [string[], string][] = [
 const TABS = [
   { id: 'game', label: 'Game menu' }, { id: 'mode', label: 'Game mode' },
   { id: 'ingame', label: 'Ingame display' }, { id: 'interface', label: 'Interface' },
-  { id: 'touch', label: 'Touch controls' }, { id: 'minimap', label: 'Minimap' },
+  { id: 'touch', label: 'Touch controls' }, { id: 'pad', label: 'Controller' }, { id: 'minimap', label: 'Minimap' },
   { id: 'keyboard', label: 'Keyboard' }, { id: 'controls', label: 'Current controls' },
 ]
 const tab = ref('game')
@@ -106,12 +107,20 @@ const replayed = ref(false)
         </template>
       </dl>
 
-      <div v-else-if="tab === 'touch'" class="touch">
-        <dl class="shortkeys">
+      <div v-else-if="tab === 'touch' || tab === 'pad'" class="touch">
+        <dl v-if="tab === 'touch'" class="shortkeys">
           <template v-for="m in WALKTHROUGH" :key="m.caption">
             <dt><kbd>{{ t(GESTURES[m.gesture]) }}</kbd></dt>
             <dd>{{ t(m.caption) }}</dd>
           </template>
+        </dl>
+        <dl v-else class="shortkeys">
+          <template v-for="m in padWalkthrough(settings.twoSticks)" :key="m.caption">
+            <dt><kbd v-for="g in m.glyphs" :key="g" class="pad-glyph" :data-glyph="g">{{ g }}</kbd></dt>
+            <dd>{{ t(m.caption) }}</dd>
+          </template>
+          <dt />
+          <dd>{{ t('Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs') }}</dd>
         </dl>
         <button type="button" class="wx-input replay" :disabled="replayed" @click="replayWalkthrough(); replayed = true">
           {{ t(replayed ? 'The walkthrough will show in game' : 'Show the walkthrough in game') }}

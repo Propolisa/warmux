@@ -23,6 +23,23 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 
 :focus-visible { outline: var(--border) solid var(--c-title); outline-offset: 1px; }
+/* Controller navigation (input/spatial.ts): a ring that reads from the sofa. */
+.pad-nav :focus {
+  outline: 3px solid var(--c-orange); outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgb(255 192 0 / 0.35), 0 0 16px rgb(255 192 0 / 0.6);
+}
+
+/* A controller button, as printed on the pad (Xbox layout and colors). */
+.pad-glyph {
+  display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 0.35em; vertical-align: middle;
+  border-radius: 0.85em; background: rgb(40 40 40); color: #fff; font: 700 0.8em/1 var(--font);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.4);
+}
+.pad-glyph[data-glyph='A'] { background: rgb(16 124 16); }
+.pad-glyph[data-glyph='B'] { background: rgb(200 30 30); }
+.pad-glyph[data-glyph='X'] { background: rgb(20 90 200); }
+.pad-glyph[data-glyph='Y'] { background: rgb(210 160 0); }
+.pad-glyph + .pad-glyph { margin-inline-start: 0.2em; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;

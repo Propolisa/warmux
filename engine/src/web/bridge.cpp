@@ -18,6 +18,7 @@
 #include "interface/interface.h"
 #include "interface/keyboard.h"
 #include "character/character.h"
+#include "map/map.h"
 #include "map/maps_list.h"
 #include "map/wind.h"
 #include "menu/network_menu.h"
@@ -175,9 +176,40 @@ static void ReportTurn()
   if (turn != last) emit("turn", (last = turn).c_str());
 }
 
+// Total energy of the local players' teams, sent when it changes (a
+// controller rumbles when they are hurt); -1 out of game.
+static void ReportEnergy()
+{
+  static int last = -1;
+  int energy = -1;
+  if (GameIsRunning()) {
+    energy = 0;
+    for (Team* t : GetTeamsList().playing_list)
+      if (t->IsLocalHuman()) energy += t->ReadEnergy();
+  }
+  if (energy != last) emit("energy", ("{\"value\":" + std::to_string(last = energy) + "}").c_str());
+}
+
+// The next (step 1) or previous (-1) weapon the active team can use, in the
+// weapons menu's order, as GetWeaponBySort chooses within a category.
+static void CycleWeapon(int step)
+{
+  if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING || !ActiveTeam().GetWeapon().CanChangeWeapon()) return;
+  const WeaponsList::weapons_list_type& list = Game::GetInstance()->GetWeaponsList()->GetList();
+  std::vector<Weapon*> weapons(list.begin(), list.end());
+  int n = weapons.size(), i = std::find(weapons.begin(), weapons.end(), &ActiveTeam().GetWeapon()) - weapons.begin();
+  bool open = ActiveMap()->LoadedData()->IsOpened();
+  for (int k = 1; k < n; k++) {
+    Weapon* w = weapons[((i + step * k) % n + n) % n];
+    if (ActiveTeam().ReadNbAmmos(w->GetType()) != 0 && (open || w->CanBeUsedOnClosedMap()))
+      return ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_PLAYER_CHANGE_WEAPON, w->GetType()));
+  }
+}
+
 void web::WaitFrame()
 {
   ReportTurn();
+  ReportEnergy();
   web::ReportHud();
   yield_to_browser();
 }
@@ -495,7 +527,7 @@ static void SaveCustomTeam(const char* json)
   web::SyncConfig();
 }
 
-// {type: pause|resume|quit|resize}, {type: weapon, id}, {type: key|wheel|weapons-menu|chat}
+// {type: pause|resume|quit|resize}, {type: weapon, id}, {type: key|wheel|weapons-menu|cycle-weapon|chat}
 // (the touch controls, below) in game;
 // {type: save-team, ...}, {type: delete-team, name} or {type: save-mode, ...} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
@@ -535,6 +567,8 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   } else if (type == "weapons-menu") { // toggles the engine's weapons menu
     WeaponsMenu& menu = Interface::GetInstance()->weapons_menu;
     if (menu.IsDisplayed() || (MyTurn() && Game::GetInstance()->ReadState() == Game::PLAYING)) menu.SwitchDisplay();
+  } else if (type == "cycle-weapon") { // {step: 1|-1}: next/previous usable weapon (controller bumpers)
+    CycleWeapon(json_num(json, "step", 1) < 0 ? -1 : 1);
   } else if (type == "chat") { // {text}: a message (or /command) of a network game
     if (Network::IsConnected()) Chat::ProcessSendMessage(Str(json, "text"));
   } else if (type == "weapon") {

@@ -133,7 +133,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       }
       if (cmd.type === 'set-keys') keyBindings = cmd.keys
       if (cmd.type === 'key') cmd.pressed ? press(cmd.action === 'shoot' ? 'Space' : cmd.action) : cmd.action === 'shoot' && release()
-      if (cmd.type === 'weapons-menu' || cmd.type === 'wheel') press(cmd.type)
+      if (cmd.type === 'weapons-menu' || cmd.type === 'wheel' || cmd.type === 'cycle-weapon') press(cmd.type)
       if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
       mockHud(cmd)
     },

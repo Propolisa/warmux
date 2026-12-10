@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // A coach mark (coach.ts): a ring around the control it is about, the
-// original pointing hand miming its gesture, and the caption. Never in the
+// original pointing hand miming its gesture, and the caption (with the
+// controller, the caption alone, led by the buttons it is about). Never in the
 // way: everything but the caption box lets touches through, so the game goes
 // on. During the walkthrough, a touch anywhere else moves to the next step.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { WALKTHROUGH, coach, currentMark, endWalkthrough, nextStep } from './coach'
+import { coach, currentMark, endWalkthrough, nextStep, walkthroughLength } from './coach'
 import { art } from '../store'
 import { t } from '../i18n'
 
@@ -17,11 +18,12 @@ const rect = ref<DOMRect | null>(null)
 function measure() {
   const target = mark.value?.target
   if (!target) return
+  if (target === 'pad') { rect.value = null; return }
   if (target === 'field') {
     rect.value = new DOMRect(innerWidth * 0.3, innerHeight * 0.3, innerWidth * 0.4, innerHeight * 0.3)
     return
   }
-  const rects = [...document.querySelectorAll(`[data-coach="${target}"]`)].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+  const rects = [...document.querySelectorAll(`[data-coach~="${target}"]`)].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
   rect.value = rects.length ? rects.reduce((a, r) => {
     const x = Math.min(a.x, r.x), y = Math.min(a.y, r.y)
     return new DOMRect(x, y, Math.max(a.right, r.right) - x, Math.max(a.bottom, r.bottom) - y)
@@ -34,7 +36,7 @@ watch(mark, () => nextTick(measure), { immediate: true })
 // kept on screen.
 const captionStyle = computed(() => {
   const r = rect.value
-  if (!r) return { left: '50%', top: '40%', translate: '-50% 0' }
+  if (!r) return { left: '50%', bottom: 'calc(var(--safe-b) + 18%)', translate: '-50% 0' }
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2
   const top = `clamp(8px, ${cy}px - 3rem, 100% - 9rem)`, landscape = innerWidth > innerHeight
   if (landscape && cx < innerWidth * 0.35) return { top, left: `${r.right + 14}px`, width: `min(18rem, ${innerWidth - r.right - 22}px)` }
@@ -69,9 +71,9 @@ onBeforeUnmount(() => {
       />
     </template>
     <div ref="box" class="caption wx-box" :style="captionStyle">
-      <p class="bold">{{ t(mark.caption) }}</p>
+      <p class="bold"><kbd v-for="g in mark.glyphs" :key="g" class="pad-glyph" :data-glyph="g">{{ g }}</kbd>{{ t(mark.caption) }}</p>
       <footer v-if="walkthrough">
-        <span class="small">{{ coach.step + 1 }} / {{ WALKTHROUGH.length }}</span>
+        <span class="small">{{ coach.step + 1 }} / {{ walkthroughLength() }}</span>
         <button type="button" @click="endWalkthrough">{{ t('Skip') }}</button>
         <button type="button" class="next" @click="nextStep">{{ t('Next') }}</button>
       </footer>
@@ -90,6 +92,7 @@ onBeforeUnmount(() => {
   width: min(18rem, 100vw - 16px); pointer-events: auto; border-radius: 8px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.4); animation: appear var(--dur) ease-out;
 }
+.caption .pad-glyph { margin-inline-end: 0.3em; }
 .caption footer { display: flex; align-items: center; gap: var(--margin); margin-top: var(--margin); }
 .caption footer span { flex: 1; }
 .caption button {

@@ -17,13 +17,14 @@ export function persisted<T extends object>(key: string, defaults: T): T {
 
 // Defaults of the engine's Config (game/config.cpp), except the internal
 // resolution (0: chosen from the screen and the CPU, see web/bridge.cpp).
-export const settings = persisted<Config & { relay: string }>('warmux.settings', {
+// Web only: the relay, and two joysticks (move, aim) instead of one.
+export const settings = persisted<Config & { relay: string; twoSticks: boolean }>('warmux.settings', {
   music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
   language: '', // (system language)
   quality: 'high', resolution: 0, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,
-  relay: '',
+  relay: '', twoSticks: false,
 })
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.
 const serverParam = new URLSearchParams(location.search).get('server')

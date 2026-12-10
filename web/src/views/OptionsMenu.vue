@@ -68,6 +68,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
         <WxCheck v-model="draft.lefthanded" label="Left-handed mouse?" icon="menu/left-right_mouse.png" />
         <WxCheck v-model="draft.scrollOnBorder" label="Scroll on border" icon="menu/scroll_on_border.png" />
         <WxSpin v-model="draft.scrollBorderSize" label="Scroll border size" icon="menu/scroll_on_border.png" :min="5" :max="80" :step="5" />
+        <WxCheck v-model="draft.twoSticks" label="Two joysticks (move, aim)?" icon="menu/player_local_human.png" />
       </div>
       <div v-else-if="tab === 'sound'" class="wx-grid option-page sound">
         <WxCheck v-model="draft.musicOn" label="Music?" icon="menu/music_enable.png" />

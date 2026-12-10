@@ -76,7 +76,7 @@ const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
       <HelpMenu v-else-if="sub === 'help'" :back="back" />
       <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
         <nav class="wx-box grid">
-          <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" @click="resume" />
+          <WxButtonPic icon="menu/i_backtobattle.png" label="Back to battle" data-pad-back @click="resume" />
           <WxButtonPic icon="menu/i_options.png" label="Options menu" @click="sub = 'options'" />
           <WxButtonPic icon="menu/i_help.png" label="Help" @click="sub = 'help'" />
           <WxButtonPic icon="menu/i_quit.png" label="Quit game" @click="quit" />

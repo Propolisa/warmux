@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Menu (engine/src/menu/menu.cpp): stretched background, content, and the
-// OK / Cancel picture buttons centered at the bottom. Esc = cancel.
+// OK / Cancel picture buttons centered at the bottom. Esc (or B) = cancel.
 import { onBeforeUnmount } from 'vue'
 import WxSprite from './WxSprite.vue'
 import { art, go } from '../store'
@@ -22,7 +22,7 @@ onBeforeUnmount(() => removeEventListener('keydown', onKey))
     <div class="content"><slot /></div>
     <footer v-if="ok || cancel">
       <WxSprite v-if="ok" src="menu/validate.png" label="OK" :w="32" :h="32" vertical @click="onOk" />
-      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical @click="onCancel" />
+      <WxSprite v-if="cancel" src="menu/cancel.png" label="Cancel" :w="32" :h="32" vertical data-pad-back @click="onCancel" />
     </footer>
   </div>
 </template>

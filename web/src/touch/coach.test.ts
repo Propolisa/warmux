@@ -3,7 +3,7 @@ import { reactive } from 'vue'
 
 vi.mock('../store', () => ({ persisted: <T extends object>(_: string, defaults: T) => reactive(defaults) }))
 vi.useFakeTimers()
-const { WALKTHROUGH, coach, currentMark, did, endWalkthrough, input, nextStep, offerWalkthrough, replayWalkthrough, watchHesitation } = await import('./coach')
+const { WALKTHROUGH, coach, currentMark, did, endWalkthrough, input, nextStep, offerWalkthrough, padWalkthrough, replayWalkthrough, watchHesitation } = await import('./coach')
 
 describe('walkthrough', () => {
   it('shows once per version, step by step, and again when asked', () => {
@@ -17,6 +17,20 @@ describe('walkthrough', () => {
     offerWalkthrough()
     expect(coach.step).toBe(0)
     endWalkthrough()
+  })
+})
+
+describe('controller walkthrough', () => {
+  it('names buttons, for one or two sticks, and is seen apart from the touch one', () => {
+    coach.pad = true
+    offerWalkthrough()
+    expect(currentMark()).toMatchObject({ target: 'pad', glyphs: ['LS'] })
+    expect(padWalkthrough(true).map((m) => m.glyphs?.[0]).slice(0, 2)).toEqual(['LS', 'RS'])
+    expect(padWalkthrough(false).some((m) => m.glyphs?.includes('RS') && m.caption === 'Look around, center the camera')).toBe(true)
+    endWalkthrough()
+    offerWalkthrough()
+    expect(coach.step).toBe(-1)
+    coach.pad = false
   })
 })
 
@@ -37,7 +51,10 @@ describe('hesitation hints', () => {
     expect(coach.hint).toBeNull()
     did('weapon')
     expect(hesitate()).toBe('aim') // weapon done; fire waits for aiming
-    expect(hesitate()).toBe('field') // pan
+    coach.pad = true // with a controller: its button instead
+    expect(hesitate()).toBe('pad') // pan
+    expect(coach.hint?.glyphs).toEqual(['RS'])
+    coach.pad = false
     did('aim')
     expect(hesitate()).toBe('fire')
     expect(hesitate()).toBeUndefined() // all hinted

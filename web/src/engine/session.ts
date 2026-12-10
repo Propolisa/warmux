@@ -22,6 +22,8 @@ export const game = reactive({
   mock: false,
   /** Whose turn it is (touch controls), null when unknown. */
   turn: null as Turn | null,
+  /** Total energy of the local players' teams (-1 out of game), to feel hits. */
+  energy: -1,
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -66,6 +68,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'hud': hud.bar = d; break
     case 'hud-time': hud.time = d; break
     case 'weapons-menu': hud.menu = d; break
+    case 'energy': game.energy = (d as EngineEvents['energy']).value; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
 }

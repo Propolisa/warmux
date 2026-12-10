@@ -62,12 +62,12 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network` |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, chat; menus: save-team, delete-team, save-mode |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat; menus: save-team, delete-team, save-mode |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
 (results), `quit`, `error`, `net`, `turn` (whose turn, weapon, weapons menu
-open, bottom bar size; for the touch controls).
+open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
 `Config` setters the native Options menu uses; teams become the
@@ -116,6 +116,25 @@ bindings don't matter), and the battlefield keeps the engine's own gestures
 to drop a bonus box, and touch-and-hold for the weapons menu (`Mouse`, for
 touches only). Coach marks (`coach.ts`) walk new players through them and
 hint at what they never did when they hesitate.
+
+**Analog input** (`web/src/input`). The engine walks and aims at two speeds
+(normal, and the "slowly" actions at a tenth), so the touch joysticks
+(floating: the thumb's landing point is the center) and controller sticks
+go through `axis.ts`: past a dead zone, the deflection sets a speed that
+grows with its square, and the axis holds the slow and the normal action in
+turn for their share of a 240 ms period (below the slow speed, for fine aim,
+the slow action pulses). Changes press the new action before releasing the
+old one; being ordinary actions, network games and replays are unaffected.
+One stick walks (sideways) and aims (up/down); the two-joystick setting
+(Options → Misc, web only) splits them. `gamepad.ts` polls the Gamepad API
+(standard mapping) for play, rumble (`dual-rumble`: charge, fire, turn
+start, hurt through the `energy` event; `navigator.vibrate` on touch) and
+the menus, which `spatial.ts` navigates by geometry: focus moves to the
+nearest control in the pushed direction within the topmost dialog
+(`role="dialog"`, e.g. the weapons menu, or `data-pad-scope`), A clicks, B
+clicks its `data-pad-back` (else sends it Escape). LB/RB cycle weapons in
+game (`wx_command` `cycle-weapon`). The touch controls keep clear of the HUD
+through `hud.rect` (one computed, `lift`), in CSS pixels.
 
 **Settings.** "Resolution" is the engine's internal (software) resolution
 on the web (the canvas aspect ratio at a chosen height, of the short side

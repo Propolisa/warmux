@@ -77,6 +77,8 @@ export interface EngineEvents {
    *  whether the weapons menu is open, and the size of the engine's bottom bar
    *  (fractions of the screen); null out of game. */
   turn: Turn | null
+  /** In game, on change: total energy of the local players' teams (-1 out of game). */
+  energy: { value: number }
   /** The bottom bar's state (hud/GameHud.vue), on change; null out of game. */
   hud: Hud | null
   /** The bar's clocks, at most once a second. */
@@ -109,6 +111,8 @@ export type Command =
   // key), the mouse wheel's weapon setting, the weapons menu, a chat line.
   | { type: 'key'; action: string; pressed: boolean } | { type: 'wheel'; up: boolean }
   | { type: 'weapons-menu' } | { type: 'chat'; text: string }
+  // Controller bumpers: the next (1) or previous (-1) weapon the team can use.
+  | { type: 'cycle-weapon'; step: 1 | -1 }
   // The HUD: its buttons (a click or a long click on the character, the weapon,
   // the clock), the share of the frame's height it covers, the weapons menu.
   | { type: 'hud-click' | 'hud-long-click'; target: 'character' | 'weapon' | 'clock' } | { type: 'hud-rect'; bottom: number }
