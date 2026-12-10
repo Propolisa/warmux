@@ -33,12 +33,13 @@ const surface = (xml, name) => {
   return m ? attr(m[0], 'file') : undefined
 }
 // UI art keeps its engine/data path under assets/; an upscaled copy in
-// public/hd/<same path> (made by the art pipeline, photos as .webp) wins when present.
+// public/hd/<same path> (made by the art pipeline, photos as .webp, icons cut
+// from the original drawings as .svg) wins when present.
 const art = {}
 function useArt(rel) {
   if (!existsSync(join(data, rel))) return null
   copy(join(data, rel), join(assets, rel))
-  const hd = [rel, rel.replace(/\.\w+$/, '.webp')].find((r) => existsSync(join(pub, 'hd', r)))
+  const hd = [rel, ...['.webp', '.svg'].map((e) => rel.replace(/\.\w+$/, e))].find((r) => existsSync(join(pub, 'hd', r)))
   const file = hd ? `hd/${hd}` : `assets/${rel}`
   // Same name, new content across builds: the URL carries a content hash.
   return (art[rel] = `${file}?v=${createHash('sha256').update(readFileSync(join(pub, file))).digest('hex').slice(0, 8)}`)

@@ -9,7 +9,7 @@ Every image is upscaled 4x by the model, then (if a smaller target scale is
 listed below) Lanczos-downsampled to that scale. Alpha is upscaled by running the
 alpha channel through the model as a grey image (as Real-ESRGAN's own
 inference script does). Opaque photos/backgrounds -> WebP q88, everything
-with alpha -> optimized PNG. Images containing small text (help_*) and the tiny player_local_* icons are
+with alpha -> optimized PNG (the small menu icons -> WebP, see below). Images containing small text (help_*) and the tiny player_local_* icons are
 left out (see KEPT); i_network uses Lanczos (see CLASSICAL).
 
 Usage:  pip install onnxruntime pillow numpy
@@ -36,6 +36,17 @@ JOBS += [('menu/podium.png', 4, 'png'), ('icon/warmux_128x128.png', 2, 'png'),
          ('../../logo.png', 4, 'png'), ('map/random_map.jpg', 3, 'webp')]
 JOBS += [(os.path.relpath(p, DATA), 3, 'webp') for p in sorted(glob.glob(f'{DATA}/map/*/preview.*'))]
 JOBS += [(os.path.relpath(p, DATA), 4, 'png') for p in sorted(glob.glob(f'{DATA}/team/*/flag64.png'))]
+# Buttons and icons with no vector original (the others: vector-icons.mjs).
+JOBS += [(f'menu/{n}.png', 4, 'webp') for n in
+         ['save', 'warning', 'refresh', 'add_custom_team', 'del_custom_team', 'display_energy', 'display_name', 'multisky',
+          'fullscreen', 'sound_effects_enable', 'left-right_mouse', 'scroll_on_border', 'ico_maps']]
+# Off-centre in their button or ring: padded so that their optical centre (halfway
+# between the opaque art's bounding-box centre and its centroid) is the image's.
+CENTRE = {'menu/save.png', 'menu/scroll_on_border.png', 'menu/left-right_mouse.png'}
+# Pictures the menus show at their own size (in the rings of spin buttons and
+# check boxes): the WebP goes inside an SVG of the original's size (.svg).
+WRAP = {f'menu/{n}.png' for n in ['display_energy', 'display_name', 'multisky', 'fullscreen',
+                                   'sound_effects_enable', 'left-right_mouse', 'scroll_on_border']}
 
 # GUI images deliberately left at original resolution (text-heavy: the model
 # mangles glyphs and the WEB GUI recreates text in CSS anyway).
@@ -76,6 +87,16 @@ def upscale(sess, im):
         al = sr(sess, np.repeat(a[..., 3:4], 3, axis=2)).mean(axis=2, keepdims=True)
         rgb = np.concatenate([rgb, al], axis=2)
     return Image.fromarray((rgb * 255 + 0.5).astype(np.uint8), 'RGBA' if has_alpha else 'RGB')
+
+
+def centre(im):
+    a = np.asarray(im)[..., 3] >= 128
+    ys, xs = np.nonzero(a)
+    c = [((v.min() + v.max() + 1) / 2 + v.mean() + 0.5) / 2 for v in (xs, ys)]
+    d = [round(2 * (ci - n / 2)) for ci, n in zip(c, im.size)]  # > 0: pad after, < 0: pad before
+    out = Image.new('RGBA', (im.width + abs(d[0]), im.height + abs(d[1])))
+    out.paste(im, (max(0, -d[0]), max(0, -d[1])))
+    return out
 
 
 def _font(size):
@@ -199,10 +220,19 @@ def main():
             big = upscale(sess, orig)
         if scale != 4:
             big = big.resize((orig.width * scale, orig.height * scale), Image.LANCZOS)
+        if rel in CENTRE:
+            big = centre(big)
         # repo-root logo.png -> hd/logo.png; everything else mirrors engine/data
         dest = os.path.join(OUT, os.path.splitext(os.path.normpath(rel).lstrip('./'))[0] + '.' + fmt)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        if fmt == 'webp':
+        if rel in WRAP:
+            import base64, io
+            buf = io.BytesIO(); big.save(buf, 'WEBP', quality=88, method=6)
+            dest = dest[:-4] + 'svg'
+            with open(dest, 'w') as f:
+                f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="{big.width / scale:g}" height="{big.height / scale:g}">'
+                        f'<image href="data:image/webp;base64,{base64.b64encode(buf.getvalue()).decode()}" width="100%" height="100%"/></svg>')
+        elif fmt == 'webp':
             big.save(dest, 'WEBP', quality=88, method=6)
         else:
             big.save(dest, 'PNG', optimize=True)

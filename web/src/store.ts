@@ -38,7 +38,7 @@ export const catalog = ref<Catalog | null>(null)
 // The service worker then keeps them.
 function warmArt(c: Catalog) {
   const idle = window.requestIdleCallback ?? setTimeout
-  idle(() => Object.values(c.art).filter((u) => /\.(png|jpe?g|webp)\?/.test(u)).forEach((u) => {
+  idle(() => Object.values(c.art).filter((u) => /\.(png|jpe?g|webp|svg)\?/.test(u)).forEach((u) => {
     const img = new Image()
     img.fetchPriority = 'low'
     img.src = u
