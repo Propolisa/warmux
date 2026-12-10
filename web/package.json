@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "lint": "npm run typecheck",
+    "pretest": "npm run catalog",
     "test": "vitest run"
   },
   "dependencies": {

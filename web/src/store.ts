@@ -32,10 +32,21 @@ if (serverParam) settings.relay = serverParam
 export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
 
 export const catalog = ref<Catalog | null>(null)
+// Every picture a menu can switch to (player kind, flag, map preview...) is
+// fetched once while idle, so none is ever missing or late when it changes.
+// The service worker then keeps them.
+function warmArt(c: Catalog) {
+  const idle = window.requestIdleCallback ?? setTimeout
+  idle(() => Object.values(c.art).filter((u) => /\.(png|jpe?g|webp)\?/.test(u)).forEach((u) => {
+    const img = new Image()
+    img.fetchPriority = 'low'
+    img.src = u
+  }))
+}
 export const catalogError = ref('')
 fetch('catalog.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`catalog.json: ${r.status}`))))
-  .then((c: Catalog) => { catalog.value = c; ensureTeams(c) })
+  .then((c: Catalog) => { catalog.value = c; ensureTeams(c); warmArt(c) })
   .catch((e) => (catalogError.value = String(e)))
 
 /** Absolute URL of original art (engine/data path), preferring the upscaled

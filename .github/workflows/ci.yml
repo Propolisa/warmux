@@ -67,7 +67,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/download-artifact@v4
         with: { name: engine-web, path: web/public/engine }
-      - run: npm ci && npm run build --workspace web
+      - run: npm ci && npm run build --workspace web && npm run typecheck --workspace web && npm test --workspace web
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
 
