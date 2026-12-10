@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // SpinButtonWithPicture / ComboBox (gui/spin_button_picture.cpp, combo_box.cpp):
 // picture inside a progress annulus, «/» arrows, value in white, label below.
-// Tap the left half to decrease, the right half to increase (as the original).
+// Tap the left half to decrease, the right half to increase (as the original),
+// or turn it like a real dial: drag around its centre, the value follows the
+// angle turned (the whole range is one turn of the annulus' arc).
 import { computed } from 'vue'
 import { art } from '../store'
 import { t } from '../i18n'
@@ -27,6 +29,43 @@ function change(d: 1 | -1) {
   else value.value = Math.min(props.max!, Math.max(props.min!, (value.value as number) + d * (props.step ?? 1)))
 }
 const OPEN = 55 // degrees, OPEN_ANGLE 0.96 rad
+
+function setFraction(f: number) {
+  f = Math.min(1, Math.max(0, f))
+  const before = value.value
+  if (props.choices) value.value = props.choices[Math.round(f * (props.choices.length - 1))].value
+  else {
+    const step = props.step ?? 1
+    value.value = Math.min(props.max!, props.min! + Math.round((f * (props.max! - props.min!)) / step) * step)
+  }
+  if (value.value !== before) navigator.vibrate?.(4)
+}
+
+// Turning: the pointer's angle around the centre, unwrapped, from where it was
+// grabbed. A press that never turns stays a tap on the « or » half.
+const TURN_PX = 8
+let drag: { cx: number; cy: number; x: number; y: number; last: number; turned: number; from: number; turning: boolean } | null = null
+const angle = (e: PointerEvent) => (Math.atan2(e.clientY - drag!.cy, e.clientX - drag!.cx) * 180) / Math.PI
+function grab(e: PointerEvent) {
+  const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  drag = { cx: box.left + box.width / 2, cy: box.top + box.height / 2, x: e.clientX, y: e.clientY, last: 0, turned: 0, from: fraction.value, turning: false }
+  drag.last = angle(e)
+}
+function turn(e: PointerEvent) {
+  if (!drag) return
+  if (!drag.turning) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < TURN_PX) return
+    drag.turning = true
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  }
+  const a = angle(e)
+  drag.turned += ((a - drag.last + 540) % 360) - 180
+  drag.last = a
+  setFraction(drag.from + drag.turned / (360 - OPEN))
+}
+let turnedLast = false // the click that ends a turn is no tap
+function release() { turnedLast = !!drag?.turning; drag = null }
+function tap(e: MouseEvent) { if (turnedLast) e.stopPropagation(); turnedLast = false }
 const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` }))
 </script>
 
@@ -35,7 +74,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
        @keydown.left.prevent="change(-1)" @keydown.down.prevent="change(-1)"
        @keydown.right.prevent="change(1)" @keydown.up.prevent="change(1)"
        @wheel.prevent="change($event.deltaY > 0 ? -1 : 1)">
-    <div class="torus" :style="ring">
+    <div class="torus" :style="ring" @pointerdown="grab" @pointermove="turn" @pointerup="release" @pointercancel="release" @click.capture="tap">
       <img :src="art('menu/annulus_background.png')" alt="" />
       <i class="progress" />
       <img :src="art('menu/annulus_foreground.png')" alt="" />
@@ -53,7 +92,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--margin);
   min-width: calc(110 * var(--px)); height: 100%; min-height: calc(130 * var(--px)); user-select: none;
 }
-.torus { position: relative; width: var(--torus); height: var(--torus); flex: none; }
+.torus { position: relative; width: var(--torus); height: var(--torus); flex: none; touch-action: none; cursor: grab; }
 .torus > * { position: absolute; inset: 0; margin: auto; }
 .torus img { width: 100%; height: 100%; }
 .torus .picture { width: auto; height: auto; max-width: 60%; max-height: 60%; }
