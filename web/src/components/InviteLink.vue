@@ -41,23 +41,26 @@ async function share() {
 <template>
   <div v-if="link" class="invite">
     <button type="button" class="small bold" @click="copy">
-      <img :src="art('menu/player_remote_human.png')" alt="" />
+      <img :src="art('weapon/parachute/parachute_ico.png')" alt="" />
       <span aria-live="polite">{{ copied ? t('Link copied') : t('Invite') }}</span>
     </button>
     <button v-if="canShare" type="button" class="small bold" @click="share">
-      <img :src="art('menu/ico_network.png')" alt="" />{{ t('Share') }}
+      <img :src="art('menu/ico_network.png')" alt="" /><span>{{ t('Share') }}</span>
     </button>
     <input v-if="shown" ref="manual" class="wx-input small" readonly :value="link" :aria-label="t('Invite link')" @focus="($event.target as HTMLInputElement).select()" />
   </div>
 </template>
 
 <style scoped>
-.invite { flex: none; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: var(--margin); }
+/* One row of small ButtonPics (picture over label), however narrow the box. */
+.invite { flex: none; display: flex; flex-wrap: wrap; gap: var(--margin); }
 button {
-  display: flex; align-items: center; gap: var(--margin); min-height: var(--hit); padding: 0 var(--margin);
+  flex: 1 1 0; min-width: 0; min-height: var(--hit); padding: 2px; line-height: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   border: 1px solid transparent; background: none; color: var(--c-text);
 }
+button span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 button:hover, button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
-img { height: calc(22 * var(--px)); min-height: 18px; }
+img { height: calc(22 * var(--px)); min-height: 20px; }
 input { flex: 1 1 100%; min-width: 0; }
 </style>

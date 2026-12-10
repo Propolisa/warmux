@@ -115,6 +115,8 @@ watch(invite, (i) => {
 }
 .check:checked { background-position-y: 0; }
 .field .wx-input:disabled { opacity: 0.5; }
+/* Phones upright: each label over its field, which then shows a whole generated password. */
+@media (max-width: 640px) { .field { grid-template-columns: 1fr; gap: var(--margin); } }
 .head { display: flex; align-items: center; justify-content: space-between; font-size: var(--f-medium); }
 .rooms { min-height: calc(100 * var(--px)); border: 1px solid var(--c-box-border); font-size: var(--f-medium); }
 .rooms button { display: flex; align-items: center; gap: var(--gap); }
