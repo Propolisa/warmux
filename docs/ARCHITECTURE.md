@@ -68,7 +68,7 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 `ready`, `game-started`, `menu` (`pause`/`help`/`options`), `game-over`
 (results; `recorded` when its replay can be saved), `quit`, `error`, `net`
-(`connected`, `error`, `disconnected` `left`/`lost`), `lobby`, `need-map`, `peer-left`,
+(`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
 open, bottom bar size; for the touch controls), `energy` (local teams' total, for rumble).
 
@@ -354,6 +354,9 @@ its DataChannel closes or errors, ICE fails, the relay reports it gone
 the host's relay connection closes (`host left`), and when nothing (data or
 the 1 s heartbeat on a second negotiated channel) arrived for 5 s. Its
 socket then reads as closed and the engine handles it as a TCP disconnect.
+A client also knows whether its host closed the connection (the room or
+its link closed by the relay, the channel closed or aborted by the peer:
+it left) or the connection failed (`wx_net_host_left`).
 
 **Players leaving.** As natively, a left player's teams are abandoned
 (`WARMUX_DisconnectPlayer`) and the page gets `peer-left` {name} ("%s left
@@ -364,12 +367,13 @@ team's turn stalls, which it takes over (`Game::AbandonLeftTeams`). The game
 goes on, or ends with the results if one alliance remains. (Natively the
 stalled team is deleted, which leaves it in its group.) A client whose host
 left stops its game; when the engine leaves `RunNetworkGame` it emits `net`
-`disconnected` (`left` when the player chose to, else `lost`) and the page
-shows why (App.vue `net-message`) over the Online menu. The master's last
+`disconnected` (`left` when the player chose to, `host-left` when a
+client's host closed the game, from its lobby or not, else `lost`) and the
+page shows why (App.vue `net-message`) over the Online menu. The master's last
 frame pack is flushed at the end of a game, so clients finish it too.
 
 `scripts/web-net-smoke.mjs` plays it all through the page in two or three
-headless Chromium players over a local relay (about a minute, in CI's web
+headless Chromium players over a local relay (under two minutes, in CI's web
 job).
 
 ## Budgets
