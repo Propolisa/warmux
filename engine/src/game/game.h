@@ -24,6 +24,8 @@
 #define GAME_H
 
 #include <vector>
+#include <set>
+#include <string>
 
 #include <WARMUX_base.h>
 #include <WARMUX_singleton.h>
@@ -171,6 +173,9 @@ public:
   // the "Waiting for" text ("" when not waiting).
   float GetFps() const;
   const std::string& GetWaitingText() const;
+  // Network: the game master removes the teams of players who left (game.cpp).
+  std::set<std::string> abandoning;
+  void AbandonLeftTeams();
 #endif
 
   // Set mode

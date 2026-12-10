@@ -106,8 +106,6 @@ protected:
 #endif
 
   virtual void SendAction(const Action& a, DistantComputer* client, bool clt_as_rcver, bool lock=true) const;
-  void SendFramesPack(bool lock=true) const;
-
   void DisconnectNetwork();
 
   void SetGameName(const std::string& _game_name) { game_name = _game_name; }
@@ -179,6 +177,7 @@ public:
   void SendTeamsList();
 
   bool HasPendingFrames() const { return frames; }
+  void SendFramesPack(bool lock=true) const;
 };
 
 //-----------------------------------------------------------------------------

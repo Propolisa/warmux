@@ -168,6 +168,11 @@ void Game::InitEverything()
   // Load the map
   std::cout << "o " << _("Initialise map") << std::endl;
   loading_screen.StartLoading(1, "map_icon", _("Maps"));
+#ifdef __EMSCRIPTEN__
+  abandoning.clear();
+  if (!Network::GetInstance()->IsLocal())
+    web::WaitForMapPack(ActiveMap()->GetRawName()); // the master's choice: the page mounts its pack
+#endif
   InitMap();
 
   loading_screen.StartLoading(2, "weapon_icon", _("Weapons"));
@@ -759,6 +764,13 @@ bool Game::Run()
       break;
     }
 
+#ifdef __EMSCRIPTEN__
+    // A client without its server (it left, or the network failed): nobody
+    // drives the frames any more. The page says so and leaves.
+    if (Network::GetInstance()->IsClient() && !Network::IsConnected())
+      break;
+#endif
+
     if (ask_for_menu && MenuQuitPause())
       break;
 
@@ -772,6 +784,9 @@ bool Game::Run()
     EndOfGame();
     game_finished = true;
   }
+  // Our last frames, still in a pack: peers need them to finish the game too.
+  if (Network::GetInstance()->IsConnected())
+    Network::GetInstance()->SendFramesPack();
 
   isGameLaunched = false;
 
@@ -801,6 +816,11 @@ bool Game::HasBeenNetworkDisconnected() const
 void Game::MessageEndOfGame() const
 {
   bool disconnected = HasBeenNetworkDisconnected();
+#ifdef __EMSCRIPTEN__
+  // A server alone was not disconnected: the others left (the page said so, web::PeerLeft).
+  if (Network::GetInstance()->IsServer())
+    disconnected = false;
+#endif
 
   if (disconnected) {
     Question question(Question::WARNING);
@@ -1034,6 +1054,9 @@ bool Game::Step()
   StatStop("Game:RefreshInput()");
   ActiveTeam().RefreshAI();
   ah->ExecFrameLessActions();
+#ifdef __EMSCRIPTEN__
+  AbandonLeftTeams();
+#endif
 
   bool is_turn_master = net->IsTurnMaster();
   if (is_turn_master) {
@@ -1061,6 +1084,7 @@ bool Game::Step()
     }
     MSG_DEBUG("game.statehash", "%u %08x", time->Read(), StateHash());
   } else {
+#ifndef __EMSCRIPTEN__ // the web's game master removes them in step for all (AbandonLeftTeams)
     // Do we wait for a player who has left?
     if (ActiveTeam().IsAbandoned()) {
       const std::string & team_id = ActiveTeam().GetId();
@@ -1068,10 +1092,38 @@ bool Game::Step()
       if (net->network_menu)
         net->network_menu->DelTeamCallback(team_id);
     }
+#endif
   }
 
   return actions_executed;
 }
+
+#ifdef __EMSCRIPTEN__
+// The teams of players who left (abandoned when their connection closed) are
+// removed by the game master at one frame for every peer: an action in the
+// frame stream, sent while it drives the frames (one of its teams plays), or
+// once the turn of a left team stalls, which it then takes over. Their
+// characters die, so the game goes on without them, or ends.
+void Game::AbandonLeftTeams()
+{
+  Network* net = Network::GetInstance();
+  if (!net->IsGameMaster() || net->IsLocal() || Replay::GetConstInstance()->IsPlaying())
+    return;
+  bool stalled = ActiveTeam().IsAbandoned() && ActiveTeam().IsRemote();
+  if (!ActiveTeam().IsLocal() && !stalled)
+    return; // another player drives the frames: wait for our turn or theirs to stall
+  FOR_EACH_TEAM(team) {
+    if (!(*team)->IsAbandoned() || !(*team)->NbAliveCharacter() || abandoning.count((*team)->GetId()))
+      continue;
+    abandoning.insert((*team)->GetId());
+    if (stalled && *team == &ActiveTeam())
+      (*team)->SetRemote(false); // the game master plays its turn's end
+    Action* a = new Action(Action::ACTION_GAME_ABANDON_TEAM);
+    a->Push((*team)->GetId());
+    ActionHandler::GetInstance()->NewAction(a);
+  }
+}
+#endif
 
 bool Game::NewBox()
 {

@@ -65,6 +65,9 @@
 #include "weapon/weapon.h"
 #include "weapon/weapon_launcher.h"
 #include "weapon/weapons_list.h"
+#ifdef __EMSCRIPTEN__
+#  include "web/bridge.h"
+#endif
 
 // #############################################################################
 // #############################################################################
@@ -837,6 +840,24 @@ void WARMUX_DisconnectPlayer(Player& player)
   }
 }
 
+// A left player's team leaves the game: its characters die (without the
+// death explosion, which would hurt others), which ends its turn if it plays
+// and the game if a single alliance remains. Frame-bound, from the game master.
+static void Action_Game_AbandonTeam(Action *a)
+{
+  int unused;
+  Team* team = GetTeamsList().FindById(a->PopString(), unused);
+  if (!team || !GameIsRunning())
+    return;
+  team->Abandon();
+  for (Team::iterator character = team->begin(); character != team->end(); ++character) {
+    if (!character->IsDead()) {
+      character->DisableDeathExplosion();
+      character->Die(NULL);
+    }
+  }
+}
+
 // ########################################################
 
 static void Action_Character_Jump(Action */*a*/)
@@ -1150,6 +1171,9 @@ static void _Info_DisconnectHost(const std::string& host)
   ChatLogger::LogMessageIfOpen(msg);
 
   AppWarmux::GetInstance()->ReceiveMsgCallback(msg, primary_red_color);
+#ifdef __EMSCRIPTEN__
+  web::PeerLeft(host); // the page tells the player, in game or not
+#endif
 }
 
 // Used to notify clients that someone disconnected from the server
@@ -1278,6 +1302,7 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_NETWORK_RANDOM_INIT, "NETWORK_random_init", &Action_Network_RandomInit);
   ah->Register(Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC, "NETWORK_verify_random_sync", &Action_Network_VerifyRandomSync);
   ah->Register(Action::ACTION_TIME_VERIFY_SYNC, "TIME_verify_sync", &Action_Time_VerifySync);
+  ah->Register(Action::ACTION_GAME_ABANDON_TEAM, "GAME_abandon_team", &Action_Game_AbandonTeam);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

@@ -134,6 +134,9 @@ public:
     ACTION_NETWORK_PING,
     ACTION_NETWORK_VERIFY_RANDOM_SYNC,
     ACTION_TIME_VERIFY_SYNC,
+    // The game master removes the teams of a player who left, at one frame
+    // for all (sent while it drives the frames).
+    ACTION_GAME_ABANDON_TEAM,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
