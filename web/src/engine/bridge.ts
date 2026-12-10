@@ -182,14 +182,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   emit('stage', { name: 'start' })
   module.callMain([])
   await ready
-  const call = (name: string, arg: unknown) => {
-    module.inPageCall = (module.inPageCall | 0) + 1 // the engine must not yield inside (web::Breathe)
-    try {
-      return module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
-    } finally {
-      module.inPageCall--
-    }
-  }
+  const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
   // Music is the largest pack and optional: it streams in once a game runs (so
   // it never competes with the game's own data), and the engine starts the
   // playlist it was asked for when it lands.

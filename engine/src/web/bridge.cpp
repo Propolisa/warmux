@@ -143,12 +143,14 @@ static void RunNetworkGame()
 void web::WaitFrame() { yield_to_browser(); }
 
 EM_ASYNC_JS(void, wait_paint, (), { await new Promise(document.hidden ? setTimeout : requestAnimationFrame); });
-// The page's calls into the engine (ccall, see bridge.ts) are synchronous: no yielding inside them.
-EM_JS(int, in_page_call, (), { return Module.inPageCall | 0; });
+// The page's calls into the engine (the wx_* exports) are synchronous: no
+// yielding inside them. Each export holds a PageCall while it runs.
+static int page_calls = 0;
+struct PageCall { PageCall() { page_calls++; } ~PageCall() { page_calls--; } };
 void web::Breathe()
 {
   static double last = 0;
-  if (emscripten_get_now() - last < 100 || in_page_call())
+  if (page_calls || emscripten_get_now() - last < 100)
     return;
   wait_paint();
   last = emscripten_get_now();
@@ -299,6 +301,7 @@ extern "C" {
 // saved), the custom teams of the Teams editor, and the volumes.
 EMSCRIPTEN_KEEPALIVE const char* wx_catalog()
 {
+  PageCall call;
   static std::string json;
   std::vector<std::string> teams, modes;
   for (Team* t : GetTeamsList().full_list) teams.push_back(t->GetId());
@@ -330,6 +333,7 @@ static GameMode* LoadGameMode(const std::string& name)
 
 EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 {
+  PageCall call;
   static std::string json;
   if (GameIsRunning()) return "null";
   GameMode* mode = LoadGameMode(name);
@@ -363,6 +367,7 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 //  language: a code of engine/po, whose locale pack (and font) the UI mounted}
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
+  PageCall call;
   Config* cfg = Config::GetInstance();
   // Config's load applied the saved language before its pack was mounted: apply it once more.
   static bool language_loaded = false;
@@ -409,6 +414,7 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 //  player: human|ai|ai_dumb|ai_strong}], network?}
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
+  PageCall call;
   Config* cfg = Config::GetInstance();
   cfg->SetMapName(Str(json, "map"));
   MapsList::GetInstance()->SelectMapByName(cfg->GetMapName()); // the game menu shows the active map
@@ -453,6 +459,7 @@ static void SaveCustomTeam(const char* json)
 // {type: save-team, ...}, {type: delete-team, name} or {type: save-mode, ...} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
 {
+  PageCall call;
   std::string type = Str(json, "type");
   if (type == "save-team") return SaveCustomTeam(json);
   if (type == "save-mode") { // the Game tab's Save button: {name, mode, rules}
