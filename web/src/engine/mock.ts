@@ -2,7 +2,7 @@
 // missing, or with ?mock). Draws the chosen map's preview, the teams, and the
 // keys and taps it receives. Every third shot (Space or tap) ends the game,
 // to exercise the results screen.
-import type { CustomTeam, Engine, GameSetup, Listener, Results } from './bridge'
+import type { Command, CustomTeam, Engine, GameSetup, Listener, MenuWeapon, Results } from './bridge'
 import { art, catalog } from '../store'
 
 export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Engine {
@@ -35,6 +35,33 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
   addEventListener('keyup', (e) => { if (e.key === ' ') release() })
   canvas.addEventListener('pointerdown', () => press('Tap'))
   canvas.addEventListener('pointerup', release)
+
+  // The HUD (web/hud.cpp): a fixed character and weapon, a running clock, the weapons menu.
+  let menu = false
+  let weapon = 'bazooka'
+  const weapons = (): MenuWeapon[] => Object.keys(catalog.value?.weaponIcons ?? {}).map((id, i) => ({
+    id, name: id.replace(/_/g, ' '), category: (i % 7) + 1, ammo: i % 5 === 0 ? -1 : i % 9 === 4 ? 0 : (i % 3) + 1, wait: i % 9 === 4 && i % 2 ? 2 : null,
+  }))
+  function hudState(s: GameSetup) {
+    emit('hud', {
+      shown: true, mine: true, menu, team: s.teams[0]?.id ?? 'tux', teamName: s.teams[0]?.id ?? 'Tux', player: s.teams[0]?.name ?? '',
+      character: 'Chilly Willy', energy: 100, maxEnergy: 100, dead: false,
+      weapon, weaponName: weapon.replace(/_/g, ' '), ammo: -1, wind: 35,
+      teams: s.teams.map((t, i) => ({ id: t.id, name: t.id, energy: 400 - i * 60, max: 400, rank: i, color: '#202020', active: i === 0 })),
+    })
+    emit('weapons-menu', menu ? { open: true, current: weapon, usable: true, weapons: weapons() } : { open: false })
+  }
+  let clock = 0
+  setInterval(() => { if (setup && !paused) { clock++; emit('hud-time', { turn: Math.max(0, 60 - clock), total: 60, emergency: 60 - clock <= 5, clock: `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}` }) } }, 1000)
+  function mockHud(cmd: Command) {
+    if (!setup) return
+    if (cmd.type === 'weapons-menu' || (cmd.type === 'hud-click' && cmd.target === 'weapon')) menu = !menu
+    else if (cmd.type === 'close-weapons-menu') menu = false
+    else if (cmd.type === 'pick-weapon') { weapon = cmd.id; menu = false }
+    else if (cmd.type === 'hud-click' && cmd.target === 'clock') { paused = true; emit('menu', { name: 'pause' }) }
+    else return
+    hudState(setup)
+  }
 
   function results(s: GameSetup): Results {
     const teams = s.teams.map((t, i) => ({ id: t.id, name: catalog.value?.teams.find((c) => c.id === t.id)?.name ?? t.id, energy: i === 0 ? 40 + t.characters * 10 : 0, alive: i === 0 }))
@@ -88,6 +115,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
           clearInterval(tick)
           emit('game-started', undefined)
           emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0] })
+          hudState(s)
           return
         }
         emit('loading', { step, steps: labels.length, label: labels[step - 1] })
@@ -107,6 +135,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       if (cmd.type === 'key') cmd.pressed ? press(cmd.action === 'shoot' ? 'Space' : cmd.action) : cmd.action === 'shoot' && release()
       if (cmd.type === 'weapons-menu' || cmd.type === 'wheel') press(cmd.type)
       if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
+      mockHud(cmd)
     },
   }
 }

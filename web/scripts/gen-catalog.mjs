@@ -118,6 +118,10 @@ for (const id of MODE_ORDER) {
 const weaponIcons = Object.fromEntries([...read(join(data, 'weapons.xml')).matchAll(/<surface name="(\w+)_ico" file="([^"]+)"/g)]
   .filter(([, , file]) => useArt(file)).map(([, id, file]) => [id, file]))
 
+// ---- in-game HUD art (hud/GameHud.vue): the wind's leaves, the teams' death flags
+useArt('interface/whitetheme/wind.png')
+for (const t of teams) useArt(`team/${t.id}/dead.png`)
+
 // ---- default key bindings ---------------------------------------------------
 const cfg = read(join(data, 'warmux_default_config.xml'))
 const kb = cfg.match(/<section name="default_keyboard_layout">([\s\S]*?)<\/section>/)?.[1] ?? ''

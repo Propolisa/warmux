@@ -77,7 +77,25 @@ export interface EngineEvents {
    *  whether the weapons menu is open, and the size of the engine's bottom bar
    *  (fractions of the screen); null out of game. */
   turn: Turn | null
+  /** The bottom bar's state (hud/GameHud.vue), on change; null out of game. */
+  hud: Hud | null
+  /** The bar's clocks, at most once a second. */
+  'hud-time': HudTime
+  /** The weapons menu: closed, or open with its weapons (on change). */
+  'weapons-menu': WeaponsMenuState
 }
+export interface HudTeam { id: string; name: string; energy: number; max: number; rank: number; color: string; active: boolean }
+/** What the engine's bottom bar shows (web/hud.cpp). `ammo` -1: unlimited. */
+export interface Hud {
+  shown: boolean; mine: boolean; menu: boolean
+  team: string; teamName: string; player: string; character: string; energy: number; maxEnergy: number; dead: boolean
+  weapon: string; weaponName: string; ammo: number; wind: number; teams: HudTeam[]
+}
+/** `turn`: seconds left (null: no turn timer), drained over `total`; `clock`: the game's "m:ss". */
+export interface HudTime { turn: number | null; total: number; emergency: boolean; clock: string }
+/** category: 1 heavy, 2 rifle, 3 throw, 4 special, 5 duel, 6 move, 7 tool; `wait`: turns before a weapon with no ammo comes. */
+export interface MenuWeapon { id: string; name: string; category: number; ammo: number; wait: number | null }
+export type WeaponsMenuState = { open: false } | { open: true; current: string; usable: boolean; weapons: MenuWeapon[] }
 export interface Turn { mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number] }
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
@@ -91,6 +109,10 @@ export type Command =
   // key), the mouse wheel's weapon setting, the weapons menu, a chat line.
   | { type: 'key'; action: string; pressed: boolean } | { type: 'wheel'; up: boolean }
   | { type: 'weapons-menu' } | { type: 'chat'; text: string }
+  // The HUD: its buttons (a click or a long click on the character, the weapon,
+  // the clock), the share of the frame's height it covers, the weapons menu.
+  | { type: 'hud-click' | 'hud-long-click'; target: 'character' | 'weapon' | 'clock' } | { type: 'hud-rect'; bottom: number }
+  | { type: 'pick-weapon'; id: string } | { type: 'close-weapons-menu' }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

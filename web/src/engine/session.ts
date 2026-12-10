@@ -7,6 +7,7 @@ import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type Eng
 import { watch as watchDownloads } from './loader'
 import { go, settings, view } from '../store'
 import { language } from '../i18n'
+import { hud, resetHud } from '../hud/hud'
 
 type Phase = 'loading' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -62,6 +63,9 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'game-over': game.results = d; game.phase = 'results'; break
     case 'quit': if (view.value === 'game') go('main'); break
     case 'turn': game.turn = d; break
+    case 'hud': hud.bar = d; break
+    case 'hud-time': hud.time = d; break
+    case 'weapons-menu': hud.menu = d; break
     case 'error': game.error = (d as EngineEvents['error']).message; game.phase = 'error'; break
   }
 }
@@ -86,6 +90,7 @@ export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, progress: { label: '', value: 0, stalled: false } })
   steps = { at: 0, step: 0, steps: 0, label: '' }
   prepare = 0
+  resetHud()
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })
