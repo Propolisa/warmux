@@ -122,7 +122,8 @@ void NetworkMenu::WebStep()
 
 // {type: lobby-chat, text} | lobby-leave | lobby-ready (a client validates,
 // the master starts) | lobby-teams {count} | lobby-team {team, id?, group?,
-// characters?, player?} | lobby-map {id}: what the widgets' clicks do.
+// characters?, player?} | lobby-map {id} | lobby-rules {mode, rules?} (the
+// Game tab, master only): what the widgets' clicks do.
 void NetworkMenu::WebCommand(const std::string& json)
 {
   std::string type = web::JsonStr(json, "type");
@@ -145,11 +146,14 @@ void NetworkMenu::WebCommand(const std::string& json)
                             web::JsonStr(json, "player"));
   } else if (type == "lobby-map") {
     if (Network::GetInstance()->IsGameMaster()) map_box->WebSelect(web::JsonStr(json, "id"));
+  } else if (type == "lobby-rules") {
+    if (Network::GetInstance()->IsGameMaster()) web::SetGameRules(json);
   }
 }
 
-// {master, server, waiting (validated, waits for the master), mode, maxTeams
-// (per player), teams: [{id, name, player, group, characters, ai, local}],
+// {master, server, waiting (validated, waits for the master), mode, rules (its
+// values and weapons, as wx_game_mode), maxTeams (per player),
+// teams: [{id, name, player, group, characters, ai, local}],
 // choices: team ids one may pick, map, maps: ids the master may pick,
 // players: [{id, name, ready, master, me, teams: [ids]}], chat: [{text, color}]}
 void NetworkMenu::WebReport()
@@ -184,9 +188,11 @@ void NetworkMenu::WebReport()
   std::string lines;
   for (const std::string& line : chat) lines += (lines.empty() ? "" : ",") + line;
   MapsList* maps = MapsList::GetInstance();
+  std::string mode = GameMode::GetInstance()->GetName(); // a client's is "network(<mode>)" (SendGameMode)
+  if (mode.compare(0, 8, "network(") == 0) mode = mode.substr(8, mode.size() - 9);
   web::LobbyReport("{\"master\":" + Bool(master) + ",\"server\":" + Bool(net->IsServer())
                    + ",\"waiting\":" + Bool(waiting_for_server)
-                   + ",\"mode\":" + web::JsonQuote(GameMode::GetInstance()->GetName())
+                   + ",\"mode\":" + web::JsonQuote(mode) + ",\"rules\":" + web::GameModeJson()
                    + ",\"maxTeams\":" + std::to_string(GameMode::GetInstance()->GetMaxTeamsPerNetworkPlayer())
                    + ",\"teams\":" + team_box->WebTeams() + ",\"choices\":" + team_box->WebChoices()
                    + ",\"map\":" + web::JsonQuote(maps->IsRandom() ? "random" : maps->ActiveMap()->GetRawName())

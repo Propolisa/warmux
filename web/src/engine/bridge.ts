@@ -34,11 +34,11 @@ export interface TeamSetup { id: string; player: PlayerKind; characters: number;
  *  `password`: the room's key (invite.ts roomKey), never the password typed. */
 export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string }
 /** The network lobby (web/lobby.cpp, NetworkMenu): `master` starts the game and
- *  picks the map; a client validates (`waiting` until the master starts).
+ *  picks the map and `mode` with its `rules`; a client validates (`waiting` until the master starts).
  *  `teams`: every player's teams; `choices`: the teams one may switch to;
  *  `maps`: what the master may pick; `maxTeams` per player. */
 export interface Lobby {
-  master: boolean; server: boolean; waiting: boolean; mode: string; maxTeams: number
+  master: boolean; server: boolean; waiting: boolean; mode: string; rules: ModeConfig; maxTeams: number
   teams: LobbyTeam[]; choices: string[]; map: string; maps: string[]
   players: LobbyPlayer[]; chat: { text: string; color: string }[]
 }
@@ -187,10 +187,10 @@ export type Command =
   | { type: 'save-replay'; name: string; comment: string }
   // The network lobby: chat, leave, validate (client) or start (master), one
   // local team more or less, a local team's change (another team, alliance,
-  // characters, player name), the master's map. A map's pack is mounted.
+  // characters, player name), the master's map and Game tab. A map's pack is mounted.
   | { type: 'lobby-chat'; text: string } | { type: 'lobby-leave' | 'lobby-ready' } | { type: 'lobby-teams'; count: number }
   | { type: 'lobby-team'; team: string; id?: string; group?: number; characters?: number; player?: string }
-  | { type: 'lobby-map'; id: string } | { type: 'map-ready'; id: string }
+  | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules'] } | { type: 'map-ready'; id: string }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

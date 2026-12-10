@@ -3,8 +3,9 @@
 // picture inside a progress annulus, «/» arrows, value in white, label below.
 // Tap the left half to decrease, the right half to increase (as the original),
 // or turn it like a real dial: drag around its centre, the value follows the
-// angle turned (the whole range is one turn of the annulus' arc).
-import { computed } from 'vue'
+// angle turned (the whole range is one turn of the annulus' arc). Read-only
+// in a disabled fieldset, as native controls.
+import { computed, ref } from 'vue'
 import { art } from '../store'
 import { t } from '../i18n'
 
@@ -23,7 +24,11 @@ const canDec = computed(() => (props.choices ? index.value > 0 : (value.value as
 const canInc = computed(() => (props.choices ? index.value < props.choices.length - 1 : (value.value as number) < props.max!))
 const shown = computed(() => (props.choices ? props.choices[index.value]?.label ?? '' : `${value.value}${props.unit ?? ''}`))
 
+const root = ref<HTMLElement>()
+const readonly = () => !!root.value?.closest('fieldset:disabled')
+
 function change(d: 1 | -1) {
+  if (readonly()) return
   if (d < 0 ? !canDec.value : !canInc.value) return
   if (props.choices) value.value = props.choices[index.value + d].value
   else value.value = Math.min(props.max!, Math.max(props.min!, (value.value as number) + d * (props.step ?? 1)))
@@ -31,6 +36,7 @@ function change(d: 1 | -1) {
 const OPEN = 55 // degrees, OPEN_ANGLE 0.96 rad
 
 function setFraction(f: number) {
+  if (readonly()) return
   f = Math.min(1, Math.max(0, f))
   const before = value.value
   if (props.choices) value.value = props.choices[Math.round(f * (props.choices.length - 1))].value
@@ -70,7 +76,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 </script>
 
 <template>
-  <div class="spin" role="spinbutton" :aria-label="label" :aria-valuetext="shown" tabindex="0"
+  <div ref="root" class="spin" role="spinbutton" :aria-label="label" :aria-valuetext="shown" tabindex="0"
        @keydown.left.prevent="change(-1)" @keydown.down.prevent="change(-1)"
        @keydown.right.prevent="change(1)" @keydown.up.prevent="change(1)"
        @wheel.prevent="change($event.deltaY > 0 ? -1 : 1)">
@@ -119,5 +125,6 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 .dec i { left: calc(5 * var(--px)); }
 .inc i { right: calc(5 * var(--px)); }
 .half:hover i { background-position: 100% 0; }
-.hidden { visibility: hidden; }
+.hidden, fieldset:disabled .half { visibility: hidden; }
+fieldset:disabled .torus { cursor: default; }
 </style>

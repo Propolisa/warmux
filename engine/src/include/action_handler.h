@@ -59,7 +59,7 @@ void Action_Handler_Init();
 
 // TODO: Move it in an object !
 
-void SendGameMode();
+void SendGameMode(DistantComputer* to = NULL); // to all by default
 void SyncCharacters();
 
 void SendInitialGameInfo(DistantComputer* client, int added_player_id);

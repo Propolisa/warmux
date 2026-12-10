@@ -465,6 +465,46 @@ static void ApplyRules(const char* json)
 
 void web::ApplyGameRules() { ApplyRules(game_rules.c_str()); }
 
+bool web::LoadGameRules()
+{
+  Config::GetInstance()->SetGameMode(Str(game_rules.c_str(), "mode"));
+  bool loaded = GameMode::GetInstance()->Load();
+  ApplyGameRules();
+  return loaded;
+}
+
+void web::SetGameRules(const std::string& json)
+{
+  game_rules = json;
+  if (LoadGameRules()) SendGameMode();
+}
+
+// The loaded game mode as wx_game_mode tells it (below).
+std::string web::GameModeJson()
+{
+  GameMode* mode = GameMode::GetInstance();
+  std::string weapons;
+  if (mode->GetWeaponsList()) for (Weapon* w : mode->GetWeaponsList()->GetList()) {
+    std::string settings;
+    for (ConfigElement* e : *w->GetConfig()) {
+      if (!e->m_important) continue;
+      int min, v = ElementValue(e, &min);
+      settings += (settings.empty() ? "" : ",") + std::string("{\"name\":") + Quote(e->m_name)
+                + ",\"value\":" + std::to_string(v) + ",\"min\":" + std::to_string(min)
+                + ",\"bool\":" + (e->m_type == ConfigElement::TYPE_BOOL ? "true" : "false") + "}";
+    }
+    weapons += (weapons.empty() ? "" : ",") + std::string("{\"id\":") + Quote(w->GetID()) + ",\"name\":" + Quote(w->GetName())
+             + ",\"ammo\":" + std::to_string(w->ReadInitialNbAmmo()) + ",\"settings\":[" + settings + "]}";
+  }
+  return "{\"rules\":" + Quote(mode->rules) + ",\"turnDuration\":" + std::to_string(mode->duration_turn)
+       + ",\"characterSwitching\":" + Quote(SWITCHING[mode->allow_character_selection])
+       + ",\"initialEnergy\":" + std::to_string(mode->character.init_energy)
+       + ",\"maxEnergy\":" + std::to_string(mode->character.max_energy)
+       + ",\"deathModeDelay\":" + std::to_string(mode->duration_before_death_mode)
+       + ",\"deathModeDamage\":" + std::to_string(mode->damage_per_turn_during_death_mode)
+       + ",\"gravity\":" + std::to_string(mode->gravity) + ",\"weapons\":[" + weapons + "]}";
+}
+
 // In-game menus (pause, help, options) are the UI's: show one and wait for
 void web::LoadingStep(unsigned step, unsigned steps, const std::string& label)
 {
@@ -642,27 +682,8 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
   PageCall call;
   static std::string json;
   if (GameIsRunning()) return "null";
-  GameMode* mode = LoadGameMode(name);
-  std::string weapons;
-  for (Weapon* w : mode->GetWeaponsList()->GetList()) {
-    std::string settings;
-    for (ConfigElement* e : *w->GetConfig()) {
-      if (!e->m_important) continue;
-      int min, v = ElementValue(e, &min);
-      settings += (settings.empty() ? "" : ",") + std::string("{\"name\":") + Quote(e->m_name)
-                + ",\"value\":" + std::to_string(v) + ",\"min\":" + std::to_string(min)
-                + ",\"bool\":" + (e->m_type == ConfigElement::TYPE_BOOL ? "true" : "false") + "}";
-    }
-    weapons += (weapons.empty() ? "" : ",") + std::string("{\"id\":") + Quote(w->GetID()) + ",\"name\":" + Quote(w->GetName())
-             + ",\"ammo\":" + std::to_string(w->ReadInitialNbAmmo()) + ",\"settings\":[" + settings + "]}";
-  }
-  json = "{\"rules\":" + Quote(mode->rules) + ",\"turnDuration\":" + std::to_string(mode->duration_turn)
-       + ",\"characterSwitching\":" + Quote(SWITCHING[mode->allow_character_selection])
-       + ",\"initialEnergy\":" + std::to_string(mode->character.init_energy)
-       + ",\"maxEnergy\":" + std::to_string(mode->character.max_energy)
-       + ",\"deathModeDelay\":" + std::to_string(mode->duration_before_death_mode)
-       + ",\"deathModeDamage\":" + std::to_string(mode->damage_per_turn_during_death_mode)
-       + ",\"gravity\":" + std::to_string(mode->gravity) + ",\"weapons\":[" + weapons + "]}";
+  LoadGameMode(name);
+  json = web::GameModeJson();
   return json.c_str();
 }
 

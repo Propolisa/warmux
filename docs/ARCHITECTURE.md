@@ -76,7 +76,7 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, map-ready |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
@@ -378,14 +378,15 @@ most, else "The connection to the host was lost."): the handshake alone does
 not make a lobby with its host and teams. In the lobby, each pass does what `HandleEvents` and `Draw` do
 natively (network polled, received actions run, a lost connection closes
 it), runs the page's queued commands and emits `lobby` when its snapshot
-changed: `master`, `server`, `waiting` (a client that validated), `mode`,
-`maxTeams`, `teams` (slots: id, name, player, group, characters, ai,
-`local`), `choices` (selectable team ids), `map` and `maps`, `players` (id,
+changed: `master`, `server`, `waiting` (a client that validated), `mode`
+and its `rules` (values and weapons, as `wx_game_mode`), `maxTeams`, `teams`
+(slots: id, name, player, group, characters, ai, `local`), `choices` (selectable team ids), `map` and `maps`, `players` (id,
 name, ready, master, me, teams) and `chat` (the menu's messages with their
 colour). Commands do what the widgets' clicks do: `lobby-chat` {text},
 `lobby-teams` {count} (`RequestTeam` / `RequestTeamRemoval`), `lobby-team`
 {team, id?, group?, characters?, player?} (`SetLocalTeam`, `TeamBox`
-fields), `lobby-map` {id} (master only), `lobby-ready` (`signal_ok`: a
+fields), `lobby-map` {id} and `lobby-rules` {mode, rules} (master only: its
+map and Game tab), `lobby-ready` (`signal_ok`: a
 client validates, the master starts) and `lobby-leave`. Commands are queued
 only while the lobby is open, ignored while a client waits for the master,
 and the queue is cleared when a game starts, so a late or repeated click
@@ -393,6 +394,14 @@ cannot start the next game. A client loads the map the master chose: the
 engine emits `need-map` {id} and waits (network polled) for `map-ready`
 {id}, sent once the page mounted its pack. After the results, a connected
 player is back in the same lobby.
+
+**Game options.** The lobby's map picker and Game tab are the local game's
+(`MapPicker`, `GameModeEditor`): the master edits its game setup, the others
+see the master's choices read-only (a disabled fieldset). The rules travel
+as natively, as the game mode itself (`ACTION_RULES_SET_GAME_MODE`,
+`SendGameMode`): to a player who joins, with its game info; to everyone on
+each `lobby-rules` (`web::SetGameRules` loads the mode with the tab over it);
+and to everyone again at the start.
 
 **Liveness** (`engine/lib/warmux/net/web_socket.js`). A peer is lost when
 its DataChannel closes or errors, ICE fails, the relay reports it gone

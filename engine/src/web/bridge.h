@@ -24,6 +24,13 @@ int Ask(const std::string& text, bool warning, int fallback);
 void SyncConfig();
 // Applies the Game tab of the UI (rules, weapons) over the loaded game mode.
 void ApplyGameRules();
+// A network master's Game tab in the lobby ({mode, rules?}, lobby-rules): the
+// next game's, and every peer's at once, through ACTION_RULES_SET_GAME_MODE
+// (as at the start). LoadGameRules loads that mode with the tab over it.
+void SetGameRules(const std::string& json);
+bool LoadGameRules();
+// The loaded game mode as the Game tab shows it (wx_game_mode, the lobby's `rules`).
+std::string GameModeJson();
 // Shows an in-game menu of the UI ("pause", "help", "options") until the
 // player resumes; true when they quit the game instead.
 bool ShowMenu(const char* name);

@@ -402,7 +402,7 @@ static void Action_Rules_SetGameMode(Action *a)
                                           game_mode_objects);
 }
 
-void SendGameMode()
+void SendGameMode(DistantComputer* to)
 {
   ASSERT(Network::GetInstance()->IsGameMaster());
 
@@ -423,7 +423,10 @@ void SendGameMode()
 
   MSG_DEBUG("game_mode", "Sending game_mode: %s", game_mode_name.c_str());
 
-  Network::GetInstance()->SendActionToAll(a);
+  if (to)
+    Network::GetInstance()->SendActionToOne(a, to);
+  else
+    Network::GetInstance()->SendActionToAll(a);
 }
 
 static const Color& DefaultCPUColor(const DistantComputer *cpu)
@@ -1129,6 +1132,11 @@ void SendInitialGameInfo(DistantComputer* client, int added_player_id)
   Action b(Action::ACTION_GAME_SET_MAP);
   MapsList::GetInstance()->FillActionMenuSetMap(b);
   Network::GetInstance()->SendActionToOne(b, client);
+  // The rules too, which the page's lobby shows (the start sends them to all again)
+#ifdef __EMSCRIPTEN__
+  web::LoadGameRules(); // the master's Game tab, whatever mode the page loaded meanwhile (wx_game_mode)
+#endif
+  SendGameMode(client);
   Network::GetInstance()->SendActionToOne(a, client);
 }
 

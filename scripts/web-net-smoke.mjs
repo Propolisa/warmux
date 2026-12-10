@@ -9,7 +9,9 @@
 //   1. a guest closes its tab mid-game: the others notice within seconds,
 //      the guest's teams leave and the game goes on; the other guest closes
 //      its tab too: the game ends with the results;
-//   2. a blitz game ends normally and both return to the lobby, play again;
+//   2. the host picks the map and a blitz game of 10 s turns in its lobby
+//      (Game tab), the guest sees both (read-only); the game, under them,
+//      ends normally and both return to the lobby, play again;
 //      the host closes its tab mid-game: the guest sees the results and is
 //      the host of the same room, still listed;
 //   3. two players join it (one with two teams: named once); the host's OK
@@ -295,12 +297,30 @@ try {
   await a.context().close()
 
   // --- round 2: a short game, back to the lobby, again; the host closes its tab --
-  const BLITZ = { rules: 'blitz', turnDuration: 10, characterSwitching: 'always', initialEnergy: 100, maxEnergy: 100,
-    deathModeDelay: 1200, deathModeDamage: 5, gravity: 30, weapons: {} }
-  const [c, d] = await Promise.all([player('Carol', DESKTOP, { rules: BLITZ }), player('Dave', PHONE, { rules: { rules: 'none' } })])
+  const [c, d] = await Promise.all([player('Carol', DESKTOP), player('Dave', PHONE, { rules: { rules: 'none' } })])
   await step('round 2: host and join', async () => { await host(c, 'smoke-2'); await join(d, 'smoke-2') })
+  await step('round 2: the host picks the map and the rules, the guest sees them', async () => {
+    await c.getByRole('option', { name: 'Cheese' }).click()
+    await c.getByRole('tab', { name: 'Game' }).click()
+    await c.getByRole('option', { name: 'Blitz' }).click()
+    await c.getByRole('alertdialog').click() // the original's word on blitz
+    const turn = (page) => page.getByRole('spinbutton', { name: 'Duration of a turn' })
+    while ((await turn(c).getAttribute('aria-valuetext')) !== '10') await turn(c).getByRole('button', { name: 'Decrease' }).click()
+    await shot(c, 'lobby-rules-host')
+    await d.getByRole('tab', { name: 'Map' }).click() // a tab of its own on phones
+    await d.getByRole('option', { name: 'Cheese', selected: true }).waitFor({ timeout: 10_000 })
+    await shot(d, 'lobby-map-guest-phone')
+    await d.getByRole('tab', { name: 'Game' }).click()
+    await d.getByRole('option', { name: 'Blitz', selected: true }).waitFor({ timeout: 10_000 })
+    await until('the guest sees 10 s turns', async () => (await turn(d).getAttribute('aria-valuetext')) === '10', 10_000)
+    await shot(d, 'lobby-rules-guest-phone')
+    for (const p of [c, d]) await p.getByRole('tab', { name: /^Teams/ }).click()
+  })
   await step('round 2: a blitz game to its end', async () => {
     await start(c, [d], { twice: true })
+    let clock = 0
+    await until('the guest has a turn clock', async () => (clock = Number(await d.locator('.clock .turn').first().innerText().catch(() => ''))) > 0)
+    if (clock > 10) throw new Error(`the guest's turn clock: ${clock} s`)
     await Promise.all([c.getByText('Winner', { exact: true }).waitFor({ timeout: 90_000 }), d.getByText('Winner', { exact: true }).waitFor({ timeout: 90_000 })])
   })
   await step('round 2: back to the lobby', async () => {
