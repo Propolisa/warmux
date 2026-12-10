@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "Gotowi: %s / %s"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s jest nieobecny: gramy dalej bez niego"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s jest nieobecny: czekamy jeszcze %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s jest nieobecny: czekamy... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s opuścił grę"
 
@@ -31,6 +43,14 @@ msgstr "%s odszedł; teraz ty jesteś hostem"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s stracił połączenie: czekamy na powrót..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s zostaje w grze"
 
 msgid "(host)"
 msgstr "(host)"
@@ -147,6 +167,9 @@ msgstr "Szybciej"
 msgid "Game mode file name"
 msgstr "Nazwa pliku trybu gry"
 
+msgid "Give up waiting after"
+msgstr "Przestań czekać po"
+
 msgid "Hold"
 msgstr "Przytrzymanie"
 
@@ -173,6 +196,10 @@ msgstr "Dołącz do mojej gry w Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Skok, wysoki skok i skok wsteczny"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Wyrzucić gracza %s?"
 
 msgid "Left click"
 msgstr "Lewy klik"
@@ -212,6 +239,9 @@ msgstr "Następna własna drużyna"
 
 msgid "Next tab"
 msgstr "Następna karta"
+
+msgid "No"
+msgstr "Nie"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Brak zapisanych powtórek: zapisz jedną po grze, w wynikach."
@@ -331,6 +361,9 @@ msgstr "Samouczek pojawi się w grze"
 msgid "The weapon's timer or angle"
 msgstr "Zapalnik lub kąt broni"
 
+msgid "They are voting on you!"
+msgstr "Głosują nad tobą!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ta gra już nie istnieje: jej gospodarz ją opuścił lub zamknął."
 
@@ -353,6 +386,13 @@ msgstr "Nie można połączyć się z serwerem pośredniczącym %s."
 msgid "Unpacking data"
 msgstr "Rozpakowywanie danych"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Głosuj za wyrzuceniem gracza %s"
+
+msgid "Wait for paused players"
+msgstr "Czekaj na graczy z pauzą"
+
 msgid "Waiting for the host to start the game"
 msgstr "Oczekiwanie, aż host rozpocznie grę"
 
@@ -370,6 +410,12 @@ msgstr "Wiatr"
 
 msgid "Wind strength and direction."
 msgstr "Siła i kierunek wiatru."
+
+msgid "Yes"
+msgstr "Tak"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Zostałeś wyrzucony w głosowaniu. Bez urazy!"
 
 msgid "characters"
 msgstr "postacie"

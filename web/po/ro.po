@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s pregătiți"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s lipsește: jucăm mai departe fără el"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s lipsește: mai așteptăm %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s lipsește: așteptăm... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s a părăsit jocul"
 
@@ -31,6 +43,14 @@ msgstr "%s a plecat; acum tu ești gazda"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s a pierdut conexiunea: se așteaptă revenirea..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s rămâne în joc"
 
 msgid "(host)"
 msgstr "(gazdă)"
@@ -147,6 +167,9 @@ msgstr "Mai repede"
 msgid "Game mode file name"
 msgstr "Numele fișierului modului de joc"
 
+msgid "Give up waiting after"
+msgstr "Nu mai aștepta după"
+
 msgid "Hold"
 msgstr "Ține apăsat"
 
@@ -173,6 +196,10 @@ msgstr "Intră în jocul meu de Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Salt, salt înalt și salt înapoi"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Îl dai afară pe %s?"
 
 msgid "Left click"
 msgstr "Clic stânga"
@@ -212,6 +239,9 @@ msgstr "Echipa personalizată următoare"
 
 msgid "Next tab"
 msgstr "Fila următoare"
+
+msgid "No"
+msgstr "Nu"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Nicio reluare salvată încă: salvează una după un joc, la rezultate."
@@ -331,6 +361,9 @@ msgstr "Ghidul va apărea în joc"
 msgid "The weapon's timer or angle"
 msgstr "Temporizatorul sau unghiul armei"
 
+msgid "They are voting on you!"
+msgstr "Se votează despre tine!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Acest joc nu mai există: gazda lui l-a părăsit sau l-a închis."
 
@@ -353,6 +386,13 @@ msgstr "Nu se poate contacta serverul releu %s."
 msgid "Unpacking data"
 msgstr "Despachetare date"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Votează să-l dai afară pe %s"
+
+msgid "Wait for paused players"
+msgstr "Așteaptă jucătorii în pauză"
+
 msgid "Waiting for the host to start the game"
 msgstr "Se așteaptă ca gazda să pornească jocul"
 
@@ -370,6 +410,12 @@ msgstr "Vânt"
 
 msgid "Wind strength and direction."
 msgstr "Puterea și direcția vântului."
+
+msgid "Yes"
+msgstr "Da"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Ai fost scos prin vot. Fără supărare!"
 
 msgid "characters"
 msgstr "personaje"

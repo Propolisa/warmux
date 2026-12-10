@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "Gatavi: %s / %s"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s nav klāt: spēlējam bez viņa"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s nav klāt: gaidām vēl %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s nav klāt: gaidām... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s pameta spēli"
 
@@ -31,6 +43,14 @@ msgstr "%s aizgāja; tagad saimnieks esi tu"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s zaudēja savienojumu: gaidām, kad atgriezīsies..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s paliek spēlē"
 
 msgid "(host)"
 msgstr "(saimnieks)"
@@ -147,6 +167,9 @@ msgstr "Ātrāk"
 msgid "Game mode file name"
 msgstr "Spēles režīma faila nosaukums"
 
+msgid "Give up waiting after"
+msgstr "Beigt gaidīt pēc"
+
 msgid "Hold"
 msgstr "Turēšana"
 
@@ -173,6 +196,10 @@ msgstr "Pievienojies manai Warmux spēlei"
 
 msgid "Jump, high jump and back jump"
 msgstr "Lēciens, augstlēciens un lēciens atpakaļ"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Izmest %s?"
 
 msgid "Left click"
 msgstr "Kreisais klikšķis"
@@ -212,6 +239,9 @@ msgstr "Nākamā pašu komanda"
 
 msgid "Next tab"
 msgstr "Nākamā cilne"
+
+msgid "No"
+msgstr "Nē"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Vēl nav saglabātu atkārtojumu: saglabā kādu pēc spēles, rezultātos."
@@ -331,6 +361,9 @@ msgstr "Ceļvedis parādīsies spēlē"
 msgid "The weapon's timer or angle"
 msgstr "Ieroča taimeris vai leņķis"
 
+msgid "They are voting on you!"
+msgstr "Par tevi balso!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Šī spēle vairs nepastāv: tās saimnieks to pameta vai aizvēra."
 
@@ -353,6 +386,13 @@ msgstr "Nevar sazināties ar starpniekserveri %s."
 msgid "Unpacking data"
 msgstr "Atpako datus"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Balsot par %s izmešanu"
+
+msgid "Wait for paused players"
+msgstr "Gaidīt pauzētos spēlētājus"
+
 msgid "Waiting for the host to start the game"
 msgstr "Gaida, kad saimnieks sāks spēli"
 
@@ -370,6 +410,12 @@ msgstr "Vējš"
 
 msgid "Wind strength and direction."
 msgstr "Vēja stiprums un virziens."
+
+msgid "Yes"
+msgstr "Jā"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Tevi izbalsoja. Bez ļaunuma!"
 
 msgid "characters"
 msgstr "varoņi"

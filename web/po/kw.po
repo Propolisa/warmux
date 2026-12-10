@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s parys"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s yw dhe-ves: ni a wari heb ev"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s yw dhe-ves: ow kortos %s moy"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s yw dhe-ves: ow kortos... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s a asas an gwari"
 
@@ -31,6 +43,14 @@ msgstr "%s eth yn-kerdh; ty yw an ost lemmyn"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s re gollas an junyans: ow kortos ev dhe dhehwelyans..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s mun"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s a remain y'n gwari"
 
 msgid "(host)"
 msgstr "(ost)"
@@ -147,6 +167,9 @@ msgstr "Uskissa"
 msgid "Game mode file name"
 msgstr "Hanow restren an modh gwari"
 
+msgid "Give up waiting after"
+msgstr "Hedhi a gortos wosa"
+
 msgid "Hold"
 msgstr "Synsi"
 
@@ -173,6 +196,10 @@ msgstr "Junyewgh ow gwari Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Lamm, lamm yn uhel ha lamm war-dhelergh"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Pellhe %s?"
 
 msgid "Left click"
 msgstr "Klyk kledh"
@@ -212,6 +239,9 @@ msgstr "Nessa para personel"
 
 msgid "Next tab"
 msgstr "Nessa tab"
+
+msgid "No"
+msgstr "Na"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Nyns eus dasgwari gwithys hwath: gwith onan wosa gwari, y'n sewyansow."
@@ -331,6 +361,9 @@ msgstr "An tour a vydh diskwedhys y'n gwari"
 msgid "The weapon's timer or angle"
 msgstr "Euryer po kornel an arv"
 
+msgid "They are voting on you!"
+msgstr "Ymons i ow pysi warnas!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ny vos an gwari ma na moy: y ost re'n gasas po re'n degeas."
 
@@ -353,6 +386,13 @@ msgstr "Ny yll kestava an servyer daskorra %s."
 msgid "Unpacking data"
 msgstr "Ow tispaka data"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Pysi rag pellhe %s"
+
+msgid "Wait for paused players"
+msgstr "Gortos gwarioryon powesys"
+
 msgid "Waiting for the host to start the game"
 msgstr "Ow kortos an ost dhe dhalleth an gwari"
 
@@ -370,6 +410,12 @@ msgstr "Gwyns"
 
 msgid "Wind strength and direction."
 msgstr "Nerth ha fordh an gwyns."
+
+msgid "Yes"
+msgstr "Ya"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Ty re beu pellhes gans pysadow. Heb sorr!"
 
 msgid "characters"
 msgstr "persons"

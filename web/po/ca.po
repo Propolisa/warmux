@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s preparats"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s és absent: seguim jugant sense ell"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s és absent: esperant %s més"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s és absent: esperant... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s ha deixat la partida"
 
@@ -31,6 +43,14 @@ msgstr "%s se n'ha anat; ara l'amfitrió ets tu"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s ha perdut la connexió: s'espera que torni..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s es queda a la partida"
 
 msgid "(host)"
 msgstr "(amfitrió)"
@@ -147,6 +167,9 @@ msgstr "Més ràpid"
 msgid "Game mode file name"
 msgstr "Nom del fitxer de l'estil de joc"
 
+msgid "Give up waiting after"
+msgstr "Deixa d'esperar després de"
+
 msgid "Hold"
 msgstr "Mantén"
 
@@ -173,6 +196,10 @@ msgstr "Uneix-te a la meva partida de Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Salt, salt gran i salt enrere"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Expulsar %s?"
 
 msgid "Left click"
 msgstr "Clic esquerre"
@@ -212,6 +239,9 @@ msgstr "Equip personalitzat següent"
 
 msgid "Next tab"
 msgstr "Pestanya següent"
+
+msgid "No"
+msgstr "No"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Encara no hi ha cap repetició desada: desa'n una després d'una partida, als resultats."
@@ -331,6 +361,9 @@ msgstr "El tutorial es mostrarà durant el joc"
 msgid "The weapon's timer or angle"
 msgstr "El temporitzador o l'angle de l'arma"
 
+msgid "They are voting on you!"
+msgstr "Estan votant sobre tu!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Aquesta partida ja no existeix: el seu amfitrió l'ha deixada o tancada."
 
@@ -353,6 +386,13 @@ msgstr "No es pot contactar amb el servidor de retransmissió %s."
 msgid "Unpacking data"
 msgstr "Descomprimint les dades"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Vota per expulsar %s"
+
+msgid "Wait for paused players"
+msgstr "Espera els jugadors en pausa"
+
 msgid "Waiting for the host to start the game"
 msgstr "Esperant que l'amfitrió comenci la partida"
 
@@ -370,6 +410,12 @@ msgstr "Vent"
 
 msgid "Wind strength and direction."
 msgstr "Força i direcció del vent."
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "T'han expulsat per votació. Sense rancor!"
 
 msgid "characters"
 msgstr "personatges"

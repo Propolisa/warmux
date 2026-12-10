@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s hazır"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s uzakta: onsuz devam ediyoruz"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s uzakta: %s daha bekleniyor"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s uzakta: bekleniyor... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s oyundan ayrıldı"
 
@@ -31,6 +43,14 @@ msgstr "%s ayrıldı; artık sunucu sensin"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s bağlantıyı kaybetti: geri dönmesi bekleniyor..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s dk"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s oyunda kalıyor"
 
 msgid "(host)"
 msgstr "(sunucu)"
@@ -147,6 +167,9 @@ msgstr "Daha hızlı"
 msgid "Game mode file name"
 msgstr "Oyun modu dosya adı"
 
+msgid "Give up waiting after"
+msgstr "Beklemeyi şu süre sonra bırak"
+
 msgid "Hold"
 msgstr "Basılı tutma"
 
@@ -173,6 +196,10 @@ msgstr "Warmux oyunuma katıl"
 
 msgid "Jump, high jump and back jump"
 msgstr "Zıplama, yüksek zıplama ve geri zıplama"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "%s atılsın mı?"
 
 msgid "Left click"
 msgstr "Sol tık"
@@ -212,6 +239,9 @@ msgstr "Sonraki özel takım"
 
 msgid "Next tab"
 msgstr "Sonraki sekme"
+
+msgid "No"
+msgstr "Hayır"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Henüz kayıtlı tekrar yok: bir oyundan sonra sonuçlar ekranında kaydet."
@@ -331,6 +361,9 @@ msgstr "Rehber oyunda gösterilecek"
 msgid "The weapon's timer or angle"
 msgstr "Silahın zamanlayıcısı ya da açısı"
 
+msgid "They are voting on you!"
+msgstr "Senin hakkında oylama yapılıyor!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Bu oyun artık yok: ev sahibi ayrıldı ya da kapattı."
 
@@ -353,6 +386,13 @@ msgstr "%s aktarma sunucusuyla bağlantı kurulamıyor."
 msgid "Unpacking data"
 msgstr "Veriler açılıyor"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "%s oyuncusunu atmak için oy ver"
+
+msgid "Wait for paused players"
+msgstr "Duraklatan oyuncuları bekle"
+
 msgid "Waiting for the host to start the game"
 msgstr "Sunucunun oyunu başlatması bekleniyor"
 
@@ -370,6 +410,12 @@ msgstr "Rüzgâr"
 
 msgid "Wind strength and direction."
 msgstr "Rüzgârın gücü ve yönü."
+
+msgid "Yes"
+msgstr "Evet"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Oylamayla çıkarıldın. Kırgınlık yok!"
 
 msgid "characters"
 msgstr "karakterler"

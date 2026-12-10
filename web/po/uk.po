@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "Готові: %s / %s"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s відійшов: граємо без нього"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s відійшов: чекаємо ще %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s відійшов: чекаємо... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s покинув гру"
 
@@ -31,6 +43,14 @@ msgstr "%s пішов; тепер ви хост"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s втратив з'єднання: чекаємо на повернення..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s хв"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s залишається в грі"
 
 msgid "(host)"
 msgstr "(хост)"
@@ -147,6 +167,9 @@ msgstr "Швидше"
 msgid "Game mode file name"
 msgstr "Назва файлу режиму гри"
 
+msgid "Give up waiting after"
+msgstr "Припинити чекати через"
+
 msgid "Hold"
 msgstr "Утримання"
 
@@ -173,6 +196,10 @@ msgstr "Приєднуйся до моєї гри у Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Стрибок, високий стрибок і стрибок назад"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Вигнати %s?"
 
 msgid "Left click"
 msgstr "Лівий клік"
@@ -212,6 +239,9 @@ msgstr "Наступна власна команда"
 
 msgid "Next tab"
 msgstr "Наступна вкладка"
+
+msgid "No"
+msgstr "Ні"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ще немає збережених записів: збережіть запис після гри, у результатах."
@@ -331,6 +361,9 @@ msgstr "Навчання буде показано в грі"
 msgid "The weapon's timer or angle"
 msgstr "Таймер або кут зброї"
 
+msgid "They are voting on you!"
+msgstr "За тебе голосують!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Цієї гри більше немає: її хост вийшов або закрив її."
 
@@ -353,6 +386,13 @@ msgstr "Не вдається зв'язатися з сервером-ретра
 msgid "Unpacking data"
 msgstr "Розпакування даних"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Голосувати за вигнання %s"
+
+msgid "Wait for paused players"
+msgstr "Чекати гравців на паузі"
+
 msgid "Waiting for the host to start the game"
 msgstr "Очікування, поки хост почне гру"
 
@@ -370,6 +410,12 @@ msgstr "Вітер"
 
 msgid "Wind strength and direction."
 msgstr "Сила й напрямок вітру."
+
+msgid "Yes"
+msgstr "Так"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Тебе вигнали голосуванням. Без образ!"
 
 msgid "characters"
 msgstr "персонажі"

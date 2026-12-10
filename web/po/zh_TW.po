@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s 已就緒"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s 離開了: 不等他繼續玩"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s 離開了: 還要等 %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s 離開了: 等待中... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s 離開了遊戲"
 
@@ -31,6 +43,14 @@ msgstr "%s 離開了；現在你是主機"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s 斷線了：正在等待其回來..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s 分鐘"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s 留在遊戲中"
 
 msgid "(host)"
 msgstr "(主機)"
@@ -147,6 +167,9 @@ msgstr "加快"
 msgid "Game mode file name"
 msgstr "遊戲模式檔名"
 
+msgid "Give up waiting after"
+msgstr "最長等待"
+
 msgid "Hold"
 msgstr "按住"
 
@@ -173,6 +196,10 @@ msgstr "來和我一起玩 Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "跳躍、高跳和後空翻"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "踢出 %s?"
 
 msgid "Left click"
 msgstr "按左鍵"
@@ -212,6 +239,9 @@ msgstr "下一個自訂隊伍"
 
 msgid "Next tab"
 msgstr "下一個分頁"
+
+msgid "No"
+msgstr "否"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "還沒有儲存的重播：在遊戲結束後的結果頁面儲存一個吧。"
@@ -331,6 +361,9 @@ msgstr "教學將在遊戲中顯示"
 msgid "The weapon's timer or angle"
 msgstr "武器的定時或角度"
 
+msgid "They are voting on you!"
+msgstr "大家正在對你投票!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "此遊戲已不存在：主機已離開或關閉了它。"
 
@@ -353,6 +386,13 @@ msgstr "無法連線至中繼伺服器 %s。"
 msgid "Unpacking data"
 msgstr "正在解壓縮資料"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "投票踢出 %s"
+
+msgid "Wait for paused players"
+msgstr "等待暫停的玩家"
+
 msgid "Waiting for the host to start the game"
 msgstr "正在等待主機開始遊戲"
 
@@ -370,6 +410,12 @@ msgstr "風"
 
 msgid "Wind strength and direction."
 msgstr "風力和風向。"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "你被投票踢出了。別介意!"
 
 msgid "characters"
 msgstr "角色"

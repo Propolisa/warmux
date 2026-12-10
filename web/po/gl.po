@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s listos"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s está ausente: seguimos xogando sen el"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s está ausente: agardando %s máis"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s está ausente: agardando... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s saíu da partida"
 
@@ -31,6 +43,14 @@ msgstr "%s marchou; agora o anfitrión es ti"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s perdeu a conexión: agardando a que volva..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s queda na partida"
 
 msgid "(host)"
 msgstr "(anfitrión)"
@@ -147,6 +167,9 @@ msgstr "Máis rápido"
 msgid "Game mode file name"
 msgstr "Nome do ficheiro do modo de xogo"
 
+msgid "Give up waiting after"
+msgstr "Deixar de agardar despois de"
+
 msgid "Hold"
 msgstr "Manter"
 
@@ -173,6 +196,10 @@ msgstr "Únete á miña partida de Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Saltar, saltar alto e saltar cara atrás"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Expulsar a %s?"
 
 msgid "Left click"
 msgstr "Clic esquerdo"
@@ -212,6 +239,9 @@ msgstr "Seguinte equipo personalizado"
 
 msgid "Next tab"
 msgstr "Seguinte lapela"
+
+msgid "No"
+msgstr "Non"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Aínda non hai repeticións gardadas: garda unha despois dunha partida, nos resultados."
@@ -331,6 +361,9 @@ msgstr "O titorial amosarase na partida"
 msgid "The weapon's timer or angle"
 msgstr "O temporizador ou o ángulo da arma"
 
+msgid "They are voting on you!"
+msgstr "Están votando sobre ti!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Esta partida xa non existe: o seu anfitrión deixouna ou pechouna."
 
@@ -353,6 +386,13 @@ msgstr "Non se pode contactar co servidor de retransmisión %s."
 msgid "Unpacking data"
 msgstr "Descomprimindo os datos"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Votar para expulsar a %s"
+
+msgid "Wait for paused players"
+msgstr "Agardar polos xogadores en pausa"
+
 msgid "Waiting for the host to start the game"
 msgstr "Agardando a que o anfitrión inicie a partida"
 
@@ -370,6 +410,12 @@ msgstr "Vento"
 
 msgid "Wind strength and direction."
 msgstr "Forza e dirección do vento."
+
+msgid "Yes"
+msgstr "Si"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Expulsáronte por votación. Sen rancor!"
 
 msgid "characters"
 msgstr "personaxes"

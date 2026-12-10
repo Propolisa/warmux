@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s pronti"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s è assente: si continua senza di lui"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s è assente: attesa ancora %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s è assente: in attesa... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s ha lasciato la partita"
 
@@ -31,6 +43,14 @@ msgstr "%s se n'è andato; ora sei tu l'host"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s ha perso la connessione: in attesa del suo ritorno..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s resta in partita"
 
 msgid "(host)"
 msgstr "(host)"
@@ -147,6 +167,9 @@ msgstr "Più veloce"
 msgid "Game mode file name"
 msgstr "Nome del file della modalità di gioco"
 
+msgid "Give up waiting after"
+msgstr "Smetti di aspettare dopo"
+
 msgid "Hold"
 msgstr "Tieni premuto"
 
@@ -173,6 +196,10 @@ msgstr "Unisciti alla mia partita di Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Salto, salto alto e salto all'indietro"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Espellere %s?"
 
 msgid "Left click"
 msgstr "Clic sinistro"
@@ -212,6 +239,9 @@ msgstr "Squadra personalizzata successiva"
 
 msgid "Next tab"
 msgstr "Scheda successiva"
+
+msgid "No"
+msgstr "No"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ancora nessun replay salvato: salvane uno dopo una partita, nei risultati."
@@ -331,6 +361,9 @@ msgstr "Il tutorial apparirà in gioco"
 msgid "The weapon's timer or angle"
 msgstr "Il timer o l'angolo dell'arma"
 
+msgid "They are voting on you!"
+msgstr "Stanno votando su di te!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Questa partita non esiste più: il suo host l'ha lasciata o chiusa."
 
@@ -353,6 +386,13 @@ msgstr "Impossibile contattare il server relay %s."
 msgid "Unpacking data"
 msgstr "Estrazione dei dati"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Vota per espellere %s"
+
+msgid "Wait for paused players"
+msgstr "Aspetta i giocatori in pausa"
+
 msgid "Waiting for the host to start the game"
 msgstr "In attesa che l'host avvii la partita"
 
@@ -370,6 +410,12 @@ msgstr "Vento"
 
 msgid "Wind strength and direction."
 msgstr "Forza e direzione del vento."
+
+msgid "Yes"
+msgstr "Sì"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Sei stato espulso con un voto. Senza rancore!"
 
 msgid "characters"
 msgstr "personaggi"

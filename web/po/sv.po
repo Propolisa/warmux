@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s redo"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s är borta: vi spelar vidare utan dem"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s är borta: väntar %s till"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s är borta: väntar... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s lämnade spelet"
 
@@ -31,6 +43,14 @@ msgstr "%s gick; du är nu värd"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s tappade anslutningen: väntar på att de kommer tillbaka..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s stannar i spelet"
 
 msgid "(host)"
 msgstr "(värd)"
@@ -147,6 +167,9 @@ msgstr "Snabbare"
 msgid "Game mode file name"
 msgstr "Filnamn för spelläget"
 
+msgid "Give up waiting after"
+msgstr "Sluta vänta efter"
+
 msgid "Hold"
 msgstr "Håll"
 
@@ -173,6 +196,10 @@ msgstr "Häng med i mitt Warmux-spel"
 
 msgid "Jump, high jump and back jump"
 msgstr "Hopp, högt hopp och bakåthopp"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Sparka ut %s?"
 
 msgid "Left click"
 msgstr "Vänsterklick"
@@ -212,6 +239,9 @@ msgstr "Nästa egna lag"
 
 msgid "Next tab"
 msgstr "Nästa flik"
+
+msgid "No"
+msgstr "Nej"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ingen repris sparad än: spara en efter ett spel, i resultaten."
@@ -331,6 +361,9 @@ msgstr "Genomgången visas i spelet"
 msgid "The weapon's timer or angle"
 msgstr "Vapnets timer eller vinkel"
 
+msgid "They are voting on you!"
+msgstr "De röstar om dig!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Det här spelet finns inte längre: värden lämnade eller stängde det."
 
@@ -353,6 +386,13 @@ msgstr "Kan inte kontakta reläservern %s."
 msgid "Unpacking data"
 msgstr "Packar upp data"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Rösta för att sparka ut %s"
+
+msgid "Wait for paused players"
+msgstr "Vänta på pausade spelare"
+
 msgid "Waiting for the host to start the game"
 msgstr "Väntar på att värden startar spelet"
 
@@ -370,6 +410,12 @@ msgstr "Vind"
 
 msgid "Wind strength and direction."
 msgstr "Vindens styrka och riktning."
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Du blev utröstad. Inget personligt!"
 
 msgid "characters"
 msgstr "figurer"

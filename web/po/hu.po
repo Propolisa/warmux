@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s kész"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s nincs itt: nélküle játszunk tovább"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s nincs itt: még %s várakozás"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s nincs itt: várakozás... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s kilépett a játékból"
 
@@ -31,6 +43,14 @@ msgstr "%s kilépett; most te vagy a házigazda"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s elvesztette a kapcsolatot: várakozás a visszatérésére..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s perc"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s a játékban marad"
 
 msgid "(host)"
 msgstr "(házigazda)"
@@ -147,6 +167,9 @@ msgstr "Gyorsabban"
 msgid "Game mode file name"
 msgstr "A játékmód fájlneve"
 
+msgid "Give up waiting after"
+msgstr "Várakozás feladása ennyi után:"
+
 msgid "Hold"
 msgstr "Nyomva tartás"
 
@@ -173,6 +196,10 @@ msgstr "Játssz velem Warmuxot"
 
 msgid "Jump, high jump and back jump"
 msgstr "Ugrás, magasugrás és hátraugrás"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Kirúgod: %s?"
 
 msgid "Left click"
 msgstr "Bal kattintás"
@@ -212,6 +239,9 @@ msgstr "Következő saját csapat"
 
 msgid "Next tab"
 msgstr "Következő fül"
+
+msgid "No"
+msgstr "Nem"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Még nincs mentett visszajátszás: ments egyet egy játék után, az eredményeknél."
@@ -331,6 +361,9 @@ msgstr "A bemutató játék közben jelenik meg"
 msgid "The weapon's timer or angle"
 msgstr "A fegyver időzítője vagy szöge"
 
+msgid "They are voting on you!"
+msgstr "Rólad szavaznak!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ez a játék már nem létezik: a gazdája kilépett belőle vagy bezárta."
 
@@ -353,6 +386,13 @@ msgstr "Nem sikerült kapcsolódni a közvetítő szerverhez: %s."
 msgid "Unpacking data"
 msgstr "Adatok kicsomagolása"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Szavazás %s kirúgásáról"
+
+msgid "Wait for paused players"
+msgstr "Várakozás a szüneteltető játékosokra"
+
 msgid "Waiting for the host to start the game"
 msgstr "Várakozás, hogy a házigazda elindítsa a játékot"
 
@@ -370,6 +410,12 @@ msgstr "Szél"
 
 msgid "Wind strength and direction."
 msgstr "A szél ereje és iránya."
+
+msgid "Yes"
+msgstr "Igen"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Kiszavaztak. Semmi harag!"
 
 msgid "characters"
 msgstr "karakterek"

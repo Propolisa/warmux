@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s valmis"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s on eemal: mängime ilma temata edasi"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s on eemal: ootame veel %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s on eemal: ootame... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s lahkus mängust"
 
@@ -31,6 +43,14 @@ msgstr "%s lahkus; nüüd oled host sina"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s kaotas ühenduse: ootame, kuni ta naaseb..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s jääb mängu"
 
 msgid "(host)"
 msgstr "(host)"
@@ -147,6 +167,9 @@ msgstr "Kiiremini"
 msgid "Game mode file name"
 msgstr "Mängurežiimi failinimi"
 
+msgid "Give up waiting after"
+msgstr "Lõpeta ootamine pärast"
+
 msgid "Hold"
 msgstr "Hoidmine"
 
@@ -173,6 +196,10 @@ msgstr "Tule minu Warmuxi mängu"
 
 msgid "Jump, high jump and back jump"
 msgstr "Hüpe, kõrgushüpe ja tagurpidi hüpe"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Visata %s välja?"
 
 msgid "Left click"
 msgstr "Vasak klõps"
@@ -212,6 +239,9 @@ msgstr "Järgmine oma meeskond"
 
 msgid "Next tab"
 msgstr "Järgmine kaart"
+
+msgid "No"
+msgstr "Ei"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ühtegi kordust pole veel salvestatud: salvesta üks pärast mängu, tulemuste juures."
@@ -331,6 +361,9 @@ msgstr "Juhend ilmub mängus"
 msgid "The weapon's timer or angle"
 msgstr "Relva taimer või nurk"
 
+msgid "They are voting on you!"
+msgstr "Sinu üle hääletatakse!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Seda mängu pole enam: selle host lahkus või sulges selle."
 
@@ -353,6 +386,13 @@ msgstr "Releeserveriga %s ei saa ühendust."
 msgid "Unpacking data"
 msgstr "Andmete lahtipakkimine"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Hääleta %s väljaviskamise poolt"
+
+msgid "Wait for paused players"
+msgstr "Oota pausil mängijaid"
+
 msgid "Waiting for the host to start the game"
 msgstr "Ootan, et host mängu alustaks"
 
@@ -370,6 +410,12 @@ msgstr "Tuul"
 
 msgid "Wind strength and direction."
 msgstr "Tuule tugevus ja suund."
+
+msgid "Yes"
+msgstr "Jah"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Sind hääletati välja. Ära pahanda!"
 
 msgid "characters"
 msgstr "tegelaskujud"

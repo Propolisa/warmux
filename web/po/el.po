@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "Έτοιμοι: %s / %s"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "Ο/Η %s λείπει: συνεχίζουμε χωρίς αυτόν"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "Ο/Η %s λείπει: αναμονή ακόμα %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "Ο/Η %s λείπει: αναμονή... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "Ο/Η %s έφυγε από το παιχνίδι"
 
@@ -31,6 +43,14 @@ msgstr "Ο/Η %s έφυγε· τώρα οικοδεσπότης είστε εσ�
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "Ο/Η %s έχασε τη σύνδεση: αναμονή για την επιστροφή του..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s λεπ."
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "Ο/Η %s μένει στο παιχνίδι"
 
 msgid "(host)"
 msgstr "(οικοδεσπότης)"
@@ -147,6 +167,9 @@ msgstr "Γρηγορότερα"
 msgid "Game mode file name"
 msgstr "Όνομα αρχείου κατάστασης παιχνιδιού"
 
+msgid "Give up waiting after"
+msgstr "Τέλος αναμονής μετά από"
+
 msgid "Hold"
 msgstr "Κράτημα"
 
@@ -173,6 +196,10 @@ msgstr "Έλα στο παιχνίδι μου στο Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Άλμα, ψηλό άλμα και άλμα προς τα πίσω"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Αποβολή του/της %s;"
 
 msgid "Left click"
 msgstr "Αριστερό κλικ"
@@ -212,6 +239,9 @@ msgstr "Επόμενη προσαρμοσμένη ομάδα"
 
 msgid "Next tab"
 msgstr "Επόμενη καρτέλα"
+
+msgid "No"
+msgstr "Όχι"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Δεν υπάρχει ακόμα αποθηκευμένη επανάληψη: αποθηκεύστε μία μετά από ένα παιχνίδι, στα αποτελέσματα."
@@ -331,6 +361,9 @@ msgstr "Ο οδηγός θα εμφανιστεί στο παιχνίδι"
 msgid "The weapon's timer or angle"
 msgstr "Το χρονόμετρο ή η γωνία του όπλου"
 
+msgid "They are voting on you!"
+msgstr "Ψηφίζουν για εσένα!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Αυτό το παιχνίδι δεν υπάρχει πια: ο οικοδεσπότης του έφυγε ή το έκλεισε."
 
@@ -353,6 +386,13 @@ msgstr "Αδύνατη η επικοινωνία με τον διακομιστ�
 msgid "Unpacking data"
 msgstr "Αποσυμπίεση δεδομένων"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Ψήφισε για αποβολή του/της %s"
+
+msgid "Wait for paused players"
+msgstr "Αναμονή για παίκτες σε παύση"
+
 msgid "Waiting for the host to start the game"
 msgstr "Αναμονή για να ξεκινήσει ο οικοδεσπότης το παιχνίδι"
 
@@ -370,6 +410,12 @@ msgstr "Άνεμος"
 
 msgid "Wind strength and direction."
 msgstr "Ένταση και κατεύθυνση του ανέμου."
+
+msgid "Yes"
+msgstr "Ναι"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Αποβλήθηκες με ψηφοφορία. Χωρίς παρεξήγηση!"
 
 msgid "characters"
 msgstr "χαρακτήρες"

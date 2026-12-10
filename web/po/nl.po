@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s klaar"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s is weg: we spelen zonder hen verder"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s is weg: nog %s wachten"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s is weg: wachten... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s heeft het spel verlaten"
 
@@ -31,6 +43,14 @@ msgstr "%s is weg; jij bent nu de host"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s heeft de verbinding verloren: wachten tot die terugkomt..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s blijft in het spel"
 
 msgid "(host)"
 msgstr "(host)"
@@ -147,6 +167,9 @@ msgstr "Sneller"
 msgid "Game mode file name"
 msgstr "Bestandsnaam van de spelmodus"
 
+msgid "Give up waiting after"
+msgstr "Stop met wachten na"
+
 msgid "Hold"
 msgstr "Vasthouden"
 
@@ -173,6 +196,10 @@ msgstr "Speel mee in mijn Warmux-spel"
 
 msgid "Jump, high jump and back jump"
 msgstr "Sprong, hoge sprong en achterwaartse sprong"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "%s eruit gooien?"
 
 msgid "Left click"
 msgstr "Linkerklik"
@@ -212,6 +239,9 @@ msgstr "Volgend eigen team"
 
 msgid "Next tab"
 msgstr "Volgend tabblad"
+
+msgid "No"
+msgstr "Nee"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Nog geen replay opgeslagen: sla er een op na een spel, bij de resultaten."
@@ -331,6 +361,9 @@ msgstr "De rondleiding verschijnt in het spel"
 msgid "The weapon's timer or angle"
 msgstr "De timer of hoek van het wapen"
 
+msgid "They are voting on you!"
+msgstr "Er wordt over jou gestemd!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Dit spel bestaat niet meer: de host heeft het verlaten of gesloten."
 
@@ -353,6 +386,13 @@ msgstr "Kan de relayserver %s niet bereiken."
 msgid "Unpacking data"
 msgstr "Data uitpakken"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Stem om %s eruit te gooien"
+
+msgid "Wait for paused players"
+msgstr "Wacht op gepauzeerde spelers"
+
 msgid "Waiting for the host to start the game"
 msgstr "Wachten tot de host het spel start"
 
@@ -370,6 +410,12 @@ msgstr "Wind"
 
 msgid "Wind strength and direction."
 msgstr "Windkracht en -richting."
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Je bent weggestemd. Niets persoonlijks!"
 
 msgid "characters"
 msgstr "karakters"

@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s pretaj"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s forestas: ni ludas plu sen li"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s forestas: atendante ankoraŭ %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s forestas: atendante... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s forlasis la ludon"
 
@@ -31,6 +43,14 @@ msgstr "%s foriris; nun vi estas la gastiganto"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s perdis la konekton: atendante ĝian revenon..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s restas en la ludo"
 
 msgid "(host)"
 msgstr "(gastiganto)"
@@ -147,6 +167,9 @@ msgstr "Pli rapide"
 msgid "Game mode file name"
 msgstr "Dosiernomo de la ludmodo"
 
+msgid "Give up waiting after"
+msgstr "Ĉesi atendi post"
+
 msgid "Hold"
 msgstr "Teni"
 
@@ -173,6 +196,10 @@ msgstr "Aliĝu al mia Warmux-ludo"
 
 msgid "Jump, high jump and back jump"
 msgstr "Salto, supersalto kaj malantaŭen-salto"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Elpeli %s?"
 
 msgid "Left click"
 msgstr "Maldekstra klako"
@@ -212,6 +239,9 @@ msgstr "Sekva propra teamo"
 
 msgid "Next tab"
 msgstr "Sekva langeto"
+
+msgid "No"
+msgstr "Ne"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ankoraŭ neniu konservita reludo: konservu iun post ludo, en la rezultoj."
@@ -331,6 +361,9 @@ msgstr "La gvidilo aperos dum la ludo"
 msgid "The weapon's timer or angle"
 msgstr "La tempigilo aŭ angulo de la armilo"
 
+msgid "They are voting on you!"
+msgstr "Oni voĉdonas pri vi!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ĉi tiu ludo ne plu ekzistas: ĝia gastiganto foriris aŭ fermis ĝin."
 
@@ -353,6 +386,13 @@ msgstr "Ne eblas kontakti la relajsan servilon %s."
 msgid "Unpacking data"
 msgstr "Malpakante datumojn"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Voĉdoni por elpeli %s"
+
+msgid "Wait for paused players"
+msgstr "Atendi paŭzintajn ludantojn"
+
 msgid "Waiting for the host to start the game"
 msgstr "Atendante, ke la gastiganto lanĉu la ludon"
 
@@ -370,6 +410,12 @@ msgstr "Vento"
 
 msgid "Wind strength and direction."
 msgstr "Forto kaj direkto de la vento."
+
+msgid "Yes"
+msgstr "Jes"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Vi estis elvoĉdonita. Sen rankoro!"
 
 msgid "characters"
 msgstr "roluloj"

@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s 準備完了"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s は離席中: 抜きで続行"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s は離席中: あと %s 待機"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s は離席中: 待機中... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s がゲームから退出しました"
 
@@ -31,6 +43,14 @@ msgstr "%s が退出しました。あなたが新しいホストです"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s の接続が切れました: 戻ってくるのを待っています..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s 分"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s はゲームに残ります"
 
 msgid "(host)"
 msgstr "(ホスト)"
@@ -147,6 +167,9 @@ msgstr "速く"
 msgid "Game mode file name"
 msgstr "ゲームモードのファイル名"
 
+msgid "Give up waiting after"
+msgstr "待機をやめるまで"
+
 msgid "Hold"
 msgstr "長押し"
 
@@ -173,6 +196,10 @@ msgstr "Warmux で一緒に遊ぼう"
 
 msgid "Jump, high jump and back jump"
 msgstr "ジャンプ、ハイジャンプ、バックジャンプ"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "%s をキックしますか?"
 
 msgid "Left click"
 msgstr "左クリック"
@@ -212,6 +239,9 @@ msgstr "次のカスタムチーム"
 
 msgid "Next tab"
 msgstr "次のタブ"
+
+msgid "No"
+msgstr "いいえ"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "保存されたリプレイはまだありません。ゲームの後、結果画面で保存できます。"
@@ -331,6 +361,9 @@ msgstr "チュートリアルはゲーム中に表示されます"
 msgid "The weapon's timer or angle"
 msgstr "武器のタイマーまたは角度"
 
+msgid "They are voting on you!"
+msgstr "あなたについて投票中!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "このゲームはもうありません: ホストが退出したか、閉じました。"
 
@@ -353,6 +386,13 @@ msgstr "中継サーバー %s に接続できません。"
 msgid "Unpacking data"
 msgstr "データを展開中"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "%s のキックに投票"
+
+msgid "Wait for paused players"
+msgstr "一時停止中のプレイヤーを待つ"
+
 msgid "Waiting for the host to start the game"
 msgstr "ホストがゲームを始めるのを待っています"
 
@@ -370,6 +410,12 @@ msgstr "風"
 
 msgid "Wind strength and direction."
 msgstr "風の強さと向き。"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "投票で退出になりました。恨みっこなし!"
 
 msgid "characters"
 msgstr "キャラクター"

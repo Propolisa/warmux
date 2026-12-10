@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s lé prêt"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s pa la: nou ka jwé san li"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s pa la: nou ka atann %s ankò"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s pa la: nou ka atann... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s la quitte la partie"
 
@@ -31,6 +43,14 @@ msgstr "%s la parti ; astèr ou lé l'hôte"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s pèd koneksyon: nou ka atann li rouvin..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s ka rété an jé-a"
 
 msgid "(host)"
 msgstr "(hôte)"
@@ -147,6 +167,9 @@ msgstr "Pli vite"
 msgid "Game mode file name"
 msgstr "Nom du fichier du mode de jeu"
 
+msgid "Give up waiting after"
+msgstr "Arété atann apré"
+
 msgid "Hold"
 msgstr "Tenir"
 
@@ -173,6 +196,10 @@ msgstr "Vin jwé Warmux épi mwen"
 
 msgid "Jump, high jump and back jump"
 msgstr "Saut, gran saut ek saut en arrière"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Mété %s déwò?"
 
 msgid "Left click"
 msgstr "Clic gauche"
@@ -212,6 +239,9 @@ msgstr "Équipe perso suivante"
 
 msgid "Next tab"
 msgstr "Onglet suivant"
+
+msgid "No"
+msgstr "Non"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Na poin encore replay enregistré : enregistre in après in partie, dann bann résultats."
@@ -331,6 +361,9 @@ msgstr "Le didacticiel sera montré dann le jeu"
 msgid "The weapon's timer or angle"
 msgstr "Minuterie ou angle de l'arme"
 
+msgid "They are voting on you!"
+msgstr "Yo ka voté asou'w!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Jé-tala pa ka egzisté ankò: moun ki té ka risivwè-y kité-y oben fèmé-y."
 
@@ -353,6 +386,13 @@ msgstr "Pa pé kontakté sèvè relè %s."
 msgid "Unpacking data"
 msgstr "Décompression bann données"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Voté pou mété %s déwò"
+
+msgid "Wait for paused players"
+msgstr "Atann jwè ki an poz"
+
 msgid "Waiting for the host to start the game"
 msgstr "Nou attend l'hôte i lance la partie"
 
@@ -370,6 +410,12 @@ msgstr "Vent"
 
 msgid "Wind strength and direction."
 msgstr "Force ek direction du vent."
+
+msgid "Yes"
+msgstr "Wi"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Yo voté pou mété'w déwò. Pa ni rankin!"
 
 msgid "characters"
 msgstr "personnages"

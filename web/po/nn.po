@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s klare"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s er borte: vi spelar vidare utan dei"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s er borte: ventar %s til"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s er borte: ventar... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s forlét spelet"
 
@@ -31,6 +43,14 @@ msgstr "%s gjekk; du er no vert"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s miste sambandet: ventar på at dei kjem tilbake..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s blir i spelet"
 
 msgid "(host)"
 msgstr "(vert)"
@@ -147,6 +167,9 @@ msgstr "Raskare"
 msgid "Game mode file name"
 msgstr "Filnamn for spelmodus"
 
+msgid "Give up waiting after"
+msgstr "Slutt å vente etter"
+
 msgid "Hold"
 msgstr "Hald"
 
@@ -173,6 +196,10 @@ msgstr "Bli med i Warmux-spelet mitt"
 
 msgid "Jump, high jump and back jump"
 msgstr "Hopp, hopp høgt og hopp baklengs"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Kaste ut %s?"
 
 msgid "Left click"
 msgstr "Venstreklikk"
@@ -212,6 +239,9 @@ msgstr "Neste eigne lag"
 
 msgid "Next tab"
 msgstr "Neste fane"
+
+msgid "No"
+msgstr "Nei"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Ingen spelopptak lagra enno: lagra eitt etter eit spel, i resultata."
@@ -331,6 +361,9 @@ msgstr "Gjennomgangen blir vist i spelet"
 msgid "The weapon's timer or angle"
 msgstr "Tidsinnstillinga eller vinkelen til våpenet"
 
+msgid "They are voting on you!"
+msgstr "Dei røystar over deg!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Dette spelet finst ikkje lenger: verten forlét eller lukka det."
 
@@ -353,6 +386,13 @@ msgstr "Kan ikkje kontakte reléserveren %s."
 msgid "Unpacking data"
 msgstr "Pakkar ut data"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Røyst for å kaste ut %s"
+
+msgid "Wait for paused players"
+msgstr "Vent på spelarar på pause"
+
 msgid "Waiting for the host to start the game"
 msgstr "Ventar på at verten startar spelet"
 
@@ -370,6 +410,12 @@ msgstr "Vind"
 
 msgid "Wind strength and direction."
 msgstr "Vindstyrke og -retning."
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Du vart røysta ut. Ikkje ta det ille opp!"
 
 msgid "characters"
 msgstr "spelarar"

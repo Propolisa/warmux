@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "Připraveno: %s / %s"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s je pryč: hrajeme bez něj"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s je pryč: čekáme ještě %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s je pryč: čekáme... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s opustil hru"
 
@@ -31,6 +43,14 @@ msgstr "%s odešel; teď jsi hostitelem ty"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s ztratil spojení: čeká se na jeho návrat..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s zůstává ve hře"
 
 msgid "(host)"
 msgstr "(hostitel)"
@@ -147,6 +167,9 @@ msgstr "Rychleji"
 msgid "Game mode file name"
 msgstr "Název souboru herního režimu"
 
+msgid "Give up waiting after"
+msgstr "Přestat čekat po"
+
 msgid "Hold"
 msgstr "Podržení"
 
@@ -173,6 +196,10 @@ msgstr "Přidej se k mé hře Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "Skok, vysoký skok a skok vzad"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Vyhodit hráče %s?"
 
 msgid "Left click"
 msgstr "Levé kliknutí"
@@ -212,6 +239,9 @@ msgstr "Další vlastní tým"
 
 msgid "Next tab"
 msgstr "Další karta"
+
+msgid "No"
+msgstr "Ne"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Zatím žádný uložený záznam: ulož si ho po hře, ve výsledcích."
@@ -331,6 +361,9 @@ msgstr "Průvodce se zobrazí ve hře"
 msgid "The weapon's timer or angle"
 msgstr "Časovač nebo úhel zbraně"
 
+msgid "They are voting on you!"
+msgstr "Hlasuje se o tobě!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Tato hra už neexistuje: její hostitel ji opustil nebo zavřel."
 
@@ -353,6 +386,13 @@ msgstr "Nelze kontaktovat přenosový server %s."
 msgid "Unpacking data"
 msgstr "Rozbalování dat"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Hlasovat o vyhození hráče %s"
+
+msgid "Wait for paused players"
+msgstr "Čekat na pozastavené hráče"
+
 msgid "Waiting for the host to start the game"
 msgstr "Čekání, až hostitel spustí hru"
 
@@ -370,6 +410,12 @@ msgstr "Vítr"
 
 msgid "Wind strength and direction."
 msgstr "Síla a směr větru."
+
+msgid "Yes"
+msgstr "Ano"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Byl jsi vyhlasován ze hry. Bez urážky!"
 
 msgid "characters"
 msgstr "postavy"

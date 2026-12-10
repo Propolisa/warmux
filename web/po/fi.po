@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s valmiina"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s on poissa: pelataan ilman häntä"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s on poissa: odotetaan vielä %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s on poissa: odotetaan... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s poistui pelistä"
 
@@ -31,6 +43,14 @@ msgstr "%s lähti; olet nyt isäntä"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s menetti yhteyden: odotetaan paluuta..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s min"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s jää peliin"
 
 msgid "(host)"
 msgstr "(isäntä)"
@@ -147,6 +167,9 @@ msgstr "Nopeammin"
 msgid "Game mode file name"
 msgstr "Pelitilan tiedostonimi"
 
+msgid "Give up waiting after"
+msgstr "Lopeta odotus kun on kulunut"
+
 msgid "Hold"
 msgstr "Pidä pohjassa"
 
@@ -173,6 +196,10 @@ msgstr "Tule mukaan Warmux-peliini"
 
 msgid "Jump, high jump and back jump"
 msgstr "Hyppy, korkea hyppy ja voltti taakse"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "Potkitaanko %s?"
 
 msgid "Left click"
 msgstr "Vasen napsautus"
@@ -212,6 +239,9 @@ msgstr "Seuraava oma joukkue"
 
 msgid "Next tab"
 msgstr "Seuraava välilehti"
+
+msgid "No"
+msgstr "Ei"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "Tallenteita ei ole vielä: tallenna sellainen pelin jälkeen tuloksista."
@@ -331,6 +361,9 @@ msgstr "Opastus näytetään pelissä"
 msgid "The weapon's timer or angle"
 msgstr "Aseen ajastin tai kulma"
 
+msgid "They are voting on you!"
+msgstr "Sinusta äänestetään!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Tätä peliä ei enää ole: sen isäntä poistui tai sulki sen."
 
@@ -353,6 +386,13 @@ msgstr "Välityspalvelimeen %s ei saada yhteyttä."
 msgid "Unpacking data"
 msgstr "Puretaan tietoja"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "Äänestä %s ulos"
+
+msgid "Wait for paused players"
+msgstr "Odota tauolla olevia pelaajia"
+
 msgid "Waiting for the host to start the game"
 msgstr "Odotetaan, että isäntä aloittaa pelin"
 
@@ -370,6 +410,12 @@ msgstr "Tuuli"
 
 msgid "Wind strength and direction."
 msgstr "Tuulen voimakkuus ja suunta."
+
+msgid "Yes"
+msgstr "Kyllä"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "Sinut äänestettiin ulos. Ei pahalla!"
 
 msgid "characters"
 msgstr "hahmot"

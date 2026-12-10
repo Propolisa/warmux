@@ -13,6 +13,18 @@ msgid "%s / %s ready"
 msgstr "%s / %s מוכנים"
 
 #, c-format
+msgid "%s is away: playing on without them"
+msgstr "%s לא כאן: ממשיכים לשחק בלעדיו"
+
+#, c-format
+msgid "%s is away: waiting %s more"
+msgstr "%s לא כאן: ממתינים עוד %s"
+
+#, c-format
+msgid "%s is away: waiting... %s"
+msgstr "%s לא כאן: ממתינים... %s"
+
+#, c-format
 msgid "%s left the game"
 msgstr "%s עזב את המשחק"
 
@@ -31,6 +43,14 @@ msgstr "%s עזב; כעת אתה המארח"
 #, c-format
 msgid "%s lost connection: waiting for them to come back..."
 msgstr "%s איבד את החיבור: ממתינים לחזרתו..."
+
+#, c-format
+msgid "%s min"
+msgstr "%s דק׳"
+
+#, c-format
+msgid "%s stays in the game"
+msgstr "%s נשאר במשחק"
 
 msgid "(host)"
 msgstr "(מארח)"
@@ -147,6 +167,9 @@ msgstr "מהר יותר"
 msgid "Game mode file name"
 msgstr "שם הקובץ של מצב המשחק"
 
+msgid "Give up waiting after"
+msgstr "להפסיק להמתין אחרי"
+
 msgid "Hold"
 msgstr "החזקה"
 
@@ -173,6 +196,10 @@ msgstr "בואו לשחק איתי Warmux"
 
 msgid "Jump, high jump and back jump"
 msgstr "קפיצה, קפיצה גבוהה וקפיצה לאחור"
+
+#, c-format
+msgid "Kick %s?"
+msgstr "להעיף את %s?"
 
 msgid "Left click"
 msgstr "לחיצה שמאלית"
@@ -212,6 +239,9 @@ msgstr "הצוות המותאם הבא"
 
 msgid "Next tab"
 msgstr "הלשונית הבאה"
+
+msgid "No"
+msgstr "לא"
 
 msgid "No replay saved yet: save one after a game, in the results."
 msgstr "עדיין לא נשמר שידור חוזר: שמור אחד אחרי משחק, בתוצאות."
@@ -331,6 +361,9 @@ msgstr "ההדרכה תוצג במשחק"
 msgid "The weapon's timer or angle"
 msgstr "הטיימר או הזווית של כלי הנשק"
 
+msgid "They are voting on you!"
+msgstr "מצביעים עליך!"
+
 msgid "This game no longer exists: its host left or closed it."
 msgstr "המשחק הזה כבר לא קיים: המארח שלו עזב או סגר אותו."
 
@@ -353,6 +386,13 @@ msgstr "לא ניתן ליצור קשר עם שרת הממסר %s."
 msgid "Unpacking data"
 msgstr "פורס נתונים"
 
+#, c-format
+msgid "Vote to kick %s"
+msgstr "הצבעה להעפת %s"
+
+msgid "Wait for paused players"
+msgstr "להמתין לשחקנים בהשהיה"
+
 msgid "Waiting for the host to start the game"
 msgstr "ממתין שהמארח יתחיל את המשחק"
 
@@ -370,6 +410,12 @@ msgstr "רוח"
 
 msgid "Wind strength and direction."
 msgstr "עוצמת הרוח וכיוונה."
+
+msgid "Yes"
+msgstr "כן"
+
+msgid "You were voted out. No hard feelings!"
+msgstr "הוצאת בהצבעה. בלי טינה!"
 
 msgid "characters"
 msgstr "דמויות"
