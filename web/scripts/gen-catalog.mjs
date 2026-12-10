@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, copyFileSync, statSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
@@ -38,7 +39,9 @@ function useArt(rel) {
   if (!existsSync(join(data, rel))) return null
   copy(join(data, rel), join(assets, rel))
   const hd = [rel, rel.replace(/\.\w+$/, '.webp')].find((r) => existsSync(join(pub, 'hd', r)))
-  return (art[rel] = hd ? `hd/${hd}` : `assets/${rel}`)
+  const file = hd ? `hd/${hd}` : `assets/${rel}`
+  // Same name, new content across builds: the URL carries a content hash.
+  return (art[rel] = `${file}?v=${createHash('sha256').update(readFileSync(join(pub, file))).digest('hex').slice(0, 8)}`)
 }
 const dirs = (p) => readdirSync(p).filter((d) => statSync(join(p, d)).isDirectory()).sort()
 

@@ -5,17 +5,25 @@
 // stalled download is retried, and everyone watching is told.
 
 export interface Pack { name: string; map?: string; size: number }
-export interface Manifest { packs: Pack[]; wasm: { size: number } }
+export interface Manifest { packs: Pack[]; wasm: { size: number }; version: string }
 
-export const engineUrl = (file: string) => new URL(`engine/${file}`, document.baseURI).href
+// Engine files keep their names across builds, so their URLs carry the
+// build's content hash: no cache (HTTP or service worker) serves a stale one.
+let version = ''
+export const engineUrl = (file: string) => new URL(`engine/${file}${version && `?v=${version}`}`, document.baseURI).href
 
 const STALL_MS = 8000 // no byte for this long: retry
 const RETRIES = 3
 
 let manifest: Promise<Manifest | null> | undefined
 /** packs.json, or null when no engine was built (development without wasm). */
-export const getManifest = () => (manifest ??= fetch(engineUrl('packs.json')).then(
-  async (r): Promise<Manifest | null> => (r.ok ? r.json() : r.status === 404 ? null : Promise.reject(new Error(`packs.json: HTTP ${r.status}`))),
+export const getManifest = () => (manifest ??= fetch(engineUrl('packs.json'), { cache: 'no-cache' }).then(
+  async (r): Promise<Manifest | null> => {
+    if (!r.ok) return r.status === 404 ? null : Promise.reject(new Error(`packs.json: HTTP ${r.status}`))
+    const m: Manifest = await r.json()
+    version = m.version
+    return m
+  },
   () => null,
 ))
 

@@ -23,6 +23,10 @@ if [ ! -f "$OUT/packs.json" ] || [ -n "$(find data po "$ROOT/scripts/pack-data.m
   node "$ROOT/scripts/pack-data.mjs" "$OUT"
 fi
 # The engine's size, so the client's progress bar knows every byte to come.
-node -e 'const [f, w] = process.argv.slice(1), fs = require("fs"), m = JSON.parse(fs.readFileSync(f));
-  m.wasm = { size: fs.statSync(w).size }; fs.writeFileSync(f, JSON.stringify(m, null, 1))' "$OUT/packs.json" "$OUT/warmux.wasm"
+# packs.json also gets the content hash of every engine file (cache busting).
+node -e 'const [f, w] = process.argv.slice(1), fs = require("fs"), path = require("path"), m = JSON.parse(fs.readFileSync(f));
+  const hash = require("crypto").createHash("sha256"), dir = path.dirname(f);
+  for (const n of fs.readdirSync(dir).filter((n) => n !== "packs.json").sort()) hash.update(n).update(fs.readFileSync(path.join(dir, n)));
+  m.wasm = { size: fs.statSync(w).size }; m.version = hash.digest("hex").slice(0, 12);
+  fs.writeFileSync(f, JSON.stringify(m, null, 1) + "\n")' "$OUT/packs.json" "$OUT/warmux.wasm"
 ls -l "$OUT/warmux.js" "$OUT/warmux.wasm"

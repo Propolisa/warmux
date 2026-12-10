@@ -33,7 +33,7 @@ export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode:
 
 export const catalog = ref<Catalog | null>(null)
 export const catalogError = ref('')
-fetch('catalog.json')
+fetch('catalog.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`catalog.json: ${r.status}`))))
   .then((c: Catalog) => { catalog.value = c; ensureTeams(c) })
   .catch((e) => (catalogError.value = String(e)))
