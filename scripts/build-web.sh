@@ -22,4 +22,7 @@ cp build-web/src/warmux.js build-web/src/warmux.wasm "$OUT/"
 if [ ! -f "$OUT/packs.json" ] || [ -n "$(find data po "$ROOT/scripts/pack-data.mjs" -newer "$OUT/packs.json" -print -quit)" ]; then
   node "$ROOT/scripts/pack-data.mjs" "$OUT"
 fi
+# The engine's size, so the client's progress bar knows every byte to come.
+node -e 'const [f, w] = process.argv.slice(1), fs = require("fs"), m = JSON.parse(fs.readFileSync(f));
+  m.wasm = { size: fs.statSync(w).size }; fs.writeFileSync(f, JSON.stringify(m, null, 1))' "$OUT/packs.json" "$OUT/warmux.wasm"
 ls -l "$OUT/warmux.js" "$OUT/warmux.wasm"

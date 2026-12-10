@@ -3,6 +3,8 @@
 #ifndef WARMUX_WEB_BRIDGE_H
 #define WARMUX_WEB_BRIDGE_H
 
+#include <string>
+
 namespace web {
 
 // Yields to the browser once a frame is presented (Asyncify).
@@ -21,6 +23,15 @@ void ApplyGameRules();
 // Shows an in-game menu of the UI ("pause", "help", "options") until the
 // player resumes; true when they quit the game instead.
 bool ShowMenu(const char* name);
+/** In long loading loops: lets the page repaint (progress bar) every ~100 ms of work.
+ *  A no-op natively, so callers need no #ifdef. */
+#ifdef __EMSCRIPTEN__
+void Breathe();
+#else
+inline void Breathe() {}
+#endif
+/** One of the game's loading steps (LoadingScreen::StartLoading) for the progress bar. */
+void LoadingStep(unsigned step, unsigned steps, const std::string& label);
 
 }
 

@@ -27,6 +27,9 @@
 #include "graphic/text.h"
 #include "graphic/video.h"
 #include "tool/resource_manager.h"
+#ifdef __EMSCRIPTEN__
+# include "web/bridge.h"
+#endif
 
 LoadingScreen::LoadingScreen(int icon_count):
   icon_count(icon_count)
@@ -81,6 +84,9 @@ void LoadingScreen::StartLoading(uint nb, const std::string& resource,
 
   Text tmp(label, white_color, Font::FONT_MEDIUM, Font::FONT_BOLD, true);
   tmp.DrawCenter(Point2i(x+120/2, y+80));
+#ifdef __EMSCRIPTEN__
+  web::LoadingStep(nb, icon_count, label);
+#endif
 
   AppWarmux::GetInstance()->video->Flip();
 }

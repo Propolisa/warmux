@@ -26,6 +26,22 @@ frame is uploaded with `SDL_UpdateTexture` and presented by `SDL_Renderer`
 internal resolution to the device. A later 2.5D layer (Babylon or raw WebGL)
 can consume the same texture without touching game code.
 
+## Frame pacing (render interpolation)
+
+The simulation runs fixed 20 ms steps (deterministic: network lockstep and
+replays depend on it); drawing runs at the display's rate. `Game::MainLoop`
+runs the steps real time has reached (at most 3 per frame, else the game
+slows down), then draws one frame and presents it: natively on vsync (or at
+`max_fps` when presents do not wait), on the web on `requestAnimationFrame`.
+While a frame is drawn (`GameTime::IsDrawing`), physical objects
+(`Physics::GetPos`) and the camera read as where they are between the
+previous and the current step; the simulation only ever sees step values
+(checked by `engine/scripts/determinism-native.sh`). Spawns and teleports call
+`SkipDrawInterpolation()`. Online spectators pause their clock whenever the
+next frame has not arrived (that delay becomes their jitter buffer) and run
+10% fast to shed it once frames stayed queued for a few seconds
+(`Game::PaceSpectator`).
+
 ## Engine on the web
 
 * SDL 1.2 → SDL2 port; the same code builds natively (`cmake`) and for the web

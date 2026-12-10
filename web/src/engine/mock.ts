@@ -15,6 +15,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
   let chargeStart = 0
   const keys: string[] = []
   let customTeams: CustomTeam[] = []
+  let keyBindings = catalog.value?.keyBindings ?? []
 
   const image = (src: string) => Object.assign(new Image(), { src })
 
@@ -79,15 +80,15 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
       const c = catalog.value
       preview = image(c?.maps.find((m) => m.id === s.map)?.preview ?? art('map/random_map.jpg'))
       flags = s.teams.flatMap((t) => c?.teams.find((ct) => ct.id === t.id)?.flag ?? []).map(image)
-      // Simulated pack download so the loading screen is visible.
-      let loaded = 0
+      // The engine's loading steps, simulated so the loading screen is visible.
+      const labels = ['Maps', 'Weapons', 'Teams', 'Sounds']
+      let step = 0
       const tick = setInterval(() => {
-        loaded += 25
-        emit('progress', { label: 'Downloading data', loaded, total: 100 })
-        if (loaded >= 100) { clearInterval(tick); emit('game-started', undefined) }
+        if (++step > labels.length) { clearInterval(tick); emit('game-started', undefined); return }
+        emit('loading', { step, steps: labels.length, label: labels[step - 1] })
       }, 150)
     },
-    catalog: () => ({ gameModes: catalog.value?.gameModes.map((m) => m.id) ?? [], customTeams: [...customTeams] }),
+    catalog: () => ({ gameModes: catalog.value?.gameModes.map((m) => m.id) ?? [], customTeams: [...customTeams], keys: keyBindings }),
     gameMode: () => null,
     command(cmd) {
       if (cmd.type === 'pause' || cmd.type === 'resume') paused = cmd.type === 'pause'
@@ -97,6 +98,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
         customTeams = customTeams.filter((t) => t.name !== old)
         if (cmd.type === 'save-team') customTeams.push({ name: cmd.name, characters: cmd.characters })
       }
+      if (cmd.type === 'set-keys') keyBindings = cmd.keys
       if (cmd.type === 'quit') { setup = null; emit('quit', undefined) }
     },
   }

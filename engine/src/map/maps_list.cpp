@@ -19,6 +19,7 @@
  * Maps list
  *****************************************************************************/
 
+#include "web/bridge.h"
 #include <algorithm>
 #include <sstream>
 #include <iostream>
@@ -328,6 +329,7 @@ MapsList::~MapsList()
 void MapsList::LoadOneMap(const std::string &dir, const std::string &map_name)
 {
   if (map_name[0] == '.' || map_name == "SVN~1") return;
+  web::Breathe();
 
   std::string fullname = dir + map_name;
   if (!DoesFolderExist(fullname))

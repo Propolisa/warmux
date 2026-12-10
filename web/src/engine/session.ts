@@ -3,7 +3,8 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { reactive, watch } from 'vue'
-import { loadEngine, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type ModeConfig, type Results } from './bridge'
+import { watch as watchDownloads } from './loader'
 import { go, settings, view } from '../store'
 import { language } from '../i18n'
 
@@ -13,21 +14,45 @@ export const game = reactive({
   phase: 'loading' as Phase,
   /** In-game menu the engine waits in (while paused). */
   menu: 'pause' as EngineEvents['menu']['name'],
-  progress: { label: '', loaded: 0, total: 0 },
+  /** value: 0..1 of everything the game start waits for; stalled: a download is being retried. */
+  progress: { label: '', value: 0, stalled: false },
   results: null as Results | null,
   error: '',
   mock: false,
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
-export const live = reactive<LiveCatalog & { ready: boolean }>({ ready: false, gameModes: [], customTeams: [] })
+export const live = reactive<LiveCatalog & { ready: boolean }>({ ready: false, gameModes: [], customTeams: [], keys: [] })
 
 let engine: Promise<Engine> | null = null
+
+// The loading bar. Each phase a game start waits for has a share: downloads
+// count real bytes; the others, which report only when they begin and end,
+// creep toward their end while they run (never past it), so the bar never
+// stands still and never claims work that is not done.
+const SHARE = { bytes: 0.55, unpack: 0.05, start: 0.15, steps: 0.25 }
+const now = () => performance.now()
+const boot = { unpack: 0, start: 0, ready: 0 } // when each began (ms); ready ends `start`
+let steps = { at: 0, step: 0, steps: 0, label: '' } // the game's loading step running
+let bytes = { frac: 0, label: '', stalled: false }
+const creep = (since: number, tau: number) => (since ? 0.9 * (1 - Math.exp(-(now() - since) / tau)) : 0)
+const phase = (began: number, ended: number, tau: number) => (ended ? 1 : creep(began, tau))
+
+function refreshProgress() {
+  const value = SHARE.bytes * bytes.frac
+    + SHARE.unpack * phase(boot.unpack, boot.start || boot.ready, 500)
+    + SHARE.start * phase(boot.start, boot.ready, 2000)
+    + SHARE.steps * (steps.steps ? (steps.step - 1 + creep(steps.at, 600)) / steps.steps : 0)
+  const label = steps.label || (bytes.frac < 1 ? bytes.label : boot.ready ? '' : boot.start ? 'Starting engine' : 'Unpacking data')
+  game.progress = { value: Math.max(game.progress.value, Math.min(value, 1)), label, stalled: bytes.stalled }
+}
 
 function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   const d = data as never
   switch (type) {
-    case 'progress': game.progress = d; break
+    case 'stage': boot[(d as EngineEvents['stage']).name] = now(); break
+    case 'ready': boot.ready = now(); break
+    case 'loading': steps = { at: now(), ...(d as EngineEvents['loading']) }; break
     case 'game-started': game.phase = 'playing'; break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
@@ -49,8 +74,18 @@ export function useEngine(): Promise<Engine> {
   return engine
 }
 
+const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
+
+/** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
-  Object.assign(game, { phase: 'loading', results: null, error: '', progress: { label: 'Loading engine', loaded: 0, total: 0 } })
+  Object.assign(game, { phase: 'loading', results: null, error: '', progress: { label: '', value: 0, stalled: false } })
+  steps = { at: 0, step: 0, steps: 0, label: '' }
+  const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
+    bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
+  })
+  const ticker = setInterval(refreshProgress, 100)
+  const stop = watch(() => game.phase, (p) => p !== 'loading' && (clearInterval(ticker), stopWatching(), stop()))
+  refreshProgress()
   try {
     await (await useEngine()).startGame(JSON.parse(JSON.stringify(setup)))
   } catch (err) {
@@ -58,11 +93,14 @@ export async function startGame(setup: GameSetup) {
   }
 }
 
+/** Downloads what a game on `map` needs while the player is still in the menus. */
+export const prepareMap = (map: string) => prefetchMap(map)
+
 export async function command(cmd: Command) {
   if (cmd.type === 'resume') game.phase = 'playing'
   const e = await engine
   e?.command(cmd)
-  if (e && cmd.type.match(/^(save|delete)-/)) Object.assign(live, e.catalog())
+  if (e && cmd.type.match(/^(save|delete|set)-/)) Object.assign(live, e.catalog())
 }
 
 /** A game mode as its file sets it, rules and weapons (null with the mock). */

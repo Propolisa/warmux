@@ -142,6 +142,18 @@ static void RunNetworkGame()
 
 void web::WaitFrame() { yield_to_browser(); }
 
+EM_ASYNC_JS(void, wait_paint, (), { await new Promise(document.hidden ? setTimeout : requestAnimationFrame); });
+// The page's calls into the engine (ccall, see bridge.ts) are synchronous: no yielding inside them.
+EM_JS(int, in_page_call, (), { return Module.inPageCall | 0; });
+void web::Breathe()
+{
+  static double last = 0;
+  if (emscripten_get_now() - last < 100 || in_page_call())
+    return;
+  wait_paint();
+  last = emscripten_get_now();
+}
+
 bool web::WaitForGame()
 {
   static bool ready = false;
@@ -245,6 +257,12 @@ static void ApplyRules(const char* json)
 void web::ApplyGameRules() { ApplyRules(game_rules.c_str()); }
 
 // In-game menus (pause, help, options) are the UI's: show one and wait for
+void web::LoadingStep(unsigned step, unsigned steps, const std::string& label)
+{
+  emit("loading", ("{\"step\":" + std::to_string(step) + ",\"steps\":" + std::to_string(steps)
+                   + ",\"label\":" + Quote(label) + "}").c_str());
+}
+
 // wx_command resume/quit. Returns true when the player quits the game.
 static enum { NO_MENU, IN_MENU, RESUMED, QUIT } menu_state = NO_MENU;
 

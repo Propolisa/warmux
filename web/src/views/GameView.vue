@@ -44,7 +44,7 @@ onBeforeUnmount(() => removeEventListener('keyup', onKey))
 const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
 const winner = computed(() => team(game.results?.winner ?? null))
 const winnerPlayer = computed(() => setup.teams.find((t) => t.id === game.results?.winner)?.name)
-const percent = computed(() => (game.progress.total ? Math.round((game.progress.loaded / game.progress.total) * 100) : 0))
+const percent = computed(() => Math.round(game.progress.value * 1000) / 10)
 </script>
 
 <template>
@@ -54,7 +54,7 @@ const percent = computed(() => (game.progress.total ? Math.round((game.progress.
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
       </div>
-      <p class="label">{{ game.progress.label }}</p>
+      <p class="label">{{ game.progress.stalled ? t('Slow connection, retrying...') : t(game.progress.label) }}</p>
     </div>
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>

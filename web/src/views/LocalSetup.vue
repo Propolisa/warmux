@@ -9,7 +9,7 @@ import TeamBox from '../components/TeamBox.vue'
 import WxQuestion from '../components/WxQuestion.vue'
 import { addTeam, art, catalog, go, MAX_TEAMS, network, setup } from '../store'
 import { play } from '../sound'
-import { command, gameMode, live, useEngine } from '../engine/session'
+import { command, gameMode, live, prepareMap, useEngine } from '../engine/session'
 import { language, t } from '../i18n'
 import type { GameMode, ModeConfig, WeaponConfig, WeaponSetting } from '../engine/bridge'
 
@@ -36,6 +36,7 @@ const selectedMap = computed(() => maps.value.find((m) => m.id === setup.map) ??
 // file (LoadGameMode), whose values stay editable for this game; the engine
 // (started in the background) adds saved modes and the weapon settings.
 useEngine()
+watch(() => setup.map, prepareMap, { immediate: true })
 const modes = computed(() => [...new Set([...c.value.gameModes.map((m) => m.id), ...live.gameModes])].filter((id) => id !== 'skin_viewer'))
 const fromMode = (m: GameMode) => ({
   rules: m.rules, turnDuration: m.turnDuration, initialEnergy: m.initialEnergy, maxEnergy: m.maxEnergy,

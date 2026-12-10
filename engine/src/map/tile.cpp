@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA
  *****************************************************************************/
 
+#include "web/bridge.h"
 #include "map/tile.h"
 #include <SDL.h>
 #include <png.h>
@@ -492,6 +493,7 @@ bool Tile::LoadImage(const std::string& filename,
       item.push_back(&EmptyTile);
 
   for (; i.y < endCell.y; i.y++) {
+    web::Breathe();
     // Empty left border
     for (i.x = 0; i.x<startCell.x; i.x++)
       item.push_back(&EmptyTile);

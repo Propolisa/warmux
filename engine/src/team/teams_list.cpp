@@ -18,6 +18,7 @@
  ******************************************************************************
  * Team handling
  *****************************************************************************/
+#include "web/bridge.h"
 #include <algorithm>
 #include <iostream>
 
@@ -109,6 +110,7 @@ Team& TeamsList::ActiveTeam()
 
 bool TeamsList::LoadOneTeam(const std::string &dir, const std::string &team_name)
 {
+  web::Breathe();
   // Skip '.', '..' and hidden files
   if (team_name[0] == '.' || team_name == "SVN~1")
     return false;

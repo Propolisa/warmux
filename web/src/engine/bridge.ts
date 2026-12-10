@@ -4,6 +4,8 @@
 // Module.onEngineEvent(type, json). The mock engine implements the same
 // Engine interface so every screen works without the wasm build.
 
+import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
+
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
   id: string; name: string; preview: string | null
@@ -11,12 +13,15 @@ export interface MapInfo {
   water: string | null; mines: number
 }
 export interface GameMode extends GameRules { id: string; maxTeams: number; nbCharacters: number }
-export interface KeyBinding { key: string; action: string; shift?: true; control?: true; alt?: true }
+/** `key`: the engine's key name ("" for none), as in its config files. */
+export interface KeyBinding { key: string; action: string; shift?: boolean; control?: boolean; alt?: boolean }
 export interface Catalog {
   version: string
   art: Record<string, string>
   teams: Team[]; maps: MapInfo[]; gameModes: GameMode[]; keyBindings: KeyBinding[]
   weaponIcons: Record<string, string> // weapon id -> engine/data path
+  actions: { action: string; label: string; arg?: number }[] // key binding rows, label a msgid
+  keyNames: string[] // the engine's key names
   languages: { code: string; name: string }[]
   credits: { title: string; sections: { title: string; people: { name: string; nickname: string | null; description: string | null; country: string | null }[] }[] }[]
 }
@@ -46,7 +51,7 @@ export interface Config {
 /** Teams editor entry (team/custom_team.cpp): head commander and 10 character names. */
 export interface CustomTeam { name: string; characters: string[] }
 /** Engine-side data (wx_catalog): what the player created, as opposed to the static catalog. */
-export interface LiveCatalog { gameModes: string[]; customTeams: CustomTeam[] }
+export interface LiveCatalog { gameModes: string[]; customTeams: CustomTeam[]; keys: KeyBinding[] }
 export interface WeaponSetting { name: string; value: number; min: number; bool: boolean }
 export interface WeaponConfig { id: string; name: string; ammo: number; settings: WeaponSetting[] }
 export interface ModeConfig extends GameRules { weapons: WeaponConfig[] }
@@ -54,7 +59,7 @@ export interface ModeConfig extends GameRules { weapons: WeaponConfig[] }
 export interface TeamResult { id: string; name: string; energy: number; alive: boolean }
 export interface Results { winner: string | null; teams: TeamResult[] }
 
-/** Engine → UI events. `progress` comes from the module loader (pack downloads). */
+/** Engine → UI events (`stage` from the module loader, the rest from the engine). */
 export interface EngineEvents {
   ready: void
   'game-started': void
@@ -64,7 +69,10 @@ export interface EngineEvents {
   net: { state: string; message?: string }
   /** The game waits in an in-game menu until `resume` or `quit`. */
   menu: { name: 'pause' | 'help' | 'options' }
-  progress: { label: string; loaded: number; total: number }
+  /** Boot phases after the downloads: unpacking the core data, then the engine starting (until `ready`). */
+  stage: { name: 'unpack' | 'start' }
+  /** One of the game's own loading steps (LoadingScreen), until game-started. */
+  loading: { step: number; steps: number; label: string }
 }
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
@@ -73,6 +81,7 @@ export type Command =
   | { type: 'pause' | 'resume' | 'quit' } | { type: 'weapon'; id: string }
   | ({ type: 'save-team'; previous?: string } & CustomTeam) | { type: 'delete-team'; name: string }
   | { type: 'save-mode'; name: string; mode: string; rules: GameSetup['rules'] }
+  | { type: 'set-keys'; keys: KeyBinding[] }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -87,78 +96,121 @@ export interface Engine {
 }
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
-const engineUrl = (file: string) => new URL(`engine/${file}`, document.baseURI).href
 
-/** Loads the wasm engine (lazily, on first game) or falls back to the mock. */
-// The mock stands in only when asked (?mock) or, in development, when no engine
-// was built (UI work); in a deployed build any failure is shown as it is.
+/** Loads the wasm engine or, only when asked (?mock) or in development without
+ *  an engine build (UI work), the mock; in a deployed build failures show as they are. */
 export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Promise<Engine> {
-  if (!wantMock()) {
-    const res = await fetch(engineUrl('packs.json'))
-    if (res.ok) return loadWasm(canvas, emit, (await res.json()).packs)
-    if (!import.meta.env.DEV) throw new Error(`The game engine is missing from this site (packs.json: ${res.status}).`)
-  }
+  const manifest = wantMock() ? null : await getManifest()
+  if (manifest) return loadWasm(canvas, emit, manifest)
+  if (!wantMock() && !import.meta.env.DEV) throw new Error('The game engine is missing from this site (packs.json).')
   console.info('[warmux] using the mock engine')
   const { createMockEngine } = await import('./mock')
   return createMockEngine(canvas, emit)
 }
 
-// Engine build output (scripts/, see status of the WASM build): warmux.js
-// exports createWarmux; data comes in packs listed in packs.json, each pack
-// <name>.js exporting load(Module). `core` (+ `music`) must be mounted before
-// callMain; a map's pack only before the game that uses it.
-interface Pack { name: string; map?: string; size: number }
+// The map a game will use, drawn ahead for 'random' so its pack can load while
+// the player is still in the menus; startGame clears it for the next game.
+let drawn = ''
+export async function resolveMap(map: string): Promise<string> {
+  if (map !== 'random') return map
+  const maps = (await getManifest())?.packs.filter((p) => p.map).map((p) => p.map!) ?? []
+  return (drawn ||= maps[Math.floor(Math.random() * maps.length)] ?? 'random')
+}
 
-async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, packs: Pack[]): Promise<Engine> {
-  const { default: createWarmux } = await import(/* @vite-ignore */ engineUrl('warmux.js'))
+/** The files a game on `map` waits for, with their sizes (for loader.watch). */
+export async function gameFiles(map: string): Promise<[string, number][]> {
+  const m = await getManifest()
+  if (!m) return []
+  const id = await resolveMap(map)
+  return [['warmux.wasm', m.wasm.size], ...m.packs.filter((p) => p.name === 'core' || p.name === `map-${id}`)
+    .map((p): [string, number] => [`${p.name}.data`, p.size])]
+}
 
+/** Starts downloading what a game on `map` needs while the player is in the menus. */
+export async function prefetchMap(map: string) {
+  for (const [file, size] of await gameFiles(map)) download(file, size).catch(() => {}) // startGame reports failures
+}
+
+// Engine build output (scripts/build-web.sh): warmux.js exports createWarmux;
+// data comes in packs listed in packs.json, each pack <name>.js exporting
+// load(Module), which takes its <name>.data from getPreloadedPackage (our
+// byte-counted download). `core` is mounted before callMain, a map's pack
+// before the game that uses it, music once a game runs.
+async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Manifest): Promise<Engine> {
+  const { packs } = manifest
   let resolveReady!: () => void
-  const ready = new Promise<void>((r) => (resolveReady = r))
-  const module = await createWarmux({
+  const ready = new Promise<void>((resolve) => (resolveReady = resolve))
+  const preloaded = new Map<string, ArrayBuffer>()
+  // Everything in parallel: the core data downloads while the engine streams in and compiles.
+  for (const p of packs.filter((p) => p.name === 'core')) download(`${p.name}.data`, p.size).catch(() => {}) // mount reports failures
+  const { default: createWarmux } = await import(/* @vite-ignore */ engineUrl('warmux.js'))
+  let failed!: (err: unknown) => void
+  const failure = new Promise<never>((_, reject) => (failed = reject))
+  const module = await Promise.race([failure, createWarmux({
     canvas,
+    instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void) {
+      instantiate('warmux.wasm', manifest.wasm.size, imports).then((r) => done(r.instance, r.module), failed)
+      return {} // exports arrive through `done`
+    },
     locateFile: (path: string) => engineUrl(path),
+    getPreloadedPackage: (url: string) => preloaded.get(url.slice(url.lastIndexOf('/') + 1)),
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
       emit(type, json ? JSON.parse(json) : undefined)
     },
-  })
+  })])
 
-  const mounted = new Set<string>()
-  async function mount(names: string[], progress: Listener = emit) {
-    const todo = packs.filter((p) => names.includes(p.name) && !mounted.has(p.name))
-    const total = todo.reduce((n, p) => n + p.size, 0)
-    let loaded = 0
-    for (const p of todo) {
-      progress('progress', { label: p.map ? 'Maps' : 'Data', loaded, total })
-      const { default: load } = await import(/* @vite-ignore */ engineUrl(`${p.name}.js`))
+  // One mount per pack, shared by every caller.
+  const mounted = new Map<string, Promise<void>>()
+  const mount = (name: string): Promise<void> => {
+    const pack = packs.find((p) => p.name === name)
+    if (!pack) return Promise.resolve()
+    if (!mounted.has(name)) mounted.set(name, (async () => {
+      const [{ default: load }, data] = await Promise.all([
+        import(/* @vite-ignore */ engineUrl(`${name}.js`)),
+        download(`${name}.data`, pack.size),
+      ])
+      preloaded.set(`${name}.data`, data)
+      if (name === 'core') emit('stage', { name: 'unpack' })
       await load(module)
-      mounted.add(p.name)
-      loaded += p.size
-    }
-    progress('progress', { label: '', loaded: total, total })
+      preloaded.delete(`${name}.data`) // its files now live in the engine's file system
+    })())
+    return mounted.get(name)!
   }
 
-  await mount(['core'])
+  await mount('core')
+  emit('stage', { name: 'start' })
   module.callMain([])
   await ready
-  const call = (name: string, arg: unknown) => module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
-  // Music is the largest pack and optional: it streams in after start, quietly,
-  // and the engine starts the playlist it was asked for once it lands.
-  mount(['music'], () => {}).then(() => call('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err))
+  const call = (name: string, arg: unknown) => {
+    module.inPageCall = (module.inPageCall | 0) + 1 // the engine must not yield inside (web::Breathe)
+    try {
+      return module.ccall(name, 'string', ['string'], [typeof arg === 'string' ? arg : JSON.stringify(arg)])
+    } finally {
+      module.inPageCall--
+    }
+  }
+  // Music is the largest pack and optional: it streams in once a game runs (so
+  // it never competes with the game's own data), and the engine starts the
+  // playlist it was asked for when it lands.
+  let music: Promise<void> | undefined
+  const loadMusic = () => (music ??= mount('music')
+    .then(() => call('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err)))
 
   return {
     mock: false,
     async setConfig(config) {
       // The language's catalog, and the CJK font the engine picks for ja/zh
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
-      await mount([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])], () => {})
+      await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
       call('wx_set_config', config)
     },
     async startGame(setup) {
-      const maps = packs.filter((p) => p.map).map((p) => p.map!)
-      const map = setup.map === 'random' ? maps[Math.floor(Math.random() * maps.length)] : setup.map
-      await mount([`map-${map}`])
+      const map = await resolveMap(setup.map)
+      drawn = ''
+      await mount(`map-${map}`)
       call('wx_start_game', { ...setup, map })
+      loadMusic()
     },
     command: (cmd) => call('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),
