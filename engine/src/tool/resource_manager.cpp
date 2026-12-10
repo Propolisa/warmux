@@ -145,6 +145,13 @@ Surface ResourceManager::LoadImage(const std::string& filename,
                                    bool alpha, bool set_colorkey, Uint32 colorkey) const
 {
   web::Breathe(); // menus and game starts load many images in a row
+#ifdef __EMSCRIPTEN__
+  if (!set_colorkey) {
+    Surface decoded = Surface::Decode(filename, alpha);
+    if (!decoded.IsNull())
+      return decoded;
+  }
+#endif
   Surface surface(filename.c_str());
 
   if (set_colorkey)

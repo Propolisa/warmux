@@ -318,6 +318,7 @@ EM_ASYNC_JS(void, wait_paint, (), { await new Promise(document.hidden ? setTimeo
 // yielding inside them. Each export holds a PageCall while it runs.
 static int page_calls = 0;
 struct PageCall { PageCall() { page_calls++; } ~PageCall() { page_calls--; } };
+bool web::InPageCall() { return page_calls; }
 void web::Breathe()
 {
   static double last = 0;

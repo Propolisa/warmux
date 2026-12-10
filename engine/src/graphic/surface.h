@@ -160,6 +160,11 @@ public:
   int FillRect(const Rectanglei &dstRect, const Color &color) const;
 
   int ImgLoad(const std::string& filename);
+#ifdef __EMSCRIPTEN__
+  // A large image decoded by the browser (web::DecodeImage), already in the
+  // display format, with alpha or not; a NULL surface when it was not.
+  static Surface Decode(const std::string& filename, bool alpha);
+#endif
   bool ImgSave(const std::string& filename, bool bmp=false);
   Surface RotoZoom(Double angle, Double zoomx, Double zoomy);
   Surface DisplayFormatAlpha();

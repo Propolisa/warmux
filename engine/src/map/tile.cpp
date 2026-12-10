@@ -400,11 +400,17 @@ void Tile::SetPreviewSizeDelta(int delta)
   CheckPreview(true);
 }
 
-static void read_png_rows(png_structp png_ptr, uint8_t *buffer,
-                          uint height, int stride)
+// Rows from libpng, or from the whole image when the browser decoded it
+static void read_png_rows(png_structp png_ptr, const uint8_t *&decoded, int width,
+                          uint8_t *buffer, uint height, int stride)
 {
   while (height--) {
-    png_read_row(png_ptr, buffer, NULL);
+    if (decoded) {
+      memcpy(buffer, decoded, width*4);
+      decoded += width*4;
+    } else {
+      png_read_row(png_ptr, buffer, NULL);
+    }
     buffer += stride;
   }
 }
@@ -424,6 +430,15 @@ bool Tile::LoadImage(const std::string& filename,
   Point2i      i, world_size;
   uint8_t     *dst;
   int          width, height, pitch, color_type, depth, has_tRNS;
+  uint8_t     *decoded  = NULL; // B, G, R, A rows, from the browser
+  const uint8_t *next_row;
+
+#ifdef __EMSCRIPTEN__
+  // Decoded off the main thread at once, instead of row by row in wasm
+  decoded = web::DecodeImage(filename, true, width, height);
+#endif
+  if (decoded)
+    goto decoded_image;
 
   // Opening the existing file
   f = fopen(filename.c_str(), "rb");
@@ -461,6 +476,8 @@ bool Tile::LoadImage(const std::string& filename,
   // Find the proper mapping of channels
   png_set_bgr(png_ptr);
 
+decoded_image:
+  next_row = decoded;
   FreeMem();
   m_alpha_threshold = alpha_threshold;
   InitTile(Point2i(width, height), upper_left_offset, lower_right_offset);
@@ -502,14 +519,14 @@ bool Tile::LoadImage(const std::string& filename,
     if (i.y == startCell.y) {
       memset(buffer, 0, stride<<CELL_BITS);
       // Only some lines are to be loaded
-      read_png_rows(png_ptr, buffer + offsetx + offsety*stride,
+      read_png_rows(png_ptr, next_row, width, buffer + offsetx + offsety*stride,
                     CELL_DIM - offsety, stride);
     } else if (i.y == endCell.y-1) {
       memset(buffer, 0, stride<<CELL_BITS);
       // Only some lines are to be loaded
-      read_png_rows(png_ptr, buffer + offsetx, endoffy, stride);
+      read_png_rows(png_ptr, next_row, width, buffer + offsetx, endoffy, stride);
     } else {
-      read_png_rows(png_ptr, buffer + offsetx, CELL_DIM, stride);
+      read_png_rows(png_ptr, next_row, width, buffer + offsetx, CELL_DIM, stride);
     }
 
     for (; i.x < endCell.x; i.x++) {
@@ -554,6 +571,7 @@ bool Tile::LoadImage(const std::string& filename,
   ret = true;
 
 end:
+  free(decoded);
   if (buffer)
     delete[] buffer;
   if (png_ptr)

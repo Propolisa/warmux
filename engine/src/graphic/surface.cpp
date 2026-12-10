@@ -28,6 +28,7 @@
 #include "graphic/surface.h"
 #include "graphic/video.h"
 #include "tool/math_tools.h"
+#include "web/bridge.h"
 
 
 #include "graphic/fading_effect.h"
@@ -577,6 +578,28 @@ int Surface::ImgLoad(const std::string& filename)
 
   return !IsNull();
 }
+
+#ifdef __EMSCRIPTEN__
+Surface Surface::Decode(const std::string& filename, bool alpha)
+{
+  // Without alpha in a 32-bit display format, its unused byte 0 as
+  // SDL_ConvertSurface leaves it; other display formats are converted after.
+  bool opaque = !alpha && ScreenFormat() == SDL_PIXELFORMAT_RGB888;
+  int w, h;
+  uint8_t *pixels = web::DecodeImage(filename, !opaque, w, h);
+  if (!pixels)
+    return Surface();
+  SDL_Surface *surf = SDL_CreateRGBSurfaceWithFormatFrom(pixels, w, h, 32, w * 4,
+                                                         opaque ? SDL_PIXELFORMAT_RGB888 : ALPHA_FORMAT);
+  if (!surf) {
+    free(pixels);
+    return Surface();
+  }
+  surf->flags &= ~SDL_PREALLOC; // its pixels are freed with it
+  Surface decoded(surf);
+  return alpha ? decoded.DisplayFormatAlpha() : decoded.DisplayFormat();
+}
+#endif
 
 /**
  *

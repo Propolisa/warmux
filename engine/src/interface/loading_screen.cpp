@@ -34,6 +34,10 @@
 LoadingScreen::LoadingScreen(int icon_count):
   icon_count(icon_count)
 {
+#ifdef __EMSCRIPTEN__
+  // The page covers the canvas with its own loading screen
+  loading_bg = NULL;
+#else
   // Get the background image
   Config * config = Config::GetInstance();
   AppWarmux * app = AppWarmux::GetInstance();
@@ -42,6 +46,7 @@ LoadingScreen::LoadingScreen(int icon_count):
                                    + "menu" + PATH_SEPARATOR
                                    + "background_loading.jpg").c_str()));
   loading_bg->ScaleSize(app->video->window.GetWidth(), app->video->window.GetHeight());
+#endif
 
   std::string loading_str(_("loading..."));
   loading_text = new Text(loading_str, white_color, Font::FONT_HUGE);
@@ -59,8 +64,10 @@ LoadingScreen::~LoadingScreen()
 
 void LoadingScreen::DrawBackground()
 {
-  loading_bg->ScaleSize(GetMainWindow().GetWidth(), GetMainWindow().GetHeight());
-  loading_bg->Blit(GetMainWindow(), 0, 0);
+  if (loading_bg) {
+    loading_bg->ScaleSize(GetMainWindow().GetWidth(), GetMainWindow().GetHeight());
+    loading_bg->Blit(GetMainWindow(), 0, 0);
+  }
 
   Point2i loading_text_pos(GetMainWindow().GetWidth()/2,
 			   GetMainWindow().GetHeight()/2 - 80);

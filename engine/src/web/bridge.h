@@ -3,6 +3,7 @@
 #ifndef WARMUX_WEB_BRIDGE_H
 #define WARMUX_WEB_BRIDGE_H
 
+#include <cstdint>
 #include <string>
 
 namespace web {
@@ -30,6 +31,13 @@ bool ShowMenu(const char* name);
  *  A no-op natively, so callers need no #ifdef. */
 #ifdef __EMSCRIPTEN__
 void Breathe();
+// The page's call into the engine (a wx_* export) is running: no yielding.
+bool InPageCall();
+/** A large PNG or JPEG decoded by the browser off the main thread (web/image.cpp),
+ *  the page painting meanwhile, as in Breathe: w x h pixels of 4 bytes B, G, R, A
+ *  (SDL's ARGB8888), malloc'd; A is 0 unless `alpha`. NULL when the image is
+ *  small (IMG_Load is faster), inside a page call, or the browser cannot. */
+uint8_t* DecodeImage(const std::string& file, bool alpha, int& w, int& h);
 #else
 inline void Breathe() {}
 #endif

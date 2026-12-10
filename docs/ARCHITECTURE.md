@@ -49,6 +49,14 @@ next frame has not arrived (that delay becomes their jitter buffer) and run
 * Single-threaded on the web (no SharedArrayBuffer, so plain GitHub Pages
   works). Nested menu/game loops yield to the browser via Asyncify at the
   frame-present point.
+* Large images (a map's ground and skies, over 512×512) are decoded by the
+  browser off the main thread (`web::DecodeImage`, `engine/src/web/image.cpp`):
+  `createImageBitmap`, then WebGL draws them swizzled to SDL's ARGB8888 and reads
+  them back a strip at a time without blocking, straight into the surface's
+  final format. Like `web::Breathe`, it yields but is no safe point, and never
+  inside a page call (IMG_Load then). WebGL rather than a 2D canvas, which
+  premultiplies alpha: PNGs stay byte for byte libpng's (ground collisions and
+  checksums included); JPEG skies differ from libjpeg by a few levels.
 * Data is split into lazily fetched packs: `core` (gfx, sound, xml, Latin
   font), one pack per map, one per music track (`music-*`, fetched when the engine is to play it: `need-music` → `music-loaded`), and `cjk-font`.
 
