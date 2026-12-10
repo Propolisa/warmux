@@ -269,10 +269,12 @@ void JukeBox::LoadMusicXML()
       if (!DoesFileExist(line)) {
         // This line comes from an XML file, thus path separator here is "/"
         line = filename.substr(0, filename.find_last_of("/")) + PATH_SEPARATOR + line;
+#ifndef __EMSCRIPTEN__ // on the web, a track is fetched when it is to play (PlayMusicSample)
         if (!DoesFileExist(line)) {
           std::cerr << "[Music] Unable to find " << line << " music file." << std::endl;
           continue;
         }
+#endif
       }
       playlist[sample].push_back(line);
     }
@@ -377,7 +379,15 @@ bool JukeBox::PlayMusicSample(const std::vector<std::string>::const_iterator& fi
 
   if (music)
     Mix_FreeMusic(music);
+  music = 0;
 
+#ifdef __EMSCRIPTEN__
+  if (!DoesFileExist(file)) { // its pack is fetched first: MusicArrived plays it
+    playing_music = file_it;
+    web::NeedMusic(file);
+    return true;
+  }
+#endif
   music = Mix_LoadMUS(file.c_str());
   SetMusicVolume(Config::GetInstance()->GetVolumeMusic());
   MSG_DEBUG("jukebox", "We trying to load music %s", file.c_str());
@@ -390,6 +400,13 @@ bool JukeBox::PlayMusicSample(const std::vector<std::string>::const_iterator& fi
 
   playing_music = file_it;
   return true;
+}
+
+// A track whose pack the page fetched: plays if it is still the one awaited.
+void JukeBox::MusicArrived(const std::string& file)
+{
+  if (!music && IsPlayingMusicSample() && *playing_music == file)
+    PlayMusicSample(playing_music);
 }
 
 void JukeBox::LoadXML(const std::string& profile)

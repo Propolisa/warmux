@@ -131,6 +131,7 @@ public:
   void StopMusic();
   void NextMusic();
 
+  void MusicArrived(const std::string& file);
   bool IsPlayingMusic() const { return (!playlist.empty() && playing_pl != playlist.end()); }
   bool IsPlayingMusicSample() const { return (IsPlayingMusic() && playing_music != playing_pl->second.end()); }
 

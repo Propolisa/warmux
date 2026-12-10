@@ -164,6 +164,9 @@ bool web::NetQuitRequested() { return net_quit || game_requested; }
 // Map packs the page mounted (wx_command map-ready). A network game's map is
 // the master's choice: the engine waits for its pack before loading it.
 static std::set<std::string> mounted_maps;
+// A music track to fetch: the page mounts its pack, then sends music-loaded.
+void web::NeedMusic(const std::string& file) { emit("need-music", ("{\"file\":" + Quote(file) + "}").c_str()); }
+
 void web::WaitForMapPack(const std::string& map)
 {
   if (mounted_maps.count(map)) return;
@@ -743,7 +746,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     return;
   }
   if (type == "save-replay") return SaveReplayAs(json);
-  if (type == "music-loaded") return JukeBox::GetInstance()->LoadMusicXML(); // pack mounted after start
+  if (type == "music-loaded") return JukeBox::GetInstance()->MusicArrived(Str(json, "file")); // {file}: its pack is mounted
   if (type == "delete-team") {
     GetCustomTeamsList().LoadList();
     if (CustomTeam* team = GetCustomTeamsList().GetByName(Str(json, "name"))) team->Delete();

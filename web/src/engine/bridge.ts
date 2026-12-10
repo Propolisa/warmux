@@ -96,6 +96,8 @@ export interface EngineEvents {
   lobby: Lobby
   /** A network game's map whose pack must be mounted (Engine.mountMap) before it loads. */
   'need-map': { id: string }
+  /** A music track whose pack the bridge mounts (then music-loaded); handled there. */
+  'need-music': { file: string }
   /** A player left the network game (`name`: as the engine names them). */
   'peer-left': { name: string }
   /** The game waits in an in-game menu until `resume` or `quit`. */
@@ -282,6 +284,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     onMinimap: sink.minimap,
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
+      if (type === 'need-music') return fetchTrack(JSON.parse(json!).file)
       emit(type, json ? JSON.parse(json) : undefined)
     },
   })])
@@ -339,12 +342,11 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     fit()
     send('wx_command', { type: 'resize' })
   }
-  // Music is the largest pack and optional: it streams in once a game runs (so
-  // it never competes with the game's own data), and the engine starts the
-  // playlist it was asked for when it lands.
-  let music: Promise<void> | undefined
-  const loadMusic = () => (music ??= mount('music')
-    .then(() => send('wx_command', { type: 'music-loaded' }), (err) => console.warn('[warmux] music unavailable:', err)))
+  // Music: one pack per track, fetched when the engine is to play it.
+  const fetchTrack = (file: string) => {
+    const pack = packs.find((p) => p.music === file)
+    if (pack) mount(pack.name).then(() => send('wx_command', { type: 'music-loaded', file }), (err) => console.warn('[warmux] music unavailable:', err))
+  }
 
   return {
     mock: false,
@@ -359,7 +361,6 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       if (!setup.replay) drawn = ''
       await mount(`map-${map}`)
       send('wx_start_game', setup.replay ? { replay: setup.replay } : { ...setup, map })
-      loadMusic()
     },
     command: (cmd) => send('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),

@@ -67,6 +67,7 @@ std::string JsonQuote(const std::string& s);
 // A network game's map: waits until the page mounted its pack (`need-map`,
 // answered by wx_command map-ready); the master picks it after the others joined.
 void WaitForMapPack(const std::string& map);
+void NeedMusic(const std::string& file);
 // A peer left the network game (`peer-left`, the page tells the player).
 void PeerLeft(const std::string& who);
 

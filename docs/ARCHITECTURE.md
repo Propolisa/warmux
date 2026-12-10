@@ -50,7 +50,7 @@ next frame has not arrived (that delay becomes their jitter buffer) and run
   works). Nested menu/game loops yield to the browser via Asyncify at the
   frame-present point.
 * Data is split into lazily fetched packs: `core` (gfx, sound, xml, Latin
-  font), one pack per map, `music`, and `cjk-font`.
+  font), one pack per map, one per music track (`music-*`, fetched when the engine is to play it: `need-music` → `music-loaded`), and `cjk-font`.
 
 ## JS ↔ engine bridge (`web/src/engine/bridge.ts` ↔ `engine/src/web/bridge.cpp`)
 

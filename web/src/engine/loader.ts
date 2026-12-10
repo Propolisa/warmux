@@ -4,7 +4,7 @@
 // the compressed size). One download per file, shared by every caller; a
 // stalled download is retried, and everyone watching is told.
 
-export interface Pack { name: string; map?: string; size: number }
+export interface Pack { name: string; map?: string; music?: string; size: number }
 export interface Manifest { packs: Pack[]; wasm: { size: number }; version: string }
 
 // Engine files keep their names across builds, so their URLs carry the
