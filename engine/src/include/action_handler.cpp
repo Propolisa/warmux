@@ -1054,7 +1054,7 @@ static void _Info_ConnectHost(const std::string& host_info)
 {
   // For translators: extended in "<nickname> (<host>) just connected
   std::string msg = Format(_("%s just connected"), host_info.c_str());
-  std::cerr << msg.c_str() << std::endl;
+  std::cout << msg << std::endl; // a chat line: stdout (stderr is console errors on the web)
 
   ChatLogger::LogMessageIfOpen(msg);
 
@@ -1172,7 +1172,7 @@ static void _Info_DisconnectHost(const std::string& host)
 {
   // For translators: extended in "<nickname> (<host>) just disconnected
   std::string msg = Format(_("%s just disconnected"), host.c_str());
-  fprintf(stderr, "%s\n", msg.c_str());
+  std::cout << msg << std::endl; // a chat line: stdout (stderr is console errors on the web)
 
   ChatLogger::LogMessageIfOpen(msg);
 

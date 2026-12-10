@@ -160,6 +160,14 @@ static struct { std::string role, room, address, password, nickname; } net;
 // or asked for another game: the connection or the lobby gives up.
 static bool net_quit = false;
 bool web::NetQuitRequested() { return net_quit || game_requested; }
+std::string web::RelayHost()
+{
+  std::string a = net.address; // [scheme://]host[/prefix]/room
+  size_t scheme = a.find("://");
+  a.erase(0, scheme == std::string::npos ? 0 : scheme + 3);
+  size_t slash = a.find('/');
+  return slash == std::string::npos ? "" : a.substr(0, slash); // a bare room: no relay given
+}
 
 // Map packs the page mounted (wx_command map-ready). A network game's map is
 // the master's choice: the engine waits for its pack before loading it.

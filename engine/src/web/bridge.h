@@ -68,6 +68,8 @@ bool LobbyNext(std::string& json);
 void LobbyReport(const std::string& json);
 // The page asked to leave the network game (quit out of a running game).
 bool NetQuitRequested();
+// The host name of the network game's relay: peers have no address of their own.
+std::string RelayHost();
 // JSON of the lobby: a value of a command, a quoted string, a CSS color.
 std::string JsonStr(const std::string& json, const std::string& path);
 double JsonNum(const std::string& json, const std::string& path, double fallback);

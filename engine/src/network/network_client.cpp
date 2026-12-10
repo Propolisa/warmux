@@ -40,6 +40,7 @@
 #include "network/network_client.h"
 #include "network/net_error_msg.h"
 #include "tool/string_tools.h"
+#include "web/bridge.h"
 
 //-----------------------------------------------------------------------------
 
@@ -202,9 +203,13 @@ NetworkClient::ClientConnect(const std::string &host, const std::string& port)
 
 std::string NetworkClient::GetServerAddress() const
 {
+#ifdef __EMSCRIPTEN__
+  return web::RelayHost(); // a peer of a relay has no address of its own
+#else
   std::list<WSocket*>& sockets = socket_set->GetSockets();
   if (sockets.size() != 1)
     return "??";
 
   return (*sockets.begin())->GetAddress();
+#endif
 }
