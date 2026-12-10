@@ -90,7 +90,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency: { group: worker-deploy, cancel-in-progress: false }
-    env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" }
+    env:
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+      TURN_KEY_ID: "${{ secrets.TURN_KEY_ID }}"
+      TURN_KEY_API_TOKEN: "${{ secrets.TURN_KEY_API_TOKEN }}"
     steps:
       - uses: actions/checkout@v4
         if: env.CLOUDFLARE_API_TOKEN != ''
@@ -98,7 +102,10 @@ jobs:
       - if: env.CLOUDFLARE_API_TOKEN != '' # deploys once the account has a workers.dev subdomain (the page's default relay)
         run: |
           sub=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | jq -r '.result.subdomain // empty')
-          if [ -n "$sub" ]; then cd server && npx -y wrangler@4 deploy; else echo "::warning::no workers.dev subdomain yet: relay not deployed"; fi
+          if [ -z "$sub" ]; then echo "::warning::no workers.dev subdomain yet: relay not deployed"; exit 0; fi
+          cd server && npx -y wrangler@4 deploy
+          # TURN (optional): relays game data for players whose networks block direct links (mobile, office)
+          for s in TURN_KEY_ID TURN_KEY_API_TOKEN; do [ -n "${!s}" ] && printf %s "${!s}" | npx -y wrangler@4 secret put $s; done; true
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
