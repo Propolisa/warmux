@@ -2,12 +2,12 @@
 // protocol of relay.js (see protocol.js), signaling only: game data goes
 // peer-to-peer over WebRTC, so DATA frames are not relayed here. One Room
 // object per room and one Lobby object for the room list, both using the
-// WebSocket Hibernation API (no timers but an alarm to end a host migration
-// whose heir never came), so idle sockets cost no duration.
+// WebSocket Hibernation API (no timers but an alarm for a dropped host or an
+// heir that never came back), so idle sockets cost no duration.
 //
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
 import {
-  CLOSE, MAX_CLIENTS_PER_ROOM, MIGRATE_MS, OPEN, SIGNAL, STUN, frame, migrate, parseFrame, parseRoute, roomInfo, welcome,
+  CLOSE, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, frame, hostBack, hostGone, newToken, parseFrame, parseRoute, roomInfo, welcome,
 } from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -59,17 +59,27 @@ export class Room {
 
   host() { return this.ctx.getWebSockets('host').find((ws) => ws.readyState === WebSocket.OPEN); }
   peer(id) { return this.ctx.getWebSockets(`peer${id}`)[0]; }
+  peers() {
+    return this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN && !ws.deserializeAttachment().host)
+      .map((ws) => ({ id: ws.deserializeAttachment().id, ws }));
+  }
 
+  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir' }
   async fetch(request) {
     const route = parseRoute(request.url);
-    const hello = welcome(JSON.parse(request.headers.get('X-Ice-Servers')), false);
+    const iceServers = JSON.parse(request.headers.get('X-Ice-Servers'));
     const host = this.host();
     if (route.role === 'host') {
       const room = await this.ctx.storage.get('room');
-      if (host || (room?.token && route.token !== room.token)) return text('room exists', 409);
-      if (room?.token) await this.ctx.storage.deleteAlarm(); // its heir
-      await this.ctx.storage.put('room', { name: route.name, version: route.version, locked: route.locked, nextId: room?.nextId ?? 1 });
-      const res = accept(this.ctx, 'host', { host: true }, hello);
+      if ((room?.token || host) && route.token !== room?.token) return text('room exists', 409);
+      if (room?.token) { // its host back (its old socket may not look dead yet), or its heir
+        await this.ctx.storage.deleteAlarm();
+        hostBack(room, this.peers());
+        host?.close(4000, 'replaced');
+      }
+      const token = room?.token ?? newToken();
+      await this.ctx.storage.put('room', { name: route.name, version: route.version, locked: route.locked, nextId: room?.nextId ?? 1, token, waiting: null });
+      const res = accept(this.ctx, 'host', { host: true }, welcome(iceServers, false, token));
       await this.publish();
       return res;
     }
@@ -78,7 +88,7 @@ export class Room {
     const room = await this.ctx.storage.get('room');
     const id = room.nextId++;
     await this.ctx.storage.put('room', room);
-    const res = accept(this.ctx, `peer${id}`, { id }, hello);
+    const res = accept(this.ctx, `peer${id}`, { id }, welcome(iceServers, false));
     host.send(frame(OPEN, id));
     await this.publish();
     return res;
@@ -96,35 +106,33 @@ export class Room {
     else if (peer && f.type === CLOSE) peer.close(1000, 'closed by host');
   }
 
-  async webSocketClose(ws) {
+  async webSocketClose(ws, code) {
     const { host, id } = ws.deserializeAttachment();
     try { ws.close(1000); } catch {}
-    let gone = false;
-    if (host) {
-      const peers = this.ctx.getWebSockets().filter((peer) => peer !== ws && peer.readyState === WebSocket.OPEN)
-        .map((peer) => ({ id: peer.deserializeAttachment().id, ws: peer }));
-      const room = await this.ctx.storage.get('room');
-      if (!room.token) { // (an error and a close may both report it)
-        room.token = migrate(peers);
-        await this.ctx.storage.put('room', room);
-        if (room.token) await this.ctx.storage.setAlarm(Date.now() + MIGRATE_MS);
-      }
-      gone = !room.token;
-    } else {
-      this.host()?.send(frame(CLOSE, id));
-    }
-    await this.publish(gone);
+    if (!host) this.host()?.send(frame(CLOSE, id, String(code)));
+    // (an error and a close may both report a host; its replacement may be there)
+    else if (!this.host() && !(await this.ctx.storage.get('room'))?.waiting) return this.hostGone(code);
+    await this.publish();
   }
 
-  // The heir did not host the room again in time.
+  async webSocketError(ws) { await this.webSocketClose(ws, 1006); }
+
+  async hostGone(code) {
+    const room = await this.ctx.storage.get('room');
+    const next = hostGone(room, this.peers(), code);
+    await this.ctx.storage.put('room', { ...room, token: next.token, waiting: next.waiting });
+    if (next.token) await this.ctx.storage.setAlarm(Date.now() + WAIT_MS[next.waiting]);
+    await this.publish(!next.token);
+  }
+
+  // The dropped host did not come back in time (the room migrates), or its heir (the room ends).
   async alarm() {
     const room = await this.ctx.storage.get('room');
-    if (!room?.token || this.host()) return;
-    await this.ctx.storage.put('room', { ...room, token: null });
+    if (!room?.waiting || this.host()) return;
+    if (room.waiting === 'host') return this.hostGone(1000);
+    await this.ctx.storage.put('room', { ...room, token: null, waiting: null });
     await this.publish(true);
   }
-
-  async webSocketError(ws) { await this.webSocketClose(ws); }
 
   // Tells the lobby about this room (or that it is gone).
   async publish(gone = false) {

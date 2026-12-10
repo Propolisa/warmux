@@ -12,8 +12,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import {
-  CLOSE, DATA, LIMITS, MAX_CLIENTS_PER_ROOM, MAX_FRAME, MIGRATE_MS, OPEN, RateLimiter, SIGNAL, STUN,
-  frame, migrate, parseFrame, parseRoute, roomInfo, welcome,
+  CLOSE, DATA, LIMITS, MAX_CLIENTS_PER_ROOM, MAX_FRAME, OPEN, RateLimiter, SIGNAL, STUN, WAIT_MS,
+  frame, hostBack, hostGone, newToken, parseFrame, parseRoute, roomInfo, welcome,
 } from './protocol.js';
 
 const MAX_ROOMS = 1000;
@@ -27,9 +27,12 @@ const MIME = {
 
 // `relayData`: carry game data for peers whose WebRTC connection fails.
 // `stats`: log the messages and bytes received per second (to size hosting).
+// `waitMs`: { host, heir } to wait for (tests).
 export function createRelay({ staticDir, relayData = true, iceServers = STUN, heartbeatMs = 30_000,
-  stats = false, limits = LIMITS } = {}) {
-  // name -> { host (null while its heir takes over), version, locked, peers, clients: Map<id, ws>, nextId, token, expiry }
+  stats = false, limits = LIMITS, waitMs } = {}) {
+  const wait = { ...WAIT_MS, ...waitMs };
+  // name -> { host (null while waiting for it or its heir), version, locked, peers, clients: Map<id, ws>, nextId,
+  //   token, waiting: null|'host'|'heir', expiry }
   const rooms = new Map();
   const listeners = new Set(); // sockets subscribed to the room list
   const limiters = Object.fromEntries(Object.entries(limits).map(([k, n]) => [k, new RateLimiter(n)]));
@@ -53,7 +56,7 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
     const room = route && rooms.get(route.name);
     const status = !route ? 400
       : !limiters[route.role].allow(ip) ? 429
-      : route.role === 'host' ? (room ? (room.host || route.token !== room.token ? 409 : 0) : rooms.size >= MAX_ROOMS ? 503 : 0)
+      : route.role === 'host' ? (room ? (route.token !== room.token ? 409 : 0) : rooms.size >= MAX_ROOMS ? 503 : 0)
       : route.role === 'join' ? (!room?.host ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0)
       : 0;
     if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
@@ -66,21 +69,27 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
         ws.on('close', () => listeners.delete(ws));
         return ws.send(listRooms());
       }
-      ws.send(welcome(iceServers, relayData));
       if (route.role === 'host') host(ws, route);
       else join(ws, room);
     });
   });
 
+  const openPeers = (room) => [...room.clients].filter(([, client]) => client.readyState === client.OPEN)
+    .map(([id, client]) => ({ id, ws: client }));
+
   function host(ws, { name, version, locked, token }) {
     let room = rooms.get(name);
-    if (room && (room.host || token !== room.token)) return ws.close(4009, 'room exists');
-    if (room) { // its heir
+    if (room && token !== room.token) return ws.close(4009, 'room exists');
+    if (room) { // its host back (its old socket may not look dead yet), or its heir
       clearTimeout(room.expiry);
-      Object.assign(room, { host: ws, version, locked, token: null });
+      hostBack(room, openPeers(room));
+      const old = room.host;
+      Object.assign(room, { host: ws, version, locked, waiting: null });
+      old?.close(4000, 'replaced');
     } else {
-      rooms.set(name, room = { host: ws, version, locked, peers: 0, clients: new Map(), nextId: 1 });
+      rooms.set(name, room = { host: ws, version, locked, peers: 0, clients: new Map(), nextId: 1, token: newToken() });
     }
+    ws.send(welcome(iceServers, relayData, room.token));
     roomsChanged();
     ws.on('message', (msg, isBinary) => {
       const f = isBinary && parseFrame(msg);
@@ -90,17 +99,18 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
       else if (f.type === DATA && relayData) client.send(f.payload);
       else if (f.type === CLOSE) client.close(1000, 'closed by host');
     });
-    ws.on('close', () => {
+    const gone = (code) => {
       room.host = null;
-      room.token = migrate([...room.clients].filter(([, client]) => client.readyState === client.OPEN)
-        .map(([id, client]) => ({ id, ws: client })));
-      if (room.token) room.expiry = setTimeout(() => room.host || (rooms.delete(name), roomsChanged()), MIGRATE_MS).unref();
-      else rooms.delete(name);
+      Object.assign(room, hostGone(room, openPeers(room), code));
+      if (!room.token) rooms.delete(name);
+      else room.expiry = setTimeout(() => (room.waiting === 'host' ? gone(1000) : (rooms.delete(name), roomsChanged())), wait[room.waiting]).unref();
       roomsChanged();
-    });
+    };
+    ws.on('close', (code) => room.host === ws && gone(code));
   }
 
   function join(ws, room) {
+    ws.send(welcome(iceServers, relayData));
     const id = room.nextId++;
     room.clients.set(id, ws);
     room.peers++;
@@ -110,11 +120,11 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
       if (!isBinary) room.host?.send(frame(SIGNAL, id, msg));
       else if (relayData) room.host?.send(frame(DATA, id, msg));
     });
-    ws.on('close', () => {
+    ws.on('close', (code) => {
       if (!room.clients.delete(id)) return;
       room.peers--;
       roomsChanged();
-      room.host?.send(frame(CLOSE, id));
+      room.host?.send(frame(CLOSE, id, String(code)));
     });
   }
 

@@ -28,6 +28,10 @@ msgstr "%s gick; ansluter till den nya värden..."
 msgid "%s left; you are now the host"
 msgstr "%s gick; du är nu värd"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s tappade anslutningen: väntar på att de kommer tillbaka..."
+
 msgid "(host)"
 msgstr "(värd)"
 

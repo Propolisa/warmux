@@ -103,6 +103,23 @@ test('host accepts two browser clients and exchanges data over the relay', async
   assert.deepEqual(await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json(), []);
 });
 
+test('a host whose relay socket drops hosts its room again, its clients kept', async () => {
+  const host = browser({ netHost: { address: `${base}/again`, locked: false } });
+  host.WxNet.RECONNECT_MS = 10;
+  const listener = host.listen('11.04');
+  await until(() => host.status(listener) === 0);
+  const guest = browser();
+  guest.connect(`${base}/again`);
+  await until(() => host.status(listener) === 1);
+  const dropped = host.WxNet.room.ws;
+  dropped.close(4000, 'dropped'); // neither a leave (1000) nor a page gone (1001)
+  await until(() => guest.WxNet.host.hostLost);
+  await until(() => host.WxNet.room?.ws !== dropped && !guest.WxNet.host.hostLost);
+  assert.equal(host.status(listener), 1, 'still hosting');
+  host.leave(); // on purpose: the room goes to its heir at once
+  await until(() => guest.WxNet.host.hostLeft);
+});
+
 test('joining a missing room fails', async () => {
   const lost = browser();
   const h = lost.connect(`${base}/nowhere`);

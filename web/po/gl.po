@@ -28,6 +28,10 @@ msgstr "%s marchou; uníndose ao novo anfitrión..."
 msgid "%s left; you are now the host"
 msgstr "%s marchou; agora o anfitrión es ti"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s perdeu a conexión: agardando a que volva..."
+
 msgid "(host)"
 msgstr "(anfitrión)"
 

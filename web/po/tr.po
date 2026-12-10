@@ -28,6 +28,10 @@ msgstr "%s ayrıldı; yeni sunucuya katılınıyor..."
 msgid "%s left; you are now the host"
 msgstr "%s ayrıldı; artık sunucu sensin"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s bağlantıyı kaybetti: geri dönmesi bekleniyor..."
+
 msgid "(host)"
 msgstr "(sunucu)"
 

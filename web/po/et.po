@@ -28,6 +28,10 @@ msgstr "%s lahkus; liitun uue hostiga..."
 msgid "%s left; you are now the host"
 msgstr "%s lahkus; nüüd oled host sina"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s kaotas ühenduse: ootame, kuni ta naaseb..."
+
 msgid "(host)"
 msgstr "(host)"
 

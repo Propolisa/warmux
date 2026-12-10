@@ -198,8 +198,11 @@ static void NetEvent(const std::string& state, const std::string& message = "")
 
 int web::HostMigration()
 {
-  for (double start = emscripten_get_now(); wx_net_migration() < 0 && emscripten_get_now() - start < 5000;)
-    wait_for_page(20);
+  // -1: the relay may still say (5 s at most); -2: it waits for the host to come back
+  for (double start = emscripten_get_now(); !web::NetQuitRequested(); wait_for_page(20)) {
+    int m = wx_net_migration();
+    if (m >= 0 || (m == -1 && emscripten_get_now() - start > 5000)) break;
+  }
   return std::max(wx_net_migration(), 0);
 }
 
@@ -236,17 +239,18 @@ static std::string JoinFailure()
 // unreachable, refused...: see WxNet.refused) unless the engine knows better
 // (a wrong password), else the engine's message. When a client's host
 // leaves, the room goes on: its heir hosts it again and the others rejoin
-// (`net` migrating {message: host|join}).
+// (`net` migrating {message: host|join}), or its host comes back after it
+// dropped and we rejoin it (`rejoin`).
 static void RunNetworkGame()
 {
   GetTeamsList(); // load teams before networking starts
   if (!net.nickname.empty()) setenv("USER", net.nickname.c_str(), 1); // Player::GetDefaultNickname, team player names
   for (int migration = 0;;) {
-    bool host = net.role == "host";
-    connection_state_t conn = Connect(host, migration == 1);
+    bool host = net.role == "host", rejoin = migration == 1 || migration == 3;
+    connection_state_t conn = Connect(host, rejoin);
     if (conn != CONNECTED || !Network::IsConnected()) {
       Network::Disconnect();
-      return migration == 1 ? NetEvent("disconnected", "host-left")
+      return rejoin ? NetEvent("disconnected", "host-left")
            : NetEvent("error", conn == CONN_REJECTED ? JoinFailure() : NetworkErrorToString(conn));
     }
     bool answered = false;
@@ -267,7 +271,7 @@ static void RunNetworkGame()
       return NetEvent("disconnected", web::NetQuitRequested() ? "left" : !host && wx_net_host_left() ? "host-left" : "lost");
     }
     net.role = migration == 2 ? "host" : "join";
-    NetEvent("migrating", net.role);
+    NetEvent("migrating", migration == 3 ? "rejoin" : net.role);
   }
 }
 
@@ -834,7 +838,8 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   }
   if (type.compare(0, 6, "lobby-") == 0) { web::LobbyQueue(json); return; } // the network lobby (web/lobby.cpp)
   if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
-  if (type == "quit" && !GameIsRunning()) { net_quit = true; return; } // out of the network game being set up
+  if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
+  if (type == "quit" && !GameIsRunning()) return;
   if (!GameIsRunning()) return;
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;

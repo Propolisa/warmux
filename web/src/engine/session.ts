@@ -45,6 +45,8 @@ export const game = reactive({
   /** The host left the network game (`from`, its name) and the room went
    *  on, hosted by us (`heir`) or another player, until the next game. */
   migration: null as { from: string; heir: boolean } | null,
+  /** The host's name while its link is silent (it dropped: it may come back), else ''. */
+  hostAway: '',
 })
 
 /** Who hosts the network game since its host left ('' if it did not). */
@@ -141,9 +143,13 @@ const JOIN_FAILURES: Record<string, () => string> = {
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
   console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
+  const host = game.lobby?.players.find((p) => p.master)?.name
+  game.hostAway = state === 'host-away' ? host ?? t('The host') : ''
+  if (state === 'host-away' || state === 'host-back') return
   if (state === 'connected') return void (game.net = 'connected')
+  if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
-    const from = game.lobby?.players.find((p) => p.master)?.name ?? game.migration?.from ?? t('The host')
+    const from = host ?? game.migration?.from ?? t('The host')
     Object.assign(game, { migration: { from, heir: message === 'host' }, net: 'connecting', lobby: null })
     return
   }
@@ -175,7 +181,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null, hostAway: '' })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

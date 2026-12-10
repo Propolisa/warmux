@@ -28,6 +28,10 @@ msgstr "%s je odšel; povezovanje z novim gostiteljem..."
 msgid "%s left; you are now the host"
 msgstr "%s je odšel; zdaj si gostitelj ti"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s je izgubil povezavo: čakamo, da se vrne..."
+
 msgid "(host)"
 msgstr "(gostitelj)"
 

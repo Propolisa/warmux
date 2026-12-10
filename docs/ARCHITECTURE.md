@@ -296,19 +296,29 @@ suggests a random one (`wobbly-banana-bazooka-4821…`, 40 bits).
 | GET `/healthz`                            | `ok`                                                    |
 
 Every peer first receives the text `{"type":"welcome", iceServers,
-relayData}`. A joining peer sends and receives signaling as text (`{sdp}`,
+relayData}`, a host also the room's `token` (only with it may the room be
+hosted again). A joining peer sends and receives signaling as text (`{sdp}`,
 `{candidate}`, or `{"type":"relay"}` to choose the fallback) and fallback
 data as binary. On the host's socket every binary frame is `u8 type, u32 peer
 id (big endian), payload`: 1 = peer joined, 2 = data, 3 = peer left/drop it,
-4 = signaling text. Per IP and minute: 10 rooms, 60 joins or list
+4 = signaling text; a peer's CLOSE carries its socket's close code (text). Per IP and minute: 10 rooms, 60 joins or list
 subscriptions.
 
-**Host migration.** When the host of a room with peers leaves (its socket
-to the relay closes), the relay keeps the room listed (name, lock) for 20 s
-and sends every peer `{"type":"host-left"}` before closing its socket
-(`host left`); the earliest joined peer's message also carries a `token`.
-That heir hosts the room again with the token (no one else may meanwhile),
-and the others rejoin it (`migrate` in `protocol.js`, used by both relays).
+**Host leaving, dropping, migration** (`hostGone` in `protocol.js`, used by
+both relays). A host stops hosting only when it leaves on purpose: its socket
+closes with 1000 (`wx_net_leave`: back, quit; the page's `pagehide`) or 1001
+(the browser closing or leaving the page). Then, at once, the relay keeps the
+room listed (name, lock) for 20 s and sends every peer `{"type":"host-left"}`
+before closing its socket (`host left`); the earliest joined peer's message
+also carries a new `token`. That heir hosts the room again with the token (no
+one else may meanwhile), and the others rejoin it. A host whose socket only
+drops (1006: network lost, a phone's app in the background; the Node relay
+pings every 30 s) keeps its room and its peers for `HOST_RETURN_MS` (2 min):
+they get `{"type":"host-lost"}`; its page hosts the room again with its token
+every 2 s (replacing its old socket if the relay still holds it), and they
+get `{"type":"host-back"}`. Its WebRTC links do not go through the relay, so
+a game goes on meanwhile. A host not back in time is handed over as if it had
+left.
 
 **Engine seam.** `engine/lib/warmux/net/web_sdlnet.cpp` implements the subset
 of SDL_net's TCP API that `WSocket` uses over the JS library `web_socket.js`
@@ -421,10 +431,16 @@ each `lobby-rules` (`web::SetGameRules` loads the mode with the tab over it);
 and to everyone again at the start.
 
 **Liveness** (`engine/lib/warmux/net/web_socket.js`). A peer is lost when
-its DataChannel closes or errors, ICE fails, the relay reports it gone
-(after a 2 s grace for peer-to-peer channels, unless data still arrives) or
-the host's relay connection closes (`host left`), and when nothing (data or
-the 1 s heartbeat on a second negotiated channel) arrived for 5 s. Its
+its DataChannel closes or errors, ICE fails, the relay reports its socket
+closed on purpose (after a 2 s grace for peer-to-peer channels, unless data
+still arrives) or the host's relay connection closes (`host left`). A peer
+that only goes silent (nothing, data or the 1 s heartbeat on a second
+negotiated channel, for 5 s) is `away`: lost only once silent for 2 min (its
+host) or 30 s (a client: its turn may stall the game meanwhile), so a phone
+in the background or a network that drops for a while does not end anything.
+A guest whose host is away is told "<host> lost connection: waiting for them
+to come back..." (`net` `host-away`, `host-back`; GameView), with a Quit
+button; mid game, the game just waits for its frames as for a slow peer. Its
 socket then reads as closed and the engine handles it as a TCP disconnect.
 A client also knows whether its host closed the connection (the room or
 its link closed by the relay, the channel closed or aborted by the peer:
@@ -444,8 +460,11 @@ game, the match ends for the remaining players: lockstep has no master to
 take over (the new host would need the game's whole state, and every
 client a new connection to it), so each shows the results so far
 (`web::GameOver` from `Game::Run`) with the same banner, then the lobby under
-the new host. A host whose network fails instead (no message from the
-relay) still ends the game: "The connection to the host was lost."
+the new host. A guest whose link to a host
+that dropped fails meanwhile waits for the relay's word (`wx_net_migration`
+-2): the host back, it rejoins the room (`net` `migrating` `rejoin`); handed
+over, it migrates. A host silent for 2 min with no word from the relay ends
+the game: "The connection to the host was lost."
 
 **Players leaving.** As natively, a left player's teams are abandoned
 (`WARMUX_DisconnectPlayer`) and the page gets `peer-left` {name} ("%s left

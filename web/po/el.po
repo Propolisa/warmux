@@ -28,6 +28,10 @@ msgstr "Ο/Η %s έφυγε· σύνδεση στον νέο οικοδεσπό�
 msgid "%s left; you are now the host"
 msgstr "Ο/Η %s έφυγε· τώρα οικοδεσπότης είστε εσείς"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "Ο/Η %s έχασε τη σύνδεση: αναμονή για την επιστροφή του..."
+
 msgid "(host)"
 msgstr "(οικοδεσπότης)"
 

@@ -18,8 +18,11 @@
 //      fails (its Game tab has no valid rules): it is told why; the host leaves
 //      its lobby: the earliest joined is the new host, the other rejoins
 //      it, both are told, and a game starts under the new host;
-//   4. that host stops answering (its page frozen): the guest is told the
-//      connection was lost.
+//   4. that host stops answering (its page frozen, as a phone's in the
+//      background): the guest is told it lost connection and waits, it comes
+//      back and the game goes on; its relay socket drops (no leave): the
+//      relay keeps its room and its guest, it hosts the room again and the
+//      game goes on. (A host that closes its tab migrates at once: round 2.)
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
 // instead (the relay still runs here). RELAY=<wss url>: play over that relay
@@ -69,6 +72,11 @@ PHONE.viewport = { width: PHONE.viewport.height, height: PHONE.viewport.width }
 // One player: a fresh profile (setup: its saved game setup, e.g. the Game tab's rules).
 async function player(name, device, setup) {
   const context = await browser.newContext(device)
+  await context.addInitScript(() => { // its WebSockets, to drop one (round 4)
+    const Socket = WebSocket
+    window.sockets = []
+    window.WebSocket = class extends Socket { constructor(...args) { super(...args); window.sockets.push(this) } }
+  })
   if (setup) {
     await context.addInitScript((s) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], ...s })), setup)
   }
@@ -159,20 +167,6 @@ async function start(hostPage, guests, { twice = false } = {}) {
   const button = hostPage.getByRole('button', { name: 'OK', exact: true }).last()
   await (twice ? button.dblclick() : button.click())
   await Promise.all([hostPage, ...guests].map((p) => inGame(p)))
-}
-// The guest is told why its game ended (App.vue), back in the Online menu;
-// the message is dismissed by a click.
-async function told(page, from, name, expected) {
-  const message = page.locator('.net-message')
-  await message.waitFor({ timeout: 20_000 })
-  timings[`${name}Ms`] = since(from)
-  const text = await message.innerText()
-  log(`guest told after ${timings[`${name}Ms`]} ms: ${text}`)
-  if (text !== expected) throw new Error(`told "${text}", not "${expected}"`)
-  await page.getByRole('tab', { name: 'Host a game' }).waitFor({ timeout: 5_000 })
-  await shot(page, name)
-  await message.click()
-  await message.waitFor({ state: 'detached', timeout: 5_000 })
 }
 // The lobby's banner (and first chat line) after its host left.
 async function migrated(page, expected) {
@@ -343,6 +337,7 @@ try {
     await ok(d)
     await migrated(d, 'Carol left; you are now the host')
     timings.midGameMigrationMs = since(gone)
+    if (timings.midGameMigrationMs > 15_000) throw new Error('a host that closed its tab is waited for')
     await until('the new host is the master', async () => /^Dave\s*\(host\)$/.test((await players(d)).join().trim()))
     await shot(d, 'host-left-lobby-heir-phone')
   })
@@ -385,12 +380,31 @@ try {
   await step('round 3: a game under the new host', () => start(e, [g]))
   await d.context().close()
 
-  // --- round 4: the host stops answering (as if its network failed) --------------
-  await step('host frozen: the guest is told the connection was lost', async () => {
+  // --- round 4: the host drops, and comes back ------------------------------------
+  const away = g.locator('.host-away')
+  await step('host frozen: the guest is told it lost connection, and waits for it', async () => {
     const cdp = await e.context().newCDPSession(e)
     await cdp.send('Debugger.enable')
     await cdp.send('Debugger.pause') // no heartbeat any more, its sockets stay open
-    await told(g, Date.now(), 'connection-lost-guest', 'The connection to the host was lost.')
+    await away.waitFor({ timeout: 20_000 })
+    const text = await away.innerText()
+    if (!text.includes('Erin lost connection: waiting for them to come back...')) throw new Error(`told: ${text}`)
+    await shot(g, 'host-away-guest')
+    await cdp.send('Debugger.resume')
+    await away.waitFor({ state: 'detached', timeout: 10_000 })
+  })
+  await step('host dropped by the relay: it keeps its room and its guest, the host hosts it again', async () => {
+    const lost = g.waitForEvent('console', { predicate: (m) => m.text().includes('relay: host-lost'), timeout: 10_000 })
+    const back = e.waitForEvent('console', { predicate: (m) => m.text().includes('relay connection back'), timeout: 10_000 })
+    // Neither 1000 (a leave) nor 1001 (the page gone): as a network lost (1006). WebRTC goes on.
+    await e.evaluate(() => window.sockets.filter((s) => s.url.includes('/host/')).forEach((s) => s.close(4000, 'dropped')))
+    await lost
+    await back
+    const turns = [e.turns, g.turns]
+    await play([e, g], 60, async () => e.turns >= turns[0] + 2 && g.turns >= turns[1] + 2)
+    if (await g.locator('.net-message, .host-notice').count()) throw new Error('the guest was told its host left')
+    const rooms = await (await fetch(`http://localhost:${port}/rooms`)).json()
+    if (rooms.find((r) => r.name === 'smoke-2')?.players !== 2) throw new Error(`rooms: ${JSON.stringify(rooms)}`)
   })
 } catch (err) {
   failed = true

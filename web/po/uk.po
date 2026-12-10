@@ -28,6 +28,10 @@ msgstr "%s пішов; під'єднуємося до нового хоста...
 msgid "%s left; you are now the host"
 msgstr "%s пішов; тепер ви хост"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s втратив з'єднання: чекаємо на повернення..."
+
 msgid "(host)"
 msgstr "(хост)"
 

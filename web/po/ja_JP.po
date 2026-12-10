@@ -28,6 +28,10 @@ msgstr "%s が退出しました。新しいホストに参加しています...
 msgid "%s left; you are now the host"
 msgstr "%s が退出しました。あなたが新しいホストです"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s の接続が切れました: 戻ってくるのを待っています..."
+
 msgid "(host)"
 msgstr "(ホスト)"
 

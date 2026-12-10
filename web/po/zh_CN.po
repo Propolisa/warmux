@@ -28,6 +28,10 @@ msgstr "%s 离开了；正在加入新主机..."
 msgid "%s left; you are now the host"
 msgstr "%s 离开了；现在你是主机"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s 断开了连接：正在等待其回来..."
+
 msgid "(host)"
 msgstr "(主机)"
 

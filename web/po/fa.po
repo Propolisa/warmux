@@ -28,6 +28,10 @@ msgstr "%s رفت؛ در حال پیوستن به میزبان جدید..."
 msgid "%s left; you are now the host"
 msgstr "%s رفت؛ اکنون شما میزبان هستید"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "اتصال %s قطع شد: در انتظار بازگشت..."
+
 msgid "(host)"
 msgstr "(میزبان)"
 

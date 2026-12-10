@@ -28,6 +28,10 @@ msgstr "%s gjekk; koplar til den nye verten..."
 msgid "%s left; you are now the host"
 msgstr "%s gjekk; du er no vert"
 
+#, c-format
+msgid "%s lost connection: waiting for them to come back..."
+msgstr "%s miste sambandet: ventar på at dei kjem tilbake..."
+
 msgid "(host)"
 msgstr "(vert)"
 

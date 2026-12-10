@@ -88,7 +88,9 @@ void NeedMusic(const std::string& file);
 // A peer left the network game (`peer-left`, the page tells the player).
 void PeerLeft(const std::string& who);
 // Once a client lost its host: whether the room goes on without it (waits
-// up to 5 s for the relay to tell): 0 no, 1 under its heir, 2 with us as the heir.
+// up to 5 s for the relay to tell, or while the relay waits for a host that
+// dropped to come back): 0 no, 1 under its heir, 2 with us as the heir, 3
+// under its host, back.
 int HostMigration();
 
 }

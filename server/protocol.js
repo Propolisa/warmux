@@ -8,11 +8,21 @@
 // The host's socket multiplexes its peers: every binary frame is
 // u8 type, u32 big-endian peer id, payload (signaling payloads are UTF-8 JSON).
 //
-// Host migration: when the host of a room with peers leaves, every peer gets
+// A room has a token, known to its host only (its welcome's `token`): with
+// it, and only with it, the room may be hosted again (/host/<room>?...&token=).
+//
+// A host leaves on purpose (`leftOnPurpose`: wx_net_leave, the tab closed) or
+// drops (network lost, app in the background). A dropped host's room waits
+// for it, with its peers, for HOST_RETURN_MS: they get `{"type":"host-lost"}`,
+// then `{"type":"host-back"}` when it hosts the room again with its token.
+// Else, or at once when it left, the room migrates: every peer gets
 // `{"type":"host-left"}` and its socket closes ('host left'). The earliest
-// joined peer is the heir: its message also has a `token`, with which it
-// hosts the room again (/host/<room>?...&token=); the others then rejoin. The
-// room stays listed meanwhile, for MIGRATE_MS at most.
+// joined peer is the heir: its message also has the room's new `token`, with
+// which it hosts the room again; the others then rejoin. The room stays
+// listed meanwhile, for MIGRATE_MS at most.
+//
+// A peer's CLOSE frame to the host carries its socket's close code (text), so
+// the host can tell a peer that left from one that dropped (and may be back).
 export const OPEN = 1;   // a peer joined
 export const DATA = 2;   // game bytes (relayed fallback when WebRTC fails)
 export const CLOSE = 3;  // a peer left, or the host drops it
@@ -25,6 +35,12 @@ export const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 // Per client IP and minute
 export const LIMITS = { host: 10, join: 60, rooms: 60 };
 export const MIGRATE_MS = 20_000;
+export const HOST_RETURN_MS = 120_000;
+export const WAIT_MS = { host: HOST_RETURN_MS, heir: MIGRATE_MS }; // a room waits that long for its host, or its heir
+
+// A socket closed on purpose (1000: a leave, 1001: the page went away), not
+// dropped (1006, or a test's own code).
+export const leftOnPurpose = (code) => code === 1000 || code === 1001;
 
 const ROOM_NAME = /^[\w .-]{1,32}$/;
 
@@ -56,14 +72,16 @@ export function parseRoute(url) {
     token: searchParams.get('token') ?? '' };
 }
 
-// First message to every peer: how to reach the others.
-export const welcome = (iceServers, relayData) => JSON.stringify({ type: 'welcome', iceServers, relayData });
+// First message to every peer: how to reach the others (and, to a host, its room's token).
+export const welcome = (iceServers, relayData, token) => JSON.stringify({ type: 'welcome', iceServers, relayData, token });
+export const newToken = () => crypto.randomUUID();
+const tell = (peers, msg) => peers.forEach(({ ws }) => ws.send(JSON.stringify(msg)));
 
 // The host left: tells its peers ([{ id, ws }]) and closes their sockets.
 // Returns the heir's token (the earliest joined peer), or null without peers.
 export function migrate(peers) {
   if (!peers.length) return null;
-  const token = crypto.randomUUID();
+  const token = newToken();
   const heir = Math.min(...peers.map((p) => p.id));
   for (const { id, ws } of peers) {
     ws.send(JSON.stringify(id === heir ? { type: 'host-left', token } : { type: 'host-left' }));
@@ -71,6 +89,19 @@ export function migrate(peers) {
   }
   return token;
 }
+
+// The room's host socket closed (`code`), or (code 1000) a dropped host did
+// not come back in time. Returns what the room does now: `token`, null when
+// it ends (no peers), and whom it is `waiting` for (WAIT_MS): its host or its heir.
+export function hostGone(room, peers, code) {
+  if (!peers.length) return { token: null, waiting: null };
+  if (leftOnPurpose(code)) return { token: migrate(peers), waiting: 'heir' };
+  tell(peers, { type: 'host-lost' });
+  return { token: room.token, waiting: 'host' };
+}
+
+// The host is back (or its heir came): its peers may hear of it.
+export const hostBack = (room, peers) => room.waiting === 'host' && tell(peers, { type: 'host-back' });
 
 export const roomInfo = (name, room) =>
   ({ name, version: room.version, locked: room.locked, players: 1 + room.peers });
