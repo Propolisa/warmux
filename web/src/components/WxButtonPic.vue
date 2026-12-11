@@ -19,7 +19,8 @@ defineProps<{ icon: string; label: string }>()
   width: calc(120 * var(--px)); height: calc(110 * var(--px)); padding: 0;
   border: 1px solid transparent; background: none; color: var(--c-text); font-size: var(--f-small);
 }
-.pic:hover, .pic:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
+.pic:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
+@media (hover: hover) { .pic:hover { border-color: var(--c-hover-frame); color: var(--c-text-hover); } } /* not a tap's leftover */
 .pic img { width: var(--icon); height: var(--icon); object-fit: contain; flex: none; }
 .pic span { line-height: 1; white-space: nowrap; font-weight: var(--bold); }
 </style>

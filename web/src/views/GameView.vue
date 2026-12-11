@@ -215,8 +215,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   background: var(--c-touch); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
 }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
-@media (max-height: 500px) { .pause { place-items: end center; padding-bottom: 3vh; } }
+/* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
+@media (max-height: 500px) { .pause { padding-top: 8vh; } .pause .grid { grid-template-columns: repeat(4, auto); } }
 .podium { display: grid; justify-items: center; gap: var(--margin); }
 .big { font-size: var(--f-big); }
 .flag { width: calc(64 * var(--px)); }
