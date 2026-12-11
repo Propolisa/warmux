@@ -20,6 +20,7 @@ static const float kKillBonus = 40;        // a kill is worth this much damage o
 static const float kSetupThreshold = 12;   // below this, a setup beats a feeble attack
 static const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
+static const int kGraveSims = 4;           // grave setups simulated per turn
 
 // ---------------------------------------------------------------------------
 // Skill levels
@@ -267,6 +268,16 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       }
     }
   }
+  // What builds on the search above gets a share of the budget kept for it.
+  finish_from = tasks.size();
+  if (skill.setups) {
+    tasks.push_back([=] { Graves(actor); });
+    for (int k = 0; k < kGraveSims; k++) // one simulated setup per task: even slices
+      tasks.push_back([=] { GraveSim(actor, k); });
+  }
+  for (Tool t : { GUN, SHOTGUN, SNIPE_RIFLE, SUBMACHINE_GUN, RAIL_GUN })
+    if (Usable(t) && !world.things.empty())
+      tasks.push_back([=] { BarrelShots(actor, t); });
   for (int r = 0; r < skill.refine; r++)
     for (size_t k = 0; k < kKeep; k++)
       tasks.push_back([=] { Refine(k, r); });
@@ -305,8 +316,13 @@ std::vector<int> Planner::Actors() const
 bool Planner::Think(long slice)
 {
   long until = work.used + slice;
-  while (next < tasks.size() && work.used < until && work.used < skill.budget)
+  while (next < tasks.size() && work.used < until && work.used < skill.budget) {
+    if (next < finish_from && work.used >= skill.budget * 4 / 5) {
+      next = finish_from; // the rest of the budget for graves, refinement and setups
+      continue;
+    }
     tasks[next++]();
+  }
   if (work.used >= skill.budget)
     next = tasks.size(); // out of time: go with what we have
   return Done();
@@ -613,7 +629,12 @@ void Planner::Ballistic(int who, Tool t, bool right, int ai)
   for (int si = 0; si < strengths; si++) {
     float strength = spec.max_strength > 0 ? spec.max_strength * (si + 1) / strengths : 10.f;
     for (int fuse : fuses)
-      Consider(ScoreBallistic(world, *this, work, who, t, { right, angle, strength, fuse }));
+    {
+      Plan p = ScoreBallistic(world, *this, work, who, t, { right, angle, strength, fuse });
+      if (!p.Empty())
+        landings.push_back({ who, t, right, angle, strength, fuse, p.impact });
+      Consider(p);
+    }
   }
 }
 
@@ -1021,6 +1042,225 @@ void Planner::Temper(int who)
 }
 
 // ---------------------------------------------------------------------------
+// Graves: plans that use the ground against a victim. One search over
+// (setup, finisher) pairs: a setup is a shot already scored that lands by the
+// victim's feet (its crater undermines the ledge, opens a slope to the water or
+// digs a pit around it); its finisher is next turn's best blow on the victim
+// where the setup leaves it, in the ground the setup leaves (a lob that stays
+// in the pit, a bat over the new edge). Cheap geometry picks the victims and
+// the setups; only the best few are simulated, with the same physics as shots.
+
+static const float kNextTurn = 0.5f;   // a finisher is a turn away: the victim may move, others play
+
+// How much a fighter's spot lends itself to a grave: an edge over the water or
+// the void close by, a thin floor, a slope. 0: solid flat ground far from any edge.
+static float GravePotential(const World& world, const Fighter& e)
+{
+  float feet = e.pos.y + e.h / 2, g = 0;
+  for (float dx = 20; dx <= 120; dx += 20)
+    for (float side : { -1.f, 1.f }) {
+      float x = e.pos.x + side * dx;
+      float below = world.GroundBelow(Vec(x, feet));
+      if (x < 0 || x >= world.width || below >= world.water_y - 1 || below >= world.height) {
+        g = std::max(g, 1.2f - dx / 120);
+        break;
+      }
+    }
+  int floor = 0;
+  while (floor < 60 && world.Solid(int(e.pos.x), int(feet) + 2 + floor)) floor++;
+  if (floor < 40) g += 0.5f * (1 - floor / 40.f);    // a thin ledge: dig through it
+  float slope = std::fabs(world.GroundBelow(Vec(e.pos.x + 16, e.pos.y)) - world.GroundBelow(Vec(e.pos.x - 16, e.pos.y))) / 32;
+  return g + std::min(0.5f, slope) + 0.3f;            // anyone can be put in a pit
+}
+
+static bool Bouncy(Tool t) { return t == GRENADE || t == CLUSTER_BOMB || t == BOUNCE_BALL || t == DISCO_GRENADE; }
+
+float Planner::Finisher(const World& after, int who, int victim, Vec at, Tool* tool)
+{
+  const Fighter& me = after.fighters[who];
+  float best = 0;
+  // A pit: ground both sides of it, at its height, close by.
+  auto wall = [&](float side) {
+    for (float dx = 12; dx <= 50; dx += 4)
+      if (after.Solid(int(at.x + side * dx), int(at.y - 4)))
+        return true;
+    return false;
+  };
+  bool pit = wall(-1) && wall(1);
+  for (Tool t : { GRENADE, CLUSTER_BOMB, BOUNCE_BALL, DISCO_GRENADE, BAZOOKA, DYNAMITE }) {
+    if (!Usable(t))
+      continue;
+    // In a pit what bounces stays with it; out in the open a lob lands only near.
+    float sure = pit ? (Bouncy(t) ? 1.f : 0.75f) : (t == DYNAMITE ? 0.3f : 0.6f);
+    Blast blast = after.tools[t].blast;
+    blast.damage *= FragmentFactor(t);
+    Outcome o = Explode(after, at + Vec(0, 6), blast, work);
+    o.harm[who] = Harm(); // thrown from elsewhere
+    float u = sure * Utility(o, who, t);
+    if (u > best) { best = u; *tool = t; }
+  }
+  if (Usable(BASEBALL) || Usable(SLAP)) {
+    Tool t = Usable(BASEBALL) ? BASEBALL : SLAP;
+    for (float side : { -1.f, 1.f }) {
+      float wa = side > 0 ? -0.5f : kPi + 0.5f;
+      Outcome o = Push(after, victim, wa, after.tools[t].strength / after.fighter_body.mass, after.tools[t].damage, work);
+      float u = 0.8f * Utility(o, who, t);
+      if (u > best) { best = u; *tool = t; }
+    }
+  }
+  (void)me;
+  return best;
+}
+
+void Planner::Graves(int who)
+{
+  const Fighter& me = world.fighters[who];
+  // The victims: worth hurting, and standing somewhere the ground can be used.
+  std::vector<std::pair<float, int>> victims;
+  for (size_t i = 0; i < world.fighters.size(); i++) {
+    const Fighter& e = world.fighters[i];
+    if (e.alive && world.Enemies(me, e) && targets.worth[i] > 0)
+      victims.push_back(std::make_pair(-targets.worth[i] * GravePotential(world, e), int(i)));
+  }
+  std::sort(victims.begin(), victims.end());
+  if (victims.size() > 2)
+    victims.resize(2);
+  // The setups: landings by a victim's feet, nearest first.
+  std::vector<GraveSetup> setups;
+  for (const auto& v : victims) {
+    const Fighter& e = world.fighters[v.second];
+    Vec feet = e.pos + Vec(0, e.h / 2);
+    for (size_t k = 0; k < landings.size(); k++) {
+      // Where a bouncing, fused weapon comes to rest is too uncertain to dig with.
+      if (landings[k].who != who || world.tools[landings[k].tool].timeout > 0)
+        continue;
+      float d = landings[k].at.Dist(feet);
+      const Blast& b = world.tools[landings[k].tool].blast;
+      if (d >= b.range + e.w / 2)
+        continue;
+      // Two kinds of setups: right under its feet (the floor goes), and on the
+      // crater's rim beyond the blast's push (it slides into the hole and stays).
+      float rim = std::fabs(d - (b.blast_range + b.range) / 2);
+      setups.push_back({ std::min(d, rim) + 40 * v.first, k, v.second });
+    }
+    work.Spend(int(landings.size() / 8));
+  }
+  std::sort(setups.begin(), setups.end(), [](const GraveSetup& a, const GraveSetup& b) { return a.score < b.score; });
+  // Shots landing on the same spot are the same setup: one each.
+  for (const GraveSetup& g : setups) {
+    if ((int)grave_setups.size() >= kGraveSims)
+      break;
+    bool seen = false;
+    for (const GraveSetup& o : grave_setups)
+      seen = seen || landings[o.landing].at.Dist(landings[g.landing].at) < 10;
+    if (!seen)
+      grave_setups.push_back(g);
+  }
+}
+
+void Planner::GraveSim(int who, int k)
+{
+  if (k >= (int)grave_setups.size())
+    return;
+  const GraveSetup& s = grave_setups[k];
+  const Fighter& me = world.fighters[who];
+  // Taste: show-offs and tricksters love a plan; brutes would rather just hit.
+  float taste = 0.6f + 0.5f * (me.traits[SHOWMANSHIP] + me.traits[CUNNING]);
+  const Landing& l = landings[s.landing];
+  Blast blast = world.tools[l.tool].blast;
+  blast.damage *= FragmentFactor(l.tool);
+  Outcome now = Explode(world, l.at, blast, work);
+  float u_now = Utility(now, who, l.tool);
+  if (u_now <= -1e8f)
+    return;
+  const Fighter& e = world.fighters[s.victim];
+  Plan plan;
+  plan.actor = who;
+  plan.tool = l.tool;
+  plan.victim = s.victim;
+  plan.impact = l.at;
+  Tally(world, me, now, plan);
+  plan.Shoot(l.tool, l.right, l.angle, l.strength, world.tools[l.tool].timer_settable && l.fuse > 0 ? l.fuse : -1);
+  if (now.harm[s.victim].killed) {
+    // The crater did it: the same blast over undug ground would not have drowned it.
+    if (!now.harm[s.victim].drowned || Explode(world, l.at, blast, work, false).harm[s.victim].drowned)
+      return; // a plain kill, already among the shots
+    plan.tactic = "grave:undermine";
+    plan.utility = u_now * (0.8f + 0.3f * taste);
+    Consider(plan);
+    return;
+  }
+  // Turn two, in the ground the setup leaves.
+  World after = world;
+  work.Spend(long(after.fighters.size()) * 8);
+  Overlay ground(world.terrain);
+  ground.holes.push_back({ l.at, blast.range });
+  after.terrain = &ground;
+  after.field = nullptr;
+  for (size_t i = 0; i < after.fighters.size(); i++) {
+    after.fighters[i].energy -= now.harm[i].damage;
+    after.fighters[i].alive = after.fighters[i].alive && !now.harm[i].killed;
+    if (!now.rest.empty()) after.fighters[i].pos = now.rest[i];
+  }
+  // What the hole is worth: next turn's best blow in the dug ground, over the
+  // same blow in the ground as it is (any shot leaves a next turn).
+  Tool finisher = NO_TOOL, plain_finisher = NO_TOOL;
+  float later = Finisher(after, who, s.victim, after.fighters[s.victim].pos, &finisher);
+  after.terrain = world.terrain;
+  Vec dug_at = after.fighters[s.victim].pos;
+  after.fighters[s.victim].pos = e.pos; // undug: where it stood
+  float plain = Finisher(after, who, s.victim, e.pos, &plain_finisher);
+  after.fighters[s.victim].pos = dug_at;
+  if (finisher == NO_TOOL || later - plain < 5)
+    return;
+  plan.tactic = "grave:pit";
+  plan.utility = u_now + kNextTurn * taste * (later - plain);
+  Consider(plan);
+}
+
+// A barrel by an enemy: shoot the barrel, not the enemy (and what it sets off).
+void Planner::BarrelShots(int who, Tool t)
+{
+  const ToolSpec& spec = world.tools[t];
+  const Fighter& me = world.fighters[who];
+  int shots = std::max(1, spec.units);
+  if (spec.damage * (t == SHOTGUN ? 4 : 1) * shots < kBarrelEnergy)
+    return;
+  float reach = t == SHOTGUN ? 250.f : t == SUBMACHINE_GUN ? 500.f : t == GUN ? 600.f : 2000.f;
+  for (const Thing& b : world.things) {
+    if (b.kind != Thing::BARREL)
+      continue;
+    bool near = false; // only barrels by an enemy are worth a bullet
+    for (const Fighter& e : world.fighters)
+      near = near || (e.alive && world.Enemies(me, e) && e.pos.Dist(b.pos) < b.blast.range + 30);
+    bool right = b.pos.x >= me.pos.x;
+    Vec hand = me.Hand(me.pos, right);
+    float wa = std::atan2(b.pos.y - hand.y, b.pos.x - hand.x);
+    float angle = right ? wa : kPi - wa;
+    if (angle > kPi) angle -= 2 * kPi;
+    float d = hand.Dist(b.pos);
+    if (!near || -angle < spec.min_angle || -angle > spec.max_angle || d > reach ||
+        !world.ClearLine(Muzzle(me, right, wa), b.pos))
+      continue;
+    work.Spend(int(d / 8));
+    Outcome o = Explode(world, b.pos, b.blast, work);
+    Plan plan;
+    plan.actor = who;
+    plan.tool = t;
+    plan.utility = Utility(o, who, t);
+    Tally(world, me, o, plan);
+    plan.tactic = "barrel-shot";
+    plan.impact = b.pos;
+    plan.Select(t).Face(right).Aim(angle);
+    for (int s = 0; s < shots; s++) {
+      if (s) plan.Wait(t == SUBMACHINE_GUN ? 100 : 1000);
+      plan.Fire(0);
+    }
+    Consider(plan);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Setups: when no attack is worth it, get in position for the next turns.
 
 void Planner::Setups(int who)
@@ -1135,6 +1375,12 @@ float Planner::Gauss(float sigma)
   return sigma * std::sqrt(-2 * std::log(u1)) * std::cos(2 * kPi * u2);
 }
 
+// A plan whose blow is a ballistic shot (the hand shakes, the landing is predicted).
+static bool Lobbed(const Plan& p)
+{
+  return p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic.compare(0, 6, "grave:") == 0;
+}
+
 Plan Planner::Choose()
 {
   Plan skip;
@@ -1158,7 +1404,7 @@ Plan Planner::Choose()
     plan = best.front();
   // The hand's shake.
   for (Step& s : plan.steps) {
-    if (s.kind == Step::AIM && plan.tactic == "ballistic")
+    if (s.kind == Step::AIM && Lobbed(plan))
       s.a += Gauss(skill.aim_noise);
     if (s.kind == Step::AIM && plan.tactic == "hitscan")
       s.a += Gauss(skill.aim_noise * 0.5f);
@@ -1173,7 +1419,7 @@ Plan Planner::Choose()
   }
   // Where the shaken shot is expected to land (the logs check it against the engine).
   BallisticShot shot;
-  if ((plan.tactic == "ballistic" || plan.tactic == "pressure") && ShotOf(plan, &shot)) {
+  if (Lobbed(plan) && ShotOf(plan, &shot)) {
     Work scratch;
     Plan shaken = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot);
     plan.impact = shaken.Empty() ? Vec(-1, -1) : shaken.impact;

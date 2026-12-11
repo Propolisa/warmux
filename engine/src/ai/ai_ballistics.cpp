@@ -286,9 +286,9 @@ static void Blow(const World& world, Vec at, const Blast& blast, int i, Outcome&
   Fling(world, i, LaunchSpeed(angle, force / world.fighter_body.mass), out, work);
 }
 
-static void ExplodeOnce(const World& world, Vec at, const Blast& blast, Outcome& out, Work& work)
+static void ExplodeOnce(const World& world, Vec at, const Blast& blast, Outcome& out, Work& work, bool dig = true)
 {
-  Dug crater(world, at, blast.range);
+  Dug crater(world, at, dig ? blast.range : 0);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& c = world.fighters[i];
     if (!c.alive)
@@ -307,11 +307,11 @@ static bool SetsOff(const Blast& blast, Vec at, const Thing& t)
   return t.kind == Thing::MINE && d < std::max(blast.range, blast.blast_range);
 }
 
-Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work)
+Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work, bool dig)
 {
   Outcome out;
   out.Resize(world.fighters.size());
-  ExplodeOnce(world, at, blast, out, work);
+  ExplodeOnce(world, at, blast, out, work, dig);
   // Chain reactions: what goes off sets off what is near it, each thing once.
   std::vector<char> gone(world.things.size(), 0);
   std::vector<std::pair<Vec, const Blast*>> queue(1, std::make_pair(at, &blast));
@@ -320,7 +320,7 @@ Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work)
       const Thing& t = world.things[k];
       if (!gone[k] && SetsOff(*queue[q].second, queue[q].first, t)) {
         gone[k] = 1;
-        ExplodeOnce(world, t.pos, t.blast, out, work);
+        ExplodeOnce(world, t.pos, t.blast, out, work, dig);
         queue.push_back(std::make_pair(t.pos, &t.blast));
       }
     }

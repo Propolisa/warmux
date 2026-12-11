@@ -97,6 +97,15 @@ void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, 
   if (!dealer)
     dealer = &ActiveCharacter(); // the turn's player set it in motion (a push, the water)
   memory.RecordHurt(ai::WhoIs(victim), ai::WhoIs(*dealer), amount, fatal);
+  if (!fatal)
+    return;
+  for (size_t i = 0; i < graves.size(); i++)
+    if (graves[i].victim == ai::WhoIs(victim) && memory.Turn() - graves[i].turn <= 3) {
+      paid_digger = graves[i].digger;
+      paid_victim = victim.GetName();
+      graves.erase(graves.begin() + i);
+      return;
+    }
 }
 
 void AIMind::Exploded(int x, int y)
@@ -125,6 +134,17 @@ void AIMind::Refresh()
 
 void AIMind::React()
 {
+  // A grave plan paid off: its digger says so (if still standing).
+  if (paid_digger.Valid()) {
+    ai::Who who = paid_digger;
+    paid_digger = ai::Who();
+    const Character* c = ai::FindCharacter(who);
+    if (c && !c->IsDead()) {
+      std::cout << "ai-grave-paid: " << c->GetName() << " over " << paid_victim << std::endl;
+      Say(*c, ai::LineIndex(ai::kGravePayoffLines[int(Roll() * ai::kGravePayoffLineCount)]), paid_victim);
+      return;
+    }
+  }
   // At most one character reacts to a turn: a vow first, else a gag.
   FOR_EACH_TEAM(t) {
     if (!(*t)->IsLocalAI())
@@ -365,8 +385,20 @@ void AIBrain::Decide()
             << " impact " << p.impact.x << "," << p.impact.y
             << " fear " << planner->Fear() << " dare " << planner->Dare();
   std::cout << std::endl;
-  if ((p.tactic == "ballistic" || p.tactic == "pressure") && weapon)
+  if ((p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic.compare(0, 6, "grave:") == 0) && weapon)
     mind.Expect(p.impact, weapon->GetID());
+  if (p.tactic.compare(0, 6, "grave:") == 0 && p.victim >= 0) {
+    // Gloaters announce it; the timid dig in silence.
+    const ai::Traits& t = me.traits;
+    mind.Dug(me.who, world.fighters[p.victim].who);
+    if (AIMind::Roll() < t[ai::SHOWMANSHIP] + t[ai::CUNNING] - 1.5f * t[ai::COWARDICE] - 0.3f) {
+      ai::Step s;
+      s.kind = ai::Step::BARK;
+      s.i = ai::LineIndex(ai::kGraveStartLines[int(AIMind::Roll() * ai::kGraveStartLineCount)]);
+      s.text = world.fighters[p.victim].name;
+      p.steps.insert(p.steps.begin(), s);
+    }
+  }
   Play(p);
 }
 

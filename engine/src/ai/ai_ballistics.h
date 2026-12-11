@@ -75,7 +75,8 @@ struct Outcome {
 // An explosion at `at`: the engine digs its crater first, then its blast
 // pushes the fighters (simulated flights, over the crater), and the mines and
 // barrels it sets off go off in turn (each once).
-Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work);
+// `dig`: false to judge the blast over the ground as it is (what the crater changes).
+Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work, bool dig = true);
 // A push (bat, slap...) of `speed` m/s along `world_angle` on one fighter, plus direct damage.
 Outcome Push(const World& world, int fighter, float world_angle, float speed, int damage, Work& work);
 

@@ -713,6 +713,28 @@ game), so particles and other render-side draws cannot change a decision.
   makes cowards prefer far targets and long-range tools, hotheads close
   ones and the bat or dynamite. Melee aims from the engine's hand position
   at the victim's hit box, and knocks fly that box with bounces and skids.
+  Every move is scored on its simulated outcome: a plan that kills its own
+  fighter is vetoed (the kamikaze aside), shots near the shooter get a
+  safety margin, and stand/walk spots pay for barrels, mines, edges over
+  the water and pits (`Peril`, `PathPeril`). Hiding is a search over walk
+  and teleport spots scored by `Exposure` (lines of fire, distance, open
+  sky) plus peril.
+* Graves (`Graves`/`GraveSim`): one search over (setup, finisher) pairs.
+  Setups are contact shots already scored that land by a victim's feet;
+  the top few are simulated with their crater (`Overlay` holes; explosions
+  dig before they push, as the engine) and valued now ("grave:undermine":
+  the ground gives way) or by how much they improve next turn's best
+  finisher over undug ground ("grave:pit"). Show-offs and tricksters like
+  them more; gloaters announce them and the digger gloats when the victim
+  dies within three turns. Barrels by an enemy are shot directly, and
+  barrel and mine chains are followed.
+* Flights step through a per-turn `DistanceField` (8 px cells, built in
+  slices) when far from the ground and fall back to pixel tests near it.
+  Each shot's predicted impact is logged against the engine's real
+  explosion (`ai-calib:`).
+* Closed loop: after each walk or flight the plan checks where the actor
+  ended and where its victim is; off by a body's width (or the victim gone),
+  it is made again from there with the same tool favoured (`ai-replan:`).
 * `ai_gags`: 53 hand-authored gags (taunts, mourning, kamikaze, slapping a
   teammate who missed, batting into the water, crate snatching...), each a
   trigger predicate, a chance, a cooldown and personality weights. The

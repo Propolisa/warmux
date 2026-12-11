@@ -98,6 +98,7 @@ private:
   Work work;
   std::vector<std::function<void()>> tasks;
   size_t next = 0;
+  size_t finish_from = 0;     // tasks from here on have the last fifth of the budget
   std::vector<Plan> best;     // the best plans so far, best first
   Plan pressure;              // the harmless shot landing nearest an enemy (see Consider)
   float pressure_distance = 1e9f;
@@ -122,6 +123,19 @@ private:
   void Kamikaze(int who);
   void Setups(int who);
   void Temper(int who);
+  void Graves(int who);
+  void GraveSim(int who, int k);
+  struct GraveSetup { float score; size_t landing; int victim; };
+  std::vector<GraveSetup> grave_setups; // picked by Graves, simulated one per task
+  void BarrelShots(int who, Tool t);
+  // Every scored shot's landing, for the grave search to pick setups from.
+  struct Landing { int who; Tool tool; bool right; float angle, strength; int fuse; Vec at; };
+  std::vector<Landing> landings;
+public:
+  // Turn two of a grave plan: the best finisher on `victim` resting at `at` in
+  // `after` (a world with the setup's holes), as a utility for `who`.
+  float Finisher(const World& after, int who, int victim, Vec at, Tool* tool);
+private:
   void Refine(size_t k, int round);
   float Gauss(float sigma);
 };

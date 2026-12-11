@@ -50,6 +50,11 @@ class AIMind
   uint32_t seed = 1;           // Roll()'s state
   std::vector<int> vowed;      // per character key: turn of its last vow
   ai::Vec expected{-1, -1};    // where the last shot should go off (calibration)
+  // Grave plans under way (local AIs'): who dug for whom, and when.
+  struct Grave { ai::Who digger, victim; int turn; };
+  std::vector<Grave> graves;
+  ai::Who paid_digger;         // a grave that paid off, to be gloated over
+  std::string paid_victim;
   std::string expected_what;
 
   void React();
@@ -70,6 +75,8 @@ public:
   void Exploded(int x, int y);
   // The local AI's shot is expected to go off here (calibration log).
   void Expect(const ai::Vec& at, const std::string& what) { expected = at; expected_what = what; }
+  // A local AI's grave plan starts (its payoff is said when the victim dies soon after).
+  void Dug(const ai::Who& digger, const ai::Who& victim) { graves.push_back({ digger, victim, memory.Turn() }); }
   // Each simulation step, on every peer (local AIs react, outside action execution).
   void Refresh();
 

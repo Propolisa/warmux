@@ -12,6 +12,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -668,6 +669,78 @@ static void TestTemperament() {
   }
 }
 
+// Graves: the ground used against a victim, chosen by the search (not scripted).
+static bool HasTactic(const Planner& p, const char* tactic) {
+  for (const Plan& b : p.Best()) if (b.tactic == tactic) return true;
+  return false;
+}
+
+static void TestGraves() {
+  auto plan = [](TestGame& g, const char* skill) {
+    TestRoll roll(5);
+    Planner* p = new Planner(g.world, g.memory, SkillFor(skill), 0, [roll]() mutable { return roll(); });
+    while (!p->Think(2500)) {}
+    return std::unique_ptr<Planner>(p);
+  };
+  // Undermine: Bea on a thin ledge over the water; a shot under her feet drops her in.
+  {
+    TestGame g;
+    Only(g, { BAZOOKA });
+    g.terrain.boxes.push_back({ 1690, 600, 1730, 608 });
+    g.world.tools[BAZOOKA].blast.blast_force = 100; // digs, hardly pushes
+    g.world.fighters[0].pos.x = 1450;
+    g.world.fighters[1].pos.x = 120;
+    g.world.fighters[2].pos = Vec(1710, 584);
+    g.world.fighters[3].pos.x = 300;
+    g.world.fighters[0].traits[SHOWMANSHIP] = 1; g.world.fighters[0].traits[CUNNING] = 1;
+    auto p = plan(g, "strong");
+    CHECK(HasTactic(*p, "grave:undermine"), "undermines the ledge: best is %s", p->Best().empty() ? "-" : p->Best()[0].tactic.c_str());
+  }
+  // Pit: next turn's lob is worth more when Bea sits in a hole (the bounces stay
+  // with her), which is what makes a crater by her feet a setup.
+  {
+    TestGame g;
+    Only(g, { BAZOOKA, GRENADE });
+    Blast real; // the classic mode's bazooka
+    real.damage = 50; real.range = 80; real.blast_range = 75; real.blast_force = 2500;
+    g.world.tools[BAZOOKA].blast = real;
+    g.world.fighters[0].pos.x = 500;
+    g.world.fighters[1].pos.x = 120;
+    g.world.fighters[2].pos.x = 900;
+    g.world.fighters[3].pos.x = 1300;
+    g.world.fighters[0].traits[SHOWMANSHIP] = 1; g.world.fighters[0].traits[CUNNING] = 1;
+    auto p = plan(g, "strong");
+    // In the dug ground the lob is worth more than on flat ground.
+    World after = g.world;
+    Overlay pit(g.world.terrain);
+    pit.holes.push_back({ g.world.fighters[2].pos + Vec(0, 15), 40 });
+    after.terrain = &pit;
+    after.fighters[2].pos.y += 30;
+    Tool t1 = NO_TOOL, t2 = NO_TOOL;
+    float dug = p->Finisher(after, 0, 2, after.fighters[2].pos, &t1);
+    float flat = p->Finisher(g.world, 0, 2, g.world.fighters[2].pos, &t2);
+    CHECK(dug > flat && t1 == GRENADE, "a lob into the pit (%.0f, tool %d) beats one on flat ground (%.0f)", dug, int(t1), flat);
+  }
+  // Barrel: Bea by a barrel, in a sniper's sights: the barrel, not Bea.
+  {
+    TestGame g;
+    Only(g, { SNIPE_RIFLE });
+    g.world.tools[SNIPE_RIFLE].damage = 40;
+    Thing barrel;
+    barrel.kind = Thing::BARREL;
+    barrel.pos = Vec(930, 686);
+    barrel.blast.damage = 60; barrel.blast.range = 70; barrel.blast.blast_range = 90; barrel.blast.blast_force = 50;
+    g.world.things.push_back(barrel);
+    g.world.fighters[0].pos.x = 500;
+    g.world.fighters[1].pos.x = 120;
+    g.world.fighters[2].pos.x = 960;
+    g.world.fighters[3].pos.x = 1300;
+    auto p = plan(g, "default");
+    CHECK(!p->Best().empty() && p->Best()[0].tactic == "barrel-shot", "shoots the barrel: %s",
+          p->Best().empty() ? "-" : p->Best()[0].tactic.c_str());
+  }
+}
+
 static void TestGags() {
   CHECK(kGagCount >= 50, "at least 50 gags: %d", kGagCount);
   std::map<std::string, Scenario> scenarios = GagScenarios();
@@ -804,6 +877,7 @@ int main() {
   TestMemory();
   TestBallistics();
   TestTiers();
+  TestGraves();
   TestPlanner();
   TestTemperament();
   TestGags();
