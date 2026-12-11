@@ -11,6 +11,8 @@ def busiest(img, size):
     """(x, y, w, h): the size x size window of the image with the most edges (for close-ups)."""
     a = np.asarray(img.convert('RGBA'), np.float32)
     e = np.abs(np.diff(a, axis=0))[:, :-1].sum(2) + np.abs(np.diff(a, axis=1))[:-1].sum(2)
+    if not e.size:  # a strip one pixel wide
+        return 0, 0, min(size, img.width), min(size, img.height)
     cw, ch = min(size, e.shape[1]), min(size, e.shape[0])
     c = np.pad(e.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
     win = c[ch:, cw:] - c[:-ch, cw:] - c[ch:, :-cw] + c[:-ch, :-cw]

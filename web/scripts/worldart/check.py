@@ -1,7 +1,7 @@
 """Does the vector art look like the shipped image?"""
 import numpy as np
 from PIL import Image, ImageFilter
-from .config import COLOUR, MAJOR, SHAPE
+from .config import BLOCK, COLOUR, MAJOR, SHAPE
 from .node import node_json
 
 
@@ -21,7 +21,7 @@ def _window(a, f):
 
 
 def compare(orig, mine):
-    """(shape, colour): the share of the coverage that matches (1 = all), and the
+    """(shape, colour, blocks): the share of the coverage that matches (1 = all), and the
     mean colour difference where either is visible (premultiplied, 0..1). Each
     pixel may lie anywhere between the original's and its neighbours' (an edge
     half a pixel off is not an error)."""
@@ -32,12 +32,16 @@ def compare(orig, mine):
     shape = 1 - err[..., 3].sum() / max(cover.sum(), 1e-6)
     seen = cover > 0.05
     colour = err[..., :3].mean(2)[seen].mean() if seen.any() else 0.0
-    return float(shape), float(colour)
+    e = err.max(2)  # a coherent error: 2x2 pixels all off beyond the tolerance (an edge is 1 px wide)
+    blocks = int((np.minimum.reduce([e[:-1, :-1], e[1:, :-1], e[:-1, 1:], e[1:, 1:]]) > BLOCK).sum())
+    return float(shape), float(colour), blocks
 
 
-def close(orig, mine):
-    shape, colour = compare(orig, mine)
-    return shape >= SHAPE and colour <= COLOUR, shape, colour
+def close(orig, mine, coherent=True):
+    """(ok, shape, colour, blocks); coherent: also no 2x2 block of error (at 1x,
+    where a pixel is a feature; not for enlarged pictures)."""
+    shape, colour, blocks = compare(orig, mine)
+    return shape >= SHAPE and colour <= COLOUR and not (coherent and blocks), shape, colour, blocks
 
 
 def major_differences(orig, mine):

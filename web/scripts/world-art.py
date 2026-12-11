@@ -159,9 +159,9 @@ def main():
             j['ok'] = not j['diff'].any()
             j['verdict'] = 'major difference: ' + (f'{j["diff"].mean() * 100:.0f}% of the area' if j['diff'].any() else 'none')
         else:
-            j['ok'], shape, colour = check.close(j['img'], mine)
+            j['ok'], shape, colour, blocks = check.close(j['img'], mine)
             j['diff'] = sheets.difference(j['img'], mine)
-            j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%'
+            j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%' + (f' coherent errors {blocks}' if blocks else '')
             if j['rel'] in accepted:
                 j['ok'] = True
                 j['verdict'] += f' (accepted: {accepted[j["rel"]]})'
@@ -175,7 +175,7 @@ def main():
         data = gzip.decompress(j['wxm'])
         j['mesh'] = mesh.rasterize(data, w, h, j['s'])
         j['big'] = in_frames(Image.open(j['stem'] + '.big.png'), j['frames'], j['s'])
-        j['mesh_ok'], shape, colour = check.close(j['big'], j['mesh'])
+        j['mesh_ok'], shape, colour, _ = check.close(j['big'], j['mesh'], coherent=False)
         j['mesh_verdict'] = f'{j["tris"]} triangles; vs SVG: shape {shape:.3f} colour {colour * 100:.1f}%'
         j['close'] = mesh.rasterize(data, w, h, ZOOM, j['crop'])
 

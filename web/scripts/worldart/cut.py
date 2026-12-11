@@ -18,6 +18,9 @@ def drawings():
         ('weapon/air_attack', 'weapons/air_attack.svgz', {}), ('weapon/air_attack', 'weapons/obus.svgz', {}),
         ('weapon/shotgun', 'weapons/buckshot.svgz', {}), ('weapon/skip_turn', 'weapons/skipturn.svgz', {}),
         ('object', 'objects/barrel.svgz', {}),
+        ('object', 'allparachutes.svgz', {'bonus_box.png': '@0,142.51,260,102', 'medkit.png': '@0,256.27,260,102'}),
+        ('weapon/parachute', 'allparachutes.svgz', {'parachute.png': '@4,59.76,252,71'}),
+        ('weapon/flamethrower', 'objects/flamme.svgz', {'flame_bullet.png': '@39.52,8.19,16.97,20.41'}),
         # sprites drawn beside their weapon's icon, not stamped (areas found by
         # matching renders of the drawing's elements to the PNG)
         ('weapon/anvil', 'weapons/anvil.svgz', {'anvil.png': '@70.35,3.33,92.29,62.81', 'anvil_launcher.png': '@20.97,58.92,10.06,17.17'}),

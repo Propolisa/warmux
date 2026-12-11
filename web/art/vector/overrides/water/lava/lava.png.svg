@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1" height="22" viewBox="0 0 1 22">
+<linearGradient id="g" x2="0" y2="22" gradientUnits="userSpaceOnUse">
+<stop offset="0.02273" stop-color="#ffd30f"/>
+<stop offset="0.8864" stop-color="#ffa712"/>
+<stop offset="0.9318" stop-color="#ffa10f" stop-opacity="0.996"/>
+<stop offset="0.9773" stop-color="#ff9400" stop-opacity="0.992"/>
+</linearGradient>
+<rect width="1" height="22" fill="url(#g)"/>
+</svg>
