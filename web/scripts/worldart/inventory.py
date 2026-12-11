@@ -70,6 +70,11 @@ def svg_source(rel):
     return None
 
 
+def twins(rel):
+    """The other images with the same pixels as rel (drawn by the same SVG)."""
+    return _twins().get(rel, [])
+
+
 @functools.cache
 def _twins():
     """{image: the other images with the same pixels}"""

@@ -17,7 +17,7 @@ from shapely import affinity
 from svgelements import Path, Move, Close, Line, QuadraticBezier, Arc
 from PIL import Image, ImageDraw, ImageFilter
 
-from .config import BLUR_SCALE, MAX_TEXTURE, ZOOM
+from .config import BLUR_SCALE, MAX_TEXTURE, MOTIF_TOL, ZOOM
 
 
 # --- geometry -------------------------------------------------------------
@@ -205,9 +205,21 @@ def _rgba8(c, op):
 
 
 def _webp(img, quality=90, lossless=False):
-    buf = io.BytesIO()
-    img.save(buf, 'WEBP', quality=100 if lossless else quality, method=6, lossless=lossless, exact=lossless)
-    return buf.getvalue()
+    """WebP bytes: lossless when asked, or when that is smaller (flat art: lossy WebP
+    also halves the chroma, smearing a saturated colour into the dark one beside it).
+    Lossy, the colours of the visible texels are first carried into the transparent
+    ones (kept exactly): an edge does not take on the colour of the empty texels beyond it."""
+    def save(im, **kw):
+        buf = io.BytesIO()
+        im.save(buf, 'WEBP', **kw)
+        return buf.getvalue()
+    exact = save(img, lossless=True, quality=100 if lossless else 60, method=6 if lossless else 4, exact=True)
+    if lossless:
+        return exact
+    if img.mode == 'RGBA' and img.getextrema()[3][0] < 255:
+        img = _bleed(img)
+    lossy = save(img, quality=quality, method=6, exact=True)
+    return exact if len(exact) <= len(lossy) else lossy
 
 
 def _blurred_texture(items, area_px, sigma_px):
@@ -252,18 +264,16 @@ def _blurred_texture(items, area_px, sigma_px):
     return _webp(img, 100), [k, 0, 0, k, -x0 * k, -y0 * k]  # few texels, smooth: lossy steps would show in dark tones
 
 
-def _edge_from_mesh(img):
-    """A picture whose outline the mesh draws (a layer painted with its own
-    image, clipped by its traced edge): its texels made opaque and their colours
-    carried a few texels outwards, so that the crisp mesh edge, not the
-    picture's soft one, is what shows at any zoom."""
+def _bleed(img):
+    """img with the colours of its visible texels carried outwards into the fully
+    transparent ones, its alpha kept."""
     a = np.asarray(img, np.float32) / 255
-    if a[..., 3].min() == 1:
-        return img
     seen = a[..., 3] > 0
     rgb = a[..., :3] * seen[..., None]
     w = seen.astype(np.float32)
-    for r in (1, 2, 4, 8):  # grow the colours outward
+    for r in (1, 2, 4, 8):  # grow the colours outward (a few texels: enough for the chroma)
+        if w.min() == 1:
+            break
         k = Image.fromarray((w * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r))
         c = np.stack([np.asarray(Image.fromarray((rgb[..., i] * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)
                       for i in range(3)], 2)
@@ -271,7 +281,19 @@ def _edge_from_mesh(img):
         fill = (w == 0) & (kw > 0)
         rgb[fill] = c[fill] / kw[fill, None]
         w[fill] = 1
-    return Image.fromarray(np.concatenate([np.clip(rgb * 255 + 0.5, 0, 255), np.full(w.shape + (1,), 255)], 2).astype(np.uint8))
+    return Image.fromarray(np.concatenate([np.clip(rgb * 255 + 0.5, 0, 255), a[..., 3:] * 255 + 0.5], 2).astype(np.uint8))
+
+
+def _edge_from_mesh(img):
+    """A picture whose outline the mesh draws (a layer painted with its own
+    image, clipped by its traced edge): its texels made opaque and their colours
+    carried outwards, so that the crisp mesh edge, not the picture's soft one,
+    is what shows at any zoom."""
+    if img.getextrema()[3][0] == 255:
+        return img
+    a = np.array(_bleed(img))
+    a[..., 3] = 255
+    return Image.fromarray(a)
 
 
 def _masked(img, area):
@@ -339,7 +361,20 @@ class Paints:
             row[0], row[10], row[11], row[12] = 2, (fx - cx) / r, (fy - cy) / r, fr / r
         row[1] = p.get('spread', 0)
         row[4:10] = _mul(to_uv, q)
-        return [(self._add(row, [[s[0]] + _rgba8(s[1:], op) for s in p['stops']]), None)]
+        stops = [[s[0]] + _rgba8(s[1:], op) for s in p['stops']]
+        offs = [s[0] for s in stops]
+        if row[:2] == [1, 0] and area is not None and not area.is_empty and (offs[:2] == [0, 0] or offs[-2:] == [1, 1]):
+            # a hard step at an end of a padded gradient: beyond the end the first (last) of the
+            # stops there shows, which no clamped lookup can tell apart from the step, so the
+            # gradient is stretched over the whole area and the stops moved in by as much
+            a, b, c, d, e, f = row[4:10]
+            x0, y0, x1, y1 = area.bounds
+            us = [a * x + c * y + e for x in (x0, x1) for y in (y0, y1)]
+            lo, hi = min(0, *us), max(1, *us)
+            row[4:10] = [a / (hi - lo), b, c / (hi - lo), d, (e - lo) / (hi - lo), f]
+            for st in stops:
+                st[0] = (st[0] - lo) / (hi - lo)
+        return [(self._add(row, stops), None)]
 
     def _picture(self, p, m, op, area=None):
         img = Image.open(io.BytesIO(base64.b64decode(p['img'].split(',', 1)[1]))).convert('RGBA')
@@ -393,11 +428,72 @@ def triangulate(poly, tol):
     return shapely.get_coordinates(tris).reshape(-1, 4, 2)[:, :3]
 
 
-def build(doc, frames, tol):
+def _motifs(doc, frames, tol):
+    """The <use>s drawn as instances of a motif: {use id: (motif key, the use's matrix)}, the
+    motifs {key: (its shapes in the motif's space, the largest stretch of its uses)}, and the
+    ids of all uses whose shapes repeat (instances or not: drawn within MOTIF_TOL). A use
+    is one when another draws the same shapes (the outermost such in a nest of uses) and it
+    needs nothing a motif cannot carry: no blur, no pictures, and clips from outside it hold
+    all of it (its own go with it). One frame only (a sheet's cells cut what crosses them)."""
+    if len(frames) != 1:
+        return {}, {}, set()
+    by_use, chain = {}, {}
+    for sh in doc['shapes']:
+        for u in sh.get('use') or []:
+            by_use.setdefault(u['id'], []).append(sh)
+            chain[u['id']] = u
+    clip_px = {}
+
+    def holds(clip, box):
+        k = repr(clip)
+        if k not in clip_px:
+            clip_px[k] = _clip_px(clip, tol)
+        return clip_px[k].contains(box)
+
+    keyed, count, repeats = {}, {}, {}
+    for uid, shs in by_use.items():
+        u = chain[uid]
+        if any(sh['blur'] or sh['group'] or 'img' in (sh['fill'] or {}) or 'img' in (sh['stroke'] or {}) for sh in shs):
+            continue
+        inv = _inverse(u['m'])
+        loc = lambda m: [round(v, 6) + 0.0 for v in _mul(inv, m)]
+        # its own clips go with it, into its space; those from outside must hold all of it
+        local = [dict(sh, m=loc(sh['m']), clips=[dict(c, m=loc(c['m'])) for c in sh['clips'][u['clips']:]], use=None) for sh in shs]
+        key = repr([(sh['d'], sh['m'], sh['fill'], sh['stroke'], sh['sw'], sh['join'], sh['cap'], sh['miter'], sh['rule'],
+                     round(sh['op'], 4), sh['dash'], sh['dashoff'], sh['clips'], round((sh.get('og') or {}).get('op', 1), 4)) for sh in local])
+        count[key] = count.get(key, 0) + 1
+        repeats[uid] = key
+        if u['clips']:
+            pts = [_apply(sh['m'], q) for sh in shs for q, _ in flatten(sh['d'], 1 / _scale(sh['m']))]
+            if not pts:
+                continue
+            pts = np.concatenate(pts)
+            pad = 2 + max((sh['sw'] or 0) * _scale(sh['m']) for sh in shs)  # strokes, and the curves' leeway
+            box = shapely.box(*(pts.min(0) - pad), *(pts.max(0) + pad))
+            if not all(holds(c, box) for c in shs[0]['clips']):
+                continue
+        keyed[uid] = (key, u['m'], local)
+    uses, motifs = {}, {}
+    for sh in doc['shapes']:  # the outermost repeated one of each shape's uses
+        for u in sh.get('use') or []:
+            if u['id'] in keyed and count[keyed[u['id']][0]] > 1:
+                if u['id'] not in uses:
+                    key, m, local = keyed[u['id']]
+                    uses[u['id']] = (key, m)
+                    motifs[key] = (local, max(motifs.get(key, (None, 0))[1], _scale(m)))
+                break
+    return uses, motifs, {uid for uid, key in repeats.items() if count[key] > 1}
+
+
+def build(doc, frames, tol, paints=None, regions_only=False):
     """svg-shapes.mjs output of one SVG, the image's frames [(x, y, w, h)], the
-    curve tolerance in image pixels -> Mesh."""
-    paints = Paints(lossless=bool(doc.get('blur')))
-    regions = []  # (area in image px, paint) in paint order
+    curve tolerance in image pixels -> Mesh. Repeated <use>s become instances of
+    one motif (in paint order, see Mesh)."""
+    paints = paints or Paints(lossless=bool(doc.get('blur')))
+    regions = []  # (area in image px, paint[, (see-through group, opaque in it)]) in paint order; (None, (motif, matrix)): an instance
+    uses, motifs, repeated = ({}, {}, set()) if regions_only else _motifs(doc, frames, tol)
+    order = {k: i for i, k in enumerate(motifs)}
+    placed = set()
     run = []  # blurred shapes in a row under the same clips: one texture, its outline their hulls'
     seen = shapely.union_all([shapely.box(x, y, x + w, y + h) for x, y, w, h in frames])
 
@@ -415,17 +511,26 @@ def build(doc, frames, tol):
         run.clear()
 
     for sh in doc['shapes']:
+        u = next((u for u in sh.get('use') or [] if u['id'] in uses), None)
+        if u:
+            if u['id'] not in placed:
+                placed.add(u['id'])
+                flush()
+                key, um = uses[u['id']]
+                regions.append((None, (order[key], um)))
+            continue
+        tol_s = max(tol, MOTIF_TOL) if any(u['id'] in repeated for u in sh.get('use') or []) else tol
         m = sh['m']
         clip = None
         for c in sh['clips']:
             r = _clip_px(c, tol)
             clip = r if clip is None else shapely.intersection(clip, r)
-        stroked = sh['stroke'] and sh['sw'] and region_px(sh['d'], m, 'stroke', sh, tol)
+        stroked = sh['stroke'] and sh['sw'] and region_px(sh['d'], m, 'stroke', sh, tol_s)
         for kind in ('fill', 'stroke'):
             p = sh[kind]
             if not p or (kind == 'stroke' and not sh['sw']):
                 continue
-            area = stroked if kind == 'stroke' else region_px(sh['d'], m, kind, sh, tol)
+            area = stroked if kind == 'stroke' else region_px(sh['d'], m, kind, sh, tol_s)
             if kind == 'fill' and stroked and sh['op'] < 1 and _solid(sh['stroke']):
                 area = _polygonal(shapely.difference(area, stroked))  # the shape is see-through as a whole: under its stroke only the stroke shows
             g = sh.get('group')
@@ -439,49 +544,94 @@ def build(doc, frames, tol):
             if clip is not None:
                 area = _polygonal(shapely.intersection(area, clip))
             parts = paints.add(p, m, sh['op'], area)
+            og = sh.get('og')
+            og = og and (og['id'], abs(sh['op'] - og['op']) < 1e-6 and _solid(p))
             for pi, part in parts:
                 a = area if part is None else _polygonal(shapely.intersection(area, part))
                 if not a.is_empty:
-                    regions.append((a, pi))
+                    regions.append((a, pi, og))
     flush()
-    return Mesh(frames, regions, paints, tol)
+    if regions_only:
+        return regions
+    big = [(-1e7, -1e7, 2e7, 2e7)]
+    mt = max(tol, MOTIF_TOL)
+    motif_regions = [(build({'shapes': shs}, big, mt / k, paints, True), mt / k) for shs, k in motifs.values()]
+    return Mesh(frames, regions, paints, tol, motif_regions)
 
 
 class Mesh:
-    def __init__(self, frames, regions, paints, tol):
+    """Per frame, in paint order: (Tx3x2 triangles, paint) and ('use', motif, matrix), an
+    instance of motifs[motif] (its own [(triangles, paint)] in the motif's space). Hidden parts
+    of the frame's triangles are cut away; instances are not cut, nor is anything under them."""
+
+    def __init__(self, frames, regions, paints, tol, motifs=()):
         self.frames, self.paints = frames, paints
-        self.parts = []  # per frame: [(Tx3x2 triangles, paint)]
-        for x, y, w, h in frames:
-            cell = shapely.box(x, y, x + w, y + h)
-            cover = shapely.Polygon()  # opaque regions above
-            out = []
-            for area, pi in reversed(regions):
-                if not area.is_valid:  # a self-touching region GEOS cannot cut
-                    area = _polygonal(shapely.make_valid(area))
-                a = shapely.intersection(area, cell)
-                if not cover.is_empty:
-                    a = shapely.difference(a, cover)
-                # no part smaller than a screen pixel at the largest zoom (slivers of shapes the cell cuts)
-                parts = [p for p in shapely.get_parts(_polygonal(a)) if p.area >= 1 / ZOOM ** 2]
-                if not parts:
-                    continue
-                a = shapely.MultiPolygon(parts)
-                t = triangulate(a, tol)
+        self.parts = [self._parts(regions, shapely.box(x, y, x + w, y + h), tol) for x, y, w, h in frames]
+        big = shapely.box(-1e7, -1e7, 1e7, 1e7)
+        self.motifs = [self._parts(r, big, t) for r, t in motifs]
+
+    def _parts(self, regions, cell, tol):
+        paints = self.paints
+        cover = shapely.Polygon()  # opaque regions above
+        group, gcover = None, shapely.Polygon()  # a see-through group drawn as one layer: its regions above opaque in it
+        segments = []  # top down: lists of (triangles, paint), the instances between them
+        solid, out = {}, []  # this segment's opaque paint -> its visible parts; see-through (triangles, paint), top down
+
+        def close():
+            # The visible parts of opaque paints are disjoint (each cut by all opaque ones above) and
+            # nothing see-through below them shows through: one region per paint, drawn first in its
+            # segment (between instances), merges abutting fills of a colour; the same picture.
+            merged = []
+            for pi, parts in solid.items():
+                t = triangulate(_polygonal(shapely.union_all(parts)), tol)
                 if len(t):
-                    out.append((t, pi))
-                if paints.opaque(pi):
-                    cover = _polygonal(shapely.union(cover, a))  # GEOS can return nested shells
-            self.parts.append(out[::-1])
+                    merged.append((t, pi))
+            segments.append(merged + out[::-1])
+            solid.clear()
+            out.clear()
+
+        for area, pi, *og in reversed(regions):
+            og = og[0] if og else None
+            if (og and og[0]) != group:
+                group, gcover = og and og[0], shapely.Polygon()
+            if area is None:
+                close()
+                segments.append([('use',) + pi])
+                continue
+            if not area.is_valid:  # a self-touching region GEOS cannot cut
+                area = _polygonal(shapely.make_valid(area))
+            a = shapely.intersection(area, cell)
+            if not cover.is_empty:
+                a = shapely.difference(a, cover)
+            if not gcover.is_empty:
+                a = shapely.difference(a, gcover)
+            # no part smaller than a screen pixel at the largest zoom (slivers of shapes the cell cuts)
+            parts = [p for p in shapely.get_parts(_polygonal(a)) if p.area >= 1 / ZOOM ** 2]
+            if not parts:
+                continue
+            a = shapely.MultiPolygon(parts)
+            if og and og[1]:
+                gcover = _polygonal(shapely.union(gcover, a))
+            if paints.opaque(pi):
+                solid.setdefault(pi, []).append(a)
+                cover = _polygonal(shapely.union(cover, a))  # GEOS can return nested shells
+                continue
+            t = triangulate(a, tol)
+            if len(t):
+                out.append((t, pi))
+        close()
+        return [e for seg in reversed(segments) for e in seg]
 
     def triangles(self):
-        return sum(len(t) for f in self.parts for t, _ in f)
+        return sum(len(e[0]) for f in self.parts + self.motifs for e in f if not isinstance(e[0], str))
 
     def encode(self):
-        """WXM1 bytes (see docs/ARCHITECTURE.md)."""
-        pos, paint, idx, table = [], [], [], []
+        """WXM1 bytes (see docs/ARCHITECTURE.md), with an INST block when there are instances."""
+        pos, paint, idx, table, inst = [], [], [], [], []
         v = i = 0
-        for (x, y, w, h), part in zip(self.frames, self.parts):
-            i0 = i
+
+        def put(part):
+            nonlocal v, i
             for t, pi in part:
                 p = t.reshape(-1, 2)
                 key = np.round(p * 1024).astype(np.int64)
@@ -489,7 +639,21 @@ class Mesh:
                 pos.append(p[first]); paint.append(np.full(len(first), pi, '<u2'))
                 idx.append(inv.reshape(-1) + v)
                 v += len(first); i += inv.size
+
+        for fi, ((x, y, w, h), part) in enumerate(zip(self.frames, self.parts)):
+            i0 = i
+            for e in part:
+                if isinstance(e[0], str):
+                    inst.append((fi, e[1], i - i0, e[2]))
+                else:
+                    put([e])
             table.append(struct.pack('<2I4f', i0, i - i0, x, y, x + w, y + h))
+        motifs = []
+        for part in self.motifs:
+            i0 = i
+            put(part)
+            pts = np.concatenate([t.reshape(-1, 2) for t, _ in part]) if part else np.zeros((1, 2))
+            motifs.append(struct.pack('<2I4f', i0, i - i0, *pts.min(0), *pts.max(0)))
         P = self.paints
         pos = np.concatenate(pos).astype('<f4') if pos else np.zeros((0, 2), '<f4')
         paint = np.concatenate(paint) if paint else np.zeros(0, '<u2')
@@ -500,6 +664,10 @@ class Mesh:
                b''.join(struct.pack('<f4B', s[0], *s[1:]) for s in P.stops),
                pos.tobytes(), pad(paint.tobytes()), idx.tobytes()]
         out += [pad(struct.pack('<I', len(t)) + t) for t in P.textures]
+        if inst:  # extension blocks: u32 tag, u32 version, u32 body length, the body
+            body = struct.pack('<2I', len(motifs), len(inst)) + b''.join(motifs) + b''.join(
+                struct.pack('<3I6f', f, mo, at, *m) for f, mo, at, m in inst)
+            out.append(struct.pack('<4s2I', b'INST', 1, len(body)) + body)
         return b''.join(out)
 
 
@@ -521,7 +689,17 @@ def decode(data):
         n = struct.unpack_from('<I', data, o)[0]
         textures.append(np.asarray(Image.open(io.BytesIO(data[o + 4:o + 4 + n])).convert('RGBA'), np.float32) / 255)
         o += (4 + n + 3) // 4 * 4
-    return dict(frames=frames, paints=paints, stops=stops, pos=pos, paint=paint, idx=idx, textures=textures)
+    motifs, inst = [], []
+    while o + 12 <= len(data):  # extension blocks; unknown ones skipped
+        tag, version, n = struct.unpack_from('<4s2I', data, o)
+        if tag == b'INST' and version == 1:
+            nm, nn = struct.unpack_from('<2I', data, o + 12)
+            motifs = [struct.unpack_from('<2I4f', data, o + 20 + 24 * k) for k in range(nm)]
+            q = o + 20 + 24 * nm
+            inst = [(*struct.unpack_from('<3I', data, q + 36 * k), struct.unpack_from('<6f', data, q + 36 * k + 12)) for k in range(nn)]
+        o += 12 + (n + 3) // 4 * 4
+    return dict(frames=frames, paints=paints, stops=stops, pos=pos, paint=paint, idx=idx, textures=textures,
+                motifs=motifs, inst=inst)
 
 
 def _paint_at(mesh, pi, x, y):
@@ -589,20 +767,44 @@ def rasterize(data, w, h, scale=1, crop=None):
     k = scale * ss
     acc = np.zeros((H * ss, W * ss, 4), np.float32)
     pos, paint = mesh['pos'], mesh['paint']
-    tris = mesh['idx'].reshape(-1, 3).astype(np.int64)
-    # one region at a time (encode() gives each its own block of vertices, in paint order):
-    # the pixels its triangles cover, its paint evaluated there, composited over
-    seen = np.maximum.accumulate(tris.max(1)) if len(tris) else tris
-    starts = np.nonzero(tris.min(1) > np.r_[-1, seen[:-1]])[0] if len(tris) else []
-    for a, b in zip(starts, list(starts[1:]) + [len(tris)]):
-        cover = [_covered(t, W * ss, H * ss) for t in (pos[tris[a:b]] - [x0, y0]) * k]
-        ix = np.concatenate([c[0] for c in cover])
-        iy = np.concatenate([c[1] for c in cover])
-        if not len(ix):
-            continue
-        rgba = _paint_at(mesh, int(paint[tris[a, 0]]), (ix + 0.5) / k + x0, (iy + 0.5) / k + y0)
-        src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
-        acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])
+    tris_all = mesh['idx'].reshape(-1, 3).astype(np.int64)
+
+    def draw(first, count, m=None):
+        """Indices [first, first + count): one region at a time (encode() gives each its own block
+        of vertices, in paint order): the pixels its triangles cover, its paint evaluated there
+        (for an instance, at the motif's own point: the paint moves with it), composited over."""
+        tris = tris_all[first // 3:(first + count) // 3]
+        if not len(tris):
+            return
+        inv = None if m is None else _inverse(m)
+        seen = np.maximum.accumulate(tris.max(1))
+        starts = np.nonzero(tris.min(1) > np.r_[-1, seen[:-1]])[0]
+        for a, b in zip(starts, list(starts[1:]) + [len(tris)]):
+            p = pos[tris[a:b]]
+            if m is not None:
+                p = _apply(m, p.reshape(-1, 2)).reshape(p.shape)
+            cover = [_covered(t, W * ss, H * ss) for t in (p - [x0, y0]) * k]
+            ix = np.concatenate([c[0] for c in cover])
+            iy = np.concatenate([c[1] for c in cover])
+            if not len(ix):
+                continue
+            q = np.stack([(ix + 0.5) / k + x0, (iy + 0.5) / k + y0], 1)
+            if inv is not None:
+                q = _apply(inv, q)
+            rgba = _paint_at(mesh, int(paint[tris[a, 0]]), q[:, 0], q[:, 1])
+            src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
+            acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])
+
+    # each frame's indices, with its instances drawn where their `at` puts them
+    for fi, (first, count, *_) in enumerate(mesh['frames']):
+        done = 0
+        for f, mo, at, m in mesh['inst']:
+            if f != fi:
+                continue
+            draw(first + done, at - done)
+            done = at
+            draw(mesh['motifs'][mo][0], mesh['motifs'][mo][1], m)
+        draw(first + done, count - done)
     pm = acc.reshape(H, ss, W, ss, 4).mean((1, 3))
     a = pm[..., 3:]
     rgb = np.where(a > 0, pm[..., :3] / np.maximum(a, 1e-6), 0)

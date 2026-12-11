@@ -2139,6 +2139,22 @@
 "svg": "map/abyss/background.svg",
 "mesh": "map/abyss/background.wxm"
 },
+"map/abyss/bubble.png": {
+"svg": "map/abyss/bubble.svg",
+"mesh": "map/abyss/bubble.wxm"
+},
+"map/abyss/foreground.png": {
+"svg": "map/abyss/foreground.svg",
+"mesh": "map/abyss/foreground.wxm"
+},
+"map/amoebas3d/sky.png": {
+"svg": "map/amoebas3d/sky.svg",
+"mesh": "map/amoebas3d/sky.wxm"
+},
+"map/amoebas3d/texture.png": {
+"svg": "map/amoebas3d/texture.svg",
+"mesh": "map/amoebas3d/texture.wxm"
+},
 "map/apocalypse/apocalypse.jpg": {
 "svg": "map/apocalypse/apocalypse.svg",
 "mesh": "map/apocalypse/apocalypse.wxm"
@@ -2159,9 +2175,17 @@
 "svg": "map/aquarium/sky.svg",
 "mesh": "map/aquarium/sky.wxm"
 },
+"map/arbre/arbre.png": {
+"svg": "map/arbre/arbre.svg",
+"mesh": "map/arbre/arbre.wxm"
+},
 "map/arbre/fond.jpg": {
 "svg": "map/arbre/fond.svg",
 "mesh": "map/arbre/fond.wxm"
+},
+"map/arbre/gland-anim.png": {
+"svg": "map/arbre/gland-anim.svg",
+"mesh": "map/arbre/gland-anim.wxm"
 },
 "map/arcaderoom/background.jpg": {
 "svg": "map/arcaderoom/background.svg",
@@ -2228,6 +2252,10 @@
 "svg": "map/birds/sky_layer-2.svg",
 "mesh": "map/birds/sky_layer-2.wxm"
 },
+"map/catacombes/background1.png": {
+"svg": "map/catacombes/background1.svg",
+"mesh": "map/catacombes/background1.wxm"
+},
 "map/catacombes/sky1.jpg": {
 "svg": "map/catacombes/sky1.svg",
 "mesh": "map/catacombes/sky1.wxm"
@@ -2239,6 +2267,10 @@
 "map/champignon/sky.jpg": {
 "svg": "map/champignon/sky.svg",
 "mesh": "map/champignon/sky.wxm"
+},
+"map/cheese/emmental.png": {
+"svg": "map/cheese/emmental.svg",
+"mesh": "map/cheese/emmental.wxm"
 },
 "map/cheese/minicheese.png": {
 "svg": "map/cheese/minicheese.svg",
@@ -2299,6 +2331,14 @@
 "svg": "map/country/sky.svg",
 "mesh": "map/country/sky.wxm"
 },
+"map/crystal/crystal.png": {
+"svg": "map/crystal/crystal.svg",
+"mesh": "map/crystal/crystal.wxm"
+},
+"map/crystal/sky.jpg": {
+"svg": "map/crystal/sky.svg",
+"mesh": "map/crystal/sky.wxm"
+},
 "map/desert/desert_bg.jpg": {
 "svg": "map/desert/desert_bg.svg",
 "mesh": "map/desert/desert_bg.wxm"
@@ -2314,6 +2354,10 @@
 "map/easterisland/wp.png": {
 "svg": "map/easterisland/wp.svg",
 "mesh": "map/easterisland/wp.wxm"
+},
+"map/electronik/background.png": {
+"svg": "map/electronik/background.svg",
+"mesh": "map/electronik/background.wxm"
 },
 "map/electronik/sky.jpg": {
 "svg": "map/electronik/sky.svg",
@@ -2354,6 +2398,10 @@
 "map/funky_island/clouds.png": {
 "svg": "map/funky_island/clouds.svg",
 "mesh": "map/funky_island/clouds.wxm"
+},
+"map/funky_island/island.png": {
+"svg": "map/funky_island/island.svg",
+"mesh": "map/funky_island/island.wxm"
 },
 "map/funky_island/island_bg.jpg": {
 "svg": "map/funky_island/island_bg.svg",
@@ -2407,6 +2455,10 @@
 "svg": "map/hive/fg.svg",
 "mesh": "map/hive/fg.wxm"
 },
+"map/icebergs/map.png": {
+"svg": "map/icebergs/map.svg",
+"mesh": "map/icebergs/map.wxm"
+},
 "map/icebergs/sky.jpg": {
 "svg": "map/icebergs/sky.svg",
 "mesh": "map/icebergs/sky.wxm"
@@ -2423,9 +2475,33 @@
 "svg": "map/island/sky.svg",
 "mesh": "map/island/sky.wxm"
 },
+"map/island3d/palm-tree.png": {
+"svg": "map/island3d/palm-tree.svg",
+"mesh": "map/island3d/palm-tree.wxm"
+},
+"map/island3d/sky.jpg": {
+"svg": "map/island3d/sky.svg",
+"mesh": "map/island3d/sky.wxm"
+},
+"map/island3d/texture.png": {
+"svg": "map/island3d/texture.svg",
+"mesh": "map/island3d/texture.wxm"
+},
+"map/island3d/tresor1.png": {
+"svg": "map/island3d/tresor1.svg",
+"mesh": "map/island3d/tresor1.wxm"
+},
+"map/island3d/tresor2.png": {
+"svg": "map/island3d/tresor2.svg",
+"mesh": "map/island3d/tresor2.wxm"
+},
 "map/junglemountain/drseuss.jpg": {
 "svg": "map/junglemountain/drseuss.svg",
 "mesh": "map/junglemountain/drseuss.wxm"
+},
+"map/junglemountain/dseuss_fg.png": {
+"svg": "map/junglemountain/dseuss_fg.svg",
+"mesh": "map/junglemountain/dseuss_fg.wxm"
 },
 "map/junglemountain/goo_drop.png": {
 "svg": "map/junglemountain/goo_drop.svg",
@@ -2474,6 +2550,10 @@
 "map/montagnes/sky.jpg": {
 "svg": "map/montagnes/sky.svg",
 "mesh": "map/montagnes/sky.wxm"
+},
+"map/moon-4m/map.png": {
+"svg": "map/moon-4m/map.svg",
+"mesh": "map/moon-4m/map.wxm"
 },
 "map/moon-4m/sky.jpg": {
 "svg": "map/moon-4m/sky.svg",
@@ -2578,6 +2658,10 @@
 "map/pumpkins/sky.jpg": {
 "svg": "map/pumpkins/sky.svg",
 "mesh": "map/pumpkins/sky.wxm"
+},
+"map/qingqong/qingqong.png": {
+"svg": "map/qingqong/qingqong.svg",
+"mesh": "map/qingqong/qingqong.wxm"
 },
 "map/qingqong/sky.jpg": {
 "svg": "map/qingqong/sky.svg",
