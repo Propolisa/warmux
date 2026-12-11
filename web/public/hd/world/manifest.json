@@ -2535,6 +2535,16 @@
 "svg": "map/monkeybubble/sky_layer-0.svg",
 "mesh": "map/monkeybubble/sky_layer-0.wxm"
 },
+"map/monkeybubble/sky_layer-1.png": {
+"svg": "map/monkeybubble/sky_layer-1.svg",
+"mesh": "map/monkeybubble/sky_layer-1.wxm",
+"blur": 6
+},
+"map/monkeybubble/sky_layer-2.png": {
+"svg": "map/monkeybubble/sky_layer-2.svg",
+"mesh": "map/monkeybubble/sky_layer-2.wxm",
+"blur": 3
+},
 "map/monkeybubble/sky_layer-3.png": {
 "svg": "map/monkeybubble/sky_layer-3.svg",
 "mesh": "map/monkeybubble/sky_layer-3.wxm"
