@@ -950,11 +950,16 @@ void Planner::Walker(int who, Tool t)
     bool right = e.pos.x >= me.pos.x;
     float angle;
     if (t == SUPERTUX) { // flies straight where aimed, through the air
-      if (d > 900 || !world.ClearLine(me.pos + Vec(0, -10), e.pos))
-        continue;
-      float wa = std::atan2(e.pos.y - me.pos.y + 10, e.pos.x - me.pos.x);
+      Vec hand = me.Hand(me.pos, right);
+      float wa = std::atan2(e.pos.y - hand.y, e.pos.x - hand.x);
       angle = right ? wa : kPi - wa;
       if (angle > kPi) angle -= 2 * kPi;
+      // Far enough not to be caught in its blast, in its aim range, and a corridor
+      // as wide as it is clear all the way (it goes off on the first thing it brushes).
+      Vec side(-std::sin(wa) * 8, std::cos(wa) * 8);
+      if (d > 900 || d < spec.blast.range + 40 || -angle < spec.min_angle || -angle > spec.max_angle ||
+          !world.ClearLine(hand + side, e.pos + side) || !world.ClearLine(hand - side, e.pos - side))
+        continue;
     } else { // gnu and polecat hop along the ground
       Vec end;
       float drop;
@@ -1364,7 +1369,7 @@ void Planner::Setups(int who)
       work.Spend(40);
       if (s.y > world.water_y - 30 || !world.ClearLine(s + Vec(0, -8), e.pos))
         continue;
-      float score = 100 - std::fabs(std::fabs(dx) - 110);
+      float score = 100 - std::fabs(std::fabs(dx) - 110) - 3 * Peril(world, me, s); // not by a mine or a barrel
       for (const Fighter& o : world.fighters) // keep away from the other enemies
         if (o.alive && world.Enemies(me, o) && &o != &e && o.pos.Dist(s) < 120)
           score -= 30;
