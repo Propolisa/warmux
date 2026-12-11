@@ -286,6 +286,7 @@ void AIBrain::PrepareTurn()
   stalls = 0;
   has_goal = false;
   blocked.clear();
+  visited.clear();
   replans = 0;
   intent = ai::NO_TOOL;
   planner.reset();
@@ -328,6 +329,7 @@ void AIBrain::Begin()
     blocked.push_back(goal);
   }
   last_at = at;
+  visited.push_back(ai::Vec(at.x, at.y));
   moves++;
   AIMind& mind = AIMind::Get();
   ai::Capture(world, team);
@@ -342,7 +344,10 @@ void AIBrain::Begin()
     return;
   planner.reset();
   planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll, &field));
-  planner->Blocked(blocked);
+  std::vector<ai::Vec> no_go = blocked;
+  for (size_t i = 0; i + 1 < visited.size(); i++) // all but where it stands now
+    no_go.push_back(visited[i]);
+  planner->Blocked(no_go);
   if (moves > 1)
     planner->Settled();
   if (intent != ai::NO_TOOL)
@@ -423,7 +428,7 @@ void AIBrain::Decide()
             << ": utility " << int(p.utility) << ", damage " << int(p.damage) << ", kills " << p.kills
             << ", self " << p.self_harm << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
             << " impact " << p.impact.x << "," << p.impact.y
-            << " wind " << int(world.wind) << " fear " << planner->Fear() << " dare " << planner->Dare();
+            << " wind " << world.wind << " fear " << planner->Fear() << " dare " << planner->Dare();
   if (p.tool == ai::SKIP_TURN)
     std::cout << " passing: " << (planner->SkipWhy().empty() ? "no valid plan" : planner->SkipWhy());
   std::cout << std::endl;
