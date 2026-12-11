@@ -294,6 +294,9 @@ msgstr "Herdh an lorgh yn-bann po yn-nans rag medra"
 msgid "Refresh"
 msgstr "Nowydhhe"
 
+msgid "Remastered?"
+msgstr "Nowedhys?"
+
 msgid "Right click"
 msgstr "Klyk dyhow"
 
@@ -305,6 +308,12 @@ msgstr "Danvon"
 
 msgid "Share"
 msgstr "Kevrenna"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Lymm war an skrin oll, oryon heb smoothhe."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Lymm war an skrin oll, oryon smoothhes."
 
 msgid "Show the walkthrough in game"
 msgstr "Diskwedhes an tour y'n gwari"
@@ -323,9 +332,6 @@ msgstr "Lentta"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Medhelweyth, yn displetyans an gwari y honan, brashes: an skavna."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Medhelweyth, piksels lymm war an skrin oll."
 
 msgid "Starting engine"
 msgstr "Ow talleth an jynn"
@@ -372,9 +378,6 @@ msgstr "An tour a vydh diskwedhys y'n gwari"
 
 msgid "The weapon's timer or angle"
 msgstr "Euryer po kornel an arv"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "An bys tennys gans an GPU: lymm yn pub braster."
 
 msgid "They are voting on you!"
 msgstr "Ymons i ow pysi warnas!"

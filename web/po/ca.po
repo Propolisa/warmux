@@ -294,6 +294,9 @@ msgstr "Empeny la palanca amunt o avall per apuntar"
 msgid "Refresh"
 msgstr "Actualitza"
 
+msgid "Remastered?"
+msgstr "Remasteritzat?"
+
 msgid "Right click"
 msgstr "Clic dret"
 
@@ -305,6 +308,12 @@ msgstr "Envia"
 
 msgid "Share"
 msgstr "Comparteix"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Nítid a tota la pantalla, vores sense suavitzar."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Nítid a tota la pantalla, vores suavitzades."
 
 msgid "Show the walkthrough in game"
 msgstr "Mostra el tutorial durant el joc"
@@ -323,9 +332,6 @@ msgstr "Més lent"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Programari, a la resolució pròpia del joc, ampliat: el més lleuger."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Programari, píxels nítids a tota la pantalla."
 
 msgid "Starting engine"
 msgstr "Engegant el motor"
@@ -372,9 +378,6 @@ msgstr "El tutorial es mostrarà durant el joc"
 
 msgid "The weapon's timer or angle"
 msgstr "El temporitzador o l'angle de l'arma"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "El món dibuixat per la GPU: nítid a qualsevol mida."
 
 msgid "They are voting on you!"
 msgstr "Estan votant sobre tu!"

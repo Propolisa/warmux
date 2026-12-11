@@ -71,10 +71,10 @@ export type ReplayFile = { file: string } & (
   | { valid: true; version: string; playable: boolean; date: number; duration: number; comment: string; map: string; teams: string[] }
   | { valid: false; error: string })
 
-/** Options menu values (options_menu.cpp); `graphics`, the "Quality", is the page's (render/quality.ts). */
+/** Options menu values (options_menu.cpp); `graphics` (the "Quality") and `remastered` are the page's (render/quality.ts). */
 export interface Config {
   music: number; effects: number; musicOn: boolean; effectsOn: boolean; frequency: number; warnNewPlayer: boolean
-  language: string; graphics: 'auto' | (typeof LEVELS)[number]; maxFps: number
+  language: string; graphics: 'auto' | (typeof LEVELS)[number]; remastered: boolean; maxFps: number
   wind: number; multisky: boolean; energy: boolean; names: boolean
   lefthanded: boolean; scrollOnBorder: boolean; scrollBorderSize: number
 }
@@ -271,13 +271,14 @@ export async function prefetchMap(map: string) {
 // before the game that uses it, music once a game runs.
 async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Manifest): Promise<Engine> {
   const { packs } = manifest
-  // "Quality" (render/quality.ts): Low divides the canvas' backing store by
-  // the frame's whole zoom (economy; the browser scales it up), High draws the
-  // world on the GPU (render/index.ts, loaded when first used). Auto steps
-  // down on the frame times of gameplay.
+  // "Quality" (render/quality.ts) and "Remastered": Low divides the canvas'
+  // backing store by the frame's whole zoom (economy; the browser scales it
+  // up); above, the GPU draws the world with the remastered art (render/index.ts,
+  // loaded when first used), with 4× MSAA at High. Not remastered, the
+  // original draws it, in software. Auto steps down on the frame times of gameplay.
   let economy = 1, frameSize = [0, 0], last = 0
-  let policy: Quality | null = null
-  let gpu: Promise<() => void> | null = null
+  let policy: Quality | null = null, remastered = true
+  let gpu: { msaa: boolean; detach: Promise<() => void> } | null = null
   const tick = (d: Float32Array) => {
     const now = performance.now()
     frameSize = [d[0], d[1]]
@@ -365,27 +366,31 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       fit()
       send('wx_command', { type: 'resize' })
     }
-    if (level === 2 && !gpu) {
-      const attached = (gpu = import('../render').then((r) => r.attachWorldRenderer(module) ?? Promise.reject(new Error('no WebGL2'))))
-      attached.catch((err) => {
-        console.warn('[warmux] no GPU renderer:', err)
-        if (gpu !== attached) return
-        gpu = null
-        if (policy) policy.level = 1
-        apply(1)
-      })
-    } else if (level !== 2 && gpu) {
-      gpu.then((detach) => detach(), () => {})
+    const msaa = remastered && level > 0 ? level === 2 : null // the GPU's, else software
+    if (gpu && gpu.msaa !== msaa) {
+      gpu.detach.then((detach) => detach(), () => {})
       gpu = null
     }
+    if (msaa === null || gpu) return
+    const attached = (gpu = { msaa, detach: import('../render').then((r) =>
+      r.attachWorldRenderer(module, { antialias: msaa, art: new URL('hd/world/', document.baseURI) })) })
+    attached.detach.catch((err) => {
+      console.warn('[warmux] no GPU renderer:', err)
+      if (gpu !== attached) return
+      gpu = null
+      if (policy) policy.level = 0
+      apply(0)
+    })
   }
   const refresh = refreshRate()
-  let setting: Config['graphics'] | null = null
-  const setQuality = async (s: Config['graphics']) => {
-    if (s === setting) return
-    setting = s
-    const conditions = `${screen.width}x${screen.height}@${devicePixelRatio} ${await refresh}Hz ${manifest.version}`
-    policy = quality(s === 'auto' ? AUTO : (LEVELS.indexOf(s) as Level), localStorage, conditions, await refresh, top)
+  let setting = ''
+  const setQuality = async (graphics: Config['graphics'], art: boolean) => {
+    if (`${graphics} ${art}` === setting) return
+    setting = `${graphics} ${art}`
+    remastered = art
+    const conditions = `${screen.width}x${screen.height}@${devicePixelRatio} ${await refresh}Hz ${manifest.version}${art ? ' remastered' : ''}`
+    // not remastered, Medium and High are the same: the original
+    policy = quality(graphics === 'auto' ? AUTO : (LEVELS.indexOf(graphics) as Level), localStorage, conditions, await refresh, art ? top : Math.min(top, 1) as Level)
     apply(policy.level)
   }
   // Music: one pack per track, fetched when the engine is to play it.
@@ -400,9 +405,9 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       // The language's catalog, and the CJK font the engine picks for ja/zh
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
       await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
-      const { graphics, ...engineConfig } = config
+      const { graphics, remastered, ...engineConfig } = config
       send('wx_set_config', engineConfig)
-      void setQuality(graphics) // once the display's refresh rate is known
+      void setQuality(graphics, remastered) // once the display's refresh rate is known
     },
     async startGame(setup) {
       const map = setup.replay ? setup.map : await resolveMap(setup.map)

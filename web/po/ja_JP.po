@@ -294,6 +294,9 @@ msgstr "スティックを上下に倒して照準"
 msgid "Refresh"
 msgstr "更新"
 
+msgid "Remastered?"
+msgstr "リマスター版？"
+
 msgid "Right click"
 msgstr "右クリック"
 
@@ -305,6 +308,12 @@ msgstr "送信"
 
 msgid "Share"
 msgstr "共有"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "画面全体でくっきり、輪郭のなめらか処理なし。"
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "画面全体でくっきり、輪郭をなめらかに。"
 
 msgid "Show the walkthrough in game"
 msgstr "ゲーム中にチュートリアルを表示"
@@ -323,9 +332,6 @@ msgstr "遅く"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "ソフトウェア描画、ゲーム本来の解像度を拡大：最も軽い。"
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "ソフトウェア描画、画面全体でくっきりしたピクセル。"
 
 msgid "Starting engine"
 msgstr "エンジンを起動中"
@@ -372,9 +378,6 @@ msgstr "チュートリアルはゲーム中に表示されます"
 
 msgid "The weapon's timer or angle"
 msgstr "武器のタイマーまたは角度"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "GPU で描く世界：どの大きさでもくっきり。"
 
 msgid "They are voting on you!"
 msgstr "あなたについて投票中!"

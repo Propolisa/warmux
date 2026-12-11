@@ -294,6 +294,9 @@ msgstr "Empurre o analógico para cima ou para baixo para mirar"
 msgid "Refresh"
 msgstr "Atualizar"
 
+msgid "Remastered?"
+msgstr "Remasterizado?"
+
 msgid "Right click"
 msgstr "Clique direito"
 
@@ -305,6 +308,12 @@ msgstr "Enviar"
 
 msgid "Share"
 msgstr "Compartilhar"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Nítido na tela inteira, bordas sem suavização."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Nítido na tela inteira, bordas suavizadas."
 
 msgid "Show the walkthrough in game"
 msgstr "Mostrar o tutorial no jogo"
@@ -323,9 +332,6 @@ msgstr "Mais devagar"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Software, na resolução própria do jogo, ampliado: o mais leve."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Software, pixels nítidos na tela inteira."
 
 msgid "Starting engine"
 msgstr "Iniciando o motor"
@@ -372,9 +378,6 @@ msgstr "O tutorial vai aparecer no jogo"
 
 msgid "The weapon's timer or angle"
 msgstr "O tempo ou o ângulo da arma"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "O mundo desenhado pela GPU: nítido em qualquer tamanho."
 
 msgid "They are voting on you!"
 msgstr "Estão votando sobre você!"

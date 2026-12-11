@@ -294,6 +294,9 @@ msgstr "Stick nach oben oder unten drücken zum Zielen"
 msgid "Refresh"
 msgstr "Aktualisieren"
 
+msgid "Remastered?"
+msgstr "Remastered?"
+
 msgid "Right click"
 msgstr "Rechtsklick"
 
@@ -305,6 +308,12 @@ msgstr "Senden"
 
 msgid "Share"
 msgstr "Teilen"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Scharf auf dem ganzen Bildschirm, Kanten nicht geglättet."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Scharf auf dem ganzen Bildschirm, Kanten geglättet."
 
 msgid "Show the walkthrough in game"
 msgstr "Einführung im Spiel zeigen"
@@ -323,9 +332,6 @@ msgstr "Langsamer"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Software, in der eigenen Auflösung des Spiels, hochskaliert: die leichteste."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Software, scharfe Pixel auf dem ganzen Bildschirm."
 
 msgid "Starting engine"
 msgstr "Starte die Engine"
@@ -372,9 +378,6 @@ msgstr "Die Einführung erscheint im Spiel"
 
 msgid "The weapon's timer or angle"
 msgstr "Zünder oder Winkel der Waffe"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Die Welt von der GPU gezeichnet: scharf in jeder Größe."
 
 msgid "They are voting on you!"
 msgstr "Es wird über dich abgestimmt!"

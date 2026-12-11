@@ -294,6 +294,9 @@ msgstr "Нахиліть стік угору чи вниз, щоб цілити�
 msgid "Refresh"
 msgstr "Оновити"
 
+msgid "Remastered?"
+msgstr "Ремастер?"
+
 msgid "Right click"
 msgstr "Правий клік"
 
@@ -305,6 +308,12 @@ msgstr "Надіслати"
 
 msgid "Share"
 msgstr "Поділитися"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Чітко на весь екран, без згладжування країв."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Чітко на весь екран, зі згладжуванням країв."
 
 msgid "Show the walkthrough in game"
 msgstr "Показати навчання в грі"
@@ -323,9 +332,6 @@ msgstr "Повільніше"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Програмно, у власній роздільності гри, зі збільшенням: найлегший."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Програмно, чіткі пікселі на весь екран."
 
 msgid "Starting engine"
 msgstr "Запуск рушія"
@@ -372,9 +378,6 @@ msgstr "Навчання буде показано в грі"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймер або кут зброї"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Світ малює відеокарта: чіткий за будь-якого розміру."
 
 msgid "They are voting on you!"
 msgstr "За тебе голосують!"

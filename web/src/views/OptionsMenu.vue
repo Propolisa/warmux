@@ -35,8 +35,8 @@ function cancel() { SOUND.forEach((k, i) => ((settings[k] as unknown) = initialS
 const qualities = computed(() => [
   { value: 'auto', label: t('Auto'), hint: t('The best level this device keeps smooth, measured while playing.') },
   { value: 'low', label: t('Low'), hint: t('Software, at the game\'s own resolution, scaled up: the lightest.') },
-  { value: 'medium', label: t('Medium'), hint: t('Software, sharp pixels on the whole screen.') },
-  { value: 'high', label: t('High'), hint: t('The world drawn by the GPU: sharp at any size.') },
+  { value: 'medium', label: t('Medium'), hint: t('Sharp on the whole screen, edges not smoothed.') },
+  { value: 'high', label: t('High'), hint: t('Sharp on the whole screen, edges smoothed.') },
 ])
 const qualityHint = computed(() => qualities.value.find((q) => q.value === draft.graphics)?.hint)
 const FREQUENCIES = [11025, 22050, 44100].map((hz) => ({ value: String(hz), label: `${Math.round(hz / 1000)} kHz` }))
@@ -64,6 +64,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
         <WxCheck v-model="draft.names" :label="t('Player\'s name?')" icon="menu/display_name.png" />
         <WxCheck v-if="canFullscreen" v-model="fullscreen" :label="t('Fullscreen?')" icon="menu/fullscreen.png" />
         <WxSpin v-model="draft.maxFps" :label="t('Maximum FPS')" icon="menu/fps.png" :min="20" :max="60" :step="5" />
+        <WxCheck v-model="draft.remastered" :label="t('Remastered?')" icon="menu/multisky.png" />
         <WxSpin v-model="draft.graphics" :label="t('Quality')" icon="menu/fps.png" :choices="qualities" />
         <p class="hint">{{ qualityHint }}</p>
       </div>

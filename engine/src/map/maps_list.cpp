@@ -35,6 +35,7 @@
 #include "graphic/surface.h"
 #include "gui/question.h"
 #include "tool/ansi_convert.h"
+#include "web/scene.h"
 #include "tool/resource_manager.h"
 #include "tool/string_tools.h"
 #include "tool/xml_document.h"
@@ -238,6 +239,7 @@ InfoMapAccessor *InfoMap::LoadData()
   }
 
   if (!random_generated) {
+    web::GroundShapesClear(); // no shapes: a generated map's are its own
     ground_filename = GetResourceManager().LoadImageFilename(res_profile, "map");
   } else {
     ground_filename = GetResourceManager().GenerateMap(res_profile, island_type,

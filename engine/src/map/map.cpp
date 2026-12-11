@@ -233,6 +233,7 @@ void Map::Dig(const Point2i& position, const Surface& surface)
 void Map::Dig(const Point2i& center, uint radius)
 {
   ground.Dig(center, radius);
+  web::GroundDug(center, radius, EXPLOSION_BORDER_SIZE);
   radius += EXPLOSION_BORDER_SIZE;
   Point2i ra(radius, radius);
   web::GroundChanged(Rectanglei(center - ra, 2*ra));

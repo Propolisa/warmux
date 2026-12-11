@@ -294,6 +294,9 @@ msgstr "اهرم را بالا یا پایین ببرید تا نشانه بگی
 msgid "Refresh"
 msgstr "تازه‌سازی"
 
+msgid "Remastered?"
+msgstr "بازسازی‌شده؟"
+
 msgid "Right click"
 msgstr "کلیک راست"
 
@@ -305,6 +308,12 @@ msgstr "ارسال"
 
 msgid "Share"
 msgstr "اشتراک‌گذاری"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "واضح در کل صفحه، لبه‌ها نرم نشده."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "واضح در کل صفحه، لبه‌ها نرم‌شده."
 
 msgid "Show the walkthrough in game"
 msgstr "نمایش راهنمای گام‌به‌گام در بازی"
@@ -323,9 +332,6 @@ msgstr "کندتر"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "نرم‌افزاری، با وضوح خود بازی، بزرگ‌شده: سبک‌ترین."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "نرم‌افزاری، پیکسل‌های واضح در کل صفحه."
 
 msgid "Starting engine"
 msgstr "در حال راه‌اندازی موتور"
@@ -372,9 +378,6 @@ msgstr "راهنمای گام‌به‌گام در بازی نمایش داده 
 
 msgid "The weapon's timer or angle"
 msgstr "زمان‌سنج یا زاویه‌ی اسلحه"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "جهان کشیده‌شده با GPU: واضح در هر اندازه."
 
 msgid "They are voting on you!"
 msgstr "دارند درباره‌ی تو رأی می‌دهند!"

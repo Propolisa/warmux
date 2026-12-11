@@ -294,6 +294,9 @@ msgstr "Spied sviru uz augšu vai uz leju, lai tēmētu"
 msgid "Refresh"
 msgstr "Atsvaidzināt"
 
+msgid "Remastered?"
+msgstr "Atjaunots?"
+
 msgid "Right click"
 msgstr "Labais klikšķis"
 
@@ -305,6 +308,12 @@ msgstr "Sūtīt"
 
 msgid "Share"
 msgstr "Kopīgot"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Ass visā ekrānā, malas nenogludinātas."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Ass visā ekrānā, malas nogludinātas."
 
 msgid "Show the walkthrough in game"
 msgstr "Rādīt ceļvedi spēlē"
@@ -323,9 +332,6 @@ msgstr "Lēnāk"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Programmatiski, spēles pašas izšķirtspējā, palielināts: vieglākais."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Programmatiski, asi pikseļi visā ekrānā."
 
 msgid "Starting engine"
 msgstr "Palaiž dzinēju"
@@ -372,9 +378,6 @@ msgstr "Ceļvedis parādīsies spēlē"
 
 msgid "The weapon's timer or angle"
 msgstr "Ieroča taimeris vai leņķis"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Pasaule, ko zīmē GPU: asa jebkurā izmērā."
 
 msgid "They are voting on you!"
 msgstr "Par tevi balso!"

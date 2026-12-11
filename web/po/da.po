@@ -294,6 +294,9 @@ msgstr "Skub pinden op eller ned for at sigte"
 msgid "Refresh"
 msgstr "Opdatér"
 
+msgid "Remastered?"
+msgstr "Remastered?"
+
 msgid "Right click"
 msgstr "Højreklik"
 
@@ -305,6 +308,12 @@ msgstr "Send"
 
 msgid "Share"
 msgstr "Del"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Skarpt på hele skærmen, kanter ikke udglattet."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Skarpt på hele skærmen, kanter udglattet."
 
 msgid "Show the walkthrough in game"
 msgstr "Vis gennemgangen i spillet"
@@ -323,9 +332,6 @@ msgstr "Langsommere"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Software, i spillets egen opløsning, skaleret op: det letteste."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Software, skarpe pixels på hele skærmen."
 
 msgid "Starting engine"
 msgstr "Starter motoren"
@@ -372,9 +378,6 @@ msgstr "Gennemgangen vises i spillet"
 
 msgid "The weapon's timer or angle"
 msgstr "Våbnets tidsindstilling eller vinkel"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Verden tegnet af GPU'en: skarp i enhver størrelse."
 
 msgid "They are voting on you!"
 msgstr "De stemmer om dig!"

@@ -5,7 +5,11 @@
 // device: the only state is this device's own outcomes, kept per screen,
 // refresh rate and renderer version (other conditions measure again).
 
-/** Low: software, the canvas at the frame's size, scaled up by the browser; Medium: software at device pixels; High: the world on the GPU. */
+/**
+ * Low: software, the canvas at the frame's size, scaled up by the browser;
+ * Medium: the world on the GPU; High: with 4× MSAA. Not "Remastered", Medium
+ * and High are the original software path at device pixels.
+ */
 export const LEVELS = ['low', 'medium', 'high'] as const
 export type Level = 0 | 1 | 2
 export const AUTO = -1

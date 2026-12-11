@@ -294,6 +294,9 @@ msgstr "דחוף את הסטיק למעלה או למטה כדי לכוון"
 msgid "Refresh"
 msgstr "רענן"
 
+msgid "Remastered?"
+msgstr "משופץ?"
+
 msgid "Right click"
 msgstr "לחיצה ימנית"
 
@@ -305,6 +308,12 @@ msgstr "שלח"
 
 msgid "Share"
 msgstr "שיתוף"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "חד על כל המסך, קצוות לא מוחלקים."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "חד על כל המסך, קצוות מוחלקים."
 
 msgid "Show the walkthrough in game"
 msgstr "הצג את ההדרכה במשחק"
@@ -323,9 +332,6 @@ msgstr "לאט יותר"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "תוכנה, ברזולוציה של המשחק עצמו, מוגדלת: הקלה ביותר."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "תוכנה, פיקסלים חדים על כל המסך."
 
 msgid "Starting engine"
 msgstr "מפעיל את המנוע"
@@ -372,9 +378,6 @@ msgstr "ההדרכה תוצג במשחק"
 
 msgid "The weapon's timer or angle"
 msgstr "הטיימר או הזווית של כלי הנשק"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "העולם מצויר על ידי ה-GPU: חד בכל גודל."
 
 msgid "They are voting on you!"
 msgstr "מצביעים עליך!"

@@ -41,19 +41,26 @@ handed to the page once a frame, synchronously, from `Game::Draw`; then
 when freed. The ground is mirrored cell by cell (64 px): all of it on load
 (`Tile::LoadImage`), then the cells `Map::Dig`/`PutSprite`/`MergeSprite`
 changed. A new renderer (`Module.sceneEpoch`) gets everything again. Not
-recorded: circles and polygons (debug drawings only, in the world).
+recorded: circles and polygons (debug drawings only, in the world). Each
+surface carries where its pixels come from (`web::SceneOrigin`: the image
+file `ResourceManager::LoadImage` read, kept through `Crop` and format
+conversions, so a sprite's frame knows its cell), sent with it, so the page
+can draw the image's vector art instead. Records are in view pixels; the
+`FRAME` record carries the camera's zoom to frame pixels.
 
 **Page** (`web/src/render/`, Babylon's `ThinEngine`, tree-shaken, loaded only
 when used):
 
 | file          | role                                                                   |
 |---------------|------------------------------------------------------------------------|
-| `index.ts`    | `attachWorldRenderer(Module)`: its canvas over the engine's (which keeps the input), `onScene` |
-| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles, quads batched per texture in the engine's order |
+| `index.ts`    | `attachWorldRenderer(Module)` (async): its canvas over the engine's (which keeps the input), `onScene` |
+| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles and mask, a generated ground's shapes, quads batched per texture in the engine's order |
 | `atlas.ts`    | the shelf packer                                                       |
+| `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures |
 | `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
-| `backend.ts`  | what a GPU backend provides: textures, instanced quad batches          |
-| `webgl.ts`    | the WebGL2 backend and its shader                                      |
+| `backend.ts`  | what a GPU backend provides: textures, instanced quad batches, meshes, polygon clips, the ground's layer and tiles |
+| `webgl.ts`    | the WebGL2 backend and its shaders (the default)                       |
+| `webgpu.ts`   | the same draws on raw WebGPU, its shaders in WGSL; opt-in (`api: 'webgpu'`), WebGL2 where it has no adapter or loses its device |
 
 Every quad is one shader: an affine map from source pixels to frame pixels,
 premultiplied BGRA textures (engine pixels as they are, swizzled in the
@@ -61,6 +68,38 @@ shader), sampled "sharp bilinear" (texels stay square when magnified, blended
 over one screen pixel at their edges, so rotated sprites have no jaggies) and
 clamped to the source rectangle. The frame keeps the engine's size and
 whole-number zoom, as the software path.
+
+**Remastered** (Options, on by default). A quad whose image has vector art
+(`manifest.json`, "World art" below) and whose source is one of its frames'
+cells is drawn as that frame's mesh, by the same affine map; any other image,
+or one whose mesh is still loading, is drawn as the original, so nothing is
+ever missing. The mesh shader paints each triangle from its vertex's paint:
+flat (the first stop), linear or radial (`t` in the paint's space, its row of
+a 256-texel ramp texture, the stops premultiplied), or a picture (texels of a
+mipmapped texture, times the first stop); each shader keeps its attributes in
+a vertex array object of its own. Remastered off, the original draws the
+original images, in software.
+
+**Ground.** The page keeps the ground's pixels as first sent (its reference;
+`GroundMemory`, kept for the next renderer, which is sent the ground as it is
+now) and compares each cell sent again with them: pixels gone are dug,
+pixels halved darkened (a hole's edge, `TileItem::Darken`), others put there
+(a girder) become the reference. A mask beside each ground tile holds dug,
+darkened and empty; the ground shader draws the reference cut along the
+mask's 0.5 contours, filtered and one screen pixel wide, so holes have smooth
+edges at any zoom and are the original's pixels at 1. Circles dug
+(`Map::Dig`, sent as `GROUND_DIG`) put their distance in the mask where they
+agree with the pixels, so explosions' holes and darkened rims are round.
+A generated map (`map/random_map.cpp`) has no image to remaster: its
+generator's polygons (the Bézier shapes and their border, exact, not their
+pixels) and the images merged onto them are recorded as drawn (`GROUND_FILL`,
+`GROUND_IMAGE`) and, remastered, drawn into an offscreen layer: each polygon
+marks the stencil (even-odd, as SDL_gfx fills), then its colour and its
+texture's tiles, each the texture's vector art if it has some, are clipped to
+it. The ground shader cuts that layer by the same mask, where the ground is
+empty all around (the polygons' slivers its pixels miss) too.
+`scripts/web-smoke.mjs` checks the polygons cover the generated ground's
+pixels (IoU > 0.98).
 
 Measured (headless Chromium as in `scripts/web-smoke.mjs`: SwiftShader, 960×540,
 the smallest map; main-thread time per frame from the frame's
@@ -81,15 +120,16 @@ from it): a pessimistic proxy, not a phone's GPU. Babylon's
 
 **Quality** (`quality.ts`; the Options' "Quality": Auto, Low, Medium, High,
 each told in one line). Low: software, the canvas at the frame's size, scaled
-up by the browser; Medium: software at device pixels; High: the GPU world
-renderer. A level the player picks is kept as it is: no measuring, no
+up by the browser; Medium: the GPU world renderer; High: the same with 4×
+MSAA (antialiased mesh edges). Remastered off, Medium and High are the
+software path at device pixels. A level the player picks is kept as it is: no measuring, no
 fallback. Auto runs the highest level this device was not measured to fail
-(High where WebGL2 exists), judges each `JUDGE_MS` (10 s) of gameplay against
+(High where WebGL2 exists, so MSAA goes first), judges each `JUDGE_MS` (10 s) of gameplay against
 `TARGET_FPS` (60) or the display's refresh rate if lower (a window fails when
 more than one frame in ten lasts over 1.5 frame budgets), and on failure
 steps down one level, without a hitch, for good. The only state is the
 lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
-refresh rate and engine version: no device tables or CPU guesses. The smoke
+refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke
 test reports the level Auto settles on under 1×/4×/6× CPU throttling.
 
 ## World art: SVG and meshes
@@ -310,8 +350,8 @@ zoom (frame pixels per world pixel: 1 is the original's view, up to
 it already fits) makes the camera the frame's size divided by it, so all
 that follows, scrolls or clamps the camera (auto-follow, scroll on border,
 dragging, the minimap) works in the zoomed view; where the map is smaller
-than the view, the camera centres it with the original's black margins (and
-its water). The world is still drawn in view pixels (world pixels from the
+than the view, the camera centres it, the sky around it (not the original's
+black margins) and its water below. The world is still drawn in view pixels (world pixels from the
 camera): in software the main window's blits and primitives scale them to
 frame pixels (`SDL_BlitScaled`, nearest; `Camera::ViewToFrame` keeps
 touching rectangles touching), so a frame costs its size at any zoom; the

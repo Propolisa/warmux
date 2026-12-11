@@ -294,6 +294,9 @@ msgstr "Poussez le stick vers le haut ou le bas pour viser"
 msgid "Refresh"
 msgstr "Actualiser"
 
+msgid "Remastered?"
+msgstr "Remasterisé ?"
+
 msgid "Right click"
 msgstr "Clic droit"
 
@@ -305,6 +308,12 @@ msgstr "Envoyer"
 
 msgid "Share"
 msgstr "Partager"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Net sur tout l'écran, bords non lissés."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Net sur tout l'écran, bords lissés."
 
 msgid "Show the walkthrough in game"
 msgstr "Montrer le didacticiel en jeu"
@@ -323,9 +332,6 @@ msgstr "Moins vite"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Logiciel, à la résolution propre du jeu, agrandi : le plus léger."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Logiciel, pixels nets sur tout l'écran."
 
 msgid "Starting engine"
 msgstr "Démarrage du moteur"
@@ -372,9 +378,6 @@ msgstr "Le didacticiel s'affichera en jeu"
 
 msgid "The weapon's timer or angle"
 msgstr "Le retardateur ou l'angle de l'arme"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Le monde dessiné par le GPU : net à toute taille."
 
 msgid "They are voting on you!"
 msgstr "On vote à ton sujet !"

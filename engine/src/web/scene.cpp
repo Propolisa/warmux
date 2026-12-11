@@ -3,15 +3,30 @@
 // One frame is a list of records of 16 32-bit words in wasm memory, read by
 // the page (web/src/render/scene.ts) during Module.onScene, synchronously:
 // the pixels the records point at are only read then.
-//   FRAME   1, width, height                         the frame's size in pixels
-//   TEXTURE 2, id, pixels, width, height, pitch, alpha  a surface the page has not seen
+//   FRAME   1, width, height, zoom                   the frame's size in pixels; (float)
+//           frame pixels per view pixel, the unit of every record that follows
+//           (the camera's zoom: map/camera.h)
+//   TEXTURE 2, id, pixels, width, height, pitch, alpha, origin, ox, oy
+//           a surface the page has not seen; origin (0: unknown): the image
+//           file its pixels are from (a C string, under the data directory),
+//           from its pixel (ox, oy)
 //   RELEASE 3, id                                    a surface freed
 //   QUAD    4, id (0: plain colour), sx, sy, sw, sh, a, b, c, d, tx, ty, r, g, b, alpha
 //           (floats from sx on) the source rectangle, mapped to frame pixels by
 //           x' = a x + c y + tx, y' = b x + d y + ty, its colour times (r, g, b, alpha)
-//   GROUND_SIZE 5, width, height                     a new ground (every cell follows)
+//   GROUND_SIZE 5, width, height, serial, pristine, x, y
+//           a ground (every cell follows): which one (a new one, or sent
+//           again), whether nothing of it has changed since it was loaded, and
+//           where its image's pixel (0, 0) is (the map's padding)
 //   GROUND_CELL 6, x, y, pixels (0: empty), pitch    a 64 x 64 cell of the ground changed
 //   GROUND  7, x, y                                  the ground layer, its origin in the frame
+//   GROUND_FILL 8, id (0: none), r, g, b, a, count, points
+//           after GROUND_SIZE, a generated ground's polygon (count points: floats
+//           x, y, in its image's pixels), filled with the colour (bytes), then the
+//           texture tiled from the ground's origin, even-odd
+//   GROUND_IMAGE 9, id, x, y                         then an image merged at x, y
+//   GROUND_DIG 10, x, y, radius, border              a circle dug (before its cells),
+//           its edge darkened border pixels wide; after GROUND_SIZE, all so far
 // Pixels are SDL's ARGB8888 (bytes B, G, R, A), or RGB888 without alpha.
 // A surface's id is kept in its SDL userdata from its first blit until it is
 // freed, so each is sent once (again under the same id once touched); the
@@ -23,7 +38,9 @@
 #include <vector>
 
 #include "web/scene.h"
+#include "game/config.h"
 #include "graphic/color.h"
+#include "graphic/polygon.h"
 #include "graphic/surface.h"
 #include "graphic/video.h"
 #include "include/app.h"
@@ -31,7 +48,7 @@
 #include "map/map.h"
 #include "map/tileitem.h"
 
-enum { FRAME = 1, TEXTURE, RELEASE, QUAD, GROUND_SIZE, GROUND_CELL, GROUND };
+enum { FRAME = 1, TEXTURE, RELEASE, QUAD, GROUND_SIZE, GROUND_CELL, GROUND, GROUND_FILL, GROUND_IMAGE, GROUND_DIG };
 union Word { int32_t i; float f; };
 struct Record { Word w[16]; };
 
@@ -43,6 +60,11 @@ struct Held { SDL_Surface *surface, *copy; bool touched; };
 static std::map<int, Held> held;
 static std::vector<int> released;
 static bool ground_reset = false;
+static int ground_serial = 0;
+static bool ground_pristine = false;
+static Point2i ground_origin;
+static std::vector<int> digs; // the ground's circles dug: x, y, radius, border
+static size_t digs_sent = 0;
 static std::vector<int> ground_dirty; // cell indices
 static std::vector<bool> ground_marked;
 static int epoch = 0; // the page renderer's, to send everything again to a new one
@@ -65,6 +87,28 @@ static Record& Add(int op)
 
 static int Id(SDL_Surface* s) { return (int)(intptr_t)s->userdata; }
 
+// Image files the surfaces' pixels are from, and where in them.
+struct Origin { std::string path; Point2i offset; };
+static std::map<const SDL_Surface*, Origin> origins;
+
+void web::SceneOrigin(const Surface& surface, const std::string& path)
+{
+  const std::string& data = Config::GetInstance()->GetDataDir();
+  if (surface.IsNull() || path.compare(0, data.size(), data) != 0)
+    return;
+  size_t start = path.find_first_not_of('/', data.size()); // the path under engine/data
+  origins[surface.GetSurface()] = Origin{ path.substr(start == std::string::npos ? path.size() : start), Point2i() };
+}
+
+void web::SceneOrigin(const Surface& surface, const Surface& from, const Point2i& offset)
+{
+  if (surface.IsNull() || from.IsNull() || surface.GetSurface() == from.GetSurface())
+    return;
+  std::map<const SDL_Surface*, Origin>::const_iterator o = origins.find(from.GetSurface());
+  if (o != origins.end())
+    origins[surface.GetSurface()] = Origin{ o->second.path, o->second.offset + offset };
+}
+
 static void Announce(int id, const Held& h)
 {
   SDL_Surface* s = h.copy ? h.copy : h.surface;
@@ -75,6 +119,12 @@ static void Announce(int id, const Held& h)
   r.w[4].i = s->h;
   r.w[5].i = s->pitch;
   r.w[6].i = s->format->Amask != 0;
+  std::map<const SDL_Surface*, Origin>::const_iterator o = origins.find(h.surface);
+  if (o != origins.end()) {
+    r.w[7].i = (int)(intptr_t)o->second.path.c_str();
+    r.w[8].i = o->second.offset.x;
+    r.w[9].i = o->second.offset.y;
+  }
 }
 
 // A 32-bit copy of a surface in another format, or locked to be read (RLE).
@@ -110,6 +160,7 @@ static int Texture(const Surface& surface)
 
 void web::SceneFreed(SDL_Surface* s)
 {
+  origins.erase(s);
   int id = Id(s);
   std::map<int, Held>::iterator h = held.find(id);
   if (h == held.end())
@@ -129,10 +180,23 @@ void web::SceneTouched(Surface& surface)
 
 static Point2i Cells() { return GetWorld().ground.GetCellCount(); }
 
-void web::GroundLoaded() { ground_reset = true; }
+void web::GroundLoaded(const Point2i& origin)
+{
+  ground_origin = origin;
+  digs.clear();
+  digs_sent = 0;
+  ground_reset = ground_pristine = true;
+  ground_serial++;
+}
+
+void web::GroundDug(const Point2i& center, int radius, int border)
+{
+  digs.insert(digs.end(), { center.x, center.y, radius, border });
+}
 
 void web::GroundChanged(const Rectanglei& world)
 {
+  ground_pristine = false;
   Point2i n = Cells(), from = (world.GetPosition() >> CELL_BITS).clamp(Point2i(), n - 1),
           to = (world.GetBottomRightPoint() >> CELL_BITS).clamp(Point2i(), n - 1);
   if ((int)ground_marked.size() != n.x * n.y)
@@ -145,6 +209,56 @@ void web::GroundChanged(const Rectanglei& world)
       }
 }
 
+// The generated ground's shapes (GroundShape): a polygon (its exact points,
+// not the whole pixels it is rasterised from), or an image at a position.
+struct Shape { std::vector<float> points; Color color; Surface image; Point2i position; };
+static std::vector<Shape> shapes;
+
+void web::GroundShape(Polygon& polygon)
+{
+  Shape shape;
+  for (const Point2d& p : polygon.GetPoints()) {
+    shape.points.push_back(p.x.tofloat());
+    shape.points.push_back(p.y.tofloat());
+  }
+  shape.color = polygon.IsPlaneColor() ? polygon.GetPlaneColor() : Color(0, 0, 0, 0);
+  if (polygon.IsTextured())
+    shape.image = *polygon.GetTexture();
+  shapes.push_back(shape);
+}
+
+void web::GroundShape(const Surface& image, const Point2i& position)
+{
+  Shape shape;
+  shape.image = image;
+  shape.position = position;
+  shapes.push_back(shape);
+}
+
+void web::GroundShapesClear() { shapes.clear(); }
+
+static void SendShapes()
+{
+  for (const Shape& s : shapes) {
+    int id = s.image.IsNull() ? 0 : Texture(s.image);
+    if (s.points.empty()) {
+      Record& r = Add(GROUND_IMAGE);
+      r.w[1].i = id;
+      r.w[2].i = s.position.x;
+      r.w[3].i = s.position.y;
+      continue;
+    }
+    Record& r = Add(GROUND_FILL);
+    r.w[1].i = id;
+    r.w[2].i = s.color.GetRed();
+    r.w[3].i = s.color.GetGreen();
+    r.w[4].i = s.color.GetBlue();
+    r.w[5].i = s.color.GetAlpha();
+    r.w[6].i = s.points.size() / 2;
+    r.w[7].i = (int)(intptr_t)s.points.data();
+  }
+}
+
 static void SendGround()
 {
   const Ground& ground = GetWorld().ground;
@@ -154,10 +268,21 @@ static void SendGround()
     Record& r = Add(GROUND_SIZE);
     r.w[1].i = ground.GetSizeX();
     r.w[2].i = ground.GetSizeY();
+    r.w[3].i = ground_serial;
+    r.w[4].i = ground_pristine;
+    r.w[5].i = ground_origin.x;
+    r.w[6].i = ground_origin.y;
     ground_marked.assign(n.x * n.y, true);
     ground_dirty.clear();
     for (int i = 0; i < n.x * n.y; i++)
       ground_dirty.push_back(i);
+    SendShapes();
+    digs_sent = 0;
+  }
+  for (; digs_sent < digs.size(); digs_sent += 4) {
+    Record& r = Add(GROUND_DIG);
+    for (int k = 0; k < 4; k++)
+      r.w[1 + k].i = digs[digs_sent + k];
   }
   for (int i : ground_dirty) {
     Point2i cell(i % n.x, i / n.x);
@@ -183,6 +308,7 @@ void web::SceneBegin()
   Record& r = Add(FRAME); // first: the page sizes its frame from it
   r.w[1].i = GetMainWindow().GetWidth();
   r.w[2].i = GetMainWindow().GetHeight();
+  r.w[3].f = Camera::GetConstInstance()->GetZoom();
   if (e != epoch) { // a new renderer: everything again
     epoch = e;
     released.clear();

@@ -294,6 +294,9 @@ msgstr "Puŝu la stirstangon supren aŭ malsupren por celi"
 msgid "Refresh"
 msgstr "Aktualigi"
 
+msgid "Remastered?"
+msgstr "Renovigita?"
+
 msgid "Right click"
 msgstr "Dekstra klako"
 
@@ -305,6 +308,12 @@ msgstr "Sendi"
 
 msgid "Share"
 msgstr "Kunhavigi"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Akra sur la tuta ekrano, randoj ne glatigitaj."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Akra sur la tuta ekrano, randoj glatigitaj."
 
 msgid "Show the walkthrough in game"
 msgstr "Montri la gvidilon dum la ludo"
@@ -323,9 +332,6 @@ msgstr "Pli malrapide"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Programare, laŭ la propra distingivo de la ludo, pligrandigite: la plej malpeza."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Programare, akraj rastrumeroj sur la tuta ekrano."
 
 msgid "Starting engine"
 msgstr "Startigante la motoron"
@@ -372,9 +378,6 @@ msgstr "La gvidilo aperos dum la ludo"
 
 msgid "The weapon's timer or angle"
 msgstr "La tempigilo aŭ angulo de la armilo"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "La mondo desegnita de la GPU: akra je ĉiu grando."
 
 msgid "They are voting on you!"
 msgstr "Oni voĉdonas pri vi!"

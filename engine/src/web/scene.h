@@ -8,10 +8,12 @@
 #ifndef WARMUX_WEB_SCENE_H
 #define WARMUX_WEB_SCENE_H
 
+#include <string>
 #include <WARMUX_point.h>
 #include <WARMUX_rectangle.h>
 
 class Color;
+class Polygon;
 class Surface;
 struct SDL_Surface;
 
@@ -40,12 +42,27 @@ void SceneLine(const Point2i& from, const Point2i& to, const Color& color);
 void SceneGround();
 // The ground's pixels changed (dug, a sprite put or merged): its cells are sent again.
 void GroundChanged(const Rectanglei& world);
-// A new ground was loaded: all of it is sent.
-void GroundLoaded();
+// A circle dug in the ground (map/tileitem.cpp), its edge darkened `border`
+// pixels wide: sent before its cells, so that the page draws its edges round.
+void GroundDug(const Point2i& center, int radius, int border);
+// A new ground was loaded, its image's pixel (0, 0) at `origin`: all of it is sent.
+void GroundLoaded(const Point2i& origin);
 // A surface's pixels changed after the page got them: it is sent again where drawn.
 void SceneTouched(Surface& surface);
 // An SDL surface is about to be freed: the page forgets its texture.
 void SceneFreed(SDL_Surface* surface);
+// Where a surface's pixels come from, so that the page can draw the image's
+// vector art instead (web/public/hd/world): the image file `path`, or the
+// pixels of `from` at `offset` (a crop, a format conversion).
+void SceneOrigin(const Surface& surface, const std::string& path);
+void SceneOrigin(const Surface& surface, const Surface& from, const Point2i& offset);
+// A generated ground (map/random_map.cpp) as it is drawn: its polygons (each
+// filled with its colour, then its texture tiled from the map's origin) and
+// the images merged onto them, in order. Sent with the ground, so that the
+// page draws them as shapes, sharp at any zoom; forgotten when a map loads.
+void GroundShape(Polygon& polygon);
+void GroundShape(const Surface& image, const Point2i& position);
+void GroundShapesClear();
 #else
 inline bool Scene(const Surface&) { return false; }
 inline void SceneBegin() {}
@@ -58,9 +75,15 @@ inline void SceneBox(const Rectanglei&, const Color&) {}
 inline void SceneLine(const Point2i&, const Point2i&, const Color&) {}
 inline void SceneGround() {}
 inline void GroundChanged(const Rectanglei&) {}
-inline void GroundLoaded() {}
+inline void GroundLoaded(const Point2i&) {}
+inline void GroundDug(const Point2i&, int, int) {}
 inline void SceneTouched(Surface&) {}
 inline void SceneFreed(SDL_Surface*) {}
+inline void SceneOrigin(const Surface&, const std::string&) {}
+inline void SceneOrigin(const Surface&, const Surface&, const Point2i&) {}
+inline void GroundShape(Polygon&) {}
+inline void GroundShape(const Surface&, const Point2i&) {}
+inline void GroundShapesClear() {}
 #endif
 
 } // namespace web

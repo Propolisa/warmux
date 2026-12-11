@@ -294,6 +294,9 @@ msgstr "Lükka kangi üles või alla sihtimiseks"
 msgid "Refresh"
 msgstr "Värskenda"
 
+msgid "Remastered?"
+msgstr "Uuendatud?"
+
 msgid "Right click"
 msgstr "Parem klõps"
 
@@ -305,6 +308,12 @@ msgstr "Saada"
 
 msgid "Share"
 msgstr "Jaga"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Terav kogu ekraanil, servad silumata."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Terav kogu ekraanil, servad silutud."
 
 msgid "Show the walkthrough in game"
 msgstr "Näita juhendit mängus"
@@ -323,9 +332,6 @@ msgstr "Aeglasemalt"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Tarkvaraline, mängu enda eraldusvõimes, suurendatud: kõige kergem."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Tarkvaraline, teravad pikslid kogu ekraanil."
 
 msgid "Starting engine"
 msgstr "Mootori käivitamine"
@@ -372,9 +378,6 @@ msgstr "Juhend ilmub mängus"
 
 msgid "The weapon's timer or angle"
 msgstr "Relva taimer või nurk"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Maailm, mille joonistab GPU: terav igas suuruses."
 
 msgid "They are voting on you!"
 msgstr "Sinu üle hääletatakse!"

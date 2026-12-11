@@ -294,6 +294,9 @@ msgstr "Împinge stickul în sus sau în jos pentru a ținti"
 msgid "Refresh"
 msgstr "Reîmprospătează"
 
+msgid "Remastered?"
+msgstr "Remasterizat?"
+
 msgid "Right click"
 msgstr "Clic dreapta"
 
@@ -305,6 +308,12 @@ msgstr "Trimite"
 
 msgid "Share"
 msgstr "Distribuie"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Clar pe tot ecranul, margini nenetezite."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Clar pe tot ecranul, margini netezite."
 
 msgid "Show the walkthrough in game"
 msgstr "Arată ghidul în joc"
@@ -323,9 +332,6 @@ msgstr "Mai încet"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Software, la rezoluția proprie a jocului, mărit: cel mai ușor."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Software, pixeli clari pe tot ecranul."
 
 msgid "Starting engine"
 msgstr "Pornire motor"
@@ -372,9 +378,6 @@ msgstr "Ghidul va apărea în joc"
 
 msgid "The weapon's timer or angle"
 msgstr "Temporizatorul sau unghiul armei"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Lumea desenată de GPU: clară la orice dimensiune."
 
 msgid "They are voting on you!"
 msgstr "Se votează despre tine!"

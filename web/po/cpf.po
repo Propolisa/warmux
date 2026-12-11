@@ -294,6 +294,9 @@ msgstr "Pousse le stick en haut ou en bas pou viser"
 msgid "Refresh"
 msgstr "Actualiser"
 
+msgid "Remastered?"
+msgstr "Remasterizé ?"
+
 msgid "Right click"
 msgstr "Clic droit"
 
@@ -305,6 +308,12 @@ msgstr "Envoyer"
 
 msgid "Share"
 msgstr "Pataj"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Net su tout lékran, bò-a pa lisé."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Net su tout lékran, bò-a lisé."
 
 msgid "Show the walkthrough in game"
 msgstr "Montre le didacticiel dann le jeu"
@@ -323,9 +332,6 @@ msgstr "Moins vite"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Logisyel, dan rézolisyon jé-a menm, agrandi : lé pli lézé."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Logisyel, piksel byen net su tout lékran."
 
 msgid "Starting engine"
 msgstr "Le moteur i démarre"
@@ -372,9 +378,6 @@ msgstr "Le didacticiel sera montré dann le jeu"
 
 msgid "The weapon's timer or angle"
 msgstr "Minuterie ou angle de l'arme"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Lemond dessiné pa GPU-a : net a tout grandè."
 
 msgid "They are voting on you!"
 msgstr "Yo ka voté asou'w!"

@@ -294,6 +294,9 @@ msgstr "Наклоните стик вверх или вниз, чтобы це�
 msgid "Refresh"
 msgstr "Обновить"
 
+msgid "Remastered?"
+msgstr "Ремастер?"
+
 msgid "Right click"
 msgstr "Правый щелчок"
 
@@ -305,6 +308,12 @@ msgstr "Отправить"
 
 msgid "Share"
 msgstr "Поделиться"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Чётко на весь экран, без сглаживания краёв."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Чётко на весь экран, со сглаживанием краёв."
 
 msgid "Show the walkthrough in game"
 msgstr "Показать обучение в игре"
@@ -323,9 +332,6 @@ msgstr "Медленнее"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Программно, в собственном разрешении игры, с увеличением: самый лёгкий."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Программно, чёткие пиксели на весь экран."
 
 msgid "Starting engine"
 msgstr "Запуск движка"
@@ -372,9 +378,6 @@ msgstr "Обучение будет показано в игре"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймер или угол оружия"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Мир рисует видеокарта: чёткий при любом размере."
 
 msgid "They are voting on you!"
 msgstr "Голосуют за тебя!"

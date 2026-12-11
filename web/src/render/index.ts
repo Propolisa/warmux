@@ -3,7 +3,10 @@
 // engine/src/web/scene.h) instead of the engine drawing it in software.
 // Loaded lazily, only when it is used.
 import { createWebGL } from './webgl'
-import { WorldScene, type SceneList } from './scene'
+import { createWebGPU } from './webgpu'
+import type { Backend } from './backend'
+import { GroundMemory, WorldScene, type SceneList } from './scene'
+import { WorldArt } from './art'
 
 /** What the renderer needs of the engine's Module. */
 export type SceneModule = {
@@ -11,16 +14,37 @@ export type SceneModule = {
   sceneStats?: WorldScene['stats'] // the last frame's quads and draws
 }
 
+// The art loaded stays for the next renderer (Quality or Remastered toggled).
+const arts = new Map<string, WorldArt>()
+const artAt = (base: URL) => arts.get(base.href) ?? arts.set(base.href, new WorldArt(base)).get(base.href)!
+// So does what it knows of the ground (a new one is sent the ground as it is now).
+const ground = new GroundMemory()
+
 /**
  * Renders the engine's world until the returned function detaches it (the
- * engine draws in software again). Null without WebGL2.
+ * engine draws in software again): with WebGL2, or with `api` 'webgpu' WebGPU
+ * (webgpu.ts, not yet the default), WebGL2 where it has none or loses its
+ * device. Fails without either. `art`: where the vector art is
+ * (web/public/hd/world), else the original images are drawn.
  */
-export function attachWorldRenderer(module: SceneModule, { antialias = false } = {}): (() => void) | null {
-  const under = module.canvas, canvas = document.createElement('canvas')
-  canvas.className = 'wx-world'
-  const backend = createWebGL(canvas, antialias)
-  if (!backend) return null
-  const scene = new WorldScene(backend)
+export async function attachWorldRenderer(module: SceneModule, { antialias = false, art = null as URL | null, api = 'webgl2' as 'webgpu' | 'webgl2' } = {}): Promise<() => void> {
+  const create = () => Object.assign(document.createElement('canvas'), { className: 'wx-world' })
+  const gpu = api === 'webgpu' ? await createWebGPU(create(), antialias) : null
+  const webgl = () => createWebGL(create(), antialias) // a fresh canvas: one kind of context each
+  const backend = gpu ?? webgl()
+  if (!backend) throw new Error('no WebGL2')
+  let detach = attach(module, backend, art)
+  gpu?.lost.then(() => {
+    detach()
+    const again = webgl()
+    detach = again ? attach(module, again, art) : () => {}
+  })
+  return () => detach()
+}
+
+function attach(module: SceneModule, backend: Backend, art: URL | null): () => void {
+  const under = module.canvas, canvas = backend.canvas
+  const scene = new WorldScene(backend, art && artAt(art), ground)
   module.sceneStats = scene.stats
   // Exactly over the engine's canvas (which keeps the input), as large in device pixels
   Object.assign(canvas.style, { position: 'fixed', pointerEvents: 'none', visibility: 'hidden', zIndex: getComputedStyle(under).zIndex })
