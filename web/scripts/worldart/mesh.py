@@ -15,9 +15,9 @@ import numpy as np
 import shapely
 from shapely import affinity
 from svgelements import Path, Move, Close, Line, QuadraticBezier, Arc
-from PIL import Image
+from PIL import Image, ImageFilter
 
-from .config import BLUR_SCALE
+from .config import BLUR_SCALE, MAX_TEXTURE
 
 
 # --- geometry -------------------------------------------------------------
@@ -163,7 +163,7 @@ def _webp(img):
 
 
 def _blurred_texture(sh, kind, area_px, sigma_px):
-    """Renders a blurred shape on its own (resvg) -> (WebP bytes, image px -> UV)."""
+    """Renders a blurred shape on its own (resvg) -> (WebP bytes, image px -> texel)."""
     import resvg_py
     x0, y0, x1, y1 = area_px.bounds
     w, h = max(1, math.ceil((x1 - x0) * BLUR_SCALE)), max(1, math.ceil((y1 - y0) * BLUR_SCALE))
@@ -190,7 +190,30 @@ def _blurred_texture(sh, kind, area_px, sigma_px):
            f'<g transform="matrix({" ".join(map(str, m))})"><path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b)"/></g></svg>')
     img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
     # resvg gives premultiplied-looking straight RGBA; textures are straight alpha
-    return _webp(img), [1 / (x1 - x0), 0, 0, 1 / (y1 - y0), -x0 / (x1 - x0), -y0 / (y1 - y0)]
+    sx, sy = img.width / (x1 - x0), img.height / (y1 - y0)
+    return _webp(img), [sx, 0, 0, sy, -x0 * sx, -y0 * sy]
+
+
+def _edge_from_mesh(img):
+    """A picture whose outline the mesh draws (a layer painted with its own
+    image, clipped by its traced edge): its texels made opaque and their colours
+    carried a few texels outwards, so that the crisp mesh edge, not the
+    picture's soft one, is what shows at any zoom."""
+    a = np.asarray(img, np.float32) / 255
+    if a[..., 3].min() == 1:
+        return img
+    seen = a[..., 3] > 0
+    rgb = a[..., :3] * seen[..., None]
+    w = seen.astype(np.float32)
+    for r in (1, 2, 4, 8):  # grow the colours outward
+        k = Image.fromarray((w * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r))
+        c = np.stack([np.asarray(Image.fromarray((rgb[..., i] * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)
+                      for i in range(3)], 2)
+        kw = np.asarray(k, np.float32)
+        fill = (w == 0) & (kw > 0)
+        rgb[fill] = c[fill] / kw[fill, None]
+        w[fill] = 1
+    return Image.fromarray(np.concatenate([np.clip(rgb * 255 + 0.5, 0, 255), np.full(w.shape + (1,), 255)], 2).astype(np.uint8))
 
 
 class Paints:
@@ -213,16 +236,14 @@ class Paints:
         return self.index[key]
 
     def add(self, p, m, op):
-        """A paint of svg-shapes.mjs, used in a shape whose user space maps to image px by m."""
+        """A paint of svg-shapes.mjs, used in a shape whose user space maps to image px
+        by m -> [(paint, the part of the image it is for: None = all, or a polygon in
+        image px)]; a picture larger than MAX_TEXTURE is cut into tiles, one paint each."""
         row = [0.0] * 16
         if 'c' in p:
-            return self._add(row, [[0.0] + _rgba8(p['c'], op)])
+            return [(self._add(row, [[0.0] + _rgba8(p['c'], op)]), None)]
         if 'img' in p:
-            data = base64.b64decode(p['img'].split(',', 1)[1])
-            img = Image.open(io.BytesIO(data))
-            row[0] = 3
-            row[4:10] = _inverse(_mul(m, p['im']))  # image px -> unit square of the picture
-            return self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(img.convert('RGBA')))
+            return self._picture(p, m, op)
         q = _inverse(_mul(m, p['gm']))  # image px -> gradient space
         if p['g'] == 'linear':
             x1, y1, x2, y2 = p['v']
@@ -238,7 +259,27 @@ class Paints:
             row[0], row[10], row[11], row[12] = 2, (fx - cx) / r, (fy - cy) / r, fr / r
         row[1] = p.get('spread', 0)
         row[4:10] = _mul(to_uv, q)
-        return self._add(row, [[s[0]] + _rgba8(s[1:], op) for s in p['stops']])
+        return [(self._add(row, [[s[0]] + _rgba8(s[1:], op) for s in p['stops']]), None)]
+
+    def _picture(self, p, m, op):
+        img = _edge_from_mesh(Image.open(io.BytesIO(base64.b64decode(p['img'].split(',', 1)[1]))).convert('RGBA'))
+        W, H = img.size
+        pic = _mul(m, p['im'])  # unit square of the picture -> image px
+        to_px = _mul([W, 0, 0, H, 0, 0], _inverse(pic))  # image px -> picture px
+        step = MAX_TEXTURE - 2  # tiles carry a 1 px border copied from their neighbours
+        out = []
+        for ty in range(0, H, step):
+            for tx in range(0, W, step):
+                x0, y0, x1, y1 = max(0, tx - 1), max(0, ty - 1), min(W, tx + step + 1), min(H, ty + step + 1)
+                row = [0.0] * 16
+                row[0], row[4:10] = 3, _mul([1, 0, 0, 1, -x0, -y0], to_px)
+                pi = self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(img.crop((x0, y0, x1, y1))))
+                part = None
+                if W > step or H > step:
+                    box = shapely.box(tx / W, ty / H, min(W, tx + step) / W, min(H, ty + step) / H)
+                    part = _transform(box, pic)
+                out.append((pi, part))
+        return out
 
     def opaque(self, i):
         r = self.rows[i]
@@ -280,13 +321,15 @@ def build(doc, frames, tol):
                 data, uv = _blurred_texture(sh, kind, area, sigma)
                 row = [0.0] * 16
                 row[0], row[4:10] = 3, uv
-                pi = paints._add(row, [[0.0, 255, 255, 255, int(round(sh['op'] * 255))]], data)
+                parts = [(paints._add(row, [[0.0, 255, 255, 255, int(round(sh['op'] * 255))]], data), None)]
             else:
-                pi = paints.add(p, m, sh['op'])
+                parts = paints.add(p, m, sh['op'])
             if clip is not None:
                 area = _polygonal(shapely.intersection(area, clip))
-            if not area.is_empty:
-                regions.append((area, pi))
+            for pi, part in parts:
+                a = area if part is None else _polygonal(shapely.intersection(area, part))
+                if not a.is_empty:
+                    regions.append((a, pi))
     return Mesh(frames, regions, paints, tol)
 
 
@@ -376,7 +419,7 @@ def _paint_at(mesh, pi, x, y):
     if kind == 3:
         tex = mesh['textures'][int(r[13])]
         th, tw = tex.shape[:2]
-        px = np.clip(u * tw - 0.5, 0, tw - 1); py = np.clip(v * th - 0.5, 0, th - 1)
+        px = np.clip(u - 0.5, 0, tw - 1); py = np.clip(v - 0.5, 0, th - 1)
         x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int)
         x1, y1 = np.minimum(x0 + 1, tw - 1), np.minimum(y0 + 1, th - 1)
         fx, fy = (px - x0)[:, None], (py - y0)[:, None]

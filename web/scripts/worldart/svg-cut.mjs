@@ -2,7 +2,8 @@
 // Offline helper (NOT run in CI): cuts the source SVGs of world-art.py out of
 // an artist's drawing in data-src/. Inkscape stamps each area its PNG was
 // exported from with inkscape:export-filename (in the character drawings, a
-// thin rectangle per body part on a "canevas" layer); for every such area whose
+// thin rectangle per body part on a "canevas" layer, or each element of a
+// selection exported on its own); for every such area whose
 // file is among the given shipped PNGs and whose size is that PNG's, this writes
 // <out>/<png name>.svg: the drawing seen through that area, at the PNG's size,
 // keeping only what shows there (and the gradients/clips it uses), without the
@@ -29,14 +30,18 @@ function cut ({ wanted }) {
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), s = getComputedStyle(e).stroke !== 'none' ? sw / 2 * Math.hypot(m.a, m.b) : 0
     return [Math.min(...xs) - s, Math.min(...ys) - s, Math.max(...xs) - Math.min(...xs) + 2 * s, Math.max(...ys) - Math.min(...ys) + 2 * s]
   }
-  // the export areas, rectangles first
-  const areas = {}
+  // a file name, as the artists also wrote it (baseballcap.png for baseball_cap.png)
+  const name = (path) => path.split(/[\\/]/).pop().replace(/[-_]/g, '')
+  const byName = Object.fromEntries(Object.keys(wanted).map((f) => [name(f), f]))
+  // the export areas, rectangles first, and every element an export was stamped on
+  const areas = {}, stamped = {}
   for (const e of svg.querySelectorAll('*')) {
-    const f = (e.getAttribute('inkscape:export-filename') || '').split(/[\\/]/).pop()
-    if (!(f in wanted) || !e.getBBox) continue
+    const f = byName[name(e.getAttribute('inkscape:export-filename') || '')]
+    if (!f || !e.getBBox) continue
+    ;(stamped[f] ??= []).push(e)
     const box = docBox(e), [w, h] = wanted[f]
     if (Math.abs(box[2] - w) > 1 || Math.abs(box[3] - h) > 1) continue
-    ;(areas[f] ??= []).push({ box, rect: e.localName === 'rect' })
+    ;(areas[f] ??= []).push({ box, rect: e.localName === 'rect', el: e })
   }
   // helper layers off; everything else is the art
   const layers = [...svg.querySelectorAll('g')].filter((g) => g.getAttribute('inkscape:groupmode') === 'layer')
@@ -47,10 +52,17 @@ function cut ({ wanted }) {
   const boxes = new Map(leaves.map((e) => { try { return [e, docBox(e)] } catch { return [e, null] } }))
   const out = {}
   for (const [file, list] of Object.entries(areas)) {
-    const [x, y, w, h] = list.sort((a, b) => b.rect - a.rect)[0].box
+    const area = list.sort((a, b) => b.rect - a.rect)[0]
+    const [x, y, w, h] = area.box
     const [pw, ph] = wanted[file]
-    // keep the leaves that overlap the area (generously: blur and strokes spill over)
-    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
+    // keep the leaves that overlap the area (generously: blur and strokes spill over); an area
+    // that is a drawing itself (a selection exported on its own: an item worn over a head) keeps
+    // only that selection (Inkscape stamps every selected element); an area drawn on a helper
+    // layer is just a frame
+    const selection = stamped[file].filter((s) => s.isConnected)
+    const inside = (e) => selection.some((s) => s.contains(e))
+    const own = !area.rect && leaves.some(inside)
+    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return (!own || inside(e)) && b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
     // and what the kept clones (<use>) show
     for (const e of keep) {
       if (e.localName !== 'use') continue

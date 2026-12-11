@@ -19,6 +19,7 @@ WORLD = ['body', 'map', 'weapon', 'object', 'water']
 # Curves and close-ups are judged there.
 ZOOM = 7
 BLUR_SCALE = 2  # mesh: texture pixels per original pixel for blurred shapes (soft anyway)
+MAX_TEXTURE = 2048  # mesh: largest texture side (low-end GPUs); larger pictures are cut into tiles
 
 # A mesh must look like its SVG: coverage matching to SHAPE and mean colour
 # difference at most COLOUR (check.compare(), edges may sit half a pixel off).
@@ -40,3 +41,4 @@ def tolerance(w, h):
     are judged close up)."""
     return 0.25 / max(ZOOM, SHEET_WIDTH / max(w, h))
 SHEET_HEIGHT = 1550  # comparison pages: at most this tall
+PREVIEW = 600  # comparison pages: larger images (map layers) shown at a fraction, whole

@@ -25,16 +25,73 @@ mesh as the game shows it at its largest zoom.
 
 Usage:  pip install shapely svgelements resvg-py pillow numpy   (node: playwright; npx svgo)
         python3 web/scripts/world-art.py --cut     # data-src/ -> web/art/vector/source
+        python3 web/scripts/world-art.py --coverage [path-filter ...]   # what has no SVG yet
         python3 web/scripts/world-art.py [--work DIR] [--dry] [path-filter ...]
 """
-import argparse, gzip, json, os, shutil, subprocess
+import argparse, base64, gzip, json, math, os, re, shutil, subprocess
 import numpy as np
 from PIL import Image
 
 from worldart import check, inventory, mesh, sheets
-from worldart.config import ACCEPTED, DATA, OUT, ROOT, SHEET_WIDTH, ZOOM, tolerance
+from worldart.config import ACCEPTED, DATA, OUT, PREVIEW, ROOT, SHEET_WIDTH, ZOOM, tolerance
 from worldart.cut import cut
 from worldart.node import node
+
+
+PICTURE = re.compile(r'(href=")([^"#:]+)(")')  # a picture by its file name, beside the shipped image
+
+
+def with_pictures(svg, rel, out):
+    """Copy of an SVG whose pictures (images it names by file name, from the
+    shipped image's folder) are inlined, for the browser."""
+    folder = os.path.dirname(os.path.join(DATA, rel))
+    def inline(m):
+        data = base64.b64encode(open(os.path.join(folder, m.group(2)), 'rb').read()).decode()
+        kind = os.path.splitext(m.group(2))[1][1:].lower().replace('jpg', 'jpeg')
+        return f'{m.group(1)}data:image/{kind};base64,{data}{m.group(3)}'
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'w').write(PICTURE.sub(inline, open(svg).read()))
+    return out
+
+
+def ship_svg(svg, rel, base):
+    """The SVG into OUT, its pictures beside it as WebP."""
+    folder = os.path.dirname(os.path.join(DATA, rel))
+    def webp(m):
+        name = os.path.splitext(m.group(2))[0] + '.webp'
+        Image.open(os.path.join(folder, m.group(2))).save(os.path.join(os.path.dirname(os.path.join(OUT, base)), name), 'WEBP', quality=90, method=6)
+        return m.group(1) + name + m.group(3)
+    open(os.path.join(OUT, base + '.svg'), 'w').write(PICTURE.sub(webp, open(svg).read()))
+
+
+def drawn(rel):
+    """Whether an image needs an SVG: 1x1 placeholders (a part this character
+    has not got) do not."""
+    w, h = Image.open(os.path.join(DATA, rel)).size
+    return w * h > 4
+
+
+def coverage(filters):
+    """Per folder: images without an SVG / images."""
+    rels = [r for r in inventory.world_images() if (not filters or any(f in r for f in filters)) and drawn(r)]
+    folders = sorted({os.path.dirname(r) for r in rels})
+    for top in sorted({f.split('/')[0] for f in folders}):
+        n = [r for r in rels if r.startswith(top + '/')]
+        print(f'{top}: {sum(not inventory.svg_source(r) for r in n)} of {len(n)} without SVG')
+        for f in folders:
+            if f.split('/')[0] == top:
+                m = [os.path.basename(r) for r in rels if os.path.dirname(r) == f and not inventory.svg_source(r)]
+                if m:
+                    print(f'  {f}: {len(m)}  ' + ' '.join(m))
+
+
+def unship(base):
+    """Remove what ship_svg and the mesh wrote for base from OUT."""
+    svg = os.path.join(OUT, base + '.svg')
+    for m in PICTURE.finditer(open(svg).read()):
+        os.remove(os.path.join(os.path.dirname(svg), m.group(2)))
+    os.remove(svg)
+    os.remove(os.path.join(OUT, base + '.wxm'))
 
 
 def in_frames(im, frames, s):
@@ -53,10 +110,13 @@ def main():
     ap.add_argument('--cut', action='store_true', help="cut the artists' drawings into web/art/vector/source, then stop")
     ap.add_argument('--work', default='/tmp/world-art')
     ap.add_argument('--dry', action='store_true', help='check only; leave web/public alone')
+    ap.add_argument('--coverage', action='store_true', help='count the images without an SVG, by folder, then stop')
     ap.add_argument('filters', nargs='*', help='only images whose path contains one of these')
     args = ap.parse_args()
     if args.cut:
         return cut()
+    if args.coverage:
+        return coverage(args.filters)
     work = args.work
     grids = inventory.frame_grids()
     accepted = json.load(open(ACCEPTED))
@@ -67,9 +127,9 @@ def main():
     for rel in inventory.world_images():
         if args.filters and not any(f in rel for f in args.filters):
             continue
-        img = Image.open(os.path.join(DATA, rel))
-        if img.width * img.height <= 4:  # 1x1 placeholders: a part this character has not got
+        if not drawn(rel):
             continue
+        img = Image.open(os.path.join(DATA, rel))
         found = inventory.svg_source(rel)
         if not found:
             missing.append((rel, img.size))
@@ -86,9 +146,12 @@ def main():
         subprocess.run(['npx', '-y', 'svgo', '-q', '-r', '-p', '2', '--multipass', '-f', os.path.join(work, 'raw'),
                         '-o', os.path.join(work, 'svgo')], check=True, cwd=ROOT)
 
+    for j in jobs:
+        j['view'] = with_pictures(j['svg'], j['rel'], os.path.join(work, 'view', j['rel'] + '.svg'))
+
     # 2. each SVG against the shipped image
-    check.render_svgs([(j['svg'], j['stem'] + '.1x.png', 1, None) for j in jobs]
-                      + [(j['svg'], j['stem'] + '.big.png', j['s'], None) for j in jobs])
+    check.render_svgs([(j['view'], j['stem'] + '.1x.png', 1, None) for j in jobs]
+                      + [(j['view'], j['stem'] + '.big.png', j['s'], None) for j in jobs])
     for j in jobs:
         mine = Image.open(j['stem'] + '.1x.png')
         if j['kind'] == 'source':
@@ -99,12 +162,12 @@ def main():
             j['ok'], shape, colour = check.close(j['img'], mine)
             j['diff'] = sheets.difference(j['img'], mine)
             j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%'
-            if not j['ok'] and j['rel'] in accepted:
+            if j['rel'] in accepted:
                 j['ok'] = True
                 j['verdict'] += f' (accepted: {accepted[j["rel"]]})'
 
     # 3. each mesh against its SVG, at the comparison pictures' size (1x hides the geometry of tiny images)
-    docs = json.loads(node('svg-shapes.mjs', *[j['svg'] for j in jobs])) if jobs else []
+    docs = json.loads(node('svg-shapes.mjs', *[j['view'] for j in jobs])) if jobs else []
     for j, doc in zip(jobs, docs):
         m = mesh.build(doc, j['frames'], tolerance(*j['img'].size))
         j['wxm'], j['tris'], j['skipped'] = gzip.compress(m.encode(), 9, mtime=0), m.triangles(), doc['skipped']
@@ -133,19 +196,20 @@ def main():
             if not args.dry:
                 if ok:
                     os.makedirs(os.path.dirname(os.path.join(OUT, base)), exist_ok=True)
-                    shutil.copy(j['svg'], os.path.join(OUT, base + '.svg'))
+                    ship_svg(j['svg'], rel, base)
                     open(os.path.join(OUT, base + '.wxm'), 'wb').write(j['wxm'])
                     manifest[rel] = {'svg': base + '.svg', 'mesh': base + '.wxm'}
                 elif manifest.pop(rel, None):
-                    for ext in ('.svg', '.wxm'):
-                        os.remove(os.path.join(OUT, base + ext))
+                    unship(base)
             s, big = j['s'], j['big']
             enlarge = lambda im: im.convert('RGBA').resize((im.width * s, im.height * s), Image.NEAREST)
+            k = max(1, math.ceil(max(big.size) / PREVIEW))  # maps: the whole layer, shown smaller
+            show = lambda im: im if k == 1 else im.resize((im.width // k, im.height // k), Image.LANCZOS)
             rows.append(sheets.row(f'{rel} ({j["kind"]}): {"pass" if ok else "FAIL"}; {j["verdict"]}; mesh {j["mesh_verdict"]}', [
-                (enlarge(j['img']), f'original {s}x'),
-                *([(sheets.highlight(big, j['diff']), f'SVG {s}x, major differences red')] if j['kind'] == 'source' else
-                  [(big, f'SVG {s}x'), (enlarge(j['diff']), f'1x vs PNG {s}x')]),
-                (j['mesh'], f'mesh {s}x'), (sheets.difference(big, j['mesh']), 'mesh vs SVG'),
+                (show(enlarge(j['img'])), f'original {s}x' if k == 1 else f'original 1/{k}'),
+                *([(show(sheets.highlight(big, j['diff'])), 'SVG, major differences red')] if j['kind'] == 'source' else
+                  [(show(big), 'SVG'), (show(enlarge(j['diff'])), '1x vs PNG')]),
+                (show(j['mesh']), 'mesh'), (show(sheets.difference(big, j['mesh'])), 'mesh vs SVG'),
                 (j['close'], f'mesh {ZOOM}x (game max)')]))
         f.write(f'\n{len(missing)} images have no SVG yet ({sum(w * h for _, (w, h) in missing)} pixels):\n\n')
         f.writelines(f'- {rel} {w}x{h}\n' for rel, (w, h) in missing)

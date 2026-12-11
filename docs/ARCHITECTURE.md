@@ -131,8 +131,11 @@ finer for sprites under about 34 px.
 
 Linear: t = u. Radial: the unit circle at the origin, focal point (fx, fy),
 focal radius fr. Texture (a picture fill, or a blurred shape rendered to an
-image): (u, v) is the texel position in 0..1, its colour multiplied by the
-first stop. Triangles do not overlap where an opaque region lies above
+image): (u, v) is the position in that texture's pixels, its colour
+multiplied by the first stop; spread is its wrap mode. No texture is over
+2048 px a side: a larger picture is cut into tiles (each with a 1 px border
+copied from its neighbours), a paint each, the triangles cut at the seams.
+Triangles do not overlap where an opaque region lies above
 (hidden parts are cut away), stay inside their frame's cell and carry no
 antialiasing geometry.
 
