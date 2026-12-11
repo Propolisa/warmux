@@ -74,6 +74,12 @@ public:
   float Bar() const;
   // Bias the utility of plans using these tools (a gag's whim: pyromania...).
   void Favor(Tool t, float factor) { favor[t] = factor; }
+  // The turn already moved once: no more temperament moves (hiding, charging).
+  void Settled() { settled = true; }
+  // The move temperament asks for before acting (a coward's cover, a hothead's charge).
+  const Plan& Reposition() const { return reposition; }
+  float Fear() const { return fear; }   // temperament this turn (logs)
+  float Dare() const { return dare; }
 
   // Utility of an outcome for `actor` using `tool` (exposed for tests).
   float Utility(const Outcome& o, int actor, Tool tool) const;
@@ -92,6 +98,9 @@ private:
   Plan pressure;              // the harmless shot landing nearest an enemy (see Consider)
   float pressure_distance = 1e9f;
   float favor[TOOL_COUNT];
+  bool settled = false;
+  float fear = 0, dare = 0;
+  Plan reposition;            // played first when temperament wants it enough
 
   void Consider(Plan p);
   bool Usable(Tool t) const { return world.tools[t].usable; }
@@ -106,6 +115,7 @@ private:
   void Walker(int who, Tool t);
   void Kamikaze(int who);
   void Setups(int who);
+  void Temper(int who);
   void Refine(size_t k, int round);
   float Gauss(float sigma);
 };
@@ -119,10 +129,12 @@ bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
 // Can `f` walk from its place to x? Gives the place reached and the largest drop on the way.
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
 
-// A melee tool's reach (px), and whether a swing from `stand`, facing right or left,
+// A melee tool's reach (px), and whether `me`'s swing from `stand`, facing right or left,
 // at `angle` (relative to the facing, negative is up) touches fighter `e`.
 float MeleeReach(const World& world, Tool t);
-bool SwingHits(Vec stand, bool right, float angle, float reach, const Fighter& e);
+// The aim (relative to the facing, clamped to the tool's range) from `stand` at `target`.
+float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec);
+bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, float reach, const Fighter& e);
 
 } // namespace ai
 

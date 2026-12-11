@@ -42,6 +42,7 @@ struct Launch {
   float max_time = 8;      // s
   int ignore = -1;         // fighter index not collided with (the shooter, at first)
   bool hits_fighters = true;
+  Vec box_lo, box_hi;      // a body's box from its centre (fighters); empty: a ball of body.radius
 };
 
 // Counts simulation steps, the unit of the planner's thinking budget.

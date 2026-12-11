@@ -265,6 +265,8 @@ void AIBrain::Begin()
   if (actor < 0)
     return;
   planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll));
+  if (moves > 1)
+    planner->Settled();
   gag = ai::Director::Choice();
   phase = THINKING;
   if (moves > 1)
@@ -339,7 +341,8 @@ void AIBrain::Decide()
             << (p.victim >= 0 ? " at " + world.fighters[p.victim].name : std::string())
             << ": utility " << int(p.utility) << ", damage " << int(p.damage) << ", kills " << p.kills
             << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
-            << " impact " << p.impact.x << "," << p.impact.y;
+            << " impact " << p.impact.x << "," << p.impact.y
+            << " fear " << planner->Fear() << " dare " << planner->Dare();
   std::cout << std::endl;
   Play(p);
 }

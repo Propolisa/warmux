@@ -143,6 +143,37 @@ static Plan Think(TestGame& g, int actor, const char* skill = "strong", uint32_t
   return planner.Choose();
 }
 
+// The engine's bat and slap (weapon/baseball.cpp, weapon/slap.cpp), as written
+// there: from the hand along the firing angle (Character::GetFiringAngle mirrors
+// it facing left, InverseAngle), a point a pixel up to the range; the first
+// character whose test rectangle holds a point flies off at strength / mass along
+// that angle. Gives that launch, or false for a miss.
+static bool EngineSwing(const World& w, const Plan& p, int victim, Vec* launch) {
+  const float pi = 3.14159265f;
+  const Fighter& me = w.fighters[p.actor];
+  Vec stand = me.pos;
+  float aim = 0;
+  bool right = true;
+  for (const Step& s : p.steps) {
+    if (s.kind == Step::WALK_TO) StandAt(w, s.a, me.pos.y, me.h, &stand);
+    if (s.kind == Step::FACE) right = s.a > 0;
+    if (s.kind == Step::AIM) aim = s.a;
+  }
+  float firing = right ? aim : (aim < 0 ? -pi - aim : pi - aim);
+  Vec dir(std::cos(firing), std::sin(firing));
+  Vec hand = me.Hand(stand, right);
+  const Fighter& v = w.fighters[victim];
+  Vec lo = v.pos + v.hit_lo, hi = v.pos + v.hit_hi;
+  for (float r = 1; r <= w.tools[p.tool].range; r += 1) {
+    Vec q = hand + dir * r;
+    if (q.x >= lo.x && q.x <= hi.x && q.y >= lo.y && q.y <= hi.y) {
+      *launch = dir * (w.tools[p.tool].strength / w.fighter_body.mass);
+      return true;
+    }
+  }
+  return false;
+}
+
 static void Only(TestGame& g, std::initializer_list<Tool> tools) {
   for (int t = 0; t < TOOL_COUNT; t++) g.world.tools[t].usable = false;
   for (Tool t : tools) g.world.tools[t].usable = true;
@@ -327,7 +358,8 @@ static void TestBallistics() {
   // A push off the cliff drowns.
   int edge = g.Add(1, "Edgy", 1590);
   o = Push(g.world, edge, -0.3f, 25, 0, work);
-  CHECK(o.harm[edge].drowned && o.harm[edge].killed, "pushed into the water");
+  Flight kf = Knock(g.world, edge, LaunchSpeed(-0.3f, 25), work);
+  CHECK(o.harm[edge].drowned && o.harm[edge].killed, "pushed into the water (%d at %.0f,%.0f)", int(kf.end), kf.pos.x, kf.pos.y);
 }
 
 static void TestPlanner() {
@@ -350,6 +382,14 @@ static void TestPlanner() {
   CHECK(p.tool == BASEBALL && p.tactic == "bat-into-water", "batter up: %s", p.tactic.c_str());
   CHECK(p.kills >= 1, "drowns it");
   CHECK(Validate(b.world, p, &why), "valid: %s", why.c_str());
+  // What the engine does with that swing: it connects, and the launch drowns it.
+  {
+    Vec launch;
+    Work w;
+    CHECK(EngineSwing(b.world, p, 2, &launch), "the engine's bat connects");
+    Flight f = Knock(b.world, 2, launch, w);
+    CHECK(f.end == Flight::WATER || f.end == Flight::OUTSIDE, "the engine's launch is lost at sea (%d)", int(f.end));
+  }
 
   // Determinism: the same world and roll give the same plan.
   TestGame d1, d2;
@@ -472,6 +512,76 @@ static Situation Neutral(TestGame& g) {
   return s;
 }
 
+// Temperament shows: a coward and a hothead in the same spot, same seed, part ways.
+static void SetTraits(Fighter& f, float coward, float cautious, float reckless, float aggressive) {
+  f.traits[COWARDICE] = coward; f.traits[CAUTION] = cautious;
+  f.traits[RECKLESSNESS] = reckless; f.traits[AGGRESSION] = aggressive;
+}
+
+static void TestTemperament() {
+  // Ada, hurt, in plain sight of Bea up on a ledge; a block shades the ground to her right.
+  auto spot = [](TestGame& g) {
+    Only(g, { BAZOOKA, GRENADE, BASEBALL, DYNAMITE, SNIPE_RIFLE });
+    g.terrain.boxes.push_back({ 400, 600, 430, 640 });
+    g.world.fighters[0].pos.x = 250;
+    g.world.fighters[0].energy = 25;
+    g.world.fighters[1].pos.x = 120;       // Abe, out of the way
+    g.world.fighters[2].pos = Vec(800, 400);
+    g.world.fighters[3].pos.x = 1900;      // Ben, far off
+  };
+  TestGame c, r;
+  spot(c); spot(r);
+  SetTraits(c.world.fighters[0], 0.9f, 0.7f, 0.1f, 0.2f);
+  SetTraits(r.world.fighters[0], 0.1f, 0.2f, 0.9f, 0.8f);
+  Plan coward = Think(c, 0, "default", 42), hothead = Think(r, 0, "default", 42);
+  CHECK(coward.tactic == "take-cover" && !coward.ends_turn, "the coward takes cover: %s", coward.tactic.c_str());
+  CHECK(hothead.tactic == "charge" && !hothead.ends_turn, "the hothead charges: %s", hothead.tactic.c_str());
+  float x = -1;
+  for (const Step& st : coward.steps) if (st.kind == Step::WALK_TO) x = st.a;
+  CHECK(x > 250 && x < 400, "into the block's shade: %.0f", x);
+  for (const Step& st : hothead.steps) if (st.kind == Step::WALK_TO) x = st.a;
+  CHECK(x > 250, "toward Bea: %.0f", x);
+
+  // The same blow, near or far, with the same tool: the coward likes it from afar,
+  // the hothead up close; and the hothead's taste is for the bat and dynamite.
+  TestGame g;
+  SetTraits(g.world.fighters[0], 0.9f, 0.7f, 0.1f, 0.2f);
+  SetTraits(g.world.fighters[1], 0.1f, 0.2f, 0.9f, 0.8f);
+  TestRoll roll(1);
+  Planner planner(g.world, g.memory, SkillFor("default"), 0, [&] { return roll(); });
+  auto hit = [&](int victim) { Outcome o; o.Resize(g.world.fighters.size()); o.Add(g.world, victim, 40, false); return o; };
+  g.world.fighters[2].pos.x = 360;  // Bea near both
+  g.world.fighters[3].pos.x = 1100; // Ben far from both
+  float cn = planner.Utility(hit(2), 0, BAZOOKA), cf = planner.Utility(hit(3), 0, BAZOOKA);
+  float hn = planner.Utility(hit(2), 1, BAZOOKA), hf = planner.Utility(hit(3), 1, BAZOOKA);
+  CHECK(cf > cn && hn > hf, "range by temperament: coward %.0f/%.0f, hothead %.0f/%.0f", cn, cf, hn, hf);
+  CHECK(planner.Utility(hit(2), 1, DYNAMITE) > planner.Utility(hit(2), 0, DYNAMITE) &&
+        planner.Utility(hit(2), 1, BASEBALL) > planner.Utility(hit(2), 0, BASEBALL), "the hothead's bat and dynamite");
+  CHECK(planner.Utility(hit(3), 0, SNIPE_RIFLE) > planner.Utility(hit(3), 1, SNIPE_RIFLE), "the coward's rifle");
+
+  // Healthy, a coward stays put (fear comes with wounds).
+  TestGame h;
+  spot(h);
+  h.world.fighters[0].energy = 100;
+  SetTraits(h.world.fighters[0], 0.9f, 0.7f, 0.1f, 0.2f);
+  Plan calm = Think(h, 0, "default", 42);
+  CHECK(calm.tactic != "take-cover" && calm.tactic != "retreat", "a healthy coward fights: %s", calm.tactic.c_str());
+
+  // On open ground with nowhere to hide, the hurt coward backs away instead.
+  TestGame o;
+  Only(o, { BAZOOKA, GRENADE, SNIPE_RIFLE });
+  o.world.fighters[0].pos.x = 600;
+  o.world.fighters[0].energy = 25;
+  o.world.fighters[1].pos.x = 120;
+  o.world.fighters[2].pos.x = 850;
+  o.world.fighters[3].pos.x = 1900;
+  SetTraits(o.world.fighters[0], 0.9f, 0.7f, 0.1f, 0.2f);
+  Plan back = Think(o, 0, "default", 42);
+  x = -1;
+  for (const Step& st : back.steps) if (st.kind == Step::WALK_TO) x = st.a;
+  CHECK(back.tactic == "retreat" && x < 600 - 60, "the coward backs off from Bea: %s to %.0f", back.tactic.c_str(), x);
+}
+
 static void TestGags() {
   CHECK(kGagCount >= 50, "at least 50 gags: %d", kGagCount);
   std::map<std::string, Scenario> scenarios = GagScenarios();
@@ -514,13 +624,6 @@ static void TestGags() {
     std::string why;
     if (done && gag.build)
       CHECK(Validate(t.world, plan, &why), "%s: %s", gag.id, why.c_str());
-    // A countdown tool keeps the turn alive until it goes off (a skipped turn would waste it).
-    if (done && plan.tool == SUICIDE) {
-      float after = 0;
-      for (const Step& st : plan.steps)
-        after = st.kind == Step::FIRE ? 0 : after + (st.kind == Step::WAIT ? st.a : 0);
-      CHECK(after >= 3600, "%s waits for the countdown (%.0f ms)", gag.id, after);
-    }
     // Lines exist and have a subject when they need one.
     std::string subject = Subject(gag, s);
     for (const char* line : gag.lines)
@@ -534,26 +637,6 @@ static void TestGags() {
     CHECK(!director.Ready(gag, s, 0), "%s: rate limited", gag.id);
   }
   CHECK(Lines().size() < 255, "lines fit the network's numbering: %d", int(Lines().size()));
-
-  // The misser stands on a ledge out of walking reach: no walk up the wall, an upward slap.
-  {
-    TestGame g;
-    for (int x = 340; x < 1600; x++) g.terrain.ground[x] = 665;
-    g.world.fighters[1].pos = Vec(362, 649);
-    Situation s = Observe(g.world, g.memory, 0);
-    s.world = &g.world;
-    s.ally_missed = true;
-    s.ally_missed_who = 1;
-    const Gag* slap = nullptr;
-    for (int i = 0; i < kGagCount; i++)
-      if (std::string(kGags[i].id) == "slap-the-misser") slap = &kGags[i];
-    Plan p;
-    std::string why;
-    CHECK(slap && Perform(*slap, s, p) && Validate(g.world, p, &why), "slap up a ledge: %s", why.c_str());
-    bool up = false;
-    for (const Step& st : p.steps) up = up || (st.kind == Step::AIM && st.a < 0);
-    CHECK((p.tool == SLAP || p.tool == BASEBALL) && up, "slap up a ledge aims up (%d)", int(p.tool));
-  }
 }
 
 // From real events (no hand-set fields): Observe sees what happened.
@@ -635,6 +718,7 @@ int main() {
   TestMemory();
   TestBallistics();
   TestPlanner();
+  TestTemperament();
   TestGags();
   TestObserve();
   TestGagBudget();

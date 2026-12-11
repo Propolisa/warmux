@@ -11,6 +11,7 @@
  *****************************************************************************/
 
 #include "ai/ai_engine.h"
+#include "character/body.h"
 #include "character/character.h"
 #include "game/game.h"
 #include "game/game_mode.h"
@@ -170,6 +171,16 @@ void Capture(World& w, const Team& team)
       f.active = c->IsActiveCharacter();
       f.poisoned = c->IsDiseased() ? int(c->GetDiseaseDamage()) : 0;
       f.traits = TraitsOf(*c);
+      // The hand as the body has it now, mirrored for the other facing.
+      Point2i rel;
+      c->GetRelativeHandPosition(rel);
+      float body_w = float(Body::GetSize().x);
+      float rx = c->GetDirection() == DIRECTION_RIGHT ? float(rel.x) : body_w - float(rel.x);
+      f.hand_right = Vec(rx - f.w / 2, float(rel.y) - f.h / 2);
+      f.hand_left = Vec(body_w - rx - f.w / 2, f.hand_right.y);
+      Rectanglei box = c->GetTestRect();
+      f.hit_lo = Vec(float(box.GetPositionX()), float(box.GetPositionY())) - f.pos;
+      f.hit_hi = f.hit_lo + Vec(float(box.GetSizeX()), float(box.GetSizeY()));
       if (f.alive) {
         info.alive++;
         info.energy += f.energy;

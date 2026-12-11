@@ -102,6 +102,13 @@ struct Fighter {
   bool active = false;
   int poisoned = 0;        // damage per turn from disease
   Traits traits = Traits();
+  // Where its hand (weapons, melee swings) is from its centre, facing right and left.
+  Vec hand_right{6, -4}, hand_left{-6, -4};
+  // The box blows and swings must touch (the engine's test rectangle, narrower
+  // than the body), from its centre.
+  Vec hit_lo{-10, -15}, hit_hi{10, 15};
+
+  Vec Hand(Vec at, bool right) const { return at + (right ? hand_right : hand_left); }
 };
 
 struct TeamInfo {

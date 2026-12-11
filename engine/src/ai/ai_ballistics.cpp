@@ -48,6 +48,19 @@ static bool Touches(const World& world, Vec p, float r)
          (d > 0 && (world.Solid(x - d, y) || world.Solid(x + d, y) || world.Solid(x, y - d) || world.Solid(x, y + d)));
 }
 
+// Whether a box (from p, a little inside its edges) touches the ground: corners and mid-sides.
+static bool TouchesBox(const World& world, Vec p, Vec lo, Vec hi)
+{
+  lo = lo + Vec(2, 2);
+  hi = hi - Vec(2, 2);
+  float xs[3] = { lo.x, (lo.x + hi.x) / 2, hi.x }, ys[3] = { lo.y, (lo.y + hi.y) / 2, hi.y };
+  for (float dx : xs)
+    for (float dy : ys)
+      if ((dx != xs[1] || dy != ys[1]) && !world.Outside(Vec(p.x + dx, p.y + dy)) && world.Solid(int(p.x + dx), int(p.y + dy)))
+        return true; // past the map's edge is the way out, not a wall
+  return world.Solid(int(p.x), int(p.y));
+}
+
 // m/s: beyond, a flight is not worth predicting (bounce balls gain speed at each bounce).
 static const float kMaxSpeed = 120.f;
 
@@ -93,9 +106,10 @@ Flight Fly(const World& world, const Launch& l, Work& work)
           }
         }
       }
-      if (Touches(world, p, b.radius)) {
+      bool boxed = l.box_hi.x > l.box_lo.x;
+      if (boxed ? TouchesBox(world, p, l.box_lo, l.box_hi) : Touches(world, p, b.radius)) {
         Vec n = Normal(world, p);
-        f.impact_speed = std::fabs(v.x * n.x + v.y * n.y);
+        f.impact_speed = std::max(f.impact_speed, std::fabs(v.x * n.x + v.y * n.y)); // the hardest landing
         if (l.timeout <= 0 || !b.rebounds) {
           f.end = Flight::GROUND;
           if (l.timeout <= 0)
@@ -139,7 +153,14 @@ Flight Knock(const World& world, int i, Vec speed, Work& work)
   l.body = world.fighter_body;
   l.max_time = 4;
   l.hits_fighters = false;
-  return Fly(world, l, work);
+  l.box_lo = c.hit_lo; // the engine moves the body's test rectangle, not a point
+  l.box_hi = c.hit_hi;
+  // A body bounces and skids along the ground (Rebound) until it stops: where it rests counts.
+  l.timeout = l.max_time;
+  Flight f = Fly(world, l, work);
+  if (f.end == Flight::RESTING || f.end == Flight::TIMEOUT)
+    f.end = Flight::GROUND;
+  return f;
 }
 
 int FallDamage(const World& world, const Flight& f)

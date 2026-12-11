@@ -249,28 +249,24 @@ static bool TeleportAway(const Situation& s, Plan& p)
 
 static bool SlapMate(const Situation& s, Plan& p)
 {
+  // A slap, not the bat: a bat can knock a teammate off the map.
   const int who = s.ally_missed_who;
   if (who < 0)
     return false;
   const Fighter& mate = s.world->fighters[who];
-  for (Tool t : { SLAP, BASEBALL }) {
-    if (!s.can(t))
-      continue;
-    const ToolSpec& spec = s.world->tools[t];
-    float reach = MeleeReach(*s.world, t);
-    Plan walk;
-    bool right;
-    Vec stand;
-    if (!WalkUpTo(s, who, walk, &right, reach, &stand))
-      continue;
-    // A level swing, else the angle that reaches it (up a step, down a slope).
-    for (int k = 0; k <= 6; k++) {
-      float angle = k == 0 ? 0 : -spec.max_angle + (spec.max_angle - spec.min_angle) * (k - 1) / 5;
-      if (!SwingHits(stand, right, angle, reach, mate))
-        continue;
-      p.steps.insert(p.steps.end(), walk.steps.begin(), walk.steps.end());
-      p.tool = t;
-      p.Select(t).Face(right).Aim(angle).Fire(0);
+  const ToolSpec& spec = s.world->tools[SLAP];
+  float reach = MeleeReach(*s.world, SLAP);
+  bool right;
+  Vec stand;
+  if (!WalkUpTo(s, who, p, &right, reach, &stand))
+    return false;
+  // Straight at it, else any angle that reaches it (up a step, down a slope).
+  for (int k = 0; k <= 6; k++) {
+    float angle = k == 0 ? AimAt(s.Me(), stand, right, mate.pos, spec)
+                         : -spec.max_angle + (spec.max_angle - spec.min_angle) * (k - 1) / 5;
+    if (SwingHits(s.Me(), stand, right, angle, reach, mate)) {
+      p.tool = SLAP;
+      p.Select(SLAP).Face(right).Aim(angle).Fire(0);
       return true;
     }
   }
@@ -427,7 +423,7 @@ const Gag kGags[] = {
     { N_("Eep!"), N_("Too close, too close!"), N_("Personal space, people!") } },
   // --- Teammates
   { "slap-the-misser", ON_TURN, REPLACE,
-    [](const Situation& s) { return s.ally_missed && s.ally_missed_who >= 0 && (s.can(SLAP) || s.can(BASEBALL)) &&
+    [](const Situation& s) { return s.ally_missed && s.ally_missed_who >= 0 && s.can(SLAP) &&
                                     s.world->fighters[s.ally_missed_who].pos.Dist(s.Me().pos) < 200; },
     AGGRESSION, .40f, 8, 2, SlapMate, NONE,
     { N_("Wake up, %s!"), N_("That's for missing, %s."), N_("Aim with your eyes OPEN, %s!") } },

@@ -223,6 +223,7 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r)
   std::fill(favor, favor + TOOL_COUNT, 1.f);
   targets = Assess(world, memory, actor);
 
+  tasks.push_back([=] { Temper(actor); }); // first: cheap, and never cut short by the budget
   for (int who : Actors()) {
     for (int t = 0; t < TOOL_COUNT; t++) {
       Tool tool = Tool(t);
@@ -313,6 +314,9 @@ static const ToolStyle kToolStyles[] = {
   { ANVIL, SHOWMANSHIP }, { BOUNCE_BALL, SHOWMANSHIP }, { GNU, DRAMA }, { FOOTBOMB, DRAMA },
   { SHOTGUN, AGGRESSION }, { SUBMACHINE_GUN, AGGRESSION }, { SLAP, AGGRESSION },
   { SUICIDE, DRAMA },
+  // Up close and personal, or from afar.
+  { BASEBALL, RECKLESSNESS }, { SLAP, RECKLESSNESS }, { DYNAMITE, RECKLESSNESS }, { FLAMETHROWER, RECKLESSNESS },
+  { SNIPE_RIFLE, COWARDICE }, { AIR_ATTACK, COWARDICE }, { ANVIL, CAUTION }, { AUTO_BAZOOKA, CAUTION },
 };
 
 float Planner::Utility(const Outcome& o, int who, Tool tool) const
@@ -337,6 +341,17 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   }
   if (tool >= 0) {
     if (u > 0) {
+      // Range by temperament: the timid like it from afar, the reckless up close.
+      int victim = -1;
+      for (size_t i = 0; i < o.harm.size(); i++)
+        if (world.Enemies(me, world.fighters[i]) && o.harm[i].damage > 0 &&
+            (victim < 0 || o.harm[i].damage > o.harm[victim].damage))
+          victim = int(i);
+      if (victim >= 0) {
+        float style = 0.5f * (p[COWARDICE] + p[CAUTION] - p[RECKLESSNESS] - p[AGGRESSION]);
+        float far = std::min(1.f, std::max(-1.f, (world.fighters[victim].pos.Dist(me.pos) - 300) / 300));
+        u *= 1 + 0.8f * style * far;
+      }
       u *= favor[tool];
       for (const ToolStyle& st : kToolStyles)
         if (st.tool == tool)
@@ -391,21 +406,34 @@ void Planner::Consider(Plan p)
 // Where a shot leaves the gun: the hand, then the barrel along the aim.
 static Vec Muzzle(const Fighter& f, bool right, float world_angle)
 {
-  return f.pos + Vec(right ? 6.f : -6.f, -4.f) + Vec(std::cos(world_angle), std::sin(world_angle)) * 18.f;
+  return f.Hand(f.pos, right) + Vec(std::cos(world_angle), std::sin(world_angle)) * 18.f;
 }
 
 static float WorldAngle(bool right, float angle) { return right ? angle : kPi - angle; }
 
 float MeleeReach(const World& world, Tool t) { return t == FLAMETHROWER ? 70.f : std::max(20.f, world.tools[t].range); }
 
-bool SwingHits(Vec stand, bool right, float angle, float reach, const Fighter& e)
+float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
+{
+  Vec hand = me.Hand(stand, right);
+  float wa = std::atan2(target.y - hand.y, target.x - hand.x);
+  float angle = right ? wa : kPi - wa;
+  if (angle > kPi) angle -= 2 * kPi;
+  return std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
+}
+
+bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, float reach, const Fighter& e)
 {
   // The weapon checks points along its range, from the hand.
-  Vec hand = stand + Vec(right ? 6.f : -6.f, -4.f);
+  Vec hand = me.Hand(stand, right);
   float wa = WorldAngle(right, angle);
+  // The engine's test: a point of the swing inside the victim's test rectangle.
+  // A grazing swing counts as a miss: the hand moves with the body's animation.
+  const float margin = 3;
+  Vec lo = e.pos + e.hit_lo + Vec(margin, margin), hi = e.pos + e.hit_hi - Vec(margin, margin);
   for (float r = 1; r <= reach; r += 1) {
     Vec p = hand + Vec(std::cos(wa), std::sin(wa)) * r;
-    if (std::fabs(p.x - e.pos.x) <= e.w / 2 && std::fabs(p.y - e.pos.y) <= e.h / 2)
+    if (p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y)
       return true;
   }
   return false;
@@ -548,7 +576,7 @@ void Planner::Hitscan(int who, Tool t)
     if (!e.alive || !world.Enemies(me, e))
       continue;
     bool right = e.pos.x >= me.pos.x;
-    Vec hand = me.pos + Vec(right ? 6.f : -6.f, -4.f);
+    Vec hand = me.Hand(me.pos, right);
     float wa = std::atan2(e.pos.y - hand.y, e.pos.x - hand.x);
     float angle = right ? wa : kPi - wa;
     if (angle > kPi) angle -= 2 * kPi;
@@ -598,9 +626,10 @@ void Planner::Melee(int who, Tool t)
       continue;
     if (t == SYRINGE && e.poisoned)
       continue;
-    // Stand next to it, facing it.
+    // Stand next to it, facing it: bodies touching, not overlapping (from inside
+    // its box a swing can start past it), so step back first if need be.
     bool right = e.pos.x >= me.pos.x;
-    float x = e.pos.x + (right ? -1 : 1) * std::min(reach - 4, (me.w + e.w) / 2 + 2);
+    float x = e.pos.x + (right ? -1 : 1) * ((me.w + e.w) / 2 + 2);
     Vec stand = me.pos;
     float drop = 0;
     if (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop))
@@ -610,20 +639,12 @@ void Planner::Melee(int who, Tool t)
     work.Spend(20);
     Fighter moved = me;
     moved.pos = stand;
-    Vec hand = stand + Vec(right ? 6.f : -6.f, -4.f);
     int angles = t == FLAMETHROWER || t == SYRINGE ? 1 : 6;
     for (int k = 0; k < angles; k++) {
-      float angle;
-      if (angles == 1) {
-        float wa = std::atan2(e.pos.y - hand.y, e.pos.x - hand.x);
-        angle = right ? wa : kPi - wa;
-        if (angle > kPi) angle -= 2 * kPi;
-      } else {
-        angle = -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
-      }
-      angle = std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
+      float angle = angles == 1 ? AimAt(me, stand, right, e.pos, spec)
+                                : -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
       float wa = WorldAngle(right, angle);
-      if (t != FLAMETHROWER && !SwingHits(stand, right, angle, reach, e))
+      if (t != FLAMETHROWER && !SwingHits(me, stand, right, angle, reach, e))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;
@@ -824,6 +845,97 @@ void Planner::Kamikaze(int who)
 }
 
 // ---------------------------------------------------------------------------
+// Temperament: before acting, a coward low on health gets out of the line of
+// fire, a hothead closes in on its target. Both leave the turn going: what to
+// do from there is planned afresh.
+
+static const float kTemperDesire = 0.45f;  // how much a move must be wanted to be played first
+
+static bool InLineOfFire(const World& world, const Fighter& me, Vec at)
+{
+  for (const Fighter& o : world.fighters)
+    if (o.alive && world.Enemies(me, o) && o.pos.Dist(at) < 700 && world.ClearLine(o.pos + Vec(0, -8), at + Vec(0, -8)))
+      return true;
+  return false;
+}
+
+void Planner::Temper(int who)
+{
+  const Fighter& me = world.fighters[who];
+  const Traits& t = me.traits;
+  float hurt = std::min(1.f, std::max(0.f, (70.f - me.energy) / 50.f));
+  fear = (t[COWARDICE] + 0.5f * t[CAUTION] - 0.5f * t[RECKLESSNESS]) * hurt;
+  dare = t[RECKLESSNESS] + 0.5f * t[AGGRESSION] - 0.5f * t[COWARDICE] - 0.5f * t[CAUTION];
+  if (settled)
+    return;
+  Vec end;
+  float drop;
+  auto dry = [&](Vec v) { return v.y < world.water_y - 30; };
+  // How close the nearest enemy is: what a coward runs from.
+  auto nearest = [&](Vec at) {
+    float n = 1e9f;
+    for (const Fighter& o : world.fighters)
+      if (o.alive && world.Enemies(me, o))
+        n = std::min(n, o.pos.Dist(at));
+    return n;
+  };
+  float near_now = nearest(me.pos);
+  if (fear >= kTemperDesire && (near_now < 400 || InLineOfFire(world, me, me.pos))) {
+    // The nearest walkable spot no enemy can see; failing that, the one
+    // farthest from them.
+    Vec away;
+    float away_gain = 60;  // must be worth the walk
+    for (float d = 30; d <= 240; d += 30)
+      for (float dir : { -1.f, 1.f }) {
+        work.Spend(40);
+        bool wk = Walkable(world, me, me.pos.x + dir * d, &end, &drop);
+              if (!wk || drop > 40 || !dry(end))
+          continue;
+        Plan p;
+        p.actor = who;
+        p.utility = fear;
+        p.ends_turn = false;
+        if (!InLineOfFire(world, me, end)) {
+          p.tactic = "take-cover";
+          p.Walk(end.x);
+          reposition = p;
+          return;
+        }
+        float gain = nearest(end) - near_now;
+        if (gain > away_gain) {
+          away_gain = gain;
+          p.tactic = "retreat";
+          p.Walk(end.x);
+          reposition = p;
+        }
+      }
+    if (!reposition.Empty())
+      return;
+  }
+  int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
+  if (dare < kTemperDesire || goal < 0)
+    return;
+  const Fighter& e = world.fighters[goal];
+  float gap = std::fabs(e.pos.x - me.pos.x);
+  float dir = e.pos.x > me.pos.x ? 1.f : -1.f;
+  // As far toward it as the ground allows (stopping short of bumping into it).
+  for (float step = std::min(200.f, gap - 50); step >= 40; step -= 40) {
+    work.Spend(40);
+    if (Walkable(world, me, me.pos.x + dir * step, &end, &drop) && drop <= 60 && dry(end)) {
+      Plan p;
+      p.actor = who;
+      p.victim = goal;
+      p.utility = dare;
+      p.tactic = "charge";
+      p.ends_turn = false;
+      p.Walk(end.x);
+      reposition = p;
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Setups: when no attack is worth it, get in position for the next turns.
 
 void Planner::Setups(int who)
@@ -945,6 +1057,8 @@ Plan Planner::Choose()
   skip.utility = 0;
   skip.tactic = "skip";
   skip.Select(SKIP_TURN).Fire(0);
+  if (!reposition.Empty() && reposition.utility >= kTemperDesire)
+    return reposition;
   if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() && pressure_distance < kPressureReach)
     return pressure;
   if (best.empty() || best.front().utility <= 0)

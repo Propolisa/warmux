@@ -707,7 +707,12 @@ game), so particles and other render-side draws cannot change a decision.
   (teleport or jetpack to a vantage point, then strike); without a good
   plan it plays a pressure shot near an enemy rather than skip. Difficulty
   levels (`dumb`, `default`, `strong`) only change `Skills`: search budget,
-  angle and refine counts, aim noise and lookahead.
+  angle and refine counts, aim noise and lookahead. Temperament shows on
+  screen: a wounded coward first walks out of the enemies' line of fire
+  (or away from them), a reckless one charges its target, and range taste
+  makes cowards prefer far targets and long-range tools, hotheads close
+  ones and the bat or dynamite. Melee aims from the engine's hand position
+  at the victim's hit box, and knocks fly that box with bounces and skids.
 * `ai_gags`: 53 hand-authored gags (taunts, mourning, kamikaze, slapping a
   teammate who missed, batting into the water, crate snatching...), each a
   trigger predicate, a chance, a cooldown and personality weights. The
