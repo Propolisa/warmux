@@ -254,8 +254,8 @@ SelectWeaponCommand::SelectWeaponCommand(Weapon::Weapon_type weapon):
 
 bool SelectWeaponCommand::Execute()
 {
-  if (weapon == ActiveTeam().GetWeapon().GetType())
-    return true;
+  if (weapon == ActiveTeam().GetWeapon().GetType() || !ActiveTeam().GetWeapon().CanChangeWeapon())
+    return true; // as for a player: no change while the weapon in hand holds it
   Action * a = new Action(Action::ACTION_PLAYER_CHANGE_WEAPON, weapon);
   ActionHandler::GetInstance()->NewAction(a);
   return true;

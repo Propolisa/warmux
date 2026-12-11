@@ -471,3 +471,6 @@ msgstr "%s — 3D-s megjelenítés kell hozzá: itt: %s → %s, jelölje be: „
 
 msgid "Keep the screen awake?"
 msgstr "Maradjon bekapcsolva a képernyő?"
+
+msgid "Alliance"
+msgstr "Szövetség"

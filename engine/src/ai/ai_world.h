@@ -163,6 +163,7 @@ struct Thing {
   // (mines let them through).
   Vec lo{-8, -8}, hi{8, 8};
   float mass = 100;
+  float trigger = 40;       // a mine: a fighter's centre this near sets it off (detection_range)
   bool Blocks() const { return kind == BARREL || kind == WEAPON_CRATE || kind == MEDKIT; }
 };
 

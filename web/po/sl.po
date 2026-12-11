@@ -471,3 +471,6 @@ msgstr "%s — potrebuje 3D-izris: v %s → %s označite »%s« in nastavite »%
 
 msgid "Keep the screen awake?"
 msgstr "Ohrani zaslon prižgan?"
+
+msgid "Alliance"
+msgstr "Zavezništvo"

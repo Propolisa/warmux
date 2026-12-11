@@ -471,3 +471,6 @@ msgstr "%s — потрібне 3D-малювання: у %s → %s познач
 
 msgid "Keep the screen awake?"
 msgstr "Не вимикати екран?"
+
+msgid "Alliance"
+msgstr "Союз"

@@ -471,3 +471,6 @@ msgstr "%s — 需要 3D 繪製：在 %s → %s 中勾選「%s」，並將「%s�
 
 msgid "Keep the screen awake?"
 msgstr "保持螢幕常亮？"
+
+msgid "Alliance"
+msgstr "聯盟"

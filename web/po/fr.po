@@ -471,3 +471,6 @@ msgstr "%s — demande le rendu 3D : dans %s → %s, cochez « %s » et réglez 
 
 msgid "Keep the screen awake?"
 msgstr "Garder l’écran allumé ?"
+
+msgid "Alliance"
+msgstr "Alliance"

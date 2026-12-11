@@ -471,3 +471,6 @@ msgstr "%s — 3B çizim gerekir: %s → %s içinde “%s” seçeneğini işare
 
 msgid "Keep the screen awake?"
 msgstr "Ekran açık kalsın mı?"
+
+msgid "Alliance"
+msgstr "İttifak"

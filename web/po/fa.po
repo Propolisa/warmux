@@ -471,3 +471,6 @@ msgstr "%s — به نمایش سه‌بعدی نیاز دارد: در %s ← %s
 
 msgid "Keep the screen awake?"
 msgstr "صفحه روشن بماند؟"
+
+msgid "Alliance"
+msgstr "اتحاد"

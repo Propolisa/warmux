@@ -171,13 +171,13 @@ async function start(hostPage, guests, { twice = false } = {}) {
   for (const guest of guests) {
     await until('the guest has a team', async () => (await guest.locator('.team:not(.remote)').count()) > 0)
     // Each player's first team asks for alliance 0, as in the original: pick another than the host's.
-    const color = (team) => team.locator('.group').first().evaluate((e) => e.style.background)
+    const color = (team) => team.locator('.alliance .dot').first().textContent() // its alliance's number
     const mine = guest.locator('.team:not(.remote)').first()
     const hosts = guest.locator('.team.remote', { has: guest.locator('.player', { hasText: hostPage.name }) })
     await until('the guest sees the host team', async () => (await hosts.count()) > 0)
     if (await color(mine) === await color(hosts.first())) {
       const before = await color(mine)
-      await mine.locator('.group').click()
+      await mine.locator('.alliance').click()
       await until('alliance changed', async () => (await color(mine)) !== before)
     }
     await ok(guest)
@@ -213,6 +213,15 @@ async function play(pages, seconds, done) {
   }
 }
 
+// The turn passes: only its player fires (others firing would spend the next
+// turn before it is seen), until the next turn starts.
+async function passTurn(pages) {
+  const turn = pages[0].turns
+  const active = await pages[0].locator('.bar .player').innerText()
+  const mover = pages.filter((p) => active.includes(p.name))
+  await until('the next turn', async () => pages[0].turns > turn || (await play(mover, 1), false), 75_000)
+}
+
 let failed = false
 try {
   // --- round 1: lobby, a classic game of three, the guests close their tabs ---------
@@ -236,10 +245,11 @@ try {
     const before = await mine.getAttribute('data-team')
     await mine.getByRole('button', { name: /^Team:/ }).click()
     await until('team changed', async () => (await b.locator('.team:not(.remote)').first().getAttribute('data-team')) !== before)
-    const group = b.locator('.team:not(.remote) .group').first()
-    const color = await group.evaluate((e) => e.style.background)
+    const group = b.locator('.team:not(.remote) .alliance').first()
+    const alliance = () => group.locator('.dot').textContent()
+    const was = await alliance()
     await group.click()
-    await until('alliance changed', async () => (await group.evaluate((e) => e.style.background)) !== color)
+    await until('alliance changed', async () => (await alliance()) !== was)
     await until('host sees the guest teams', async () => (await a.locator('.team.remote').count()) === 2)
     await b.getByRole('textbox', { name: 'Chat' }).fill('hello from the phone')
     await b.getByRole('textbox', { name: 'Chat' }).press('Enter')
@@ -262,10 +272,14 @@ try {
     const left = async () => Number(await a.locator('.bar .clock .turn').innerText()) || 0
     await until('a turn of the others', async () => {
       if (!await fays() && await left() >= HIDDEN_S + 10) return true
-      await play([a, b, f], 1) // the turn passes
+      await passTurn([a, b, f])
     }, 90_000)
+    const hidden = await clock(a)
     await hide(f, true)
     await f.waitForTimeout(HIDDEN_S * 1000)
+    // As far behind as the host's game went on meanwhile (on a busy machine its
+    // slow page runs the game slower than the wall clock: Game::MainLoop)
+    const ran = await clock(a) - hidden
     const behind = await clock(a) - await clock(f)
     const caughtUp = f.waitForEvent('console', { predicate: (m) => m.text().startsWith('Caught up'), timeout: 10_000 })
     const shown = Date.now()
@@ -274,8 +288,8 @@ try {
     timings.catchUpMs = since(shown)
     await shot(f, 'caught-up-guest')
     await until('the clocks agree', async () => Math.abs(await clock(a) - await clock(f)) <= 1, 3_000)
-    log(`hidden ${HIDDEN_S} s, ${behind} s behind: in sync again after ${timings.catchUpMs} ms`)
-    if (behind < HIDDEN_S - 2 || timings.catchUpMs > 2500) throw new Error(`${behind} s behind, caught up in ${timings.catchUpMs} ms`)
+    log(`hidden ${HIDDEN_S} s (the host ran ${ran} s), ${behind} s behind: in sync again after ${timings.catchUpMs} ms`)
+    if (behind < Math.max(ran - 2, 3) || timings.catchUpMs > 2500) throw new Error(`${behind} s behind (the host ran ${ran} s), caught up in ${timings.catchUpMs} ms`)
   })
   const left = Date.now()
   await b.context().close()
@@ -464,8 +478,10 @@ try {
     e.on('console', (m) => { if (/^ai-(calib|result|say)/.test(m.text())) played = true })
     await play([e], 90, async () => played)
     if (!played) throw new Error('the AI did not play for the paused guest')
+    // Its stand-in turn ends first (an AI may use all its time): the clock says when
+    const left = Number(await e.locator('.bar .clock .turn').innerText()) || 60
     await g.getByRole('button', { name: 'Back to battle' }).click()
-    await standIn.waitFor({ state: 'detached', timeout: 70_000 }) // once its stand-in turn ends
+    await standIn.waitFor({ state: 'detached', timeout: (left + 15) * 1000 })
   })
 } catch (err) {
   failed = true

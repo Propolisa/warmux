@@ -471,3 +471,6 @@ msgstr "%s — y res dhodho an dhiskwedhes 3D: yn %s → %s, merkyewgh “%s” 
 
 msgid "Keep the screen awake?"
 msgstr "Gwitha an skrin dyfun?"
+
+msgid "Alliance"
+msgstr "Kesunyans"

@@ -471,3 +471,6 @@ msgstr "%s — precisa da renderização 3D: em %s → %s, marque «%s» e ponha
 
 msgid "Keep the screen awake?"
 msgstr "Manter o ecrã ligado?"
+
+msgid "Alliance"
+msgstr "Aliança"

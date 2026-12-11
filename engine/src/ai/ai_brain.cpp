@@ -415,6 +415,8 @@ void AIBrain::Decide()
             << ", self " << p.self_harm << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
             << " impact " << p.impact.x << "," << p.impact.y
             << " fear " << planner->Fear() << " dare " << planner->Dare();
+  if (p.tool == ai::SKIP_TURN)
+    std::cout << " passing: " << (planner->SkipWhy().empty() ? "no valid plan" : planner->SkipWhy());
   std::cout << std::endl;
   if (planner->retreat.x >= 0)
     std::cout << "ai-retreat: turn " << world.turn << " " << me.name << " to " << planner->retreat.x << ","
