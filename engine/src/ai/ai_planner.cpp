@@ -1370,20 +1370,38 @@ void Planner::Penguin(int who, int target)
 void Planner::Kamikaze(int who)
 {
   const Fighter& me = world.fighters[who];
-  Outcome o = Explode(world, me.pos, world.tools[SUICIDE].blast, work);
-  Outcome others = o;
-  o.Add(world, who, me.energy, false);
-  others.harm[who] = Harm();
-  Plan plan;
-  plan.actor = who;
-  plan.tool = SUICIDE;
-  // A last stand: the doomed (and the dramatic, the reckless) count their own life as spent.
-  float doom = me.energy < 30 ? std::min(1.f, 0.4f + me.traits[DRAMA] + 0.5f * me.traits[RECKLESSNESS]) : 0.f;
-  plan.utility = doom * 0.8f * Utility(others, who, SUICIDE) + (1 - doom) * Utility(o, who, SUICIDE);
-  Tally(world, me, o, plan);
-  plan.tactic = "kamikaze";
-  plan.Select(SUICIDE).Fire(0).Wait(FuseWait(world, SUICIDE));
-  Consider(plan);
+  // Where it stands, or walked up against an enemy first, in the time left.
+  std::vector<Vec> stands(1, me.pos);
+  for (const Fighter& e : world.fighters) {
+    if (!e.alive || !world.Enemies(me, e))
+      continue;
+    float x = e.pos.x + (e.pos.x >= me.pos.x ? -1 : 1) * ((me.w + e.w) / 2 + 2);
+    Vec stand;
+    float drop = 0;
+    if (std::fabs(x - me.pos.x) > 6 && std::fabs(x - me.pos.x) <= world.WalkReach(world.MoveMs()) &&
+        Walkable(world, me, x, &stand, &drop))
+      stands.push_back(stand);
+  }
+  for (Vec stand : stands) {
+    work.Spend(20);
+    Outcome o = Explode(world, stand, world.tools[SUICIDE].blast, work);
+    Outcome others = o;
+    o.Add(world, who, me.energy, false);
+    others.harm[who] = Harm();
+    Plan plan;
+    plan.actor = who;
+    plan.tool = SUICIDE;
+    // A last stand: the doomed (and the dramatic, the reckless) count their own life as spent.
+    float doom = me.energy < 30 ? std::min(1.f, 0.4f + me.traits[DRAMA] + 0.5f * me.traits[RECKLESSNESS]) : 0.f;
+    plan.utility = doom * 0.8f * Utility(others, who, SUICIDE) + (1 - doom) * Utility(o, who, SUICIDE) -
+                   0.02f * std::fabs(stand.x - me.pos.x);
+    Tally(world, me, o, plan);
+    plan.tactic = "kamikaze";
+    if (stand.Dist(me.pos) > 1)
+      plan.Walk(stand.x);
+    plan.Select(SUICIDE).Fire(0).Wait(FuseWait(world, SUICIDE));
+    Consider(plan);
+  }
 }
 
 // ---------------------------------------------------------------------------
