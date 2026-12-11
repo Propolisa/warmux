@@ -28,6 +28,9 @@
 #include <string>
 #include <WARMUX_point.h>
 #include "weapon/weapon.h"
+#include "ai/ai_ballistics.h"
+
+class PhysicalObj;
 
 class AICommand
 {
@@ -247,12 +250,48 @@ public:
 };
 
 // Lets a walking weapon (gnu, polecat, supertux) go off near a character.
+// The active weapon's projectile, followed until the launcher is done with it: it
+// uses its ammo up 2 s after the projectile is gone (TuxLauncher, GnuLauncher,
+// PolecatLauncher::Refresh), and switching weapons before would leave that pending.
+class ShotWatch
+{
+  bool seen;   // the projectile has been seen
+  uint gone;   // when it was first missed after that
+public:
+  ShotWatch() : seen(false), gone(0) { }
+  const PhysicalObj* Find();
+  // With it nowhere: whether to stop waiting (a second for it to appear; then the launcher's time).
+  bool Spent(uint now, uint start);
+};
+
+// Sets the walker off (second press) once it is next to its target, or when
+// time runs out, and waits for the launcher to be done with it.
 class DetonateNearCommand : public AICommand
 {
   const Character * target;
   uint duration, start;
+  bool set_off;
+  ShotWatch watch;
 public:
-  DetonateNearCommand(const Character * target, uint ms) : target(target), duration(ms), start(0) { }
+  DetonateNearCommand(const Character * target, uint ms) : target(target), duration(ms), start(0), set_off(false) { }
+  virtual bool Execute();
+};
+
+// Pilots the supertux (just launched) along a route with left and right, sets
+// it off at the route's end (ai::TuxSteer, ai::TuxDetonate) or when the time is
+// up, and waits for the launcher to be done with it.
+class SteerTuxCommand : public AICommand
+{
+  ai::TuxRoute route;
+  ai::TuxPilot pilot;
+  uint duration, start;
+  int side;            // the key held: -1 left, 0 none, 1 right
+  bool set_off;        // told to go off
+  ShotWatch watch;
+  void Hold(int new_side);
+public:
+  SteerTuxCommand(const ai::TuxRoute& route, uint ms)
+    : route(route), duration(ms), start(0), side(0), set_off(false) { }
   virtual bool Execute();
 };
 

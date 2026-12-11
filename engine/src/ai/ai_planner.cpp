@@ -25,6 +25,7 @@ static const float kMineFling = 20;        // what a mine's fling may add to its
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
 static const long kFinisherWork = 7000;    // a finisher's blasts stop past this much work
+static const long kTuxCells = 4000;        // the supertux's map cells searched per task
 
 // ---------------------------------------------------------------------------
 // Skill levels
@@ -280,8 +281,18 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       case AIR_ATTACK: case ANVIL: case AUTO_BAZOOKA:
         tasks.push_back([=] { Strike(who, tool); });
         break;
-      case GNU: case POLECAT: case SUPERTUX:
+      case GNU: case POLECAT:
         tasks.push_back([=] { Walker(who, tool); });
+        break;
+      case SUPERTUX:
+        if (who != actor || world.tools[t].speed <= 0)
+          break;
+        // Its ways (in slices of the map), then a flight to each enemy.
+        tasks.push_back([=] { tux_map.Start(world, world.tools[SUPERTUX], world.fighters[who].pos, TuxSeconds()); });
+        for (int c = 0; c < (world.width / DistanceField::kCell + 1) * (world.height / DistanceField::kCell + 1); c += kTuxCells)
+          tasks.push_back([=] { tux_map.Step(kTuxCells, work); });
+        for (size_t i = 0; i < world.fighters.size(); i++)
+          tasks.push_back([=] { Penguin(who, int(i)); });
         break;
       case SUICIDE:
         tasks.push_back([=] { Kamikaze(who); });
@@ -779,6 +790,16 @@ void Planner::Hitscan(int who, Tool t)
   }
 }
 
+// Poison's worth: so much at each turn's end (all teams'), for so many turns (0:
+// until cured or dead), the later the less sure, and no more than the victim has.
+static int PoisonWorth(int per_turn, int turns, int energy)
+{
+  float worth = 0, sure = 1;
+  for (int k = 0; (turns <= 0 || k < turns) && k * per_turn < energy; k++, sure *= 0.9f)
+    worth += sure * std::min(per_turn, energy - k * per_turn);
+  return int(worth);
+}
+
 void Planner::Melee(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
@@ -823,7 +844,7 @@ void Planner::Melee(int who, Tool t)
         o = Push(*w, int(i), wa, spec.strength / w->fighter_body.mass, t == SLAP ? spec.damage : 0, work);
       else {
         o.Resize(world.fighters.size());
-        int dmg = t == SYRINGE ? spec.damage * 3 : int(spec.damage * spec.units * 0.5f);
+        int dmg = t == SYRINGE ? PoisonWorth(spec.damage, spec.turns, e.energy) : int(spec.damage * spec.units * 0.5f);
         o.Add(world, int(i), dmg, false);
       }
       Plan plan;
@@ -1054,31 +1075,26 @@ void Planner::Walker(int who, Tool t)
       continue;
     float d = me.pos.Dist(e.pos);
     bool right = e.pos.x >= me.pos.x;
-    float angle;
-    if (t == SUPERTUX) { // flies straight where aimed, through the air
-      Vec hand = me.Hand(me.pos, right);
-      float wa = std::atan2(e.pos.y - hand.y, e.pos.x - hand.x);
-      angle = right ? wa : kPi - wa;
-      if (angle > kPi) angle -= 2 * kPi;
-      // Far enough not to be caught in its blast, in its aim range, and a corridor
-      // as wide as it is clear all the way (it goes off on the first thing it brushes).
-      Vec side(-std::sin(wa) * 8, std::cos(wa) * 8);
-      if (d < spec.blast.range + 40 || -angle < spec.min_angle || -angle > spec.max_angle ||
-          !world.ClearLine(hand + side, e.pos + side) || !world.ClearLine(hand - side, e.pos - side))
-        continue;
-    } else { // gnu and polecat hop along the ground
-      Vec end;
-      float drop;
-      // Hops of 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, for its fuse (RandomSync's ranges).
-      float hops = (t == GNU ? 3.5f : 1.5f) * kPixelPerMeter * (spec.timeout > 0 ? spec.timeout : 15);
-      if (d > hops || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
-        continue;
-      angle = -0.5f;
-    }
-    angle = std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
+    // They hop along the ground: 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, for
+    // their fuse (RandomSync's ranges).
+    Vec end;
+    float drop;
+    float hops = (t == GNU ? 3.5f : 1.5f) * kPixelPerMeter * (spec.timeout > 0 ? spec.timeout : 15);
+    if (d > hops || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
+      continue;
+    float angle = std::min(-spec.min_angle, std::max(-spec.max_angle, -0.5f));
     work.Spend(int(d / 4));
     Outcome o = Explode(world, e.pos, spec.blast, work);
     for (Harm& h : o.harm) { h.damage = int(h.damage * 0.75f); h.killed = h.killed && h.drowned; }
+    // Set off next to it, the polecat farts every half second till its fuse: a
+    // whiff poisons anyone for good, 5 a turn (PolecatFart::Refresh); say half
+    // the time within its blast's range.
+    if (t == POLECAT)
+      for (size_t k = 0; k < world.fighters.size(); k++) {
+        const Fighter& f = world.fighters[k];
+        if (f.alive && !f.poisoned && f.pos.Dist(e.pos) < spec.blast.range)
+          o.Add(world, int(k), PoisonWorth(5, 0, f.energy) / 2, false);
+      }
     Plan plan;
     plan.actor = who;
     plan.tool = t;
@@ -1086,6 +1102,49 @@ void Planner::Walker(int who, Tool t)
     Tally(world, me, o, plan);
     plan.tactic = "walker";
     plan.Select(t).Face(right).Aim(angle).Fire(spec.max_strength * 0.4f).DetonateNear(int(i), std::min(world.LastMoveMs(), spec.timeout > 0 ? spec.timeout * 1000 + 500 : 8000.f));
+    Consider(plan);
+  }
+}
+
+// The supertux's flight time: its timeout, or what is left of the turn once aimed.
+float Planner::TuxSeconds() const
+{
+  float left = std::max(0.f, world.time_left_ms - 3000) / 1000;
+  return world.tools[SUPERTUX].timeout > 0 ? std::min(world.tools[SUPERTUX].timeout, left) : left;
+}
+
+// The supertux, piloted along its fastest way to an enemy (through the air, or
+// underwater beneath the ground to where no shot reaches), set off at the end.
+void Planner::Penguin(int who, int target)
+{
+  const ToolSpec& spec = world.tools[SUPERTUX];
+  const Fighter& me = world.fighters[who];
+  const Fighter& e = world.fighters[target];
+  TuxRoute route;
+  if (!e.alive || !world.Enemies(me, e) || !tux_map.Route(e.pos, &route))
+    return;
+  // Shot along the route's first leg, or steeper (it starts in a rectangle as tall
+  // as it, which a slope may touch at once), the pilot bringing it onto the route.
+  Vec first = route.path[1];
+  bool right = first.x >= me.pos.x;
+  float seconds = TuxSeconds();
+  for (float lift : { 0.f, 0.5f, 1.f, 1.5f }) {
+    float angle = std::max(-spec.max_angle, AimAt(me, me.pos, right, first, spec) - lift);
+    Flight f = Tux(world, spec, who, right, angle, route, seconds, work);
+    if (f.end != Flight::GROUND && f.end != Flight::FIGHTER && f.end != Flight::TIMEOUT)
+      continue;
+    Outcome o = Explode(world, f.pos, spec.blast, work);
+    for (Harm& h : o.harm) // the pilot's hand is not the simulation's
+      h.damage = int(h.damage * 0.85f);
+    Plan plan;
+    plan.actor = who;
+    plan.tool = SUPERTUX;
+    plan.utility = Utility(o, who, SUPERTUX);
+    Tally(world, me, o, plan);
+    plan.tactic = route.swims ? "tux-swim" : "tux";
+    plan.impact = f.pos;
+    plan.route = route.path;
+    plan.Select(SUPERTUX).Face(right).Aim(angle).Fire(0).Steer(seconds * 1000);
     Consider(plan);
   }
 }
@@ -1524,7 +1583,8 @@ void Planner::Setups(int who)
     // No worse off than standing here (an edge is an edge, wherever it is met).
     const float risk = Peril(world, me, me.pos) + 4;
     bool walks = std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop);
-    if (walks && !(drop > 60 && !Usable(PARACHUTE)) && Peril(world, me, end) + PathPeril(world, me, end, drop) < risk) {
+    // Under the parachute taken for a big drop, it lands unhurt.
+    if (walks && !(drop > 60 && !Usable(PARACHUTE)) && Peril(world, me, end) + PathPeril(world, me, end, drop > 60 ? 0 : drop) < risk) {
       Plan p;
       p.actor = who; p.victim = goal;
       p.utility = advance;
@@ -1539,10 +1599,17 @@ void Planner::Setups(int who)
       Vec from = end;
       float before = std::fabs(e.pos.x - from.x);
       static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
-      for (int j = 0; j < 3; j++)
+      // No jump gets on: low gravity (LowGrav::p_Shoot, the jumper's alone) carries
+      // one further, lit here for a jump from here.
+      static const float kLowGravity = 0.4f;
+      std::vector<float> gravities(1, 1.f);
+      if (Usable(LOWGRAV) && from.Dist(me.pos) <= 6)
+        gravities.push_back(kLowGravity);
+      for (float gravity : gravities)
+      for (int j = 0; j < 3 && !(gravity < 1 && found); j++)
         for (bool right : { true, false }) {
           const World::JumpSpec& js = world.jumps[j];
-          Flight f = Knock(world, who, from, LaunchSpeed(WorldAngle(right, js.angle), js.strength), work);
+          Flight f = Knock(world, who, from, LaunchSpeed(WorldAngle(right, js.angle), js.strength), work, gravity);
           float gain = before - std::fabs(e.pos.x - f.pos.x);
           // Unhurt with a margin, and well out of the water: a jump is only as sure as its take-off.
           if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || gain < 24 ||
@@ -1552,7 +1619,7 @@ void Planner::Setups(int who)
           Plan p;
           p.actor = who; p.victim = goal;
           p.utility = advance - 0.5f + 0.005f * gain;
-          p.tactic = "hop";
+          p.tactic = gravity < 1 ? "hop-lowgrav" : "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
           // From the end of a walk: walk there first (no worse off there either),
@@ -1561,8 +1628,10 @@ void Planner::Setups(int who)
             continue;
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;
-          else
+          else {
+            if (gravity < 1) { p.tool = LOWGRAV; p.Select(LOWGRAV).Fire(0); }
             p.Face(right).Jump(kJumps[j]);
+          }
           Consider(p);
           found = true;
         }
@@ -1725,6 +1794,7 @@ void Planner::Retreat(Plan& plan)
   for (const Step& s : plan.steps) {
     if (s.kind == Step::FIRE || s.kind == Step::CLICK) fired = true;
     else if (fired && (s.kind == Step::WALK_TO || s.kind == Step::JUMP)) return; // it has its own way out
+    if (s.kind == Step::STEER) return; // the keys pilot the supertux to the end
     if (s.kind == Step::CLICK && plan.tool == AIR_ATTACK) center = s.p;
   }
   if (!timed || !fired || !plan.ends_turn)

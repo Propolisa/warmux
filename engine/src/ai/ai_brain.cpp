@@ -594,6 +594,12 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
     case ai::Step::DETONATE_NEAR:
       list->Add(new DetonateNearCommand(ai::FindCharacter(world.fighters[s.i].who), uint(s.a)));
       break;
+    case ai::Step::STEER: {
+      ai::TuxRoute route;
+      route.path = p.route;
+      list->Add(new SteerTuxCommand(route, uint(s.a)));
+      break;
+    }
     case ai::Step::FLY_TO:
       list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a)));
       Checkpoints(list, p, s, ActsAfter(p, &s));
@@ -619,8 +625,9 @@ void AIBrain::Refresh()
   uint now = GameTime::GetInstance()->Read();
   switch (phase) {
   case WAITING:
-    // After a move (a jump, a walk off a ledge), think again from where it lands.
-    if (moves > 0 && !ActiveCharacter().IsImmobile() && now - since < 3000)
+    // After a move (a jump, a walk off a ledge), think again from where it lands
+    // (however long a fall under the parachute takes).
+    if (moves > 0 && !ActiveCharacter().IsImmobile() && (now - since < 3000 || ActiveCharacter().FootsInVacuum()))
       break;
     if (game->ReadState() == Game::PLAYING)
       Begin();

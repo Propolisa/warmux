@@ -95,6 +95,7 @@ static Ballistics BodyOf(const PhysicalObj& p)
   b.mass = p.GetMass().tofloat();
   b.wind_factor = p.GetWindFactor().tofloat();
   b.air_resist = p.GetAirResistFactor().tofloat();
+  b.water_resist = p.GetWaterResistFactor().tofloat();
   b.gravity_factor = p.GetGravityFactor().tofloat();
   b.rebounds = p.GetRebounding();
   b.rebound_factor = p.GetReboundingFactor().tofloat();
@@ -115,11 +116,14 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   spec.range = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "max_rope_length" : "range");
   spec.strength = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "push_force" : "strength");
   spec.damage = int(Setting(settings, "damage"));
+  spec.turns = int(Setting(settings, "turns"));
   WeaponLauncher* launcher = dynamic_cast<WeaponLauncher*>(&weapon);
   if (launcher) {
     spec.blast = BlastOf(launcher->cfg());
     spec.timeout = float(launcher->cfg().timeout);
     spec.timer_settable = launcher->cfg().allow_change_timeout;
+    if (type == Weapon::WEAPON_SUPERTUX)
+      spec.speed = Setting(settings, "speed");
     if (WeaponProjectile* pr = launcher->GetProjectile()) {
       spec.body = BodyOf(*pr);
       Shape& sh = spec.shape;
@@ -129,6 +133,7 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
       sh.hole = Vec(float(weapon.GetHoleDelta().x), float(weapon.GetHoleDelta().y));
       sh.on_ground = pr->ExplodesOnGround();
       sh.on_object = pr->ExplodesOnObject();
+      sh.whole = type == Weapon::WEAPON_SUPERTUX;
       sh.hands = HandsFor(Tool(type), AIMind::Get().Hands(int(type)));
       // As each projectile's Refresh turns its image.
       switch (type) {
