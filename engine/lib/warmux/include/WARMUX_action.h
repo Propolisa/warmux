@@ -151,6 +151,10 @@ public:
     ACTION_PLAYER_SEAT,
     // Where a joining player's replayed history ends (never sent, nor stored).
     ACTION_GAME_JOINED,
+    // A newcomer asks for teams (frame-less); the turn master gives them, by
+    // frame, from the next turn (network/join.h).
+    ACTION_GAME_JOIN_ASK,
+    ACTION_GAME_JOIN_TEAMS,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -226,7 +230,8 @@ public:
   bool IsFrameLess() const
   {
     return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY
-        || m_header.type == ACTION_GAME_JOIN_RUNNING || m_header.type == ACTION_PLAYER_SEAT;
+        || m_header.type == ACTION_GAME_JOIN_RUNNING || m_header.type == ACTION_PLAYER_SEAT
+        || m_header.type == ACTION_GAME_JOIN_ASK;
   }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }

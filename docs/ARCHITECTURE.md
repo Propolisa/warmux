@@ -140,7 +140,9 @@ software path at device pixels. A level the player picks is kept as it is: no me
 fallback. Auto runs the highest level this device was not measured to fail
 (High where WebGL2 exists, so MSAA goes first), judges each `JUDGE_MS` (10 s) of gameplay against
 `TARGET_FPS` (60) or the display's refresh rate if lower (a window fails when
-more than one frame in ten lasts over 1.5 frame budgets), and on failure
+more than one frame in ten lasts over 1.5 frame budgets; a frame is the time
+between the engine's frames, the GPU's included, however slow, but over 2 s or
+while the page is hidden), and on failure
 steps down one level, without a hitch, for good. The only state is the
 lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
 refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke
@@ -924,19 +926,21 @@ dropped.
 | join during someone's turn | Applied by frame at the next turn boundary (planned, below). |
 | a left player comes back | With its seat token, to the same running game: it gets the game (below), its kept teams back by frame, after a stand-in turn of theirs; never a second seat. |
 | its page reloaded before its old link was dropped | The token is that of a connected player: the host closes the old link at once (it has left, its teams kept), then takes the new one back. |
-| a newcomer (no kept seat) joins a running game | Refused: the host closes its link, the page says the game has started (planned: joining on fair terms, below). |
-| a voted-out player comes back | Refused: its teams were not kept. |
+| a newcomer (no kept seat) joins a running game | Taken in: it gets the game and catches up, then may ask for teams, which come in on fair terms at the next turn (below). |
+| it asks while a frame names teams for it, or after the teams ran out or the game is full | One answer per ask: the frame names at most what is free, every peer builds the same; none named, it may ask again. |
+| a team joined by then, for a later joiner | Not in the setup it is sent: the history's own frame brings it in, as for everyone. |
+| a voted-out player comes back | Refused, by its seat token, as a returning player or as a newcomer. |
 | the host alone in its game | It listens on (the network poll no longer stops when nobody is connected), so the others can come back. |
 | join while the host migrates | Refused: the relay answers 503 "changing hosts" during migration (as today); the page retries once the room is hosted again. |
 
-**Join a running match (planned).** A newcomer joins as a spectator first:
-the host accepts it during the game, sends the game's setup and its replay so
-far (every peer records one: `Replay` buffer, frame-bound actions from the
-seed on), and keeps forwarding live frames after it; the newcomer replays at
-catch-up speed (the spectator catch-up) until it is live. It then picks
-`k` teams; its request reaches the turn master, which applies it with a
-frame-bound `ACTION_GAME_JOIN_TEAMS` at the first frame of the next turn
-(never mid-turn), so every peer builds the same teams from the same state:
+**Join a running match** (`network/join.h`). A newcomer is taken in as one
+coming back is (below, `Seat::Welcome`): it gets the game and its history and
+catches up, watching. Then the page offers it to join (`join` {max}: the
+most teams it may ask for) and it asks for `k` (`ACTION_GAME_JOIN_ASK`,
+frame-less: everyone hears it). The turn master names the teams, the first
+free ones, in a frame (`ACTION_GAME_JOIN_TEAMS`); every peer builds them at
+the start of the next turn (`Game::SetState`, before the next team is
+picked; never mid-turn), from the same state:
 
 * *Characters*: `n` = the mean living-character count of the living teams,
   rounded half up, at least 1; `k` is capped at `n`.
@@ -952,7 +956,14 @@ frame-bound `ACTION_GAME_JOIN_TEAMS` at the first frame of the next turn
 * *Spawn and first turn*: characters are placed as at a game start
   (`PutRandomly`, `RandomSync`: the same spot on every peer); the new group
   is appended to the turn order and first plays when the rotation reaches
-  it; it gets the mode's starting ammo plus the weapons already released.
+  it; it gets the mode's starting ammo plus the weapons already released
+  (by the fewest turns a living team has played). In a blitz game the new
+  alliance's clock is the mean of the others'.
+
+The history a joiner replays is every peer's replay record, so it records
+only what runs, where it runs: a box drop asked by a player who is not the
+turn master is not recorded (it drops nothing); the turn master's drop is,
+where it drops (`Game::RequestBonusBoxDrop`).
 
 **Returning after leaving** (`network/seat.h`). Every page keeps a seat
 token per relay and room (`invite.ts` `seatToken`, the 50 latest rooms) and
@@ -1011,9 +1022,11 @@ checked by hand (a scratch script on the same helpers): a host hiding its
 page with the room's option on, its guest's AI playing for it, then both
 playing on in sync; a guest closing its tab, the host's AI playing its team
 on; a guest closing its tab and coming back by its invite link to the same
-game, caught up, its teams its own again and played in sync. Planned (design
-above, not built yet): joining a running match as a newcomer, host
-continuation and durable paused rooms.
+game, caught up, its teams its own again and played in sync; a newcomer
+opening the invite link of a running match, caught up, joining it with two
+teams that share one averaged share (the same on every page), and playing
+its turn in sync. Planned (design above, not built yet): host continuation
+and durable paused rooms.
 
 ## Computer opponent (`engine/src/ai/`)
 

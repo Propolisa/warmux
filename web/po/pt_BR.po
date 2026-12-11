@@ -202,6 +202,9 @@ msgstr "Link de convite"
 msgid "Join my Warmux game"
 msgstr "Entre no meu jogo de Warmux"
 
+msgid "Join the match"
+msgstr "Entrar na partida"
+
 msgid "Jump, high jump and back jump"
 msgstr "Pulo, pulo alto e pulo para trás"
 
@@ -448,6 +451,9 @@ msgstr "Sim"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Você foi expulso por votação. Sem ressentimentos!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Suas equipes dividem a média de personagens e de saúde das equipes em jogo."
 
 msgid "characters"
 msgstr "personagens"

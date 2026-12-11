@@ -202,6 +202,9 @@ msgstr "Enllaç d'invitació"
 msgid "Join my Warmux game"
 msgstr "Uneix-te a la meva partida de Warmux"
 
+msgid "Join the match"
+msgstr "Uneix-te a la partida"
+
 msgid "Jump, high jump and back jump"
 msgstr "Salt, salt gran i salt enrere"
 
@@ -448,6 +451,9 @@ msgstr "Sí"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "T'han expulsat per votació. Sense rancor!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Els teus equips comparteixen la mitjana de personatges i de salut dels equips en joc."
 
 msgid "characters"
 msgstr "personatges"

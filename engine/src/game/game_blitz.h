@@ -42,6 +42,7 @@ public:
   uint GetRemainingTime() const;
   bool IsGameFinished() const;
   void EndOfGame();
+  void GroupJoined(uint group);
 
 private:
   std::map<uint, uint> times;

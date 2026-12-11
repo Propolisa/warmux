@@ -45,6 +45,13 @@ describe('Auto quality', () => {
     expect(MISS * budget).toBeLessThan(1000 / 30) // these would miss at 60 Hz
   })
 
+  it('steps down to Low when every frame is slow, however slow', () => {
+    const auto = new AutoQuality(memory(), 'a', 60, 2)
+    const levels = []
+    for (let t = 0; t < 2 * JUDGE_MS; t += 400) { const l = auto.frame(400); if (l !== null) levels.push(l) }
+    expect(levels).toEqual([1, 0])
+  })
+
   it('ignores pauses', () => {
     const auto = new AutoQuality(memory(), 'a', 60, 2)
     for (let i = 0; i < 100; i++) expect(auto.frame(5000)).toBe(null)

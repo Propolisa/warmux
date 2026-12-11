@@ -394,6 +394,16 @@ void Team::LoadGamingData(WeaponsList * weapons)
   LoadCharacters();
 }
 
+void Team::CatchUp(uint turns)
+{
+  for (Weapon* weapon : weapons_list->GetList())
+    if (weapon->AvailableAfterTurn() > 0 && weapon->AvailableAfterTurn() <= (int)turns) {
+      m_nb_ammos[weapon->GetType()] += weapon->ReadInitialNbAmmo();
+      m_nb_units[weapon->GetType()] += weapon->ReadInitialNbUnit();
+    }
+  current_turn = turns;
+}
+
 void Team::UnloadGamingData()
 {
   // Clear list of characters

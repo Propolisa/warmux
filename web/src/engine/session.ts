@@ -44,6 +44,8 @@ export const game = reactive({
   left: [] as { name: string; at: number }[],
   /** The match's players as they leave and come back (the engine's report), null until one. */
   roster: null as LobbyPlayer[] | null,
+  /** How many teams we may join the running match with (0: we may not: network/join.h). */
+  joinMax: 0,
   /** What ended the network game, shown wherever the player is (App.vue). */
   netMessage: '',
   /** The host left the network game (`from`, its name) and the room went
@@ -136,6 +138,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
       break
     case 'need-map': mountMap((d as EngineEvents['need-map']).id); break
     case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name, at: Date.now() }); break
+    case 'join': game.joinMax = (d as EngineEvents['join']).max; break
     case 'players': game.roster = (d as EngineEvents['players']).players; break
     case 'away': game.away = (d as Away).players.length ? { ...(d as Away), at: Date.now() } : null; break
     case 'vote': onVote(d); break
@@ -225,7 +228,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, migration: null, hostAway: '', away: null })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

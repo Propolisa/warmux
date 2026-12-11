@@ -136,6 +136,8 @@ public:
   // Energy related
   void SetEnergyDelta(int delta, Character* dealer);
   void SetEnergy(int new_energy, Character* dealer);
+  // Its energy as it joins a running game (network/join.h): no damage to show.
+  void EnterWith(int energy);
   inline const int & GetEnergy() const { return m_energy; };
 
   bool GotInjured() const { return lost_energy < 0; };

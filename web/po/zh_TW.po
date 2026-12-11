@@ -202,6 +202,9 @@ msgstr "邀請連結"
 msgid "Join my Warmux game"
 msgstr "來和我一起玩 Warmux"
 
+msgid "Join the match"
+msgstr "加入比賽"
+
 msgid "Jump, high jump and back jump"
 msgstr "跳躍、高跳和後空翻"
 
@@ -448,6 +451,9 @@ msgstr "是"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "你被投票踢出了。別介意!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "你的隊伍平分場上各隊的平均角色數和生命值。"
 
 msgid "characters"
 msgstr "角色"
