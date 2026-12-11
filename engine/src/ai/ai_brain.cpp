@@ -10,6 +10,7 @@
  * The AI in the game (see ai_brain.h).
  *****************************************************************************/
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -61,6 +62,21 @@ float AIMind::Roll()
   return float(s >> 8) / float(1 << 24);
 }
 
+void AIMind::Fired(const Character& who, int weapon_type, int hand_x, int hand_y)
+{
+  int dx = hand_x - who.GetX();
+  if (who.GetDirection() != DIRECTION_RIGHT)
+    dx = who.GetWidth() - dx;
+  ai::HandSample s{ who.GetAbsFiringAngle().tofloat(), ai::Vec(float(dx), float(hand_y - who.GetY())) };
+  std::vector<ai::HandSample>& seen = hands[weapon_type];
+  auto k = std::lower_bound(seen.begin(), seen.end(), s,
+                            [](const ai::HandSample& a, const ai::HandSample& b) { return a.angle < b.angle; });
+  if (k != seen.end() && std::fabs(k->angle - s.angle) < 0.01f)
+    *k = s;
+  else if (seen.size() < 64)
+    seen.insert(k, s);
+}
+
 void AIMind::GameStarted()
 {
   std::vector<int> groups;
@@ -71,6 +87,7 @@ void AIMind::GameStarted()
   }
   memory.Reset(groups, players);
   director.Reset();
+  hands.clear();
   seed = RandomLocal().IsUnrandom() ? 0x5eed41u : RandomLocal().GetUint(1, 0x7fffffff);
   // WARMUX_AI_GAG=<id>,<id>... (native, for demos): those gags whenever they can happen.
   if (const char* gag = getenv("WARMUX_AI_GAG"))
@@ -84,6 +101,11 @@ void AIMind::TurnStarted(const Team& team)
   memory.StartTurn(memory.Turn() < 0 ? int(memory.Turns().size()) : memory.Turn() + 1,
                    ai::WhoIs(team.ActiveCharacter()));
   react = true;
+  if (expected.x >= 0) { // the shot never went off (left the map, drowned)
+    std::cout << "ai-calib: " << expected_what << " predicted " << int(expected.x) << "," << int(expected.y)
+              << " actual none" << std::endl;
+    expected = ai::Vec(-1, -1);
+  }
   if (const ai::TurnRecord* r = memory.LastTurn())
     std::cout << "ai-result: turn " << r->turn << " dealt " << r->damage_to_enemies << " to enemies, "
               << r->damage_to_friends << " to friends, " << r->damage_to_self << " to self, kills "
@@ -427,6 +449,45 @@ void AIBrain::Replan()
   phase = WAITING;
 }
 
+// The charge that lands nearest the planned impact from the aim the crosshair
+// really stopped on (the engine's own flight, a few charge steps either way).
+float AIBrain::Retune(const ai::Plan& p, float strength)
+{
+  const ai::ToolSpec& spec = world.tools[p.tool];
+  ai::Fighter& me = world.fighters[p.actor];
+  me.pos = ai::Vec(float(ActiveCharacter().GetCenterX()), float(ActiveCharacter().GetCenterY()));
+  bool right = ActiveCharacter().GetDirection() == DIRECTION_RIGHT;
+  float angle = ActiveCharacter().GetAbsFiringAngle().tofloat();
+  float fuse = spec.timeout;
+  for (const ai::Step& s : p.steps)
+    if (s.kind == ai::Step::FUSE)
+      fuse = float(s.i);
+  const float steps = 3500.f / 20.f; // MAX_TIME_LOADING, in steps
+  int k0 = int(std::ceil(std::sqrt(strength / spec.max_strength) * steps));
+  float best = strength, best_miss = 1e9f;
+  ai::Vec at = p.impact;
+  ai::Work work;
+  for (int d = 0; d <= 12; d++) {
+    int k = k0 + (d % 2 ? (d + 1) / 2 : -d / 2);
+    if (k < 1 || k > int(steps))
+      continue;
+    // Just under the step, so the charge stops on it (Charged, WaitForStrength).
+    float s = spec.max_strength * (k / steps) * (k / steps) * 0.9999f;
+    ai::Flight f = ai::Shot(world, spec, p.actor, right, angle, s, fuse, work);
+    if (f.end == ai::Flight::WATER || f.end == ai::Flight::OUTSIDE)
+      continue;
+    float miss = f.pos.Dist(p.impact);
+    if (miss < best_miss - 0.5f) {
+      best_miss = miss;
+      best = s;
+      at = f.pos;
+    }
+  }
+  if (best_miss < 1e9f)
+    AIMind::Get().Expect(at, Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(p.tool))->GetID());
+  return best;
+}
+
 void AIBrain::Play(ai::Plan p)
 {
   plan = p;
@@ -488,9 +549,18 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
     case ai::Step::FUSE:      list->Add(new SetTimeoutCommand(s.i)); break;
     case ai::Step::FIRE:
       list->Add(new DoNothingCommand(200));
-      list->Add(new StartShootingCommand());
-      if (s.a > 0)
-        list->Add(new WaitForStrengthCommand(s.a));
+      if (s.a > 0) {
+        // Aimed: the crosshair stops on its own steps, so the charge is tuned
+        // to the aim it really has before the weapon charges.
+        WaitForStrengthCommand* wait = new WaitForStrengthCommand(s.a);
+        float planned = s.a;
+        if (p.tool >= 0 && world.tools[p.tool].shape.known && p.impact.x >= 0)
+          list->Add(new CheckpointCommand([this, wait, planned] { wait->Retarget(Retune(plan, planned)); }));
+        list->Add(new StartShootingCommand());
+        list->Add(wait);
+      } else {
+        list->Add(new StartShootingCommand());
+      }
       list->Add(new StopShootingCommand());
       break;
     case ai::Step::CLICK:     list->Add(new ClickCommand(Point2i(int(s.p.x), int(s.p.y)))); break;
@@ -520,6 +590,9 @@ void AIBrain::Refresh()
   uint now = GameTime::GetInstance()->Read();
   switch (phase) {
   case WAITING:
+    // After a move (a jump, a walk off a ledge), think again from where it lands.
+    if (moves > 0 && !ActiveCharacter().IsImmobile() && now - since < 3000)
+      break;
     if (game->ReadState() == Game::PLAYING)
       Begin();
     break;

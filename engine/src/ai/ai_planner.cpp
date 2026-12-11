@@ -143,10 +143,12 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
   while ((x - pos.x) * dir > 0) {
     Vec next;
     float nx = pos.x + 4 * dir;
-    if (!StandAt(world, nx, pos.y, f.h, &next))
+    // Blocked: how far it got.
+    if (!StandAt(world, nx, pos.y, f.h, &next) || next.y < pos.y - 8) { // no ground, or a step too high: a wall
+      *end = pos;
+      *drop = worst;
       return false;
-    if (next.y < pos.y - 8) // a step too high: a wall
-      return false;
+    }
     worst = std::max(worst, next.y - pos.y);
     pos = next;
   }
@@ -468,9 +470,12 @@ float Peril(const World& world, const Fighter& me, Vec at)
   return cost;
 }
 
-float PathPeril(const World& world, const Fighter& me, Vec to)
+float PathPeril(const World& world, const Fighter& me, Vec to, float drop)
 {
   float lo = std::min(me.pos.x, to.x) - 20, hi = std::max(me.pos.x, to.x) + 20, cost = 0;
+  // Stepping off a ledge on the way: hitting the ground too hard (Character::Collision).
+  int fall = FallHurt(world, drop);
+  cost += fall >= me.energy ? 1000.f : float(fall);
   for (const Thing& t : world.things)
     if (t.kind == Thing::MINE && t.pos.x > lo && t.pos.x < hi &&
         std::fabs(t.pos.y - (me.pos.y + to.y) / 2) < 50 + std::fabs(to.y - me.pos.y) / 2)
@@ -547,7 +552,8 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   l.ignore = who;
   l.max_time = l.timeout > 0 ? l.timeout : 6;
   Plan plan;
-  Flight f = Fly(world, l, work);
+  // The engine's own projectile motion when its shape is known (always in a game).
+  Flight f = spec.shape.known ? Shot(world, spec, who, s.right, s.angle, s.strength, l.timeout, work) : Fly(world, l, work);
   if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
     return plan;
   if (l.timeout <= 0 && f.end == Flight::TIMEOUT)
@@ -763,7 +769,7 @@ void Planner::Melee(int who, Tool t)
       plan.actor = who;
       plan.tool = t;
       plan.utility = Utility(o, who, t) - 0.02f * std::fabs(stand.x - me.pos.x) -
-                     0.5f * (Peril(*w, me, stand) + PathPeril(world, me, stand));
+                     0.5f * (Peril(*w, me, stand) + PathPeril(world, me, stand, drop));
       Tally(world, me, o, plan);
       plan.tactic = o.harm[i].drowned ? "bat-into-water" : "melee";
       if (std::fabs(stand.x - me.pos.x) > 6)
@@ -805,7 +811,7 @@ void Planner::Placed(int who, Tool t)
     Plan plan;
     plan.actor = who;
     plan.tool = t;
-    plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, me, fled) + PathPeril(world, me, fled));
+    plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, me, fled) + PathPeril(world, me, fled, drop));
     Tally(world, me, o, plan);
     plan.tactic = t == MINE ? "mine-trap" : "dynamite-drop";
     plan.Select(t).Face(side > 0).Fire(0).Walk(fled.x);
@@ -1027,7 +1033,7 @@ void Planner::Temper(int who)
   for (float step = std::min(200.f, gap - 50); step >= 40; step -= 40) {
     work.Spend(60);
     if (Walkable(world, me, me.pos.x + dir * step, &end, &drop) && drop <= 60 && dry(end) &&
-        Peril(world, me, end) + PathPeril(world, me, end) < 4 + 10 * dare) { // the bold accept some
+        Peril(world, me, end) + PathPeril(world, me, end, drop) < 4 + 10 * dare) { // the bold accept some
       Plan p;
       p.actor = who;
       p.victim = goal;
@@ -1315,21 +1321,70 @@ void Planner::Setups(int who)
     Consider(p);
   }
   // Walk toward the target (with a parachute for big drops), then think again.
-  {
-    float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * std::min(160.f, std::fabs(e.pos.x - me.pos.x) - 60);
+  // A wall or a gap in the way: walk up to it and jump (the engine's own jump,
+  // landing unhurt, nearer, out of the water), then think again.
+  // No way toward it: toward the nearest other enemies instead.
+  auto approach = [&](int goal) {
+    const Fighter& e = world.fighters[goal];
+    bool found = false;
+    // Up to beside it (in reach of a swing), 160 px at a time.
+    float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * std::min(160.f, std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 2);
     Vec end;
     float drop = 0;
-    if (std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop) && !(drop > 60 && !Usable(PARACHUTE)) &&
-        Peril(world, me, end) + PathPeril(world, me, end) < 4) {
+    float advance = 3 + 2 * me.traits[AGGRESSION] - me.traits[COWARDICE];
+    // No worse off than standing here (an edge is an edge, wherever it is met).
+    const float risk = Peril(world, me, me.pos) + 4;
+    bool walks = std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop);
+    if (walks && !(drop > 60 && !Usable(PARACHUTE)) && Peril(world, me, end) + PathPeril(world, me, end, drop) < risk) {
       Plan p;
       p.actor = who; p.victim = goal;
-      p.utility = 3 + 2 * me.traits[AGGRESSION] - me.traits[COWARDICE];
+      p.utility = advance;
       p.tactic = "advance";
       p.ends_turn = false;
       if (drop > 60) { p.tool = PARACHUTE; p.Select(PARACHUTE); }
       p.Walk(end.x);
       Consider(p);
+      found = true;
+    } else if (std::fabs(x - me.pos.x) > 20 && !walks) {
+      // `end`: as far as the walk got.
+      Vec from = end;
+      float before = std::fabs(e.pos.x - from.x);
+      static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
+      for (int j = 0; j < 3; j++)
+        for (bool right : { true, false }) {
+          const World::JumpSpec& js = world.jumps[j];
+          Flight f = Knock(world, who, from, LaunchSpeed(WorldAngle(right, js.angle), js.strength), work);
+          float gain = before - std::fabs(e.pos.x - f.pos.x);
+          // Unhurt with a margin, and well out of the water: a jump is only as sure as its take-off.
+          if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || gain < 24 ||
+              f.pos.y > world.water_y - 40 || Peril(world, me, f.pos) >= risk)
+            continue;
+          Plan p;
+          p.actor = who; p.victim = goal;
+          p.utility = advance - 0.5f + 0.005f * gain;
+          p.tactic = "hop";
+          p.impact = f.pos; // where it lands (the log checks it)
+          p.ends_turn = false;
+          // From the end of a walk: walk there first, and jump from where it really stops.
+          if (from.Dist(me.pos) > 6)
+            p.Walk(from.x), p.impact = from;
+          else
+            p.Face(right).Jump(kJumps[j]);
+          Consider(p);
+          found = true;
+        }
     }
+    return found;
+  };
+  if (!approach(goal)) {
+    std::vector<std::pair<float, int>> others;
+    for (size_t i = 0; i < world.fighters.size(); i++)
+      if (int(i) != goal && world.fighters[i].alive && world.Enemies(me, world.fighters[i]))
+        others.push_back(std::make_pair(world.fighters[i].pos.Dist(me.pos), int(i)));
+    std::sort(others.begin(), others.end());
+    for (size_t k = 0; k < others.size() && k < 2; k++)
+      if (approach(others[k].second))
+        break;
   }
   // Under fire with nothing to do: dig in, or put a girder in the way.
   bool exposed = false;
