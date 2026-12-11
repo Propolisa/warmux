@@ -2091,6 +2091,18 @@
 "svg": "body/workrave/sick_head.svg",
 "mesh": "body/workrave/sick_head.wxm"
 },
+"map/randomamoebas/sky.png": {
+"svg": "map/randomamoebas/sky.svg",
+"mesh": "map/randomamoebas/sky.wxm"
+},
+"map/randomamoebas/texture.png": {
+"svg": "map/randomamoebas/texture.svg",
+"mesh": "map/randomamoebas/texture.wxm"
+},
+"map/randomisland/texture.png": {
+"svg": "map/randomisland/texture.svg",
+"mesh": "map/randomisland/texture.wxm"
+},
 "object/barrel.png": {
 "svg": "object/barrel.svg",
 "mesh": "object/barrel.wxm"
