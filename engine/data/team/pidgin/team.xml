@@ -2,17 +2,18 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Pidgin</name>
+  <disposition>dramatic, coward</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="AIM" body="pidgin"/>
+    <character name="AIM" body="pidgin" disposition="show-off"/>
     <character name="Bonjour" body="pidgin"/>
     <character name="Gadu-Gadu" body="pidgin"/>
     <character name="Google Talk" body="pidgin"/>
     <character name="Groupwise" body="pidgin"/>
-    <character name="ICQ" body="pidgin"/>
-    <character name="IRC" body="pidgin"/>
+    <character name="ICQ" body="pidgin" disposition="reckless"/>
+    <character name="IRC" body="pidgin" disposition="grudge-holding"/>
     <character name="MSN" body="pidgin"/>
     <character name="MySpaceIM" body="pidgin"/>
     <character name="QQ" body="pidgin"/>

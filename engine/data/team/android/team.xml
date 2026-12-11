@@ -2,13 +2,14 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Android</name>
+  <disposition>sneaky, show-off</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Cupcake" body="android" />
-    <character name="Donut" body="android" />
-    <character name="Eclair" body="android" />
+    <character name="Cupcake" body="android" disposition="coward, dramatic" />
+    <character name="Donut" body="android" disposition="reckless" />
+    <character name="Eclair" body="android" disposition="cautious" />
     <character name="Froyo" body="android" />
     <character name="Gingerbread" body="android" />
     <character name="Honeycomb" body="android" />

@@ -26,7 +26,8 @@
 #include <WARMUX_file_tools.h>
 #include <WARMUX_point.h>
 
-#include "ai/ai_stupid_player.h"
+#include "ai/ai_brain.h"
+#include "ai/ai_manifest.h"
 #include "character/character.h"
 #include "character/body_list.h"
 #include "game/config.h"
@@ -99,6 +100,13 @@ Team::Team(XmlReader& doc, Profile* res,
   // Get sound profile
   if (!XmlReader::ReadString(doc.GetRoot(), "sound_profile", m_sound_profile))
     m_sound_profile = "default";
+
+  // The AI's personality words (a typo is reported, never fatal)
+  ai::Dispositions words = ai::ReadDispositions(doc.GetRoot(), [&](const std::string& w) {
+    std::cerr << "Team " << name << ": " << w << std::endl;
+  });
+  disposition = words.team;
+  characters_dispositions = words.characters;
 
   // read body id and default character name for each character
   xmlNodeArray nodes = XmlReader::GetNamedChildren(XmlReader::GetMarker(doc.GetRoot(), "team"), "character");
@@ -316,6 +324,11 @@ void Team::PrepareTurn()
   // Sound the bell, so the local players know when it is their turn
   if (IsLocalHuman())
     JukeBox::GetInstance()->Play("default", "start_turn");
+}
+
+void Team::StartTurn()
+{
+  AIMind::Get().TurnStarted(*this);
   if (ai != NULL)
     ai->PrepareTurn();
 }
@@ -397,11 +410,7 @@ void Team::LoadAI()
   if (ai)
     delete ai;
 
-  float accuracy;
-  if (ai_name == DEFAULT_AI_NAME) accuracy = 0.9f;
-  if (ai_name == DUMB_AI_NAME)    accuracy = 0.8f;
-  if (ai_name == STRONG_AI_NAME)  accuracy = 0.95f;
-  ai = new AIStupidPlayer(this, accuracy);
+  ai = new AIBrain(*this, ai_name); // "dumb", "default" or "strong" (ai::SkillFor)
 }
 
 void Team::RefreshAI()

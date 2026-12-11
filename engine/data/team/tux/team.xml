@@ -2,13 +2,14 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Tux</name>
+  <disposition>loyal, cautious</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Tux" body="tux" />
-    <character name="Chilly Willy" body="tux" />
-    <character name="Pingu" body="tux" />
+    <character name="Tux" body="tux" disposition="show-off" />
+    <character name="Chilly Willy" body="tux" disposition="coward" />
+    <character name="Pingu" body="tux" disposition="hothead, dramatic" />
     <character name="Royal" body="tux" />
     <character name="Gorfou" body="tux" />
     <character name="Papou" body="tux" />

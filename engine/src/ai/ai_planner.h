@@ -1,0 +1,120 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * The planner: a utility AI over every tool the game has.
+ *
+ * Targets() weighs each enemy for this team: revenge first (the character
+ * who hurt us most, recency weighted; once dead, its team; once gone, the
+ * player behind it), then finishing the weak and stopping who threatens
+ * us. Tactic generators (ballistic, hitscan, melee, placed, strike, walker,
+ * kamikaze, and the setups: teleport, jetpack, walk, girder, dig) queue
+ * evaluation tasks; Think() runs them within a work budget per call, so a
+ * turn's search spreads over frames, and every candidate is scored by the
+ * same utility: expected damage and kills on enemies (by their worth),
+ * minus friendly fire and risk to the actor (by its personality), minus the
+ * cost of scarce ammo. Skill sets the budget, the search's resolution and
+ * the hand's shake. Engine-free and deterministic for a given roll().
+ *****************************************************************************/
+
+#ifndef AI_PLANNER_H
+#define AI_PLANNER_H
+
+#include <functional>
+#include <string>
+#include <vector>
+#include "ai/ai_ballistics.h"
+#include "ai/ai_plan.h"
+
+namespace ai {
+
+// How good an AI is (the team's "dumb", "default" or "strong").
+struct Skill {
+  const char* name;
+  long budget;        // work units (simulation steps) per turn's search
+  int angles, strengths;
+  int refine;         // local search rounds around the best shots
+  float aim_noise;    // σ of the aim's error (radians)
+  float power_noise;  // σ of the charge's error (fraction)
+  float blunder;      // chance to play one of the next best plans instead
+  int actors;         // how many teammates it considers to play (when it may choose)
+  bool setups;        // plans over several turns (teleport, dig, girders...)
+};
+const Skill& SkillFor(const std::string& ai_name);
+
+struct Targets {
+  std::vector<float> worth;   // per fighter: what hurting it is worth (0: friend or dead)
+  int nemesis = -1;           // fighter revenge points at (-1: none alive)
+  int nemesis_team = -1;      // team revenge points at
+  std::string nemesis_player; // player revenge points at
+  float grudge = 0;           // how hot the grudge is (damage, recency weighted)
+  int focus = -1;             // the enemy most worth hurting
+};
+Targets Assess(const World& world, const Memory& memory, int actor);
+
+typedef std::function<float()> Roll; // uniform in [0, 1)
+
+class Planner {
+public:
+  Planner(const World& world, const Memory& memory, const Skill& skill, int actor, Roll roll);
+  // Runs search tasks until `slice` work units are spent; true when done.
+  bool Think(long slice);
+  bool Done() const { return next >= tasks.size(); }
+  // The plan to play (with the hand's shake and blunders), or a setup / skip.
+  Plan Choose();
+  const std::vector<Plan>& Best() const { return best; }
+  const Targets& GetTargets() const { return targets; }
+  long WorkUsed() const { return work.used; }
+  // The utility a plan needs to be kept among the best so far.
+  float Bar() const;
+  // Bias the utility of plans using these tools (a gag's whim: pyromania...).
+  void Favor(Tool t, float factor) { favor[t] = factor; }
+
+  // Utility of an outcome for `actor` using `tool` (exposed for tests).
+  float Utility(const Outcome& o, int actor, Tool tool) const;
+
+private:
+  const World& world;
+  const Memory& memory;
+  const Skill& skill;
+  int actor;
+  Roll roll;
+  Targets targets;
+  Work work;
+  std::vector<std::function<void()>> tasks;
+  size_t next = 0;
+  std::vector<Plan> best;     // the best plans so far, best first
+  float favor[TOOL_COUNT];
+
+  void Consider(Plan p);
+  bool Usable(Tool t) const { return world.tools[t].usable; }
+  float AmmoCost(Tool t) const;
+  std::vector<int> Actors() const;
+
+  void Ballistic(int who, Tool t, bool right, int angle_index);
+  void Hitscan(int who, Tool t);
+  void Melee(int who, Tool t);
+  void Placed(int who, Tool t);
+  void Strike(int who, Tool t);
+  void Walker(int who, Tool t);
+  void Kamikaze(int who);
+  void Setups(int who);
+  void Refine(size_t k, int round);
+  float Gauss(float sigma);
+};
+
+// Where a character standing near x would be (its centre), from a height hint.
+bool StandAt(const World& world, float x, float y_hint, float h, Vec* out);
+// The highest place at x where a character of height h can stand, above the water.
+bool LandingAt(const World& world, float x, float h, Vec* out);
+// Can `f` walk from its place to x? Gives the place reached and the largest drop on the way.
+bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
+
+} // namespace ai
+
+#endif

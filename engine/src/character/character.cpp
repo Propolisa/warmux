@@ -24,6 +24,7 @@
 #include <WARMUX_random.h>
 #include "character/body.h"
 #include "character/character.h"
+#include "ai/ai_brain.h"
 #include "character/damage_stats.h"
 #include "game/config.h"
 #include "game/game_mode.h"
@@ -258,6 +259,7 @@ void Character::SignalDrowning()
   Camera::GetInstance()->FollowObject(this);
 
   // Set energy
+  AIMind::Get().Hurt(*this, &ActiveCharacter(), GetEnergy(), true);
   SetEnergy(0, &ActiveCharacter());
   SetMovement("drowned", true);
   JukeBox::GetInstance()->Play(GetTeam().GetSoundProfile(),"sink");
@@ -271,6 +273,8 @@ void Character::SignalGhostState(bool was_dead)
 {
   // Report to damage performer this character lost all of its energy
   ActiveCharacter().damage_stats->MadeDamage(GetEnergy(), *this);
+  if (!was_dead)
+    AIMind::Get().Hurt(*this, &ActiveCharacter(), GetEnergy(), true);
   damage_stats->SetDeathTime(GameTime::GetInstance()->Read());
 
   MSG_DEBUG("character", "ghost");
@@ -458,8 +462,11 @@ void Character::SetEnergy(int new_energy, Character* dealer)
   if (IsDead()) return;
 
   // Change energy
+  int old_energy = m_energy;
   m_energy = InRange_Long((int)new_energy, 0,
                           GameMode::GetInstance()->character.max_energy);
+  if (m_energy < old_energy)
+    AIMind::Get().Hurt(*this, dealer, old_energy - m_energy, m_energy <= 0);
   energy_bar->Actu(m_energy);
 
   // Dead character ?

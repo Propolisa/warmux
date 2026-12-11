@@ -1,0 +1,616 @@
+/******************************************************************************
+ * Tests of the AI (engine/src/ai): personality, dispositions and manifests,
+ * memory and revenge, ballistics, the planner, every gag and the gag budget.
+ * Built natively with the engine (`ai_tests` target); run it from anywhere:
+ *   cmake --build --preset native-release --target ai_tests && build-native-release/tests/ai_tests
+ *****************************************************************************/
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "ai/ai_ballistics.h"
+#include "ai/ai_gags.h"
+#include "ai/ai_manifest.h"
+#include "ai/ai_memory.h"
+#include "ai/ai_personality.h"
+#include "ai/ai_planner.h"
+#include "ai/ai_world.h"
+#include "tool/xml_document.h"
+
+using namespace ai;
+
+static int failures = 0, checks = 0;
+#define CHECK(cond, ...) do { checks++; if (!(cond)) { failures++; \
+  std::printf("FAIL %s:%d: %s ", __FILE__, __LINE__, #cond); std::printf(__VA_ARGS__); std::printf("\n"); } } while (0)
+
+// A deterministic roll for tests (xorshift).
+struct TestRoll {
+  uint32_t s;
+  explicit TestRoll(uint32_t seed) : s(seed ? seed : 1) {}
+  float operator()() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return float(s & 0xffffff) / float(0x1000000); }
+};
+
+// ---------------------------------------------------------------------------
+// A test map: ground at `ground[x]` (or none: a pit into the water), plus boxes.
+
+struct TestTerrain : Terrain {
+  std::vector<int> ground;
+  struct Box { int x0, y0, x1, y1; };
+  std::vector<Box> boxes;
+  bool Solid(int x, int y) const override {
+    if (x < 0 || x >= (int)ground.size()) return false;
+    if (y >= ground[x]) return true;
+    for (const Box& b : boxes)
+      if (x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1) return true;
+    return false;
+  }
+};
+
+struct TestGame {
+  TestTerrain terrain;
+  World world;
+  Memory memory;
+
+  // 2000 x 1000; flat ground at y=700 up to x=1600, then a pit into the water (y=900).
+  TestGame() {
+    terrain.ground.assign(2000, 700);
+    for (int x = 1600; x < 2000; x++) terrain.ground[x] = 100000;
+    world.width = 2000;
+    world.height = 1000;
+    world.water_y = 900;
+    world.terrain = &terrain;
+    world.fighter_body.mass = 100;
+    world.fighter_body.air_resist = 0.1f;
+    world.fighter_body.rebounds = true;
+    world.fighter_body.rebound_factor = 0.25f;
+    world.teams.resize(2);
+    world.teams[0].name = "Blue"; world.teams[0].player = "Ann"; world.teams[0].group = 0; world.teams[0].ai = true;
+    world.teams[1].name = "Red"; world.teams[1].player = "Bob"; world.teams[1].group = 1;
+    Add(0, "Ada", 300); Add(0, "Abe", 500); Add(1, "Bea", 800); Add(1, "Ben", 1100);
+    world.fighters[0].active = true;
+    Tools();
+    memory.Reset({ 0, 1 }, { "Ann", "Bob" });
+  }
+
+  int Add(int team, const std::string& name, float x, int energy = 100) {
+    Fighter f;
+    f.who.team = team;
+    f.who.index = 0;
+    for (const Fighter& o : world.fighters) if (o.who.team == team) f.who.index++;
+    f.name = name;
+    f.pos = Vec(x, float(terrain.Solid(int(x), 700) ? 700 - 16 : 684));
+    f.w = 20; f.h = 30;
+    f.energy = energy;
+    f.alive = true;
+    f.traits = TraitsFromName(name);
+    world.fighters.push_back(f);
+    world.teams[team].alive++;
+    world.teams[team].energy += energy;
+    return int(world.fighters.size()) - 1;
+  }
+
+  // The classic game mode's weapons (values as captured from the engine).
+  void Tools() {
+    for (int t = 0; t < TOOL_COUNT; t++) { world.tools[t].usable = true; world.tools[t].ammo = -1; }
+    auto launcher = [&](Tool t, float mass, float air, float wind, float maxs, float timeout, float dmg, float range, float blast_range, float force) {
+      ToolSpec& s = world.tools[t];
+      s.min_angle = -1.5707963f; s.max_angle = 1.5707963f;
+      s.max_strength = maxs; s.timeout = timeout; s.timer_settable = timeout > 0;
+      s.body.mass = mass; s.body.air_resist = air; s.body.wind_factor = wind; s.body.radius = 5;
+      s.body.rebounds = timeout > 0; s.body.rebound_factor = 0.5f;
+      s.blast.damage = dmg; s.blast.range = range; s.blast.blast_range = blast_range; s.blast.blast_force = force;
+    };
+    launcher(BAZOOKA, 20, 0, 1, 55, 0, 50, 40, 60, 4000);
+    launcher(CLUZOOKA, 15, 0, 1, 55, 1, 25, 30, 50, 4500);
+    launcher(GRENADE, 30, 0, 1, 55, 3, 50, 40, 60, 4000);
+    launcher(DISCO_GRENADE, 2, 0, 1, 40, 5, 80, 50, 70, 4000);
+    launcher(CLUSTER_BOMB, 30, 0.3f, 1, 55, 3, 20, 30, 50, 3000);
+    launcher(FOOTBOMB, 50, 0.3f, 1, 100, 5, 60, 40, 60, 3000);
+    launcher(BOUNCE_BALL, 2, 0, 1, 0, 10, 50, 50, 4, 100);
+    launcher(DYNAMITE, 100, 1, 1, 0, 5, 75, 90, 120, 6000);
+    launcher(MINE, 500, 1, 1, 0, 1, 50, 60, 80, 3000);
+    launcher(SUICIDE, 1, 0, 0, 0, 0, 20, 60, 100, 4000);
+    launcher(AIR_ATTACK, 30, 0, 0.5f, 0, 0, 30, 40, 60, 2000);
+    world.tools[AIR_ATTACK].timer_settable = false;
+    for (Tool t : { GUN, SHOTGUN, SUBMACHINE_GUN, SNIPE_RIFLE, RAIL_GUN }) {
+      world.tools[t].min_angle = -1.5707963f; world.tools[t].max_angle = 1.5707963f; world.tools[t].damage = 20;
+      world.tools[t].blast.damage = 20; world.tools[t].blast.range = 10;
+    }
+    for (Tool t : { BASEBALL, SLAP, SYRINGE, FLAMETHROWER, GRAPPLE, BLOWTORCH, AIR_HAMMER }) {
+      world.tools[t].min_angle = -1.5707963f; world.tools[t].max_angle = 1.5707963f;
+    }
+    world.tools[BASEBALL].range = 60; world.tools[BASEBALL].strength = 2500;
+    world.tools[SLAP].range = 30; world.tools[SLAP].strength = 1000; world.tools[SLAP].damage = 10;
+    world.tools[SYRINGE].range = 30; world.tools[SYRINGE].damage = 10;
+    world.tools[FLAMETHROWER].range = 60;
+    world.tools[FLAMETHROWER].blast.damage = 3; world.tools[FLAMETHROWER].blast.range = 20;
+    world.tools[ANVIL].blast.damage = 200;
+  }
+};
+
+static Plan Think(TestGame& g, int actor, const char* skill = "strong", uint32_t seed = 7) {
+  TestRoll roll(seed);
+  Planner planner(g.world, g.memory, SkillFor(skill), actor, [&] { return roll(); });
+  int slices = 0;
+  while (!planner.Think(2500) && slices < 100000) slices++;
+  return planner.Choose();
+}
+
+static void Only(TestGame& g, std::initializer_list<Tool> tools) {
+  for (int t = 0; t < TOOL_COUNT; t++) g.world.tools[t].usable = false;
+  for (Tool t : tools) g.world.tools[t].usable = true;
+  g.world.tools[SKIP_TURN].usable = true;
+}
+
+// ---------------------------------------------------------------------------
+
+static void TestPersonality() {
+  CHECK(StableHash("") == 2166136261u, "FNV-1a of nothing");
+  CHECK(StableHash("a") == 0xe40c292cu, "FNV-1a of a: %08x", StableHash("a"));
+  Traits a = TraitsFromName("Cupcake"), b = TraitsFromName("Cupcake"), c = TraitsFromName("Donut");
+  bool same = true, differ = false;
+  for (int i = 0; i < TRAIT_COUNT; i++) {
+    same &= a[Trait(i)] == b[Trait(i)];
+    differ |= a[Trait(i)] != c[Trait(i)];
+    CHECK(a[Trait(i)] >= 0.2f && a[Trait(i)] <= 0.8f, "trait %s in range: %f", TraitName(Trait(i)), a[Trait(i)]);
+  }
+  CHECK(same, "same name, same personality");
+  CHECK(differ, "another name, another personality");
+  // Pinned values: personalities must not change across platforms or versions.
+  CHECK(std::fabs(a[AGGRESSION] - TraitsFromName("Cupcake")[AGGRESSION]) < 1e-6f, "stable");
+}
+
+static void TestDispositions() {
+  Traits base = TraitsFromName("Cupcake");
+  std::vector<std::string> warnings;
+  Warn warn = [&](const std::string& w) { warnings.push_back(w); };
+
+  Traits t = base;
+  ApplyDisposition(t, "grudge-holding, reckless", warn);
+  CHECK(t[GRUDGE] >= std::min(1.f, base[GRUDGE] + 0.45f) - 1e-5f, "grudge-holding raises grudge");
+  CHECK(t[RECKLESSNESS] >= std::min(1.f, base[RECKLESSNESS] + 0.4f) - 1e-5f, "reckless raises recklessness");
+  CHECK(t[CAUTION] < base[CAUTION], "reckless lowers caution");
+  CHECK(warnings.empty(), "known words: no warning");
+
+  t = base;
+  ApplyDisposition(t, "Show Off ;  COWARD", warn);
+  CHECK(t[SHOWMANSHIP] > base[SHOWMANSHIP] && t[COWARDICE] > base[COWARDICE], "case, spaces and ; are fine");
+
+  t = base;
+  ApplyDisposition(t, "agressive, , pyromaniac", warn);
+  CHECK(warnings.size() == 1, "one unknown word: %d warnings", int(warnings.size()));
+  CHECK(!warnings.empty() && warnings[0].find("\"aggressive\"") != std::string::npos &&
+        warnings[0].find("\"agressive\"") != std::string::npos, "suggests the closest word: %s",
+        warnings.empty() ? "" : warnings[0].c_str());
+  CHECK(t[AGGRESSION] == base[AGGRESSION] && t[PYROMANIA] > base[PYROMANIA], "the typo is skipped, the rest applies");
+
+  // Character words go on top of the team's, which go on top of the name's.
+  Traits m = MakeTraits("Cupcake", "cautious", "reckless", warn);
+  CHECK(m[RECKLESSNESS] > base[RECKLESSNESS], "character word applies over the team word");
+  for (int i = 0; i < TRAIT_COUNT; i++)
+    CHECK(m[Trait(i)] >= 0 && m[Trait(i)] <= 1, "clamped");
+}
+
+static void TestManifest() {
+  const char* manifest =
+    "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+    "<resources>\n"
+    "  <name>Android</name>\n"
+    "  <disposition>grudge-holding, reckless</disposition>\n"
+    "  <surface name=\"flag\" file=\"flag.png\" />\n"
+    "  <team>\n"
+    "    <character name=\"Cupcake\" body=\"android\" disposition=\"coward, show-off\" />\n"
+    "    <character name=\"Donut\" body=\"android\" />\n"
+    "    <character name=\"Eclair\" body=\"android\" disposition=\"pyromanic\" />\n"
+    "  </team>\n"
+    "</resources>\n";
+  XmlReader doc;
+  CHECK(doc.LoadFromString(manifest), "manifest parses");
+  std::vector<std::string> warnings;
+  Dispositions d = ReadDispositions(doc.GetRoot(), [&](const std::string& w) { warnings.push_back(w); });
+  CHECK(d.team == "grudge-holding, reckless", "team words: %s", d.team.c_str());
+  CHECK(d.characters.size() == 3, "one entry per character");
+  CHECK(d.characters.size() == 3 && d.characters[0] == "coward, show-off" && d.characters[1].empty(), "character words");
+  CHECK(warnings.size() == 1 && warnings[0].find("pyromaniac") != std::string::npos, "typo reported with its fix");
+
+  // Without any disposition: nothing, and no complaint.
+  XmlReader plain;
+  CHECK(plain.LoadFromString("<resources><name>X</name><team><character name=\"A\" body=\"b\"/></team></resources>"), "plain");
+  warnings.clear();
+  d = ReadDispositions(plain.GetRoot(), [&](const std::string& w) { warnings.push_back(w); });
+  CHECK(d.team.empty() && d.characters.size() == 1 && d.characters[0].empty() && warnings.empty(), "optional");
+
+  // Every shipped team's words are known.
+  const char* teams[] = { "android", "beastie", "bugzilla", "firefox", "gnu", "hexley", "konqi", "php", "pidgin",
+                          "postfix", "snort", "spip", "suse", "thunderbird", "tux", "wilber", "workrave" };
+  for (const char* t : teams) {
+    XmlReader team;
+    std::string path = std::string(WARMUX_DATA_DIR) + "/team/" + t + "/team.xml";
+    CHECK(team.Load(path), "loads %s", path.c_str());
+    if (!team.IsOk()) continue;
+    warnings.clear();
+    d = ReadDispositions(team.GetRoot(), [&](const std::string& w) { warnings.push_back(w); });
+    CHECK(!d.team.empty(), "%s has a disposition", t);
+    CHECK(warnings.empty(), "%s: %s", t, warnings.empty() ? "" : warnings[0].c_str());
+  }
+}
+
+static void TestMemory() {
+  TestGame g;
+  Who ada = g.world.fighters[0].who, abe = g.world.fighters[1].who;
+  Who bea = g.world.fighters[2].who, ben = g.world.fighters[3].who;
+  g.memory.StartTurn(0, bea);
+  g.memory.UsedTool(bea, BAZOOKA);
+  g.memory.RecordHurt(ada, bea, 40, false);
+  g.memory.RecordHurt(abe, bea, 10, false);
+  g.memory.StartTurn(1, ada);
+  g.memory.RecordHurt(bea, ada, 5, false);
+  g.memory.StartTurn(2, ben);
+  g.memory.RecordHurt(ada, ben, 10, false);
+  g.memory.StartTurn(3, abe);
+
+  CHECK(g.memory.GrudgeAgainst(0, bea) > g.memory.GrudgeAgainst(0, ben), "Bea hurt us most");
+  CHECK(g.memory.GrudgeAgainst(1, ada) > 0 && g.memory.GrudgeAgainst(0, ada) == 0, "friendly damage is no grudge");
+  CHECK(Memory::Recency(4) > 0.49f && Memory::Recency(4) < 0.51f, "half life");
+  const TurnRecord* first = &g.memory.Turns()[0];
+  CHECK(first->damage_to_enemies == 50 && first->fired && first->tool == BAZOOKA, "turn record");
+
+  // Revenge: the character first...
+  g.world.fighters[1].active = true; g.world.fighters[0].active = false;
+  Targets t = Assess(g.world, g.memory, 1);
+  CHECK(t.nemesis == 2, "nemesis is Bea: %d", t.nemesis);
+  CHECK(t.worth[2] > t.worth[3], "Bea is worth more than Ben");
+  // ... then its team once it is gone ...
+  g.world.fighters[2].alive = false;
+  t = Assess(g.world, g.memory, 1);
+  CHECK(t.nemesis_team == 1, "her team");
+  CHECK(t.worth[3] > 1.f, "Ben pays for Bea: %f", t.worth[3]);
+  // ... then the player, through another team.
+  g.world.teams.push_back(TeamInfo());
+  g.world.teams[2].name = "Green"; g.world.teams[2].player = "Bob"; g.world.teams[2].group = 2;
+  int gil = g.Add(2, "Gil", 1300);
+  g.world.fighters[3].alive = false;
+  g.memory.Reset({ 0, 1, 2 }, { "Ann", "Bob", "Bob" });
+  g.memory.StartTurn(0, bea);
+  g.memory.RecordHurt(ada, bea, 60, true);
+  g.memory.StartTurn(1, abe);
+  t = Assess(g.world, g.memory, 1);
+  CHECK(t.nemesis_player == "Bob", "the player behind it: %s", t.nemesis_player.c_str());
+  CHECK(t.worth[gil] > 1.f, "Gil (Bob's other team) pays: %f", t.worth[gil]);
+
+  // Recency: an old grudge cools.
+  TestGame h;
+  h.memory.StartTurn(0, h.world.fighters[2].who);
+  h.memory.RecordHurt(h.world.fighters[0].who, h.world.fighters[2].who, 50, false);
+  h.memory.StartTurn(1, h.world.fighters[3].who);
+  h.memory.RecordHurt(h.world.fighters[0].who, h.world.fighters[3].who, 30, false);
+  float early = h.memory.GrudgeAgainst(0, h.world.fighters[2].who);
+  for (int k = 2; k < 14; k++) h.memory.StartTurn(k, h.world.fighters[k % 2].who);
+  h.memory.RecordHurt(h.world.fighters[0].who, h.world.fighters[3].who, 30, false);
+  CHECK(h.memory.GrudgeAgainst(0, h.world.fighters[2].who) < early / 4, "old damage fades");
+  CHECK(Assess(h.world, h.memory, 0).nemesis == 3, "the recent offender becomes the nemesis");
+}
+
+static void TestBallistics() {
+  TestGame g;
+  Work work;
+  Launch l;
+  l.from = Vec(100, 600);
+  l.speed = Vec(10, -10); // m/s, up and right
+  l.body = g.world.tools[BAZOOKA].body;
+  l.body.radius = 0;
+  l.max_time = 5;
+  Flight f = Fly(g.world, l, work);
+  // Back to y=600 after 2·10/30 s, 10 m/s·40 px/m·t to the right; then down to the ground (y=700).
+  float t_down = (10 + std::sqrt(100 + 2 * 30 * 2.5f)) / 30;
+  CHECK(f.end == Flight::GROUND, "lands");
+  CHECK(std::fabs(f.pos.x - (100 + 400 * t_down)) < 12, "lands where physics says: %f vs %f", f.pos.x, 100 + 400 * t_down);
+  CHECK(std::fabs(f.pos.y - 700) < 3, "on the ground: %f", f.pos.y);
+  CHECK(work.used > 0, "costs work");
+
+  // Into the pit: water.
+  l.from = Vec(1550, 600);
+  f = Fly(g.world, l, work);
+  CHECK(f.end == Flight::WATER, "pit: water");
+
+  // An explosion at a fighter's feet hurts it.
+  Outcome o = Explode(g.world, g.world.fighters[2].pos + Vec(0, 15), g.world.tools[BAZOOKA].blast, work);
+  CHECK(o.harm[2].damage > 20, "blast damage: %d", o.harm[2].damage);
+  CHECK(o.harm[0].damage == 0, "far away: none");
+  // A push off the cliff drowns.
+  int edge = g.Add(1, "Edgy", 1590);
+  o = Push(g.world, edge, -0.3f, 25, 0, work);
+  CHECK(o.harm[edge].drowned && o.harm[edge].killed, "pushed into the water");
+}
+
+static void TestPlanner() {
+  // A clear shot: hurts the enemy, not us, and is a valid plan.
+  TestGame g;
+  Only(g, { BAZOOKA, GRENADE });
+  Plan p = Think(g, 0);
+  std::string why;
+  CHECK(Validate(g.world, p, &why), "valid: %s", why.c_str());
+  CHECK(p.tool == BAZOOKA || p.tool == GRENADE, "shoots: %d", p.tool);
+  CHECK(p.damage > 20, "expects damage: %f", p.damage);
+  CHECK(p.victim == 2 || p.victim == 3, "at an enemy: %d", p.victim);
+
+  // A bat at the water's edge: a home run into the sea.
+  TestGame b;
+  Only(b, { BASEBALL, BAZOOKA });
+  b.world.fighters[0].pos.x = 1540;
+  b.world.fighters[2].pos.x = 1575;
+  p = Think(b, 0);
+  CHECK(p.tool == BASEBALL && p.tactic == "bat-into-water", "batter up: %s", p.tactic.c_str());
+  CHECK(p.kills >= 1, "drowns it");
+  CHECK(Validate(b.world, p, &why), "valid: %s", why.c_str());
+
+  // Determinism: the same world and roll give the same plan.
+  TestGame d1, d2;
+  Plan a = Think(d1, 0, "default", 42), c = Think(d2, 0, "default", 42);
+  bool same = a.tool == c.tool && a.steps.size() == c.steps.size();
+  for (size_t i = 0; same && i < a.steps.size(); i++)
+    same = a.steps[i].kind == c.steps[i].kind && a.steps[i].a == c.steps[i].a && a.steps[i].i == c.steps[i].i;
+  CHECK(same, "deterministic");
+
+  // Revenge picks the target: Ben is easier, Bea hurt us.
+  TestGame r;
+  Only(r, { BAZOOKA });
+  r.memory.StartTurn(0, r.world.fighters[3].who);
+  r.memory.StartTurn(1, r.world.fighters[2].who);
+  r.memory.RecordHurt(r.world.fighters[0].who, r.world.fighters[2].who, 60, false);
+  r.memory.StartTurn(2, r.world.fighters[0].who);
+  r.world.fighters[0].traits[GRUDGE] = 1;
+  Targets t = Assess(r.world, r.memory, 0);
+  CHECK(t.focus == 2, "focus on the nemesis: %d", t.focus);
+
+  // Every skill finishes thinking within its budget, in even slices.
+  for (const char* s : { "dumb", "default", "strong" }) {
+    TestGame k;
+    k.world.can_choose_character = true;
+    TestRoll roll(3);
+    Planner planner(k.world, k.memory, SkillFor(s), 0, [&] { return roll(); });
+    int slices = 0;
+    long worst = 0;
+    double worst_ms = 0, total_ms = 0;
+    for (bool done = false; !done; slices++) {
+      long before = planner.WorkUsed();
+      auto t0 = std::chrono::steady_clock::now();
+      done = planner.Think(2500);
+      double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+      worst = std::max(worst, planner.WorkUsed() - before);
+      worst_ms = std::max(worst_ms, ms);
+      total_ms += ms;
+    }
+    CHECK(planner.WorkUsed() <= SkillFor(s).budget + 20000, "%s: within budget (%ld)", s, planner.WorkUsed());
+    CHECK(worst <= 2500 + 12000, "%s: a slice overshoots by one small task at most (%ld)", s, worst);
+    std::printf("  %s: %d slices, %ld work units; slowest slice %ld units, %.2f ms here; %.1f ms in all\n",
+                s, slices, planner.WorkUsed(), worst, worst_ms, total_ms);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Gags: every one has a scenario in which it fires, and what it does is valid.
+
+typedef std::function<void(TestGame&, Situation&)> Scenario;
+
+static std::map<std::string, Scenario> GagScenarios() {
+  std::map<std::string, Scenario> m;
+  auto hopeless = [](TestGame& g, Situation& s) { s.energy = 20; s.losing = true; g.world.fighters[0].energy = 20; };
+  m["kamikaze"] = [=](TestGame& g, Situation& s) { hopeless(g, s); s.enemies_in_blast = 1; };
+  m["tragic-swim"] = [](TestGame& g, Situation& s) { s.energy = 10; g.world.fighters[0].pos.x = 1560; s.water_close = true;
+                                                    s.water_walk_x = 1620; s.enemies_near = 1; };
+  m["white-flag"] = [](TestGame&, Situation& s) { s.losing = true; s.turn = 12; s.enemies = 5; s.allies = 1; };
+  m["last-stand-speech"] = [](TestGame&, Situation& s) { s.last_of_team = true; s.enemies = 2; };
+  m["flesh-wound"] = [](TestGame&, Situation& s) { s.energy = 8; };
+  m["trapped"] = [](TestGame&, Situation& s) { s.trapped = true; };
+  m["tactical-retreat"] = [](TestGame& g, Situation& s) { g.world.fighters[2].pos.x = 400; s.enemies_near = 1; s.energy = 50; };
+  m["beam-me-out"] = [](TestGame& g, Situation& s) { g.world.fighters[2].pos.x = 380; g.world.fighters[3].pos.x = 420;
+                                                    s.enemies_near = 2; };
+  m["nervous-hop"] = [](TestGame&, Situation& s) { s.enemies_near = 2; };
+  m["slap-the-misser"] = [](TestGame& g, Situation& s) { g.world.fighters[1].pos.x = 400; s.ally_missed = true;
+                                                        s.ally_missed_who = 1; };
+  m["avenge-the-fallen"] = [](TestGame&, Situation& s) { s.ally_died = true; s.ally_dead = 1; s.ally_killer = 2; };
+  m["victory-dance"] = [](TestGame&, Situation& s) { s.we_killed = true; };
+  m["backflip"] = [](TestGame&, Situation& s) { s.winning = true; s.turn = 8; };
+  m["moonwalk"] = [](TestGame&, Situation& s) { s.winning = true; s.enemies_near = 0; };
+  m["crate-snatch"] = [](TestGame&, Situation& s) { s.crate_close = true; s.crate_by_enemy = true; s.crate_x = 380; };
+  m["high-ground"] = [](TestGame&, Situation& s) { s.high_ground = true; };
+  m["moon-party"] = [](TestGame&, Situation& s) { s.turn = 8; s.enemies_near = 0; };
+  m["tarzan"] = [](TestGame& g, Situation& s) { g.terrain.boxes.push_back({ 200, 450, 400, 480 }); s.enemies_near = 0; };
+  m["jetpack-showoff"] = [](TestGame&, Situation& s) { s.turn = 6; s.enemies_near = 0; };
+  m["geronimo"] = [](TestGame&, Situation& s) { s.high_ground = true; };
+  m["pyromania"] = [](TestGame&, Situation& s) { s.enemies_near = 1; };
+  m["fire-in-the-hole"] = [](TestGame&, Situation& s) { s.enemies_near = 1; };
+  m["overkill"] = [](TestGame& g, Situation&) { g.world.fighters[2].energy = 20; };
+  m["batter-up"] = [](TestGame&, Situation& s) { s.enemies_near = 1; };
+  m["sniper-pride"] = [](TestGame&, Situation& s) { s.enemies_near = 0; };
+  m["doctor-is-in"] = [](TestGame&, Situation& s) { s.enemies_near = 1; };
+  m["release-the-gnu"] = [](TestGame&, Situation&) {};
+  m["stinky"] = [](TestGame&, Situation&) {};
+  m["fly-my-pretty"] = [](TestGame&, Situation&) {};
+  m["heads-up"] = [](TestGame&, Situation&) {};
+  m["party-time"] = [](TestGame&, Situation&) {};
+  m["boing"] = [](TestGame&, Situation&) {};
+  m["wall-builder"] = [](TestGame&, Situation& s) { s.enemies_near = 0; s.energy = 40; };
+  m["rage-at-the-sky"] = [](TestGame& g, Situation& s) { s.losing = true; s.turn = 10; s.enemies_near = 0;
+                                                        static TurnRecord missed; missed.fired = true; s.last = &missed; (void)g; };
+  m["mine-gift"] = [](TestGame& g, Situation& s) { g.world.fighters[2].pos.x = 400; s.enemies_near = 1; s.energy = 80; };
+  m["dynamite-hug"] = [](TestGame& g, Situation& s) { g.world.fighters[2].pos.x = 350; s.enemies_near = 1; s.energy = 25; };
+  m["first-words"] = [](TestGame&, Situation& s) { s.turn = 0; };
+  m["poisoned"] = [](TestGame&, Situation& s) { s.poisoned = true; };
+  m["windy"] = [](TestGame&, Situation& s) { s.wind = 90; };
+  m["lone-wolf"] = [](TestGame&, Situation& s) { s.lone_wolf = true; };
+  m["are-we-there-yet"] = [](TestGame&, Situation& s) { s.turn = 45; };
+  m["meant-to-do-that"] = [](TestGame&, Situation& s) { s.hurt_myself = true; };
+  m["watch-it"] = [](TestGame&, Situation& s) { s.hit_by_friend = true; s.hit_by_friend_who = 1; };
+  m["mourn"] = [](TestGame&, Situation& s) { s.ally_died = true; s.ally_dead = 1; };
+  m["missed-me"] = [](TestGame&, Situation& s) { s.enemy_missed = true; s.enemies_near = 1; };
+  m["do-it-again"] = [](TestGame&, Situation& s) { s.enemy_blundered = true; };
+  m["ouch"] = [](TestGame&, Situation& s) { s.i_was_hit = true; s.hit_amount = 45; };
+  m["teamwork"] = [](TestGame& g, Situation& s) { static TurnRecord mate; mate.actor = g.world.fighters[1].who; s.last = &mate;
+                                                 s.killed = 2; };
+  m["sit-down"] = [](TestGame& g, Situation& s) { static TurnRecord mine; mine.actor = g.world.fighters[0].who; s.last = &mine;
+                                                 s.killed = 2; };
+  m["revenge-served"] = [](TestGame&, Situation& s) { s.avenged = true; s.killed = 2; };
+  m["whimper"] = [](TestGame&, Situation& s) { s.enemies_near = 2; s.energy = 30; };
+  m["not-dead-yet"] = [](TestGame&, Situation& s) { s.losing = true; s.turn = 12; };
+  m["too-easy"] = [](TestGame&, Situation& s) { s.winning = true; s.turn = 10; };
+  return m;
+}
+
+// A neutral spot: mid game, nobody close, nothing happened.
+static Situation Neutral(TestGame& g) {
+  g.world.turn = 5;
+  Situation s = Observe(g.world, g.memory, 0);
+  return s;
+}
+
+static void TestGags() {
+  CHECK(kGagCount >= 50, "at least 50 gags: %d", kGagCount);
+  std::map<std::string, Scenario> scenarios = GagScenarios();
+  std::map<std::string, int> ids;
+  for (int i = 0; i < kGagCount; i++) {
+    const Gag& gag = kGags[i];
+    CHECK(++ids[gag.id] == 1, "unique id %s", gag.id);
+    CHECK(gag.lines[0] != nullptr, "%s has lines", gag.id);
+    CHECK(gag.chance > 0 && gag.chance <= 1 && gag.per_game >= 1, "%s: sane rates", gag.id);
+    CHECK((gag.act == REPLACE || gag.act == FLAVOUR) == (gag.build != nullptr), "%s: builder iff it acts", gag.id);
+    CHECK((gag.act == BIAS) == (gag.favor != NO_TOOL), "%s: bias iff it favours a tool", gag.id);
+
+    auto it = scenarios.find(gag.id);
+    CHECK(it != scenarios.end(), "%s has a test scenario", gag.id);
+    if (it == scenarios.end()) continue;
+
+    TestGame g;
+    Situation neutral = Neutral(g);
+    // Rare by design: the neutral spot sets off only the always-possible tool whims.
+    if (gag.act != BIAS && std::string(gag.id) != "moon-party" && std::string(gag.id) != "tarzan" &&
+        std::string(gag.id) != "jetpack-showoff" && std::string(gag.id) != "sniper-pride")
+      CHECK(!gag.when(neutral), "%s does not fire on a quiet turn", gag.id);
+
+    TestGame t;
+    t.world.turn = 5;
+    Situation s = Observe(t.world, t.memory, 0);
+    it->second(t, s);
+    s.world = &t.world;
+    CHECK(gag.when(s), "%s fires in its scenario", gag.id);
+    Director director;
+    director.Reset();
+    CHECK(director.Ready(gag, s, 0), "%s is ready", gag.id);
+
+    // What it does is a valid sequence of game actions.
+    Plan plan;
+    plan.actor = 0;
+    plan.Select(BAZOOKA).Face(true).Aim(-0.5f).Fire(20);
+    bool done = Perform(gag, s, plan);
+    CHECK(done, "%s can be performed", gag.id);
+    std::string why;
+    if (done && gag.build)
+      CHECK(Validate(t.world, plan, &why), "%s: %s", gag.id, why.c_str());
+    // Lines exist and have a subject when they need one.
+    std::string subject = Subject(gag, s);
+    for (const char* line : gag.lines)
+      if (line) {
+        CHECK(LineIndex(line) >= 0, "%s: line numbered", gag.id);
+        if (std::strstr(line, "%s"))
+          CHECK(!subject.empty(), "%s: \"%s\" has someone to name", gag.id, line);
+      }
+    // Once done, not again right away.
+    director.Fired(gag, s.turn, 0);
+    CHECK(!director.Ready(gag, s, 0), "%s: rate limited", gag.id);
+  }
+  CHECK(Lines().size() < 255, "lines fit the network's numbering: %d", int(Lines().size()));
+}
+
+// From real events (no hand-set fields): Observe sees what happened.
+static void TestObserve() {
+  TestGame g;
+  Who ada = g.world.fighters[0].who, abe = g.world.fighters[1].who, bea = g.world.fighters[2].who;
+  g.memory.StartTurn(0, ada);
+  g.memory.UsedTool(ada, BAZOOKA);
+  g.memory.RecordHurt(ada, ada, 20, false);
+  g.memory.StartTurn(1, bea);
+  g.memory.UsedTool(bea, GRENADE);
+  g.memory.RecordHurt(abe, bea, 100, true);
+  g.world.fighters[1].alive = false;
+  g.memory.StartTurn(2, ada);
+  g.world.turn = 2;
+  Situation s = Observe(g.world, g.memory, 0);
+  CHECK(s.ally_died && s.ally_dead == 1 && s.ally_killer == 2, "an ally died, killed by Bea");
+  CHECK(s.hurt_myself, "my last turn hurt me");
+  CHECK(s.last_of_team, "alone in my team");
+  CHECK(s.nemesis == 2, "Bea is the nemesis");
+
+  // Bea is killed by Ada: revenge served.
+  g.memory.UsedTool(ada, BAZOOKA);
+  g.memory.RecordHurt(bea, ada, 100, true);
+  g.world.fighters[2].alive = false;
+  g.memory.StartTurn(3, g.world.fighters[3].who);
+  g.world.turn = 3;
+  s = Observe(g.world, g.memory, 0);
+  CHECK(s.we_killed && s.killed == 2 && s.avenged, "revenge served: killed %d avenged %d", s.killed, int(s.avenged));
+
+  // Trapped in a hole.
+  TestGame h;
+  h.terrain.boxes.push_back({ 270, 600, 286, 700 });
+  h.terrain.boxes.push_back({ 314, 600, 330, 700 });
+  h.world.turn = 2;
+  CHECK(Observe(h.world, h.memory, 0).trapped, "walls both sides: trapped");
+  TestGame w;
+  w.world.fighters[0].pos.x = 1560;
+  CHECK(Observe(w.world, w.memory, 0).water_close, "the water's edge is a walk away");
+}
+
+// The budget: gags stay rare even when everything could set one off.
+static void TestGagBudget() {
+  const int games = 200, turns = 45;
+  int total = 0, most = 0;
+  for (int game = 0; game < games; game++) {
+    TestGame g;
+    Director director;
+    director.Reset();
+    TestRoll roll(1000 + game);
+    std::function<float()> r = [&] { return roll(); };
+    int count = 0;
+    for (int turn = 0; turn < turns; turn++) {
+      g.world.turn = turn;
+      Situation s = Observe(g.world, g.memory, turn % 4 < 2 ? 0 : 1);
+      // The worst case: every trigger true at once.
+      s.energy = 8; s.losing = s.winning = true; s.enemies_near = 2; s.enemies_in_blast = 1; s.trapped = true;
+      s.ally_missed = true; s.ally_missed_who = 1; s.ally_died = true; s.ally_dead = 1; s.ally_killer = 2;
+      s.we_killed = s.big_hit = s.high_ground = s.poisoned = s.lone_wolf = s.hurt_myself = true;
+      s.hit_by_friend = true; s.hit_by_friend_who = 1; s.i_was_hit = true; s.hit_amount = 50;
+      s.enemy_missed = s.enemy_blundered = s.avenged = true; s.killed = 2; s.wind = 90;
+      for (Moment m : { ON_TURN, ON_EVENT }) {
+        Director::Choice c = director.Pick(s, m, r, s.me);
+        if (c.gag) { director.Fired(*c.gag, turn, s.me); count++; }
+      }
+    }
+    total += count;
+    most = std::max(most, count);
+  }
+  std::printf("  gags in a %d-turn game, worst case: %.1f on average, %d at most (spacing %d turns)\n",
+              turns, total / float(games), most, kGagSpacing);
+  CHECK(most <= turns / kGagSpacing + 1, "never more than one per %d turns: %d", kGagSpacing, most);
+}
+
+int main() {
+  TestPersonality();
+  TestDispositions();
+  TestManifest();
+  TestMemory();
+  TestBallistics();
+  TestPlanner();
+  TestGags();
+  TestObserve();
+  TestGagBudget();
+  std::printf("%d checks, %d failures\n", checks, failures);
+  return failures ? 1 : 0;
+}

@@ -59,6 +59,9 @@ private:
   std::string m_sound_profile;
   std::vector<std::string> default_characters_names;
   std::vector<std::string> bodies_ids;
+  // Personality words for the AI (team.xml: <disposition>, character disposition="..."; ai/ai_personality.h)
+  std::string disposition;
+  std::vector<std::string> characters_dispositions;
 
   // parameters reseted by SetDefaultPlayingConfig
   std::string m_player_name;
@@ -119,6 +122,8 @@ public:
 
   // Prepare turn.
   void PrepareTurn();
+  // A new turn of this team began, its character chosen: its AI may play (ai/ai_brain.h).
+  void StartTurn();
 
   // Access to the character.
   Character& ActiveCharacter() const { return (*active_character); }
@@ -151,6 +156,9 @@ public:
   const std::string& GetId() const { return m_id; }
   const std::string& GetPlayerName() const { return m_player_name; }
   const std::string& GetSoundProfile() const { return m_sound_profile; }
+  const std::string& GetDisposition() const { return disposition; }
+  std::string GetCharacterDisposition(uint index) const
+  { return index < characters_dispositions.size() ? characters_dispositions[index] : std::string(); }
   const Surface& GetFlag() const { return flag; }
   const Surface& GetMiniFlag() const { return mini_flag; }
   const Surface& GetDeathFlag() const { return death_flag; }

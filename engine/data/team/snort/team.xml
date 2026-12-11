@@ -2,16 +2,17 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Snort</name>
+  <disposition>aggressive, hothead</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Snort" body="snort" />
+    <character name="Snort" body="snort" disposition="reckless" />
     <character name="SnortSnarf" body="snort" />
-    <character name="ACID" body="snort" />
+    <character name="ACID" body="snort" disposition="pyromaniac" />
     <character name="Sguil" body="snort" />
     <character name="BASE" body="snort" />
-    <character name="Bearded Pig" body="snort" />
+    <character name="Bearded Pig" body="snort" disposition="loyal" />
     <character name="Vietnamese Warty Pig" body="snort" />
     <character name="Visayas Warty Pig" body="snort" />
     <character name="Celebes Warty Pig" body="snort" />

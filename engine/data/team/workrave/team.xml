@@ -2,14 +2,15 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Workrave</name>
+  <disposition>cautious, forgiving</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-	<character name="Workrave" body="workrave"/>
+	<character name="Workrave" body="workrave" disposition="loyal"/>
 	<character name="Yan Tan Tethera" body="workrave"/>
-	<character name="Dolly" body="workrave"/>
-	<character name="Scrapie" body="workrave"/>
+	<character name="Dolly" body="workrave" disposition="coward"/>
+	<character name="Scrapie" body="workrave" disposition="grudge-holding"/>
 	<character name="O. aries" body="workrave"/>
 	<character name="Aries" body="workrave"/>
 	<character name="Wool" body="workrave"/>

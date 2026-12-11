@@ -2,16 +2,17 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Bugzilla</name>
+  <disposition>grudge-holding, sneaky</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-	<character name="Bugzilla" body="bugzilla"/>
+	<character name="Bugzilla" body="bugzilla" disposition="hothead"/>
 	<character name="Bugtracker" body="bugzilla"/>
-	<character name="Zarro Boogs" body="bugzilla"/>
+	<character name="Zarro Boogs" body="bugzilla" disposition="show-off"/>
 	<character name="Mozilla  project" body="bugzilla"/>
 	<character name="Netscape Communications" body="bugzilla"/>
-	<character name="Testing tool" body="bugzilla"/>	
+	<character name="Testing tool" body="bugzilla" disposition="cautious"/>	
 	<character name="Arthropods" body="bugzilla"/>
 	<character name="True Bugs" body="bugzilla"/>
 	<character name="Bugs Meany" body="bugzilla"/>

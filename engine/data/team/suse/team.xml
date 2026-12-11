@@ -2,15 +2,16 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>SuSE</name>
+  <disposition>cautious, loyal</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-	<character name="Geeko" body="suse"/>
+	<character name="Geeko" body="suse" disposition="sneaky"/>
 	<character name="opensuse" body="suse"/>
 	<character name="suse_LE" body="suse"/>
 	<character name="ZYpp" body="suse"/>
-	<character name="Microsuse" body="suse"/>
+	<character name="Microsuse" body="suse" disposition="coward"/>
 	<character name="Minisuse" body="suse"/>	
 	<character name="SUPER" body="suse"/>
 	<character name="Jacklab" body="suse"/>

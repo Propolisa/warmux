@@ -2,15 +2,16 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Gnu</name>
+  <disposition>loyal, grudge-holding</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Connochaetes Taurinus" body="gnu" />
+    <character name="Connochaetes Taurinus" body="gnu" disposition="aggressive" />
     <character name="Connochaetes gnu" body="gnu" />
-    <character name="Not UNIX" body="gnu" />
+    <character name="Not UNIX" body="gnu" disposition="sneaky" />
     <character name="Linux" body="gnu" />
-    <character name="Hurd" body="gnu" />
+    <character name="Hurd" body="gnu" disposition="cautious, dramatic" />
     <character name="Emacs" body="gnu" />
     <character name="Compiler Collection" body="gnu" />
     <character name="Arch" body="gnu" />

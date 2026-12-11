@@ -2,16 +2,17 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>PHP</name>
+  <disposition>loyal, forgiving</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="PHP" body="php" />
+    <character name="PHP" body="php" disposition="reckless" />
     <character name="Jumbo" body="php" />
-    <character name="Dumbo" body="php" />
+    <character name="Dumbo" body="php" disposition="coward" />
     <character name="Babar" body="php" />
     <character name="Joseph Merrick" body="php" />
-    <character name="Ganesh" body="php" />
+    <character name="Ganesh" body="php" disposition="cautious" />
     <character name="Gus Van Sant" body="php" />
     <character name="The White Stripes" body="php" />
     <character name="Loxodonta cyclotis" body="php" />

@@ -130,6 +130,9 @@ add_custom_target(run
 
 add_subdirectory(lib)
 add_subdirectory(src)
+if(NOT EMSCRIPTEN)
+  add_subdirectory(tests) # `ai_tests`
+endif()
 if(ENABLE_NLS AND GETTEXT_FOUND)
   add_subdirectory(po)
 endif()

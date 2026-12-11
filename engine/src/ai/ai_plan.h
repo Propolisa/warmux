@@ -1,0 +1,89 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * A turn's plan: who acts and the steps, each one a thing a player could do
+ * with the keyboard or the mouse (walk, jump, pick a weapon, aim, charge,
+ * click a target, hold fire, say something). ai_brain.cpp turns them into the
+ * game's ordinary actions, so they travel over the network and into replays
+ * like a human's. Engine-free.
+ *****************************************************************************/
+
+#ifndef AI_PLAN_H
+#define AI_PLAN_H
+
+#include <string>
+#include <vector>
+#include "ai/ai_world.h"
+
+namespace ai {
+
+struct Step {
+  enum Kind {
+    WALK_TO,       // x: walk until there (or blocked)
+    JUMP, HIGH_JUMP, BACK_JUMP,
+    FACE,          // a: 1 right, -1 left
+    SELECT,        // tool
+    AIM,           // a: angle relative to the facing (negative is up)
+    FUSE,          // i: seconds
+    FIRE,          // a: strength to charge to (0: at once)
+    CLICK,         // p: a target on the map (airstrike, teleport, girder, anvil...)
+    GIRDER_ANGLE,  // a: the girder's angle
+    HOLD_FIRE,     // a: ms holding the trigger (flamethrower, blowtorch, airhammer)
+    DETONATE_NEAR, // i: blow the walking weapon (gnu, polecat, supertux) up near this fighter; a: ms at most
+    FLY_TO,        // p: jetpack flight there; a: ms at most
+    WAIT,          // a: ms
+    BARK,          // i: line (ai_gags.h kLines), text: the %s
+  } kind;
+  float a = 0;
+  int i = -1;
+  Tool tool = NO_TOOL;
+  Vec p;
+  std::string text;
+};
+
+struct Plan {
+  int actor = -1;            // index in World::fighters
+  Tool tool = NO_TOOL;       // the main tool
+  int victim = -1;           // the main target (fighter index)
+  float utility = -1e9f;
+  float damage = 0;          // expected damage to enemies
+  int kills = 0;             // expected kills
+  Vec impact{-1, -1};        // where the blow is expected to land (logs, tests)
+  bool ends_turn = true;     // false: the plan leaves the turn going (it skips at the end)
+  std::string tactic;        // for logs and tests: "bazooka", "bat-into-water", "gag:..."
+  std::vector<Step> steps;
+
+  bool Empty() const { return steps.empty(); }
+  Plan& Walk(float x) { return Add(Step::WALK_TO, x); }
+  Plan& Jump(Step::Kind k) { return Add(k, 0); }
+  Plan& Face(bool right) { return Add(Step::FACE, right ? 1.f : -1.f); }
+  Plan& Select(Tool t) { Step s; s.kind = Step::SELECT; s.tool = t; steps.push_back(s); return *this; }
+  Plan& Aim(float angle) { return Add(Step::AIM, angle); }
+  Plan& Fuse(int seconds) { Step s; s.kind = Step::FUSE; s.i = seconds; steps.push_back(s); return *this; }
+  Plan& Fire(float strength = 0) { return Add(Step::FIRE, strength); }
+  Plan& Click(Vec p) { Step s; s.kind = Step::CLICK; s.p = p; steps.push_back(s); return *this; }
+  Plan& GirderAngle(float a) { return Add(Step::GIRDER_ANGLE, a); }
+  Plan& Hold(float ms) { return Add(Step::HOLD_FIRE, ms); }
+  Plan& DetonateNear(int fighter, float ms) { Step s; s.kind = Step::DETONATE_NEAR; s.i = fighter; s.a = ms; steps.push_back(s); return *this; }
+  Plan& FlyTo(Vec p, float ms) { Step s; s.kind = Step::FLY_TO; s.p = p; s.a = ms; steps.push_back(s); return *this; }
+  Plan& Wait(float ms) { return Add(Step::WAIT, ms); }
+  Plan& Bark(int line, const std::string& name = "") { Step s; s.kind = Step::BARK; s.i = line; s.text = name; steps.push_back(s); return *this; }
+  // The usual shot: pick, face, aim, fuse, charge and release.
+  Plan& Shoot(Tool t, bool right, float angle, float strength, int fuse = -1);
+
+private:
+  Plan& Add(Step::Kind k, float a) { Step s; s.kind = k; s.a = a; steps.push_back(s); return *this; }
+};
+
+// Can this plan be played as it is? (tools usable, angles in range, actor alive...)
+bool Validate(const World& world, const Plan& plan, std::string* why);
+
+} // namespace ai
+
+#endif

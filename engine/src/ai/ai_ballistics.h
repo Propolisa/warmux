@@ -1,0 +1,83 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * The shot solver's physics: flights stepped exactly as the engine steps them
+ * (Physics::ComputeFallNextXY: m·a = m·g·gravity_factor + wind·wind_factor
+ * − 40·air_resist·v, 20 ms Euler steps), with ground, characters, rebounds,
+ * fuses and water; and what an explosion does to everyone: damage, the blast's
+ * push and the flight it causes (fall damage, water, off the map), mines and
+ * barrels set off in turn. Every step counts against a work budget, so the
+ * planner can slice its thinking across frames. Engine-free.
+ *****************************************************************************/
+
+#ifndef AI_BALLISTICS_H
+#define AI_BALLISTICS_H
+
+#include <vector>
+#include "ai/ai_world.h"
+
+namespace ai {
+
+const float kStep = 0.02f; // PHYS_DELTA_T
+
+struct Flight {
+  enum End { GROUND, FIGHTER, WATER, OUTSIDE, TIMEOUT, RESTING } end = OUTSIDE;
+  Vec pos;                 // where it ended (px)
+  float time = 0;          // s
+  int fighter = -1;        // index in World::fighters when end == FIGHTER
+  float impact_speed = 0;  // m/s, normal to the ground, when end == GROUND
+};
+
+struct Launch {
+  Vec from;                // px
+  Vec speed;               // m/s
+  Ballistics body;
+  float timeout = 0;       // s; 0: ends on first contact
+  float max_time = 8;      // s
+  int ignore = -1;         // fighter index not collided with (the shooter, at first)
+  bool hits_fighters = true;
+};
+
+// Counts simulation steps, the unit of the planner's thinking budget.
+struct Work {
+  long used = 0;
+  void Spend(long n) { used += n; }
+};
+
+Flight Fly(const World& world, const Launch& launch, Work& work);
+
+// Speed (m/s) a launch angle and strength give: world angle from the facing.
+Vec LaunchSpeed(float world_angle, float strength);
+
+struct Harm {
+  int damage = 0;          // energy lost (capped at the victim's energy)
+  bool killed = false;
+  bool drowned = false;    // in the water or off the map
+};
+
+// The outcome of an explosion (or a push) on every fighter (indexed as World::fighters).
+struct Outcome {
+  std::vector<Harm> harm;
+  void Resize(size_t n) { harm.assign(n, Harm()); }
+  void Add(const World& world, int i, int damage, bool drowned);
+};
+
+// An explosion at `at`, its blast pushing the fighters (simulated flights),
+// mines and barrels in range set off once.
+Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work);
+// A push (bat, slap...) of `speed` m/s along `world_angle` on one fighter, plus direct damage.
+Outcome Push(const World& world, int fighter, float world_angle, float speed, int damage, Work& work);
+
+// Where a blasted or batted fighter lands, and how it hurts.
+Flight Knock(const World& world, int fighter, Vec speed, Work& work);
+int FallDamage(const World& world, const Flight& f);
+
+} // namespace ai
+
+#endif

@@ -2,13 +2,14 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Hexley</name>
+  <disposition>cautious, sneaky</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Hexley" body="hexley" />
+    <character name="Hexley" body="hexley" disposition="show-off" />
     <character name="DarwinOS" body="hexley" />
-    <character name="Ornithorhynchus anatinus" body="hexley" />
+    <character name="Ornithorhynchus anatinus" body="hexley" disposition="reckless" />
     <character name="Thomas Henry" body="hexley" />
     <character name="Charles" body="hexley" />
     <character name="XNU" body="hexley" />

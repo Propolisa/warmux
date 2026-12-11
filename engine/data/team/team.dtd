@@ -1,14 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- A team's manifest (team.xml). See README.md next to this file. -->
 
-<!ELEMENT resources (name,surface,team) >
+<!ELEMENT resources (name, sound_profile?, disposition?, surface+, team, color?, disposition?) >
 
 <!ELEMENT name (#PCDATA)>
-<!ATTLIST section title CDATA #REQUIRED>
+
+<!ELEMENT sound_profile (#PCDATA)>
+
+<!-- How the team's AI behaves: plain words, separated by commas (README.md). -->
+<!ELEMENT disposition (#PCDATA)>
 
 <!ELEMENT surface EMPTY>
-<!ATTLIST surface name CDATA #FIXED "flag" file CDATA #REQUIRED>
+<!ATTLIST surface name CDATA #REQUIRED file CDATA #REQUIRED>
 
 <!ELEMENT team (character+)>
 
 <!ELEMENT character EMPTY>
-<!ATTLIST character name CDATA #REQUIRED body CDATA #REQUIRED>
+<!ATTLIST character name CDATA #REQUIRED body CDATA #REQUIRED disposition CDATA #IMPLIED>
+
+<!ELEMENT color EMPTY>
+<!ATTLIST color name CDATA #REQUIRED r CDATA #REQUIRED g CDATA #REQUIRED b CDATA #REQUIRED a CDATA #IMPLIED>

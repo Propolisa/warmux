@@ -33,6 +33,7 @@
 #include "team/team.h"
 #include "team/team_energy.h"
 #include "team/teams_list.h"
+#include "ai/ai_brain.h"
 #include "tool/ansi_convert.h"
 
 //-----------------------------------------------------------------------------
@@ -68,6 +69,7 @@ void TeamsList::NextTeam()
   SetActive(next->GetId());
 
   next->NextCharacter(true);
+  next->StartTurn();
 
   printf("\nPlaying character : %i %s\n", ActiveCharacter().GetCharacterIndex(), ActiveCharacter().GetName().c_str());
   printf("Playing team : %i %s\n", ActiveCharacter().GetTeamIndex(), ActiveTeam().GetName().c_str());
@@ -209,6 +211,7 @@ void TeamsList::LoadGamingData(WeaponsList * weapons_list)
     if ((*it)->IsLocalAI())
       (*it)->LoadAI();
   }
+  AIMind::Get().GameStarted();
 }
 
 void TeamsList::RandomizeFirstPlayer()
