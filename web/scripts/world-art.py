@@ -214,6 +214,9 @@ def main():
         f.write(f'\n{len(missing)} images have no SVG yet ({sum(w * h for _, (w, h) in missing)} pixels):\n\n')
         f.writelines(f'- {rel} {w}x{h}\n' for rel, (w, h) in missing)
     if not args.dry:
+        for rel, _ in missing:  # its SVG is gone
+            if manifest.pop(rel, None):
+                unship(os.path.splitext(rel)[0])
         with open(manifest_path, 'w') as f:
             json.dump(dict(sorted(manifest.items())), f, indent=0)
             f.write('\n')

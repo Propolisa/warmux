@@ -1,5 +1,6 @@
 """Which images the world draws, their frames, and where each one's SVG comes from."""
-import glob, os, re
+import functools, glob, os, re
+from PIL import Image
 from .config import ART, DATA, WORLD
 
 
@@ -58,9 +59,28 @@ def frames_of(rel, size, grids):
 
 def svg_source(rel):
     """('overrides' | 'source', path) of the committed SVG for an image, or None
-    (it stays pixels). A drawing made by hand wins over the artists' one."""
-    for kind in ('overrides', 'source'):
-        p = os.path.join(ART, kind, rel + '.svg')
-        if os.path.exists(p):
-            return kind, p
+    (it stays pixels). A drawing made by hand wins over the artists' one, and an
+    image's own drawing over that of an image with the same pixels (black_pupil
+    and pupil, a missile two weapons fire)."""
+    for r in [rel] + _twins().get(rel, []):
+        for kind in ('overrides', 'source'):
+            p = os.path.join(ART, kind, r + '.svg')
+            if os.path.exists(p):
+                return kind, p
     return None
+
+
+@functools.cache
+def _twins():
+    """{image: the other images with the same pixels}"""
+    by_size, out = {}, {}
+    for rel in world_images():
+        by_size.setdefault(Image.open(os.path.join(DATA, rel)).size, []).append(rel)
+    for same in by_size.values():
+        by_pixels = {}
+        for rel in same if len(same) > 1 else []:
+            by_pixels.setdefault(Image.open(os.path.join(DATA, rel)).convert('RGBA').tobytes(), []).append(rel)
+        for group in by_pixels.values():
+            for rel in group:
+                out[rel] = [r for r in group if r != rel]
+    return out

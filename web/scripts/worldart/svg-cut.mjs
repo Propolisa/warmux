@@ -9,7 +9,7 @@
 // keeping only what shows there (and the gradients/clips it uses), without the
 // helper layers (export frames, anchors, notes) and editor metadata.
 //
-// Usage:  node web/scripts/worldart/svg-cut.mjs drawing.svgz out-dir a.png=WxH [b.png=WxH ...]   (needs playwright)
+// Usage:  node web/scripts/worldart/svg-cut.mjs drawing.svgz out-dir a.png=WxH[@x,y,w,h][#layers] ...   (needs playwright)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { join } from 'node:path'
@@ -17,9 +17,14 @@ import { createRequire } from 'node:module'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const [src, outDir, ...pngs] = process.argv.slice(2)
-const wanted = Object.fromEntries(pngs.map((p) => { const [n, s] = p.split('='); return [n, s.split('x').map(Number)] }))
+// a.png=WxH[@x,y,w,h][#layers]: an export area given (in the drawing's px) where none is stamped,
+// and the layers (a regular expression for their labels) the image was exported from
+const args = pngs.map((p) => p.match(/^(.+?)=(\d+)x(\d+)(?:@([-\d.,]+))?(?:#(.*))?$/))
+const wanted = Object.fromEntries(args.map((m) => [m[1], [+m[2], +m[3]]]))
+const given = Object.fromEntries(args.filter((m) => m[4]).map((m) => [m[1], m[4].split(',').map(Number)]))
+const only = Object.fromEntries(args.filter((m) => m[5]).map((m) => [m[1], m[5]]))
 
-function cut ({ wanted }) {
+function cut ({ wanted, given, only }) {
   const svg = document.querySelector('svg')
   const INK = 'http://www.inkscape.org/namespaces/inkscape'
   const label = (e) => e.getAttribute('inkscape:label') || e.getAttributeNS(INK, 'label') || ''
@@ -39,12 +44,31 @@ function cut ({ wanted }) {
     const f = byName[name(e.getAttribute('inkscape:export-filename') || '')]
     if (!f || !e.getBBox) continue
     ;(stamped[f] ??= []).push(e)
-    const box = docBox(e), [w, h] = wanted[f]
-    if (Math.abs(box[2] - w) > 1 || Math.abs(box[3] - h) > 1) continue
+    const box = docBox(e), [w, h] = wanted[f], dpi = parseFloat(e.getAttribute('inkscape:export-xdpi') || '90') / 90
+    if (Math.abs(box[2] * dpi - w) > 1 || Math.abs(box[3] * dpi - h) > 1) continue
     ;(areas[f] ??= []).push({ box, rect: e.localName === 'rect', el: e })
   }
+  // a part whose black_ twin was exported through a clone of a frame: that frame
+  for (const [f, [w, h]] of Object.entries(wanted)) {
+    const black = areas['black_' + f]?.[0]?.el, frame = black?.localName === 'use' && document.getElementById((black.getAttribute('xlink:href') || black.getAttribute('href') || '#').slice(1))
+    if (areas[f] || !frame?.getBBox) continue
+    const box = docBox(frame)
+    if (Math.abs(box[2] - w) <= 1 && Math.abs(box[3] - h) <= 1) areas[f] = [{ box, rect: true, el: frame }]
+  }
+  // a drawing of one image: its page is the export area
+  const page = svg.getBoundingClientRect()
+  for (const [f, [w, h]] of Object.entries(wanted)) {
+    if (!areas[f] && Math.round(page.width) === w && Math.round(page.height) === h) areas[f] = [{ box: [0, 0, page.width, page.height], rect: true }]
+  }
+  for (const [f, box] of Object.entries(given)) areas[f] = [{ box, rect: true }]
+  // user units -> the page's pixels (a viewBox in mm)
+  const probe = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'))
+  const root = probe.getCTM(), scaled = [root.a - 1, root.b, root.c, root.d - 1, root.e, root.f].some((v) => Math.abs(v) > 1e-9)
+  probe.remove()
   // helper layers off; everything else is the art
   const layers = [...svg.querySelectorAll('g')].filter((g) => g.getAttribute('inkscape:groupmode') === 'layer')
+  const layerOf = new Map()
+  for (const l of layers.reverse()) for (const e of l.querySelectorAll('*')) layerOf.set(e, label(l))  // the outermost layer
   for (const l of layers) if (helper.test(label(l)) || getComputedStyle(l).display === 'none') l.remove()
   for (const e of [...svg.querySelectorAll('text, flowRoot, metadata')]) e.remove()
   for (const e of [...svg.querySelectorAll('*')]) if (/^sodipodi:/.test(e.tagName)) e.remove()
@@ -59,10 +83,10 @@ function cut ({ wanted }) {
     // that is a drawing itself (a selection exported on its own: an item worn over a head) keeps
     // only that selection (Inkscape stamps every selected element); an area drawn on a helper
     // layer is just a frame
-    const selection = stamped[file].filter((s) => s.isConnected)
+    const selection = (stamped[file] ?? []).filter((s) => s.isConnected)
     const inside = (e) => selection.some((s) => s.contains(e))
     const own = !area.rect && leaves.some(inside)
-    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return (!own || inside(e)) && b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
+    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return (!own || inside(e)) && (!only[file] || new RegExp(only[file]).test(layerOf.get(e) ?? '')) && b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
     // and what the kept clones (<use>) show
     for (const e of keep) {
       if (e.localName !== 'use') continue
@@ -94,7 +118,7 @@ function cut ({ wanted }) {
     for (const a of [...c.attributes]) if (/^xmlns:(dc|cc|rdf|svg|sodipodi|inkscape)$/.test(a.name)) c.removeAttribute(a.name)
     // in the PNG's pixels: the area, stretched to the PNG's size as Inkscape's export did
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
-    g.setAttribute('transform', `matrix(${pw / w} 0 0 ${ph / h} ${-x * pw / w} ${-y * ph / h})`)
+    g.setAttribute('transform', `matrix(${pw / w} 0 0 ${ph / h} ${-x * pw / w} ${-y * ph / h})` + (scaled ? ` matrix(${root.a} ${root.b} ${root.c} ${root.d} ${root.e} ${root.f})` : ''))
     g.append(...[...c.childNodes].filter((n) => n.localName !== 'defs'))
     c.append(g)
     for (const a of ['style', 'version']) c.removeAttribute(a)
@@ -109,7 +133,7 @@ if (text[0] === 0x1f) text = gunzipSync(text)
 const browser = await chromium.launch()
 const page = await browser.newPage()
 await page.setContent(`<body style="margin:0">${text.toString('utf8').replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>/g, '')}</body>`)
-const out = await page.evaluate(cut, { wanted })
+const out = await page.evaluate(cut, { wanted, given, only })
 await browser.close()
 mkdirSync(outDir, { recursive: true })
 for (const [file, svg] of Object.entries(out)) writeFileSync(join(outDir, file + '.svg'), svg + '\n')

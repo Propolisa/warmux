@@ -66,6 +66,9 @@ def flatten(d, tol):
 
 
 def _polygonal(g):
+    """The polygons of g, made valid (GEOS can return invalid results)."""
+    if not g.is_valid:
+        g = shapely.make_valid(g)
     parts = [p for p in shapely.get_parts(g) if isinstance(p, shapely.Polygon) and not p.is_empty]
     return shapely.MultiPolygon(parts) if parts else shapely.Polygon()
 
@@ -103,14 +106,35 @@ def fill_region(subpaths, rule):
 
 def stroke_region(subpaths, width, cap, join, miter, tol):
     cap = {'butt': 'flat', 'square': 'square'}.get(cap, 'round')
-    join = {'miter': 'mitre', 'bevel': 'bevel'}.get(join, 'round')
     parts = []
     for p, closed in subpaths:
         g = shapely.LinearRing(p) if closed and len(p) >= 3 else shapely.LineString(p)
         r = width / 2  # round ends and joins: segments per quarter circle for the tolerance
         quad = max(2, math.ceil(math.pi / 2 / math.acos(max(-1.0, 1 - tol / r)))) if r > tol else 2
-        parts.append(g.buffer(r, quad_segs=quad, cap_style=cap, join_style=join, mitre_limit=max(miter, 1)))
+        parts.append(g.buffer(r, quad_segs=quad, cap_style=cap, join_style='round' if join == 'round' else 'bevel'))
+        if join == 'miter':  # shapely cuts a long miter off at the limit; SVG bevels it
+            parts += _miters(np.asarray(g.coords), closed, r, max(miter, 1))
     return _polygonal(shapely.union_all(parts))
+
+
+def _miters(p, closed, r, limit):
+    """The miter tips (beyond the bevel) of a polyline's joins, where SVG draws them."""
+    p = p[np.r_[True, np.any(np.diff(p, axis=0) != 0, axis=1)]]  # no zero-length segments
+    if closed and len(p) > 2:
+        p = np.vstack([p[-2], p]) if np.allclose(p[0], p[-1]) else np.vstack([p[-1], p, p[0]])
+    out = []
+    for a, b, c in zip(p, p[1:], p[2:]):
+        u, v = (b - a) / np.linalg.norm(b - a), (c - b) / np.linalg.norm(c - b)
+        turn = u[0] * v[1] - u[1] * v[0]
+        half = math.acos(max(-1.0, min(1.0, float(u @ v)))) / 2  # half the turn
+        if abs(turn) < 1e-12 or 1 / math.cos(half) > limit:
+            continue
+        n1, n2 = np.array([u[1], -u[0]]), np.array([v[1], -v[0]])  # the outer side's normals
+        if turn < 0:
+            n1, n2 = -n1, -n2
+        tip = b + (n1 + n2) / np.linalg.norm(n1 + n2) * r / math.cos(half)
+        out.append(shapely.Polygon([b, b + r * n1, tip, b + r * n2]))
+    return out
 
 
 def _transform(g, m):
@@ -352,7 +376,7 @@ class Mesh:
                 if len(t):
                     out.append((t, pi))
                 if paints.opaque(pi):
-                    cover = shapely.union(cover, a)
+                    cover = _polygonal(shapely.union(cover, a))  # GEOS can return nested shells
             self.parts.append(out[::-1])
 
     def triangles(self):
