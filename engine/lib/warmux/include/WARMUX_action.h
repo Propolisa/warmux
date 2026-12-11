@@ -143,6 +143,8 @@ public:
     // Frame-less, but last to keep the numbers of the actions replays store:
     // a vote to kick a player out (the page counts the votes).
     ACTION_VOTE,
+    // Frame-less too: a line an AI character says (ai/ai_brain.h).
+    ACTION_AI_SAY,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -215,7 +217,7 @@ public:
   DistantComputer* GetCreator() const { return m_creator; }
   void SetCreator(DistantComputer* creator) { m_creator = creator; }
   Action_t GetType() const { return (Action_t)m_header.type; }
-  bool IsFrameLess() const { return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE; }
+  bool IsFrameLess() const { return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY; }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }
 };

@@ -22,6 +22,7 @@
 
 #include <libxml/tree.h>
 #include "weapon/weapon.h"
+#include "ai/ai_brain.h"
 #include "weapon/weapon_cfg.h"
 #include <sstream>
 #include "character/character.h"
@@ -252,6 +253,7 @@ bool Weapon::Shoot()
     return false;
   }
   m_last_fire_time = GameTime::GetInstance()->Read();
+  AIMind::Get().Used(m_type);
 
   MSG_DEBUG("weapon.shoot", "shoot!");
 

@@ -2,14 +2,15 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Postfix</name>
+  <disposition>sneaky, coward</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
 	<character name="Mus crociduroides" body="postfix"/>
-	<character name="Mus mayori" body="postfix"/>
+	<character name="Mus mayori" body="postfix" disposition="aggressive"/>
 	<character name="Mus pahari" body="postfix"/>
-	<character name="Mus vulcani" body="postfix"/>
+	<character name="Mus vulcani" body="postfix" disposition="pyromaniac"/>
 	<character name="Mus booduga" body="postfix"/>
 	<character name="Mus caroli" body="postfix"/>	
 	<character name="Mus cervicolor" body="postfix"/>

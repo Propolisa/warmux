@@ -1,0 +1,100 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * The AI in the game.
+ *
+ * AIMind (one per game) remembers: every peer feeds it the same events from
+ * the simulation (damage, deaths, turns, weapons used), so the ledger is the
+ * same everywhere, though only the machine that runs an AI team reads it.
+ * After each turn it lets the local AI characters react (a line, a revenge
+ * vow). Lines travel as ACTION_AI_SAY, frame-less like chat, and each peer
+ * shows them in its own language.
+ *
+ * AIBrain (one per local AI team) plays the team's turns: it reads the world
+ * (ai_engine.h), maybe picks a gag, thinks a slice per simulation step (a
+ * fixed amount of work, so the same game gives the same thoughts on any
+ * device, and no frame stalls), then plays the plan as ordinary actions.
+ *
+ * Network: an AI team is local to one machine, which alone runs its brain,
+ * draws its random numbers (RandomLocal, never RandomSync) and sends its
+ * actions; the others only see the actions, as from a human.
+ *****************************************************************************/
+
+#ifndef AI_BRAIN_H
+#define AI_BRAIN_H
+
+#include <memory>
+#include <string>
+#include "ai/ai_gags.h"
+#include "ai/ai_player.h"
+#include "ai/ai_planner.h"
+
+class Action;
+class AICommand;
+class Character;
+class Team;
+
+class AIMind
+{
+  ai::Memory memory;
+  ai::Director director;
+  bool react = false;          // a turn ended: local AIs may react
+  std::vector<int> vowed;      // per character key: turn of its last vow
+
+  void React();
+  bool Vow(const ai::World& world, int fighter);
+
+public:
+  static AIMind& Get();
+  const ai::Memory& Memory() const { return memory; }
+  ai::Director& Gags() { return director; }
+  static float Roll();         // uniform [0, 1), from RandomLocal: local AIs only
+
+  // From the simulation, on every peer.
+  void GameStarted();
+  void TurnStarted(const Team& team);
+  void Hurt(const Character& victim, const Character* dealer, int amount, bool fatal);
+  void Used(int weapon_type);
+  // Each simulation step, on every peer (local AIs react, outside action execution).
+  void Refresh();
+
+  // A local AI character says a line (ai::Lines()), to everyone.
+  void Say(const Character& who, int line, const std::string& subject);
+  // ACTION_AI_SAY: shows it.
+  static void Said(Action* a);
+};
+
+class AIBrain : public AIPlayer
+{
+  Team& team;
+  const ai::Skill& skill;
+  enum Phase { WAITING, THINKING, ACTING, FINISHED } phase;
+  ai::World world;
+  std::unique_ptr<ai::Planner> planner;
+  ai::Plan plan;
+  std::unique_ptr<AICommand> command;
+  int moves;                   // plans played this turn
+  uint since;                  // game time the phase began
+  ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)
+  int actor;
+
+  void Begin();
+  void Decide();
+  void Play(ai::Plan p);
+  AICommand* Compile(const ai::Plan& p) const;
+  void SayLine(ai::Plan& p, const ai::Director::Choice& c) const;
+
+public:
+  AIBrain(Team& team, const std::string& ai_name);
+  virtual ~AIBrain();
+  virtual void PrepareTurn();
+  virtual void Refresh();
+};
+
+#endif

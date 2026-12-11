@@ -2,13 +2,14 @@
 <!DOCTYPE resources SYSTEM "../team.dtd" []>
 <resources>
   <name>Thunderbird</name>
+  <disposition>dramatic, grudge-holding</disposition>
   <surface name="flag" file="flag.png" />
   <surface name="death_flag" file="dead.png" />
   <surface name="big_flag" file="flag64.png" />
   <team>
-    <character name="Thunderbird" body="thunderbird" />
+    <character name="Thunderbird" body="thunderbird" disposition="show-off" />
     <character name="Gibson" body="thunderbird" />
-    <character name="Phorusrhacidae" body="thunderbird" />
+    <character name="Phorusrhacidae" body="thunderbird" disposition="aggressive, hothead" />
     <character name="Dromornithidae" body="thunderbird" />
     <character name="Train" body="thunderbird" />
     <character name="Ford" body="thunderbird" />

@@ -19,7 +19,7 @@
  *  Teams selection box
  *****************************************************************************/
 
-#include "ai/ai_stupid_player.h"
+#include "team/team.h"
 #include "graphic/video.h"
 #include "gui/button.h"
 #include "gui/label.h"

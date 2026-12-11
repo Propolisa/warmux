@@ -1,0 +1,420 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * The AI in the game (see ai_brain.h).
+ *****************************************************************************/
+
+#include <cstdlib>
+#include <iostream>
+#include <WARMUX_action.h>
+#include <WARMUX_random.h>
+#include "ai/ai_brain.h"
+#include "ai/ai_command.h"
+#include "ai/ai_engine.h"
+#include "character/character.h"
+#include "game/game.h"
+#include "game/game_time.h"
+#include "include/action_handler.h"
+#include "interface/game_msg.h"
+#include "replay/replay.h"
+#include "team/macro.h"
+#include "team/team.h"
+#include "weapon/weapon.h"
+#include "weapon/weapons_list.h"
+
+// Work units (simulation steps of the shot solver) thought per game step: about
+// a millisecond on a phone. The same on every device, so the same game gives
+// the same decisions.
+static const long kSlice = 2500;
+static const uint kMaxThinkMs = 6000;   // game time a turn may be thought about
+static const int kMaxMoves = 3;         // plans per turn (setups that leave the turn going)
+static const int kVowCooldown = 5;      // turns between two vows of one character
+
+static int Key(ai::Who w) { return w.team * 16 + w.index; }
+
+static bool Replaying() { return Replay::GetConstInstance()->IsPlaying(); }
+
+// ---------------------------------------------------------------------------
+// AIMind
+
+AIMind& AIMind::Get()
+{
+  static AIMind mind;
+  return mind;
+}
+
+float AIMind::Roll()
+{
+  return RandomLocal().Getfloat();
+}
+
+void AIMind::GameStarted()
+{
+  std::vector<int> groups;
+  std::vector<std::string> players;
+  FOR_EACH_TEAM(t) {
+    groups.push_back(int((*t)->GetGroup()));
+    players.push_back((*t)->GetPlayerName());
+  }
+  memory.Reset(groups, players);
+  director.Reset();
+  // WARMUX_AI_GAG=<id> (native, for demos): that gag whenever it can happen.
+  if (const char* gag = getenv("WARMUX_AI_GAG"))
+    director.Force(gag);
+  vowed.assign(256, -100);
+  react = false;
+}
+
+void AIMind::TurnStarted(const Team& team)
+{
+  memory.StartTurn(memory.Turn() < 0 ? int(memory.Turns().size()) : memory.Turn() + 1,
+                   ai::WhoIs(team.ActiveCharacter()));
+  react = true;
+  if (const ai::TurnRecord* r = memory.LastTurn())
+    std::cout << "ai-result: turn " << r->turn << " dealt " << r->damage_to_enemies << " to enemies, "
+              << r->damage_to_friends << " to friends, " << r->damage_to_self << " to self, kills "
+              << r->kills << std::endl;
+}
+
+void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, bool fatal)
+{
+  if (memory.Turn() < 0) // before the first turn: characters settling on the map
+    return;
+  if (!dealer)
+    dealer = &ActiveCharacter(); // the turn's player set it in motion (a push, the water)
+  memory.RecordHurt(ai::WhoIs(victim), ai::WhoIs(*dealer), amount, fatal);
+}
+
+void AIMind::Used(int weapon_type)
+{
+  if (ai::IsAttack(ai::Tool(weapon_type)))
+    memory.UsedTool(ai::WhoIs(ActiveCharacter()), weapon_type);
+}
+
+void AIMind::Refresh()
+{
+  if (!react)
+    return;
+  react = false;
+  if (!Replaying())
+    React();
+}
+
+void AIMind::React()
+{
+  // At most one character reacts to a turn: a vow first, else a gag.
+  FOR_EACH_TEAM(t) {
+    if (!(*t)->IsLocalAI())
+      continue;
+    ai::World world;
+    ai::Capture(world, **t);
+    world.turn = memory.Turn();
+    for (size_t i = 0; i < world.fighters.size(); i++)
+      if (world.fighters[i].who.team == int(t - GetTeamsList().playing_list.begin()) && Vow(world, int(i)))
+        return;
+    for (size_t i = 0; i < world.fighters.size(); i++) {
+      const ai::Fighter& f = world.fighters[i];
+      if (!f.alive || f.who.team != int(t - GetTeamsList().playing_list.begin()))
+        continue;
+      ai::Situation s = ai::Observe(world, memory, int(i));
+      ai::Director::Choice c = director.Pick(s, ai::ON_EVENT, Roll, Key(f.who));
+      if (!c.gag)
+        continue;
+      director.Fired(*c.gag, memory.Turn(), Key(f.who));
+      std::cout << "ai-gag: " << c.gag->id << " by " << f.name << std::endl;
+      Say(*ai::FindCharacter(f.who), c.line, c.subject);
+      return;
+    }
+  }
+}
+
+// Hurt by an enemy in the last turn, and the grudge is hot: swear revenge,
+// on the character, else its team, else the player behind it.
+bool AIMind::Vow(const ai::World& world, int i)
+{
+  const ai::Fighter& me = world.fighters[i];
+  const ai::TurnRecord* last = memory.LastTurn();
+  if (!me.alive || !last || memory.Turn() - vowed[Key(me.who)] < kVowCooldown)
+    return false;
+  int hurt = 0;
+  for (const ai::Hurt& h : memory.Ledger())
+    if (h.turn == last->turn && !memory.Allies(h.dealer.team, me.who.team) &&
+        (h.victim == me.who || (h.fatal && memory.Allies(h.victim.team, me.who.team))))
+      hurt += h.amount;
+  if (hurt < 20)
+    return false;
+  ai::Targets t = ai::Assess(world, memory, i);
+  if (t.grudge < 35 || Roll() >= 0.25f + 0.6f * me.traits[ai::GRUDGE])
+    return false;
+  int line;
+  std::string subject;
+  if (t.nemesis >= 0) {
+    line = ai::LineIndex(ai::kVowLines[int(Roll() * 3)]);
+    subject = world.fighters[t.nemesis].name;
+  } else if (t.nemesis_team >= 0) {
+    line = ai::LineIndex(ai::kVowLines[3]);
+    subject = world.teams[t.nemesis_team].name;
+  } else if (!t.nemesis_player.empty()) {
+    line = ai::LineIndex(ai::kVowLines[4]);
+    subject = t.nemesis_player;
+  } else {
+    return false;
+  }
+  vowed[Key(me.who)] = memory.Turn();
+  std::cout << "ai-vow: " << me.name << " against " << subject << std::endl;
+  Say(*ai::FindCharacter(me.who), line, subject);
+  return true;
+}
+
+void AIMind::Say(const Character& who, int line, const std::string& subject)
+{
+  if (line < 0)
+    return;
+  Action* a = new Action(Action::ACTION_AI_SAY);
+  a->Push(who.GetTeam().GetId());
+  a->Push(int(who.GetCharacterIndex()));
+  a->Push(line);
+  a->Push(subject);
+  ActionHandler::GetInstance()->NewAction(a);
+}
+
+void AIMind::Said(Action* a)
+{
+  std::string team_id = a->PopString();
+  int index = a->PopInt();
+  int line = a->PopInt();
+  std::string subject = a->PopString();
+  int unused;
+  Team* team = GetTeamsList().FindById(team_id, unused);
+  const std::vector<const char*>& lines = ai::Lines();
+  if (!team || line < 0 || line >= (int)lines.size())
+    return;
+  Character* who = team->FindByIndex(index);
+  if (!who)
+    return;
+  std::cout << "ai-say: " << who->GetName() << ": " << Format(lines[line], subject.c_str()) << std::endl;
+  GameMessages::GetInstance()->Add(who->GetName() + ": " + Format(_(lines[line]), subject.c_str()), team->GetColor());
+}
+
+// ---------------------------------------------------------------------------
+// AIBrain
+
+AIBrain::AIBrain(Team& team, const std::string& ai_name)
+  : team(team)
+  , skill(ai::SkillFor(ai_name))
+  , phase(FINISHED)
+  , moves(0)
+  , since(0)
+  , actor(-1)
+{
+}
+
+AIBrain::~AIBrain() { }
+
+void AIBrain::PrepareTurn()
+{
+  phase = WAITING;
+  moves = 0;
+  command.reset();
+  planner.reset();
+  gag = ai::Director::Choice();
+}
+
+static ai::Plan SkipPlan(int actor)
+{
+  ai::Plan p;
+  p.actor = actor;
+  p.tool = ai::SKIP_TURN;
+  p.tactic = "skip";
+  p.utility = 0;
+  p.Select(ai::SKIP_TURN).Fire(0);
+  return p;
+}
+
+void AIBrain::SayLine(ai::Plan& p, const ai::Director::Choice& c) const
+{
+  ai::Step s;
+  s.kind = ai::Step::BARK;
+  s.i = c.line;
+  s.text = c.subject;
+  p.steps.insert(p.steps.begin(), s);
+}
+
+void AIBrain::Begin()
+{
+  since = GameTime::GetInstance()->Read();
+  moves++;
+  AIMind& mind = AIMind::Get();
+  ai::Capture(world, team);
+  world.turn = mind.Memory().Turn();
+  actor = -1;
+  for (size_t i = 0; i < world.fighters.size(); i++)
+    if (world.fighters[i].active)
+      actor = int(i);
+  if (actor < 0)
+    return;
+  planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll));
+  gag = ai::Director::Choice();
+  phase = THINKING;
+  if (moves > 1)
+    return; // gags at the turn's start only
+
+  ai::Situation s = ai::Observe(world, mind.Memory(), actor);
+  int key = Key(world.fighters[actor].who);
+  ai::Director::Choice c = mind.Gags().Pick(s, ai::ON_TURN, AIMind::Roll, key);
+  if (!c.gag)
+    return;
+  switch (c.gag->act) {
+  case ai::REPLACE: {
+    ai::Plan p;
+    if (!ai::Perform(*c.gag, s, p) || !ai::Validate(world, p, nullptr))
+      return;
+    mind.Gags().Fired(*c.gag, world.turn, key);
+    std::cout << "ai-gag: " << c.gag->id << " by " << world.fighters[actor].name << std::endl;
+    SayLine(p, c);
+    Play(p);
+    return;
+  }
+  case ai::SAY:
+    mind.Gags().Fired(*c.gag, world.turn, key);
+    std::cout << "ai-gag: " << c.gag->id << " by " << world.fighters[actor].name << std::endl;
+    gag = c;
+    return;
+  case ai::BIAS:
+    planner->Favor(c.gag->favor, 3);
+    gag = c;
+    return;
+  case ai::FLAVOUR:
+    gag = c;
+    return;
+  }
+}
+
+void AIBrain::Decide()
+{
+  AIMind& mind = AIMind::Get();
+  ai::Plan p = planner->Choose();
+  if (p.Empty() || !ai::Validate(world, p, nullptr))
+    p = SkipPlan(actor);
+  int key = Key(world.fighters[actor].who);
+  if (gag.gag) {
+    bool done = false;
+    if (gag.gag->act == ai::SAY) {
+      done = true; // already counted
+    } else if (gag.gag->act == ai::BIAS) {
+      done = p.tool == gag.gag->favor;
+    } else if (gag.gag->act == ai::FLAVOUR && p.tool != ai::SKIP_TURN) {
+      ai::Plan flavoured = p;
+      ai::Situation s = ai::Observe(world, mind.Memory(), actor);
+      done = ai::Perform(*gag.gag, s, flavoured) && ai::Validate(world, flavoured, nullptr);
+      if (done)
+        p = flavoured;
+    }
+    if (done) {
+      if (gag.gag->act != ai::SAY) {
+        mind.Gags().Fired(*gag.gag, world.turn, key);
+        std::cout << "ai-gag: " << gag.gag->id << " by " << world.fighters[actor].name << std::endl;
+      }
+      SayLine(p, gag);
+    }
+  }
+  const ai::Fighter& me = world.fighters[p.actor];
+  const Weapon* weapon = p.tool >= 0 ? Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(p.tool)) : NULL;
+  std::cout << "ai: turn " << world.turn << " " << team.GetName() << "/" << me.name
+            << " (" << skill.name << ") " << p.tactic << " " << (weapon ? weapon->GetID() : "-")
+            << (p.victim >= 0 ? " at " + world.fighters[p.victim].name : std::string())
+            << ": utility " << int(p.utility) << ", damage " << int(p.damage) << ", kills " << p.kills
+            << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
+            << " impact " << p.impact.x << "," << p.impact.y;
+  std::cout << std::endl;
+  Play(p);
+}
+
+void AIBrain::Play(ai::Plan p)
+{
+  plan = p;
+  command.reset(Compile(plan));
+  phase = ACTING;
+}
+
+AICommand* AIBrain::Compile(const ai::Plan& p) const
+{
+  CommandList* list = new CommandList();
+  Character* who = ai::FindCharacter(world.fighters[p.actor].who);
+  if (!who->IsActiveCharacter()) {
+    list->Add(new SelectCharacterCommand(who));
+    list->Add(new DoNothingCommand(600));
+  }
+  list->Add(new DoNothingCommand(400));
+  for (const ai::Step& s : p.steps) {
+    switch (s.kind) {
+    case ai::Step::WALK_TO:   list->Add(new WalkToCommand(s.a)); break;
+    case ai::Step::JUMP:      list->Add(new JumpCommand(Action::ACTION_CHARACTER_JUMP)); break;
+    case ai::Step::HIGH_JUMP: list->Add(new JumpCommand(Action::ACTION_CHARACTER_HIGH_JUMP)); break;
+    case ai::Step::BACK_JUMP: list->Add(new JumpCommand(Action::ACTION_CHARACTER_BACK_JUMP)); break;
+    case ai::Step::FACE:      list->Add(new SetDirectionCommand(s.a > 0 ? DIRECTION_RIGHT : DIRECTION_LEFT)); break;
+    case ai::Step::SELECT:
+      list->Add(new SelectWeaponCommand(Weapon::Weapon_type(s.tool)));
+      list->Add(new DoNothingCommand(200));
+      break;
+    case ai::Step::AIM:       list->Add(new SetWeaponAngleCommand(s.a)); break;
+    case ai::Step::FUSE:      list->Add(new SetTimeoutCommand(s.i)); break;
+    case ai::Step::FIRE:
+      list->Add(new DoNothingCommand(200));
+      list->Add(new StartShootingCommand());
+      if (s.a > 0)
+        list->Add(new WaitForStrengthCommand(s.a));
+      list->Add(new StopShootingCommand());
+      break;
+    case ai::Step::CLICK:     list->Add(new ClickCommand(Point2i(int(s.p.x), int(s.p.y)))); break;
+    case ai::Step::GIRDER_ANGLE: list->Add(new GirderAngleCommand(s.a)); break;
+    case ai::Step::HOLD_FIRE: list->Add(new HoldFireCommand(uint(s.a))); break;
+    case ai::Step::DETONATE_NEAR:
+      list->Add(new DetonateNearCommand(ai::FindCharacter(world.fighters[s.i].who), uint(s.a)));
+      break;
+    case ai::Step::FLY_TO:    list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a))); break;
+    case ai::Step::WAIT:      list->Add(new DoNothingCommand(uint(s.a))); break;
+    case ai::Step::BARK:      list->Add(new SayCommand(who, s.i, s.text)); break;
+    }
+  }
+  return list;
+}
+
+void AIBrain::Refresh()
+{
+  if (Replaying() || &ActiveTeam() != &team)
+    return;
+  Game* game = Game::GetInstance();
+  if (game->ReadState() == Game::END_TURN || ActiveCharacter().IsDead())
+    return;
+  uint now = GameTime::GetInstance()->Read();
+  switch (phase) {
+  case WAITING:
+    if (game->ReadState() == Game::PLAYING)
+      Begin();
+    break;
+  case THINKING:
+    planner->Think(kSlice);
+    if (planner->Done() || now - since > kMaxThinkMs)
+      Decide();
+    break;
+  case ACTING:
+    if (!command->Execute())
+      break;
+    command.reset();
+    since = now;
+    phase = (!plan.ends_turn && moves < kMaxMoves && game->ReadState() == Game::PLAYING) ? WAITING : FINISHED;
+    break;
+  case FINISHED:
+    // Nothing ended the turn (a walk, a failed shot): end it rather than make everyone wait.
+    if (game->ReadState() == Game::PLAYING && now - since > 1500 && actor >= 0 && world.tools[ai::SKIP_TURN].usable)
+      Play(SkipPlan(actor));
+    break;
+  }
+}

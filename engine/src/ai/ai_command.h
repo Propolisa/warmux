@@ -24,6 +24,8 @@
 
 #include <WARMUX_types.h>
 #include <queue>
+#include <string>
+#include <WARMUX_point.h>
 #include "weapon/weapon.h"
 
 class AICommand
@@ -51,9 +53,10 @@ public:
  */
 class IncreaseAngleCommand : public AICommand
 {
- const float target_angle;
+  const float target_angle;
   const bool slowly;
   bool is_increasing;
+  uint deadline;
 public:
   IncreaseAngleCommand(float target_angle, bool slowly);
   virtual bool Execute();
@@ -69,6 +72,7 @@ class DecreaseAngleCommand : public AICommand
   const float target_angle;
   const bool slowly;
   bool is_decreasing;
+  uint deadline;
 public:
   DecreaseAngleCommand(float target_angle, bool slowly);
   virtual bool Execute();
@@ -135,17 +139,6 @@ public:
   virtual bool Execute();
 };
 
-/*unused?
-class LoadAndShootCommand : public AICommand
-{
-  private:
-    const float target_strength;
-    bool is_shooting;
-  public:
-    LoadAndShootCommand(float strength);
-    virtual bool Execute();
-};*/
-
 class DoNothingCommand : public AICommand
 {
   const uint duration;
@@ -174,6 +167,8 @@ public:
 class WaitForStrengthCommand : public AICommand
 {
   float target_strength;
+  bool charging = false;   // the start of the shot has been played
+  uint deadline = 0;       // game time: give up waiting for the charge to begin
 public:
   WaitForStrengthCommand(float target_strength);
   virtual bool Execute();
@@ -184,6 +179,87 @@ class SetTimeoutCommand : public AICommand
   int timeout;
 public:
   SetTimeoutCommand(int timeout);
+  virtual bool Execute();
+};
+
+// Walks until x is reached, the way is blocked or time runs out.
+class WalkToCommand : public AICommand
+{
+  const float target_x;
+  LRDirection direction;
+  bool started;
+  uint deadline, progress_time;
+  int last_x;
+public:
+  WalkToCommand(float x) : target_x(x), direction(DIRECTION_RIGHT), started(false),
+                           deadline(0), progress_time(0), last_x(0) { }
+  virtual bool Execute();
+};
+
+// A jump (Action::ACTION_CHARACTER_JUMP, HIGH_JUMP or BACK_JUMP).
+class JumpCommand : public AICommand
+{
+  int action;
+public:
+  JumpCommand(int action) : action(action) { }
+  virtual bool Execute();
+};
+
+// A click on the map: the target of an airstrike, a teleport, a girder...
+class ClickCommand : public AICommand
+{
+  Point2i target;
+public:
+  ClickCommand(const Point2i& target) : target(target) { }
+  virtual bool Execute();
+};
+
+class GirderAngleCommand : public AICommand
+{
+  float angle;
+public:
+  GirderAngleCommand(float angle) : angle(angle) { }
+  virtual bool Execute();
+};
+
+// Holds the trigger down for a while (flamethrower, blowtorch, airhammer).
+class HoldFireCommand : public CommandList
+{
+public:
+  HoldFireCommand(uint ms);
+};
+
+// Lets a walking weapon (gnu, polecat, supertux) go off near a character.
+class DetonateNearCommand : public AICommand
+{
+  const Character * target;
+  uint duration, start;
+public:
+  DetonateNearCommand(const Character * target, uint ms) : target(target), duration(ms), start(0) { }
+  virtual bool Execute();
+};
+
+// Flies the jetpack (already lit) to a point, then lets go of it.
+class FlyToCommand : public AICommand
+{
+  Point2i target;
+  uint duration, start;
+  int up, side; // keys held: up 0/1, side -1/0/1
+  void Hold(int new_up, int new_side);
+public:
+  FlyToCommand(const Point2i& target, uint ms) : target(target), duration(ms), start(0), up(0), side(0) { }
+  virtual bool Execute();
+};
+
+// A line said by a character, shown to every player (AIMind::Say).
+class SayCommand : public AICommand
+{
+  const Character * speaker;
+  int line;
+  std::string subject;
+public:
+  SayCommand(const Character * speaker, int line, const std::string& subject)
+    : speaker(speaker), line(line), subject(subject) { }
   virtual bool Execute();
 };
 

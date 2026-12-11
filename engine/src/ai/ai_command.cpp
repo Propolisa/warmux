@@ -20,17 +20,23 @@
  *****************************************************************************/
 
 #include <WARMUX_action.h>
+#include "ai/ai_brain.h"
 #include "ai/ai_command.h"
 #include "character/character.h"
 #include "game/game_time.h"
 #include "include/action_handler.h"
+#include "object/objects_list.h"
 #include "team/team.h"
 #include "team/teams_list.h"
+
+// Aiming never waits longer than this (a weapon's limit can stop the crosshair short).
+static const uint ANGLE_TIMEOUT_MS = 3000;
 
 IncreaseAngleCommand::IncreaseAngleCommand(float target_angle, bool slowly):
   target_angle(target_angle),
   slowly(slowly),
-  is_increasing(false)
+  is_increasing(false),
+  deadline(0)
 {
   // Do nothing.
 }
@@ -38,7 +44,10 @@ IncreaseAngleCommand::IncreaseAngleCommand(float target_angle, bool slowly):
 bool IncreaseAngleCommand::Execute()
 {
   float current_angle = ActiveCharacter().GetAbsFiringAngle().tofloat();
-  if (current_angle >= target_angle) {
+  uint now = GameTime::GetInstance()->Read();
+  if (!deadline)
+    deadline = now + ANGLE_TIMEOUT_MS;
+  if (current_angle >= target_angle || now > deadline) { // a limit of the weapon stops it short
     if (is_increasing) {
       Action *a = new Action(Action::ACTION_CHARACTER_STOP_MOVING_DOWN);
       a->Push(slowly);
@@ -59,7 +68,8 @@ bool IncreaseAngleCommand::Execute()
 DecreaseAngleCommand::DecreaseAngleCommand(float target_angle, bool slowly):
   target_angle(target_angle),
   slowly(slowly),
-  is_decreasing(false)
+  is_decreasing(false),
+  deadline(0)
 {
   // Do nothing.
 }
@@ -68,7 +78,10 @@ DecreaseAngleCommand::DecreaseAngleCommand(float target_angle, bool slowly):
 bool DecreaseAngleCommand::Execute()
 {
   float current_angle = ActiveCharacter().GetAbsFiringAngle().tofloat();
-  if (current_angle <= target_angle) {
+  uint now = GameTime::GetInstance()->Read();
+  if (!deadline)
+    deadline = now + ANGLE_TIMEOUT_MS;
+  if (current_angle <= target_angle || now > deadline) {
     if (is_decreasing) {
       Action *a = new Action(Action::ACTION_CHARACTER_STOP_MOVING_UP);
       a->Push(slowly);
@@ -265,8 +278,17 @@ target_strength(target_strength)
 
 bool WaitForStrengthCommand::Execute()
 {
-  float current_strength = ActiveTeam().GetWeapon().GetStrength().tofloat();
-  return (current_strength >= target_strength);
+  const Weapon& weapon = ActiveTeam().GetWeapon();
+  uint now = GameTime::GetInstance()->Read();
+  if (!charging) {
+    // The start of the shot is an action: it plays a step or two later.
+    if (!deadline)
+      deadline = now + 1000;
+    charging = weapon.IsLoading();
+    return !charging && now > deadline;
+  }
+  // Done at the strength, or when the weapon stopped charging (full, or fired).
+  return weapon.GetStrength().tofloat() >= target_strength || !weapon.IsLoading();
 }
 
 SetTimeoutCommand::SetTimeoutCommand(int timeout):
@@ -279,5 +301,124 @@ bool SetTimeoutCommand::Execute()
 {
   Action * a = new Action(Action::ACTION_WEAPON_SET_TIMEOUT, timeout);
   ActionHandler::GetInstance()->NewAction(a);
+  return true;
+}
+
+static void Send(Action* a)
+{
+  ActionHandler::GetInstance()->NewAction(a);
+}
+
+bool WalkToCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  int x = ActiveCharacter().GetCenter().x;
+  if (!started) {
+    if (std::abs(x - int(target_x)) <= 3)
+      return true;
+    direction = (target_x > x) ? DIRECTION_RIGHT : DIRECTION_LEFT;
+    StartMovingCommand(direction, false).Execute();
+    started = true;
+    deadline = now + 8000;
+    progress_time = now;
+    last_x = x;
+    return false;
+  }
+  if (x != last_x) {
+    last_x = x;
+    progress_time = now;
+  }
+  bool there = (direction == DIRECTION_RIGHT) ? x >= target_x - 2 : x <= target_x + 2;
+  bool stuck = now - progress_time > 1000 || now > deadline;
+  if (!there && !stuck)
+    return false;
+  StopMovingCommand(direction, false).Execute();
+  return true;
+}
+
+bool JumpCommand::Execute()
+{
+  Send(new Action(Action::Action_t(action)));
+  return true;
+}
+
+bool ClickCommand::Execute()
+{
+  Action* a = new Action(Action::ACTION_WEAPON_SET_TARGET);
+  a->Push(target);
+  Send(a);
+  return true;
+}
+
+bool GirderAngleCommand::Execute()
+{
+  Send(new Action(Action::ACTION_WEAPON_CONSTRUCTION, Double(angle)));
+  return true;
+}
+
+HoldFireCommand::HoldFireCommand(uint ms)
+{
+  Add(new StartShootingCommand());
+  Add(new DoNothingCommand(ms));
+  Add(new StopShootingCommand());
+}
+
+bool DetonateNearCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  if (!start)
+    start = now;
+  const std::string& name = ActiveTeam().GetWeapon().GetID();
+  const PhysicalObj* walker = NULL;
+  FOR_EACH_OBJECT(it)
+    if (!(*it)->IsDead() && (*it)->GetName() == name)
+      walker = *it;
+  bool near = walker && !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < 40;
+  if (walker && !near && now - start < duration)
+    return false;
+  if (walker) { // a second press sets it off
+    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING));
+    Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+  }
+  return true;
+}
+
+void FlyToCommand::Hold(int new_up, int new_side)
+{
+  if (new_up != up)
+    Send(new Action(new_up ? Action::ACTION_CHARACTER_START_MOVING_UP : Action::ACTION_CHARACTER_STOP_MOVING_UP, 0));
+  if (new_side != side) {
+    if (side)
+      StopMovingCommand(side < 0 ? DIRECTION_LEFT : DIRECTION_RIGHT, false).Execute();
+    if (new_side)
+      StartMovingCommand(new_side < 0 ? DIRECTION_LEFT : DIRECTION_RIGHT, false).Execute();
+  }
+  up = new_up;
+  side = new_side;
+}
+
+bool FlyToCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  if (!start)
+    start = now;
+  Point2i pos = ActiveCharacter().GetCenter();
+  Point2i d = target - pos;
+  bool done = (std::abs(d.x) < 12 && std::abs(d.y) < 16) || now - start > duration
+           || !ActiveTeam().GetWeapon().EnoughAmmoUnit();
+  if (done) {
+    Hold(0, 0);
+    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // switch the jetpack off: land
+    Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+    return true;
+  }
+  // Climb to the target's height (a little above), then drift across.
+  Hold(d.y < 8 ? 1 : 0, std::abs(d.x) > 8 ? (d.x < 0 ? -1 : 1) : 0);
+  return false;
+}
+
+bool SayCommand::Execute()
+{
+  AIMind::Get().Say(*speaker, line, subject);
   return true;
 }

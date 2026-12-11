@@ -1,0 +1,163 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *  Copyright (C) 2001-2011 Warmux Team.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * The AI's picture of the battlefield: plain data the planner, the shot solver
+ * and the gags reason about, captured from the engine once per turn
+ * (ai_engine.cpp) or built by hand in tests. Engine-free.
+ *
+ * Units are the engine's: pixels, y down, angles in radians (negative is up),
+ * speeds in m/s (PIXEL_PER_METER pixels per meter), times in seconds.
+ *****************************************************************************/
+
+#ifndef AI_WORLD_H
+#define AI_WORLD_H
+
+#include <cmath>
+#include <string>
+#include <vector>
+#include "ai/ai_memory.h"
+#include "ai/ai_personality.h"
+
+namespace ai {
+
+const float kPixelPerMeter = 40.f;
+
+struct Vec {
+  float x = 0, y = 0;
+  Vec() {}
+  Vec(float x, float y) : x(x), y(y) {}
+  Vec operator+(Vec o) const { return Vec(x + o.x, y + o.y); }
+  Vec operator-(Vec o) const { return Vec(x - o.x, y - o.y); }
+  Vec operator*(float k) const { return Vec(x * k, y * k); }
+  float Norm() const { return std::sqrt(x * x + y * y); }
+  float Dist(Vec o) const { return (*this - o).Norm(); }
+};
+
+// The engine's weapons, in Weapon::Weapon_type's order (checked in ai_engine.cpp).
+enum Tool {
+  BAZOOKA, AUTO_BAZOOKA, CLUZOOKA, RIOT_BOMB,
+  GRENADE, DISCO_GRENADE, CLUSTER_BOMB, FOOTBOMB,
+  GUN, SHOTGUN, SUBMACHINE_GUN,
+  BASEBALL, FLAMETHROWER, SLAP,
+  DYNAMITE, MINE,
+  SUPERTUX, AIR_ATTACK, ANVIL, GNU,
+  POLECAT, BOUNCE_BALL,
+  TELEPORTATION, GRAPPLE, LOWGRAV, SUICIDE,
+  SKIP_TURN, JETPACK, PARACHUTE, AIR_HAMMER,
+  CONSTRUCT, SNIPE_RIFLE, RAIL_GUN, BLOWTORCH, SYRINGE,
+  TOOL_COUNT, NO_TOOL = -1
+};
+
+// Weapons that hurt (the rest move, build, dig or wait).
+inline bool IsAttack(Tool t)
+{
+  return t >= 0 && t < TOOL_COUNT && t != TELEPORTATION && t != GRAPPLE && t != LOWGRAV && t != SKIP_TURN &&
+         t != JETPACK && t != PARACHUTE && t != CONSTRUCT && t != AIR_HAMMER && t != BLOWTORCH;
+}
+
+// An explosion: damage falls off as cos(π/2·d/range), the push as cos(π/2·d/blast_range).
+struct Blast {
+  float damage = 0, range = 0, blast_range = 0, blast_force = 0;
+  int DamageAt(float d) const;
+  float ForceAt(float d) const;
+};
+
+// A body in free fall, as Physics::ComputeFallNextXY moves it.
+struct Ballistics {
+  float mass = 1, wind_factor = 0, air_resist = 0, gravity_factor = 1;
+  bool rebounds = false;
+  float rebound_factor = 0;
+  float radius = 0;        // px: half the object's size (it hits what it brushes)
+};
+
+// What a weapon can do this turn, read from the game mode's settings.
+struct ToolSpec {
+  bool usable = false;     // ammo, unlocked (available_after_turn), allowed on this map
+  int ammo = 0;            // -1: unlimited
+  int units = 1;           // shots per ammo (guns, jetpack fuel...)
+  float min_angle = 0, max_angle = 0; // the weapon's aim range (engine's sign: positive is up)
+  float max_strength = 0;  // m/s at full charge; 0: fires at once
+  Blast blast;
+  Ballistics body;
+  float timeout = 0;       // fuse in seconds (0: explodes on contact)
+  bool timer_settable = false;
+  float range = 0;         // melee reach (px)
+  float strength = 0;      // melee push (force units, divided by the victim's mass)
+  int damage = 0;          // per bullet / hit
+};
+
+struct Fighter {
+  Who who;
+  std::string name;
+  Vec pos;                 // centre
+  float w = 20, h = 30;
+  int energy = 0;
+  bool alive = false;
+  bool active = false;
+  int poisoned = 0;        // damage per turn from disease
+  Traits traits = Traits();
+};
+
+struct TeamInfo {
+  std::string id, name, player;
+  int group = 0;
+  bool ai = false, local_ai = false;
+  int alive = 0, energy = 0;
+};
+
+struct Thing {
+  enum Kind { MINE, BARREL, WEAPON_CRATE, MEDKIT, PROJECTILE } kind;
+  Vec pos;
+  Blast blast;
+};
+
+// Solid ground and the world's edges, by pixel.
+class Terrain {
+public:
+  virtual ~Terrain() {}
+  virtual bool Solid(int x, int y) const = 0;
+};
+
+struct World {
+  int width = 0, height = 0;
+  float water_y = 1e9f;    // water surface (y), or below the map
+  bool open_sky = true;    // airstrikes and anvils need an open map
+  float gravity = 30;      // game mode's (m/s² equivalent)
+  float wind = 0;          // engine's wind strength (force units)
+  float safe_fall = 15, fall_damage = 2;
+  Ballistics fighter_body; // how a character flies when blasted
+  int turn = 0;
+  int max_energy = 200;
+  const Terrain* terrain = nullptr;
+  std::vector<Fighter> fighters;
+  std::vector<TeamInfo> teams;
+  std::vector<Thing> things;
+  ToolSpec tools[TOOL_COUNT];
+  bool can_choose_character = false;
+
+  bool Solid(int x, int y) const;
+  bool Outside(Vec p) const { return p.x < 0 || p.x >= width || p.y >= height; }
+  bool InWater(Vec p) const { return p.y >= water_y; }
+  bool Free(Vec p) const { return !Outside(p) && !Solid(int(p.x), int(p.y)); }
+  // A character's box fits at this centre.
+  bool Fits(Vec center, float w, float h) const;
+  // Nothing solid on the segment (every 2 px).
+  bool ClearLine(Vec a, Vec b) const;
+  // The ground under p: the first solid pixel below, or water / the map's bottom.
+  float GroundBelow(Vec p) const;
+
+  const Fighter* Find(Who w) const;
+  bool Enemies(const Fighter& a, const Fighter& b) const { return Group(a) != Group(b); }
+  int Group(const Fighter& f) const { return f.who.team >= 0 && f.who.team < (int)teams.size() ? teams[f.who.team].group : -1; }
+  const Fighter* Active() const;
+};
+
+} // namespace ai
+
+#endif

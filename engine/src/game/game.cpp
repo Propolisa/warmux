@@ -24,6 +24,7 @@
 #include "character/character.h"
 #include "game/config.h"
 #include "game/game.h"
+#include "ai/ai_brain.h"
 #ifdef __EMSCRIPTEN__
 # include <emscripten.h>
 # include "web/bridge.h"
@@ -89,6 +90,19 @@ bool force_refresh = false;
 #define CATCH_UP_FRAME_MS                    100
 
 std::string Game::current_rules = "none";
+
+// WARMUX_FAST_FORWARD=<n> (native, for headless AI-vs-AI matches): the game
+// clock runs n times faster. The steps are the same, only more per frame.
+static uint FastForward()
+{
+#ifdef __EMSCRIPTEN__
+  return 0;
+#else
+  const char* speed = getenv("WARMUX_FAST_FORWARD");
+  return speed ? (uint)atoi(speed) : 0;
+#endif
+}
+static const uint fast_forward = FastForward();
 
 Menu *Game::menu = NULL;
 
@@ -763,7 +777,7 @@ bool Game::Run()
 
   // Reset some requests
   request_time = 0;
-  request_speed = ZERO;
+  request_speed = fast_forward ? Double(fast_forward) : ZERO;
 
   Away::Reset();
 #ifdef __EMSCRIPTEN__
@@ -978,7 +992,7 @@ void Game::MainLoop()
   // Fixed-length simulation steps catch up with real time, whatever the display
   // rate, then one frame is drawn (interpolated between the last two steps) and
   // presented at the display's pace (vsync / requestAnimationFrame).
-  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME + owed;
+  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME * (fast_forward ? fast_forward : 1) + owed;
   uint deadline = SDL_GetTicks() + CATCH_UP_FRAME_MS;
   for (uint steps = 0; steps < max_steps && !time->IsWaitingForUser() && SDL_GetTicks() < deadline; steps++) {
     if (!time->IsWaitingForNetwork() && !time->CanBeIncreased())
@@ -1113,6 +1127,7 @@ bool Game::Step()
   StatStart("Game:RefreshInput()");
   RefreshInput();
   StatStop("Game:RefreshInput()");
+  AIMind::Get().Refresh();
   ActiveTeam().RefreshAI();
   ah->ExecFrameLessActions();
 #ifdef __EMSCRIPTEN__

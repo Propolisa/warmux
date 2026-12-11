@@ -28,6 +28,7 @@
 #include <WARMUX_team_config.h>
 #include <WARMUX_i18n.h>
 
+#include "ai/ai_brain.h"
 #include "action_handler.h"
 #include "character/character.h"
 #include "character/body.h"
@@ -1338,6 +1339,7 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_GAME_ABANDON_TEAM, "GAME_abandon_team", &Action_Game_AbandonTeam);
   ah->Register(Action::ACTION_PLAYER_AWAY, "PLAYER_away", &Away::Framed);
   ah->Register(Action::ACTION_VOTE, "vote", &Action_Vote);
+  ah->Register(Action::ACTION_AI_SAY, "ai_say", &AIMind::Said);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 
