@@ -471,3 +471,6 @@ msgstr "%s — i bezwen rann 3D : dan %s → %s, koch « %s » é mèt « %s » 
 
 msgid "Keep the screen awake?"
 msgstr "Gard lékran limé ?"
+
+msgid "Alliance"
+msgstr "Alyans"

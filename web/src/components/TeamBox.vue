@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // TeamBox (menu/team_box.cpp): player type, team logo (click / wheel to
 // change team, never one already playing), "<Team> Team" / Head commander,
-// alliance color, player name (« » pick a custom team of the Teams editor:
+// alliance, player name (« » pick a custom team of the Teams editor:
 // its head commander, shown in yellow, names the characters), and the
 // number of characters.
 import { computed } from 'vue'
 import WxSpin from './WxSpin.vue'
 import WxSprite from './WxSprite.vue'
+import AllianceButton from './AllianceButton.vue'
 import type { TeamSetup } from '../engine/bridge'
 import { art, catalog, PLAYER_KINDS, setup } from '../store'
 import { live } from '../engine/session'
 import { t } from '../i18n'
 
 const team = defineModel<TeamSetup>({ required: true })
-const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff69b4', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
 
 const playerLabel = computed(() => ({ human: t('Human'), ai: t('AI'), ai_dumb: t('Dumb AI'), ai_strong: t('Strong AI') })[team.value.player])
 
@@ -54,8 +54,7 @@ function changeTeam(d: number) {
           <p class="title team-name">{{ t('%s Team', info.name) }}</p>
           <p class="bold small">{{ t('Head commander') }}</p>
         </div>
-        <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" :aria-label="t('Alliance (change)')"
-                @click="team.group = (team.group + 1) % 8" />
+        <AllianceButton :group="team.group" @change="team.group = $event" />
       </div>
       <div class="line">
         <WxSprite v-if="customNames.length" src="menu/left.png" :label="t('Previous custom team')" :w="20" :h="20" @click="changeCustomTeam(-1)" />
@@ -76,13 +75,6 @@ function changeTeam(d: number) {
 .names { flex: 1; min-width: 0; }
 .team-name { font-size: var(--f-medium); }
 .names p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.group {
-  flex: none; width: max(var(--hit), calc(36 * var(--px))); aspect-ratio: 1; border-radius: 50%; cursor: pointer;
-  border: var(--border) solid var(--c-box-border);
-  box-shadow: inset 0 calc(-4 * var(--px)) calc(6 * var(--px)) rgb(0 0 0 / 0.35), inset 0 calc(3 * var(--px)) calc(4 * var(--px)) rgb(255 255 255 / 0.55);
-  transition: transform var(--dur);
-}
-.group:hover { transform: scale(1.08); }
 .count { flex: none; width: calc(120 * var(--px)); height: auto; }
 .custom { color: rgb(255 255 0 / 0.44); } /* c_yellow */
 .count :deep(.label) { font-size: var(--f-small); }

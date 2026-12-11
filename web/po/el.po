@@ -471,3 +471,6 @@ msgstr "%s — χρειάζεται τρισδιάστατη απόδοση: σ�
 
 msgid "Keep the screen awake?"
 msgstr "Η οθόνη να μένει αναμμένη;"
+
+msgid "Alliance"
+msgstr "Συμμαχία"

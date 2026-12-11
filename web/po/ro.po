@@ -471,3 +471,6 @@ msgstr "%s — are nevoie de randarea 3D: în %s → %s, bifați „%s” și pu
 
 msgid "Keep the screen awake?"
 msgstr "Păstrezi ecranul aprins?"
+
+msgid "Alliance"
+msgstr "Alianță"

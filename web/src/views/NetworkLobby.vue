@@ -26,7 +26,6 @@ const props = defineProps<{ lobby: Lobby }>()
 const emit = defineEmits<{ leave: [] }>()
 const l = computed(() => props.lobby)
 
-const GROUP_COLORS = ['#000', '#f00', '#0f0', '#00f', 'rgb(68 120 51)', '#ff69b4', '#ff0', 'rgb(255 192 0)'] // TeamGroup::Colors
 const PLAYER = { none: 'human', default: 'ai', dumb: 'ai_dumb', strong: 'ai_strong' } as Record<string, string>
 const wide = matchMedia('(min-width: 641px) and (min-height: 480px)').matches
 const tabs = computed(() => [...wide ? [{ id: 'teams', label: `${t('Teams')} - ${t('Map')}` }] : [{ id: 'teams', label: t('Teams') }, { id: 'map', label: t('Map') }], { id: 'game', label: t('Game') }])
@@ -99,8 +98,7 @@ function ok() { send({ type: 'lobby-ready' }) }
                     <p class="title team-name">{{ team.local ? t('%s Team', team.name) : t('%s Team - Remote', team.name) }}</p>
                     <p class="bold small">{{ t('Head commander') }}</p>
                   </div>
-                  <button type="button" class="group" :style="{ background: GROUP_COLORS[team.group] }" :aria-label="t('Alliance (change)')"
-                          :disabled="!team.local || l.waiting" @click="play('clic'); setTeam(team, { group: (team.group + 1) % 8 })" />
+                  <AllianceButton :group="team.group" :disabled="!team.local || l.waiting" @change="play('clic'); setTeam(team, { group: $event })" />
                 </div>
                 <input v-if="team.local" class="wx-input small" :value="team.player" :disabled="l.waiting" :aria-label="t('Player name')" maxlength="40"
                        @change="setTeam(team, { player: ($event.target as HTMLInputElement).value.trim() })" />
@@ -173,12 +171,7 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .team-name { font-size: var(--f-medium); }
 .remote .team-name { color: var(--c-text); }
 .player { color: rgb(160 160 160); text-shadow: var(--text-shadow); } /* light_gray_color: a remote player's name */
-.group {
-  flex: none; width: max(var(--hit), calc(36 * var(--px))); aspect-ratio: 1; border-radius: 50%;
-  border: var(--border) solid var(--c-box-border);
-  box-shadow: inset 0 calc(-4 * var(--px)) calc(6 * var(--px)) rgb(0 0 0 / 0.35), inset 0 calc(3 * var(--px)) calc(4 * var(--px)) rgb(255 255 255 / 0.55);
-}
-.group:disabled, .pic:disabled { cursor: default; opacity: 1; }
+.pic:disabled { cursor: default; opacity: 1; }
 /* Its label on one line, however long in the language (the team's name gives way). */
 .chars { min-width: calc(120 * var(--px)); height: auto; text-align: center; margin: 0; }
 .chars :deep(.label) { font-size: var(--f-small); white-space: nowrap; }

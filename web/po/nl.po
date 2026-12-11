@@ -471,3 +471,6 @@ msgstr "%s — vraagt de 3D-weergave: zet in %s → %s een vinkje bij “%s” e
 
 msgid "Keep the screen awake?"
 msgstr "Scherm wakker houden?"
+
+msgid "Alliance"
+msgstr "Bondgenootschap"

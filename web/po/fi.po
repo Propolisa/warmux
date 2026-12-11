@@ -471,3 +471,6 @@ msgstr "%s — vaatii 3D-piirron: kohdassa %s → %s rastita ”%s” ja aseta �
 
 msgid "Keep the screen awake?"
 msgstr "Pidä näyttö päällä?"
+
+msgid "Alliance"
+msgstr "Liittouma"

@@ -471,3 +471,6 @@ msgstr "%s — изисква 3D рендериране: в %s → %s отмет
 
 msgid "Keep the screen awake?"
 msgstr "Екранът да остава включен?"
+
+msgid "Alliance"
+msgstr "Съюз"

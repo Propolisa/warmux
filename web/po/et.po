@@ -471,3 +471,6 @@ msgstr "%s — vajab 3D-joonistust: %s → %s, märgi „%s“ ja sea „%s“ k
 
 msgid "Keep the screen awake?"
 msgstr "Hoida ekraan sees?"
+
+msgid "Alliance"
+msgstr "Liit"
