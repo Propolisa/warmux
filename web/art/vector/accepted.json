@@ -1,5 +1,6 @@
 {
 "body/android/eyes.png": "the shipped image was exported softened (edge ramps 2 px wide); drawn crisp, as decided",
 "body/android/black_eyes.png": "the shipped image was exported softened (edge ramps 2 px wide); drawn crisp, as decided",
-"body/android/pupil.png": "the shipped image is fully transparent (the android has no pupils): an empty drawing"
+"body/android/pupil.png": "the shipped image is fully transparent (the android has no pupils): an empty drawing",
+"weapon/air_attack/air_attack.png": "the artists' own plane (data-src/weapons/air_attack.svgz) at its export area, the source of truth; the shipped export is darker in its greys and outline (1x colour off by about 2.5 %), same geometry"
 }

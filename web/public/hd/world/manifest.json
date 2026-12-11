@@ -2091,6 +2091,54 @@
 "svg": "body/workrave/sick_head.svg",
 "mesh": "body/workrave/sick_head.wxm"
 },
+"map/bankiz/bankiz.png": {
+"svg": "map/bankiz/bankiz.svg",
+"mesh": "map/bankiz/bankiz.wxm"
+},
+"map/bankiz/flocon.png": {
+"svg": "map/bankiz/flocon.svg",
+"mesh": "map/bankiz/flocon.wxm"
+},
+"map/bankiz/sky.jpg": {
+"svg": "map/bankiz/sky.svg",
+"mesh": "map/bankiz/sky.wxm"
+},
+"map/birds/map.png": {
+"svg": "map/birds/map.svg",
+"mesh": "map/birds/map.wxm"
+},
+"map/birds/one_layer_sky.jpg": {
+"svg": "map/birds/one_layer_sky.svg",
+"mesh": "map/birds/one_layer_sky.wxm"
+},
+"map/birds/particule.png": {
+"svg": "map/birds/particule.svg",
+"mesh": "map/birds/particule.wxm"
+},
+"map/birds/sky_layer-0.jpg": {
+"svg": "map/birds/sky_layer-0.svg",
+"mesh": "map/birds/sky_layer-0.wxm"
+},
+"map/birds/sky_layer-2.png": {
+"svg": "map/birds/sky_layer-2.svg",
+"mesh": "map/birds/sky_layer-2.wxm"
+},
+"map/champignon/background.png": {
+"svg": "map/champignon/background.svg",
+"mesh": "map/champignon/background.wxm"
+},
+"map/champignon/sky.jpg": {
+"svg": "map/champignon/sky.svg",
+"mesh": "map/champignon/sky.wxm"
+},
+"map/country/map.png": {
+"svg": "map/country/map.svg",
+"mesh": "map/country/map.wxm"
+},
+"map/country/sky.jpg": {
+"svg": "map/country/sky.svg",
+"mesh": "map/country/sky.wxm"
+},
 "map/randomamoebas/sky.png": {
 "svg": "map/randomamoebas/sky.svg",
 "mesh": "map/randomamoebas/sky.wxm"
@@ -2163,6 +2211,10 @@
 "svg": "water/wine/wine_drop.svg",
 "mesh": "water/wine/wine_drop.wxm"
 },
+"weapon/air_attack/air_attack.png": {
+"svg": "weapon/air_attack/air_attack.svg",
+"mesh": "weapon/air_attack/air_attack.wxm"
+},
 "weapon/air_attack/air_attack_plane.png": {
 "svg": "weapon/air_attack/air_attack_plane.svg",
 "mesh": "weapon/air_attack/air_attack_plane.wxm"
@@ -2170,6 +2222,10 @@
 "weapon/air_attack/obus.png": {
 "svg": "weapon/air_attack/obus.svg",
 "mesh": "weapon/air_attack/obus.wxm"
+},
+"weapon/airhammer/airhammer.png": {
+"svg": "weapon/airhammer/airhammer.svg",
+"mesh": "weapon/airhammer/airhammer.wxm"
 },
 "weapon/airhammer/airhammer_impact.png": {
 "svg": "weapon/airhammer/airhammer_impact.svg",
@@ -2231,6 +2287,14 @@
 "svg": "weapon/gnu/gnu.svg",
 "mesh": "weapon/gnu/gnu.wxm"
 },
+"weapon/gnu/gnulauncher.png": {
+"svg": "weapon/gnu/gnulauncher.svg",
+"mesh": "weapon/gnu/gnulauncher.wxm"
+},
+"weapon/grapple/grapple.png": {
+"svg": "weapon/grapple/grapple.svg",
+"mesh": "weapon/grapple/grapple.wxm"
+},
 "weapon/grapple/grapple_node.png": {
 "svg": "weapon/grapple/grapple_node.svg",
 "mesh": "weapon/grapple/grapple_node.wxm"
@@ -2242,6 +2306,10 @@
 "weapon/gun/gun_bullet.png": {
 "svg": "weapon/gun/gun_bullet.svg",
 "mesh": "weapon/gun/gun_bullet.wxm"
+},
+"weapon/m16/m16.png": {
+"svg": "weapon/m16/m16.svg",
+"mesh": "weapon/m16/m16.wxm"
 },
 "weapon/mine/mine_impact.png": {
 "svg": "weapon/mine/mine_impact.svg",
@@ -2255,9 +2323,17 @@
 "svg": "weapon/polecat/polecat.svg",
 "mesh": "weapon/polecat/polecat.wxm"
 },
+"weapon/polecat/polecatlauncher.png": {
+"svg": "weapon/polecat/polecatlauncher.svg",
+"mesh": "weapon/polecat/polecatlauncher.wxm"
+},
 "weapon/rail_gun/rail_bullet.png": {
 "svg": "weapon/rail_gun/rail_bullet.svg",
 "mesh": "weapon/rail_gun/rail_bullet.wxm"
+},
+"weapon/rail_gun/rail_gun.png": {
+"svg": "weapon/rail_gun/rail_gun.svg",
+"mesh": "weapon/rail_gun/rail_gun.wxm"
 },
 "weapon/rail_gun/rail_gun_laser.png": {
 "svg": "weapon/rail_gun/rail_gun_laser.svg",
@@ -2275,6 +2351,10 @@
 "svg": "weapon/skip_turn/skipturn.svg",
 "mesh": "weapon/skip_turn/skipturn.wxm"
 },
+"weapon/snipe_rifle/snipe_rifle.png": {
+"svg": "weapon/snipe_rifle/snipe_rifle.svg",
+"mesh": "weapon/snipe_rifle/snipe_rifle.wxm"
+},
 "weapon/snipe_rifle/snipe_rifle_laser.png": {
 "svg": "weapon/snipe_rifle/snipe_rifle_laser.svg",
 "mesh": "weapon/snipe_rifle/snipe_rifle_laser.wxm"
@@ -2290,6 +2370,10 @@
 "weapon/supertux/supertux.png": {
 "svg": "weapon/supertux/supertux.svg",
 "mesh": "weapon/supertux/supertux.wxm"
+},
+"weapon/syringe/syringe.png": {
+"svg": "weapon/syringe/syringe.svg",
+"mesh": "weapon/syringe/syringe.wxm"
 },
 "weapon/teleportation/teleportation.png": {
 "svg": "weapon/teleportation/teleportation.svg",

@@ -23,6 +23,7 @@ def drawings():
         ('weapon/flamethrower', 'objects/flamme.svgz', {'flame_bullet.png': '@39.52,8.19,16.97,20.41'}),
         # sprites drawn beside their weapon's icon, not stamped (areas found by
         # matching renders of the drawing's elements to the PNG)
+        ('weapon/airhammer', 'weapons/airhammer.svgz', {'airhammer.png': '@-21.85,15.23,18,30'}),
         ('weapon/anvil', 'weapons/anvil.svgz', {'anvil.png': '@70.35,3.33,92.29,62.81', 'anvil_launcher.png': '@20.97,58.92,10.06,17.17'}),
         ('weapon/baseball', 'weapons/baseball.svgz', {'baseball.png': '@59.92,3.14,29.89,5.91'}),
         ('weapon/bazooka', 'weapons/missile.svgz', {'missile.png': '@-0.27,11.22,34.36,11.6'}),
@@ -30,10 +31,12 @@ def drawings():
         ('weapon/construct', 'weapons/construct.svgz', {'construct_icon_mini.png': '@4.52,1.78,41.36,29.2', 'construct_spr.png': '@1.63,32.9,44.94,13.51'}),
         ('weapon/gnu', 'weapons/gnu.svgz', {'gnu.png': '@-75.3,52.5,187.57,37.37'}),
         ('weapon/gun', 'weapons/gun.svgz', {'gun_bullet.png': '@32.06,6.34,5.91,3.89'}),
+        ('weapon/m16', 'weapons/uzi.svgz', {'m16.png': '@60.67,-6.57,36.5,14.75'}),
         ('weapon/polecat', 'weapons/putois.svgz', {'polecat.png': '@2.7,78.3,51.42,24.66'}),
         ('weapon/shotgun', 'weapons/shotgun.svgz', {'shotgun.png': '@57.76,13.69,43.06,9.09'}),
         ('weapon/suicide', 'weapons/suicide.svgz', {'suicide.png': '@55.38,31.35,29.02,23.89'}),
         ('weapon/supertux', 'weapons/supertux.svgz', {'superman.png': '@46.34,35.75,45.8,37.27', 'supertux.png': '@53.16,7.64,37.51,22.46'}),
+        ('weapon/syringe', 'weapons/syringe.svgz', {'syringe.png': '@6.15,-18.69,37.75,14.75'}),
         ('weapon/teleportation', 'weapons/teleportation.svgz', {'teleportation.png': '@57.76,6.46,23.77,23.79'}),
         # the drops, one under each liquid (their stamps name the wrong ones)
         ('water/radioactive', 'water.svgz', {'radioactive_drop.png': '@0,197.06,7.86,9.45'}),
