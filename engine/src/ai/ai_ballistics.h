@@ -158,7 +158,8 @@ Outcome Push(const World& world, int fighter, float world_angle, float speed, in
 // Where a blasted or batted fighter lands, and how it hurts.
 Flight Knock(const World& world, int fighter, Vec speed, Work& work);
 // The same from another spot (where it will stand): a jump from there.
-Flight Knock(const World& world, int fighter, Vec from, Vec speed, Work& work, float gravity = 1);
+// `gravity`: its gravity factor then (0: as it is now).
+Flight Knock(const World& world, int fighter, Vec from, Vec speed, Work& work, float gravity = 0);
 // Damage a fighter takes falling `height` px from rest.
 int FallHurt(const World& world, float height);
 int FallDamage(const World& world, const Flight& f);

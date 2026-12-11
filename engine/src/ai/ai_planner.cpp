@@ -1687,13 +1687,13 @@ void Planner::Setups(int who)
       float before = std::fabs(e.pos.x - from.x);
       static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
       // No jump gets on: low gravity (LowGrav::p_Shoot, the jumper's alone) carries
-      // one further.
-      static const float kLowGravity = 0.4f;
-      std::vector<float> gravities(1, 1.f);
-      if (Usable(LOWGRAV))
+      // one further. Lit already (earlier this turn), every jump has it.
+      std::vector<float> gravities(1, 0.f); // as it is
+      bool lit = me.gravity < world.fighter_body.gravity_factor;
+      if (Usable(LOWGRAV) && !lit)
         gravities.push_back(kLowGravity);
       for (float gravity : gravities)
-      for (int j = 0; j < 3 && !(gravity < 1 && found); j++)
+      for (int j = 0; j < 3 && !(gravity > 0 && found); j++)
         for (bool right : { true, false }) {
           const World::JumpSpec& js = world.jumps[j];
           Flight f = Knock(world, who, from, LaunchSpeed(WorldAngle(right, js.angle), js.strength), work, gravity);
@@ -1706,7 +1706,7 @@ void Planner::Setups(int who)
           Plan p;
           p.actor = who; p.victim = goal;
           p.utility = advance - 0.5f + 0.005f * gain;
-          p.tactic = gravity < 1 ? "hop-lowgrav" : "hop";
+          p.tactic = gravity > 0 || lit ? "hop-lowgrav" : "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
           // From the end of a walk: walk there first (no worse off there either),
@@ -1716,7 +1716,7 @@ void Planner::Setups(int who)
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;
           else {
-            if (gravity < 1) { p.tool = LOWGRAV; p.Select(LOWGRAV).Fire(0); }
+            if (gravity > 0) { p.tool = LOWGRAV; p.Select(LOWGRAV).Fire(0); }
             p.Face(right).Jump(kJumps[j]);
           }
           Consider(p);
@@ -1944,12 +1944,14 @@ void Planner::Retreat(Plan& plan)
       float c = cost(end, drop, std::fabs(end.x - me.pos.x));
       if (c < best) best = c, to = end, jump = -1;
     }
-  // A jump from where it stands (the engine's own, unhurt).
+  // A jump from where it stands (the engine's own, unhurt), any low gravity gone
+  // with the weapon taken.
+  float gravity = plan.tool == LOWGRAV ? 0 : world.fighter_body.gravity_factor;
   static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
   for (int j = 0; j < 3; j++)
     for (bool right : { true, false }) {
       const World::JumpSpec& js = world.jumps[j];
-      Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch);
+      Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch, gravity);
       if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || f.pos.y > world.water_y - 40 ||
           f.time * 1000 > world.after_fire_ms)
         continue;

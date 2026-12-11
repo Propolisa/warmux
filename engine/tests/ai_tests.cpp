@@ -523,6 +523,12 @@ static void TestLowGrav() {
   for (const Step& s : p.steps) jumps |= s.kind == Step::JUMP;
   CHECK(p.tactic == "hop-lowgrav" && p.tool == LOWGRAV && jumps, "low gravity over the pit: %s", p.tactic.c_str());
   CHECK(p.impact.x > 500, "lands beyond it: %.0f", p.impact.x);
+  // Lit already, earlier in the turn: on over without lighting it again (that puts it out).
+  g.world.fighters[0].gravity = kLowGravity;
+  p = Think(g, 0);
+  jumps = false;
+  for (const Step& s : p.steps) jumps |= s.kind == Step::JUMP;
+  CHECK(p.tactic == "hop-lowgrav" && p.tool != LOWGRAV && jumps && p.impact.x > 500, "lit: %s to %.0f", p.tactic.c_str(), p.impact.x);
 }
 
 // The gnu and the polecat as captured from the engine (classic mode, default_objects.xml).

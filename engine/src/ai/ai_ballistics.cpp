@@ -1011,7 +1011,7 @@ Flight Knock(const World& world, int i, Vec from, Vec speed, Work& work, float g
   if (NearZero(m.vy)) m.vy = 0;
   Ballistics blown = world.fighter_body;
   blown.rebounds = true;
-  blown.gravity_factor *= gravity;
+  blown.gravity_factor = gravity > 0 ? gravity : c.gravity;
   m.b = &blown;
   m.self = i;
   m.max_time = 4;

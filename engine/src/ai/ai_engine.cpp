@@ -212,6 +212,7 @@ void Capture(World& w, const Team& team)
       f.alive = !c->IsDead();
       f.active = c->IsActiveCharacter();
       f.poisoned = c->IsDiseased() ? int(c->GetDiseaseDamage()) : 0;
+      f.gravity = c->GetGravityFactor().tofloat();
       f.traits = TraitsOf(*c);
       // The hand as the body has it now, mirrored for the other facing.
       Point2i rel;
@@ -228,7 +229,8 @@ void Capture(World& w, const Team& team)
       if (f.alive) {
         info.alive++;
         info.energy += f.energy;
-        w.fighter_body = BodyOf(*c);
+        if (!f.active) // as the body is, not under the low gravity the active one may have lit
+          w.fighter_body = BodyOf(*c);
       }
       w.fighters.push_back(f);
     }
