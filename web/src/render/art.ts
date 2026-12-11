@@ -1,7 +1,8 @@
 // The world's vector art (docs/ARCHITECTURE.md "World art: SVG and meshes"):
 // manifest.json lists the images that have a mesh, each a gzipped WXM1 file
-// read here into what a backend draws. Fetched on first use; until a mesh
-// is ready (or where there is none) the original image is drawn.
+// read here into what a backend draws. Fetched on first use and read in a
+// worker (art-worker.ts); until a mesh is ready (or where there is none) the
+// original image is drawn.
 
 /** Vertex attributes, VERTEX_FLOATS each: x, y (image px); its paint's type, spread, ramp row, texture; a c e; b d f; fx fy fr. */
 export const VERTEX_FLOATS = 15
@@ -26,26 +27,46 @@ export type Run = { first: number; count: number; texture: number; uses?: Float3
 export class WorldArt {
   private manifest: Promise<Record<string, { mesh?: string }>>
   private meshes = new Map<string, MeshData | null>() // null: loading or none
+  private worker: Worker | null = null // where they are read (art-worker.ts), if it can be
+  private asked = new Map<number, (mesh: MeshData | null) => void>()
+  private asking = 0
 
   constructor(private base: URL) {
     this.manifest = fetch(new URL('manifest.json', base)).then((r) => (r.ok ? r.json() : {}), () => ({}))
+    try {
+      this.worker = new Worker(new URL('./art-worker.ts', import.meta.url), { type: 'module' })
+      this.worker.onmessage = (e: MessageEvent<{ id: number; mesh: MeshData | null }>) => { this.asked.get(e.data.id)?.(e.data.mesh); this.asked.delete(e.data.id) }
+      this.worker.onerror = () => { this.worker = null; for (const done of this.asked.values()) done(null); this.asked.clear() }
+    } catch { this.worker = null }
   }
 
-  /** The mesh of the image at `path` (under engine/data), once loaded; loads it on first call. */
-  mesh(path: string): MeshData | null {
+  /** The mesh of the image at `path` (under engine/data), once loaded; loads it on first call (`flat`: flattened). */
+  mesh(path: string, flat = false): MeshData | null {
     if (!this.meshes.has(path)) {
       this.meshes.set(path, null)
       this.manifest.then(async (m) => {
         const file = m[path]?.mesh
         if (!file) return
-        const r = await fetch(new URL(file, this.base))
-        if (!r.ok || !r.body) return
-        const data = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-        this.meshes.set(path, await parse(data))
+        const url = new URL(file, this.base).href
+        const mesh = this.worker ? await this.ask(url, flat) : null
+        this.meshes.set(path, mesh ?? (await load(url, flat))) // (no worker, or it failed: here)
       }).catch((e) => console.warn('[warmux] no art for', path, e))
     }
     return this.meshes.get(path) ?? null
   }
+
+  private ask(url: string, flat: boolean) {
+    const id = this.asking++
+    return new Promise<MeshData | null>((done) => { this.asked.set(id, done); this.worker!.postMessage({ id, url, flat }) })
+  }
+}
+
+/** A mesh file (gzipped WXM1) fetched and read, `flat`: flattened. */
+export async function load(url: string, flat: boolean): Promise<MeshData> {
+  const r = await fetch(url)
+  if (!r.ok || !r.body) throw new Error(`${r.status}`)
+  const mesh = await parse(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+  return flat ? flatten(mesh) : mesh
 }
 
 /** A WXM1 file's contents. */
@@ -132,6 +153,65 @@ export function read(buffer: ArrayBuffer): Omit<MeshData, 'textures'> & { images
     ;[4, 6, 8, 5, 7, 9, 10, 11, 12].forEach((j, k) => (out[o + 6 + k] = paint[p + j])) // a c e, b d f, fx fy fr
   }
   return { frames: frameList, vertices: out, indices: index, paints, ramps: ramps(paint, paints, stopList), images }
+}
+
+/**
+ * The mesh with its motifs' uses drawn out: each use's triangles copied, moved
+ * into place (their paints still in motif space), in the order they are drawn;
+ * then each frame's runs one per texture. Many uses between a frame's own
+ * triangles are many draws; drawn out, a frame is a draw per texture.
+ */
+export function flatten(data: MeshData): MeshData {
+  const v = data.vertices, n = v.length / VERTEX_FLOATS, from = data.indices
+  // each use of a run: its vertices copied once (`seen`: the use that last copied a vertex, `as`: its copy)
+  const seen = new Int32Array(n).fill(-1), as = new Uint32Array(n)
+  let copies = 0, triangles = 0, use = 0
+  for (const { runs } of data.frames)
+    for (const run of runs) {
+      const uses = run.uses ? run.uses.length / 6 : 1
+      triangles += run.count * uses
+      if (run.uses) for (let u = 0; u < uses; u++, use++) for (let t = run.first; t < run.first + run.count; t++) if (seen[from[t]] !== use) { seen[from[t]] = use; copies++ }
+    }
+  const vertices = new Float32Array(v.length + copies * VERTEX_FLOATS), indices = new Uint32Array(triangles)
+  vertices.set(v)
+  seen.fill(-1)
+  let count = n, at = 0
+  use = 0
+  const frames = data.frames.map(({ box, runs }) => {
+    const first = at
+    for (const run of runs) {
+      if (!run.uses) { indices.set(from.subarray(run.first, run.first + run.count), at); at += run.count; continue }
+      for (let u = 0; u < run.uses.length; u += 6, use++) {
+        const [a, b, c, d, e, f] = run.uses.subarray(u, u + 6), det = a * d - b * c || 1
+        const [ia, ib, ic, id, ie, iff] = [d / det, -b / det, -c / det, a / det, (c * f - d * e) / det, (b * e - a * f) / det]
+        for (let t = run.first; t < run.first + run.count; t++) {
+          const k = from[t]
+          if (seen[k] !== use) {
+            seen[k] = use
+            as[k] = count
+            const o = count++ * VERTEX_FLOATS
+            vertices.set(v.subarray(k * VERTEX_FLOATS, (k + 1) * VERTEX_FLOATS), o)
+            const x = vertices[o], y = vertices[o + 1]
+            vertices[o] = a * x + c * y + e; vertices[o + 1] = b * x + d * y + f
+            // its paint in motif space: u = U · (x, y, 1) becomes U · use⁻¹ (alike v)
+            for (const r of [o + 6, o + 9]) {
+              const [pa, pc, pe] = [vertices[r], vertices[r + 1], vertices[r + 2]]
+              vertices[r] = pa * ia + pc * ib; vertices[r + 1] = pa * ic + pc * id; vertices[r + 2] = pa * ie + pc * iff + pe
+            }
+          }
+          indices[at++] = as[k]
+        }
+      }
+    }
+    const own: Run[] = [] // a run per texture
+    for (let t = first; t < at; t += 3) {
+      const o = indices[t] * VERTEX_FLOATS, texture = vertices[o + 2] === 3 ? vertices[o + 5] : -1, last = own.at(-1)
+      if (last && last.texture === texture) last.count += 3
+      else own.push({ first: t, count: 3, texture })
+    }
+    return { box, runs: own }
+  })
+  return { ...data, frames, vertices, indices }
 }
 
 // Each paint's stops as a ramp row, interpolated in sRGB, premultiplied (as browsers draw SVG gradients).
