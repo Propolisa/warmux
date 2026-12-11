@@ -423,7 +423,7 @@ bool DetonateNearCommand::Execute()
   const PhysicalObj* walker = watch.Find();
   if (!walker)
     return watch.Spent(now, start);
-  bool near = !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < 40;
+  bool near = !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < ai::kWalkerNear;
   if (!set_off && (near || now - start >= duration)) {
     SetOff();
     set_off = true;

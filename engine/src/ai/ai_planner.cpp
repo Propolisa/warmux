@@ -1045,27 +1045,36 @@ void Planner::Walker(int who, Tool t)
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e))
       continue;
-    float d = me.pos.Dist(e.pos);
     bool right = e.pos.x >= me.pos.x;
-    // They hop along the ground: 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, for
-    // their fuse (RandomSync's ranges).
-    Vec end;
-    float drop;
-    float hops = (t == GNU ? 3.5f : 1.5f) * kPixelPerMeter * (spec.timeout > 0 ? spec.timeout : 15);
-    if (d > hops || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
+    // They hop along the ground: 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, at
+    // random, at most every 0.6 s (gnu) or 0.4 (polecat), for their fuse
+    // (RandomSync's ranges, TIME_BETWEEN_REBOUND). Too far at the best hops: no
+    // need to look; else it must get there at its middling hops and its slowest.
+    float slow = t == GNU ? 2.f : 1.f, fast = t == GNU ? 5.f : 2.f, pause = t == GNU ? 0.6f : 0.4f;
+    float fuse = spec.timeout > 0 ? spec.timeout : 15;
+    if (me.pos.Dist(e.pos) > fast * kPixelPerMeter * fuse + 200)
       continue;
     float angle = std::min(-spec.min_angle, std::max(-spec.max_angle, -0.5f));
-    work.Spend(int(d / 4));
-    Outcome o = Explode(world, e.pos, spec.blast, work);
+    float strength = spec.max_strength * 0.4f;
+    Flight f;
+    bool there = true;
+    for (float hop : { (slow + fast) / 2, slow })
+      if (there) {
+        f = Hopping(world, spec, who, right, angle, strength, hop, pause, e.pos, kWalkerNear, work);
+        there = f.end == Flight::TIMEOUT && f.pos.Dist(e.pos) < kWalkerNear;
+      }
+    if (!there)
+      continue;
+    Outcome o = Explode(world, f.pos, spec.blast, work);
     for (Harm& h : o.harm) { h.damage = int(h.damage * 0.75f); h.killed = h.killed && h.drowned; }
     // Set off next to it, the polecat farts every half second till its fuse: a
     // whiff poisons anyone for good, 5 a turn (PolecatFart::Refresh); say half
     // the time within its blast's range.
     if (t == POLECAT)
       for (size_t k = 0; k < world.fighters.size(); k++) {
-        const Fighter& f = world.fighters[k];
-        if (f.alive && !f.poisoned && f.pos.Dist(e.pos) < spec.blast.range)
-          o.Add(world, int(k), PoisonWorth(5, 0, f.energy) / 2, false);
+        const Fighter& c = world.fighters[k];
+        if (c.alive && !c.poisoned && c.pos.Dist(f.pos) < spec.blast.range)
+          o.Add(world, int(k), PoisonWorth(5, 0, c.energy) / 2, false);
       }
     Plan plan;
     plan.actor = who;
@@ -1073,7 +1082,8 @@ void Planner::Walker(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = "walker";
-    plan.Select(t).Face(right).Aim(angle).Fire(spec.max_strength * 0.4f).DetonateNear(int(i), std::min(world.LastMoveMs(), spec.timeout > 0 ? spec.timeout * 1000 + 500 : 8000.f));
+    plan.impact = f.pos;
+    plan.Select(t).Face(right).Aim(angle).Fire(strength).DetonateNear(int(i), std::min(world.LastMoveMs(), f.time * 1000 + 1000));
     Consider(plan);
   }
 }
