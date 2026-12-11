@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="1982" viewBox="0 0 3000 1982"><defs><pattern id="p" patternUnits="userSpaceOnUse" width="3000" height="1982"><image href="sky.png" width="3000" height="1982"/></pattern></defs><path d="M 0,991 l 0,991 l 1500,0 l 1500,0 l 0,-991 l 0,-991 l -1500,0 l -1500,0 l 0,991 z" fill="url(#p)"/></svg>

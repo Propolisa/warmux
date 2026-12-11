@@ -1,5 +1,5 @@
 """The artists' drawings (data-src/) -> web/art/vector/source/<path>.svg."""
-import glob, os
+import glob, gzip, hashlib, os, re, subprocess, tempfile
 from PIL import Image
 from .config import ART, DATA, DRAWINGS
 from .inventory import world_images
@@ -57,6 +57,43 @@ def drawings():
 MAPS = [
     ('map/bankiz', 'maps/bankiz.svgz', {'sky.jpg': '@0,0,900,666.66663#^sky$', 'bankiz.png': '@59.6,146.6,780,520#^map$',
                                         'flocon.png': '@870.1,14.1,14.6,14.6#^wind'}),
+    ('map/birds', 'maps/birds(kablam_openclipart).svgz', {
+        'sky_layer-0.jpg': '@0,0,2500,1500#^Ciel', 'sky_layer-1.png': '@0,0,2500,1500#^iles',
+        'sky_layer-2.png': '@0,0,2500,1500#^Soleil', 'one_layer_sky.jpg': '@0,0,2500,1500#^(Ciel|iles|Soleil)',
+        'map.png': '@0,0,2500,1500#^map', 'particule.png': ''}),
+    ('map/champignon', 'maps/champignon.svgz', {'sky.jpg': '@0,0,2000,1500#^fond$', 'background.png': '@150.4,388.2,1626,1112#^iles$'}),
+    ('map/country', 'maps/Country/BougnatLad.svgz', {'sky.jpg': '@0,0,2771,2000#^Ciel$', 'map.png': '@0,500,2770,1500#^Decors$'}),
+    ('map/easterisland', 'maps/easterisland.svgz', {'sky.jpg': '@0,0,3000,2200#^sky$', 'map.png': '@227.7,466,2519,1734#^map$'}),
+    ('map/halloween', 'maps/halloween.svgz', {'sky.jpg': '@0,0,2000,1500#^sky$', 'map.png': '@72.6,75.1,1860.7,1425.3#^map$'}),
+    ('map/ninja', 'maps/ninja.svgz', {
+        **{f'sky_layer-{i}.{"jpg" if i == 0 else "png"}': f'@0,0,2500,1500.17#^{n}' for i, n in enumerate(['ciel', 'back2', 'back1', 'jardin', 'soleil', 'nuages'])},
+        'one_layer_sky.jpg': '@0,0,2500,1500.17#^(ciel|back|jardin|soleil|nuages)', 'map.png': '#^map', 'particule.png': ''}),
+    ('map/arcaderoom', 'maps/arcaderoom.svgz', {'background.jpg': '@0,0,3800,1291#^ponizej$', 'map.png': '@14.7,62.2,3737,1291#^map$'}),
+    ('map/frog', 'maps/frog.svgz', {'sky.jpg': '@-450.95,-784.98,4301.9,2184.98#^Sky$', 'map.png': '@0,0,3400,1400#^Map$'}),
+    ('map/farm', 'maps/farm.svgz', {
+        'sky_layer-0.jpg': '@0,0,4450,2400#^Sky', 'sky_layer-1.png': '@-39.65,-104.19,4598.42,2714.6#^Nuages',
+        'sky_layer-2.png': '@0,0,4450,2400#^Montagnes fond', 'sky_layer-3.png': '@0,0,4450,2400#^Montagnes \\(',
+        'one_layer_sky.jpg': '@0,0,4450,2400#^(Sky|Nuages|Montagnes)', 'map.png': '@602.2,1000.4,3350,1400#^Map', 'particule.png': ''}),
+    ('map/goodandevil', 'maps/goodandevil.svgz', {'sky.jpg': '@0,0,2666.67,2000#^sky$', 'goodandevil.png': '@246.2,439.4,2104,1560#^map$'}),
+    ('map/lonely_island', 'maps/lonelyisland.svgz', {'sky.jpg': '@-308.9,-774.5,3600,2000#^Background$', 'map.png': '@0,0,3000,1500#^Map$', 'wind_particules.png': '@-380.4,1600.4,49,49#^Wind'}),
+    ('map/montagnes', 'maps/montagnes.svgz', {'sky.jpg': '@0,0,3000,2000#^sky$', 'map.png': '@0,0,3000,2000#^map$'}),
+    ('map/snow', 'maps/snow.svgz', {'one_layer_sky.jpg': '@0,0,4450,2400#^Sky', 'map.png': '@577.6,577.8,3293.2,1822.1#^Map'}),
+    ('map/chess', 'maps/chess.svgz', {
+        'sky.jpg': '@0,0,997.14,448.56#^(arriere plan|fond|fond - objets|fond-1)$', 'sky0.png': '@0,0,997.14,448.56#^arriere plan$',
+        'sky1.png': '@0,0,997.14,448.56#^(fond|fond - objets|fond-1)$', 'map.png': '@33.23,-2.23,997.21,448.69#^Map$'}),
+    ('map/construction', 'maps/construction.svgz', {  # its sky and Sky0 are painted, not drawn there
+        'sky1.png': '@9.52,-16.54,2183.86,1237.71#^Sky1$', 'sky2.png': '@15.43,-79.03,2183.84,1237.29#^Sky2$',
+        'map.png': '@141.92,288.53,2035.68,879.17#^Map$'}),
+    ('map/cheese', 'maps/emmental.svgz', {'sky.jpg': '@0,0,3000,2200#!@^g12335$'}),  # its cheese is another map's
+    ('map/greehills', 'maps/greenhills.svgz', {'greenhills.png': '@120.1,0.05,2086.58,1700.74#!@^rect4944$'}),  # less its sky tint
+    ('map/wildwestdv', 'maps/wildwestdv.svgz', {'map.png': '@137.09,236.51,2177.49,1263.53'}),
+    ('map/qingqong', 'maps/qingqong.svgz', {'qingqong.png': '@236.04,238.14,2079.78,1462.22#@^g2404$'}),
+    ('map/pumpkins', 'maps/pumpkins.svgz', {'sky.jpg': '@5.83,-74.88,2805.3,1502.46#@^g3144$', 'map.png': '@97.36,427.56,2669.13,1071.92#@^g2712$'}),
+    ('map/aquarium', 'maps/aquarium.svgz', {'background.png': '@-421.14,-440.29,1806.79,1531.21#^(?!fond$)'}),  # the water is a picture
+    ('map/prehistorik', 'maps/prehistorik.sk', {'fond.jpg': '@20,101.89,560,460#^Fond$',
+                                                 'prehistorik.png': '@-9.32,125.82,640.4,430.78#^(Dinos|Terre|Fossiles)$'}),
+    ('map/pirates', 'maps/Pirates/pirates_level.svgz', {'pirates.png': '@-223.1,-19.68,1997.44,1298.43#^'}),  # no layers
+    ('map/oktopus', 'maps/oktopus.svgz', {'sky.jpg': '@0,0,2500,1600#^sky$', 'map.png': '@132.8,341.7,2265,1258#^map$', 'bulle.png': ''}),
 ]
 
 
@@ -72,8 +109,37 @@ def cut(filters=()):
         pngs = [p for p in sorted(glob.glob(f'{DATA}/{folder}/*.*')) if os.path.relpath(p, DATA) in world and _area(p) > 4
                 and (os.path.basename(p) in areas if named else p.endswith('.png'))]
         args = [f'{os.path.basename(p)}={"x".join(map(str, Image.open(p).size))}{areas.get(os.path.basename(p), "")}' for p in pngs]
-        done = node('svg-cut.mjs', drawing, os.path.join(ART, 'source', folder), *args).split()
+        done = node('svg-cut.mjs', _svg_of(drawing) if named else drawing, os.path.join(ART, 'source', folder), *args).split()
         print(f'{folder}: {" ".join(done) or "nothing"} cut from {os.path.relpath(drawing, DRAWINGS)}', flush=True)
+
+
+def _svg_of(drawing):
+    """A drawing svg-cut can read: a Sketch (.sk) one converted (sk2svg), cached by content."""
+    if not drawing.endswith('.sk'):
+        return _text_as_paths(drawing)
+    from .sk2svg import convert
+    data = open(drawing, 'rb').read()
+    out = os.path.join(tempfile.gettempdir(), 'worldart-sk', hashlib.sha1(data + open(__file__.replace('cut.py', 'sk2svg.py'), 'rb').read()).hexdigest()[:16] + '.svg')
+    if not os.path.exists(out):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        open(out, 'w').write(convert(data.decode('latin-1')))
+    return out
+
+
+def _text_as_paths(drawing):
+    """The drawing with its text (sign lettering, clock numerals) turned into
+    glyph outlines by Inkscape, with the fonts at hand (svg-cut drops the text
+    elements left, as notes): a copy, cached by content; the drawing itself if
+    it has none."""
+    data = open(drawing, 'rb').read()
+    if not re.search(rb'<(text|flowRoot)\b', gzip.decompress(data) if data[:2] == b'\x1f\x8b' else data):
+        return drawing
+    out = os.path.join(tempfile.gettempdir(), 'worldart-text', hashlib.sha1(data).hexdigest()[:16] + '.svg')
+    if not os.path.exists(out):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        subprocess.run(['inkscape', '--export-text-to-path', '--export-type=svg', f'--export-filename={out}', drawing],
+                       check=True, capture_output=True)
+    return out
 
 
 def _area(p):

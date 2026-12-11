@@ -1,5 +1,6 @@
 """Comparison pictures: per image, the original enlarged next to the vector
 art; and pages of them for review (at most SHEET_HEIGHT tall)."""
+import os
 import numpy as np
 from PIL import Image, ImageDraw
 from .config import SHEET_HEIGHT
@@ -78,7 +79,7 @@ def pages(rows, path):
                 for p in page:
                     sheet.alpha_composite(p, (0, y))
                     y += p.height
-                name = path.replace('.png', f'-{len(out) + 1}.png')
+                name = f'{os.path.splitext(path)[0]}-{len(out) + 1}.png'  # the suffix only: a folder may hold '.png'
                 sheet.convert('RGB').save(name)
                 out.append(name)
             page, height = [], 0

@@ -188,6 +188,14 @@ function extract () {
       for (const k of el.children) visit(k, op, clips, pm && m, group)
       return
     }
+    if (el.localName === 'image') {  // an embedded picture: its box, painted with it (as a picture-filled rect)
+      if (st.visibility !== 'visible' || !m) return
+      const x = num(el, 'x') || 0, y = num(el, 'y') || 0, w = num(el, 'width'), h = num(el, 'height')
+      if (!(w > 0 && h > 0)) return
+      shapes.push({ d: `M${x} ${y}h${w}v${h}h${-w}z`, m, fill: { img: el.getAttribute('href') || el.getAttribute('xlink:href'), im: [w, 0, 0, h, x, y], a: 1, own: true },
+        stroke: null, sw: 0, join: 'miter', cap: 'butt', miter: 4, rule: 'nonzero', op, clips, blur: blurOf(st), group, dash: null, dashoff: 0 })
+      return
+    }
     const d = pathData(el)
     if (d === undefined) { skipped[el.localName] = (skipped[el.localName] || 0) + 1; return }
     if (st.visibility !== 'visible' || !m) return
@@ -201,7 +209,9 @@ function extract () {
       dash: st.strokeDasharray === 'none' ? null : st.strokeDasharray.split(/[ ,]+/).map(parseFloat), dashoff: parseFloat(st.strokeDashoffset) || 0 })
   }
   visit(svg, 1, [])
-  return { w: svg.width.baseVal.value, h: svg.height.baseVal.value, shapes, skipped }
+  // data-blur on the root: the layer was exported blurred (a depth cue) by that many px; drawn as
+  // the picture itself, the blur recorded so that a renderer may blur it natively instead
+  return { w: svg.width.baseVal.value, h: svg.height.baseVal.value, shapes, skipped, blur: parseFloat(svg.getAttribute('data-blur')) || 0 }
 }
 
 const browser = await chromium.launch()

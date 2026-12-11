@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageFilter
-from .config import BLOCK, COLOUR, FILL, FLAT, MAJOR, SHAPE, STREAK
+from .config import BLOCK, COLOUR, FILL, FLAT, MAJOR, SHAPE, SOLID, STREAK
 from .node import node_json
 
 
@@ -59,6 +59,16 @@ def close(orig, mine, coherent=True):
     where a pixel is a feature; not for enlarged pictures)."""
     shape, colour, blocks = compare(orig, mine)
     return shape >= SHAPE and colour <= COLOUR and not (coherent and blocks), shape, colour, blocks
+
+
+def solid_errors(orig, mine):
+    """Pixels in solid regions of error (SOLID x SOLID or more, all off by more than
+    BLOCK): a shape lost, a band missing, a flat fill where the original ramps. Edges
+    and specks do not make one; nothing accepted excuses one."""
+    o, t = _premultiplied(orig), _premultiplied(mine)
+    lo, hi = (o + _window(o, np.min)) / 2, (o + _window(o, np.max)) / 2
+    e = np.maximum(0, np.maximum(lo - t, t - hi)).max(2) > BLOCK
+    return int(ndimage.binary_opening(e, np.ones((SOLID, SOLID))).sum())
 
 
 def major_differences(orig, mine):

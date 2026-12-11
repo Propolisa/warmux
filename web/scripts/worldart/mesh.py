@@ -204,9 +204,9 @@ def _rgba8(c, op):
     return [int(round(c[0])), int(round(c[1])), int(round(c[2])), int(round(min(1, max(0, c[3] * op)) * 255))]
 
 
-def _webp(img, quality=90):
+def _webp(img, quality=90, lossless=False):
     buf = io.BytesIO()
-    img.save(buf, 'WEBP', quality=quality, method=6)
+    img.save(buf, 'WEBP', quality=100 if lossless else quality, method=6, lossless=lossless, exact=lossless)
     return buf.getvalue()
 
 
@@ -297,8 +297,9 @@ def _solid(p):
 class Paints:
     """The paint table and the stops and textures it refers to (WXM1)."""
 
-    def __init__(self):
+    def __init__(self, lossless=False):
         self.rows, self.stops, self.textures, self.index = [], [], [], {}
+        self.lossless = lossless  # pictures as lossless WebP (a blurred layer: lossy steps show in its smooth ramps)
 
     def _add(self, row, stops, texture=None):
         if texture is not None:
@@ -355,7 +356,9 @@ class Paints:
                 img = _masked(img, a)
                 x0, y0, x1, y1 = a.bounds
                 bx0, by0, bx1, by1 = max(0, int(x0) - 2), max(0, int(y0) - 2), min(W, math.ceil(x1) + 2), min(H, math.ceil(y1) + 2)
-        img = _edge_from_mesh(img.crop((bx0, by0, bx1, by1)))
+        img = img.crop((bx0, by0, bx1, by1))
+        if not (self.lossless or p.get('own')):  # a blurred layer's soft alpha, or an embedded
+            img = _edge_from_mesh(img)          # picture's own, is its paint; a traced layer's edge is the mesh's
         step = MAX_TEXTURE - 2  # tiles carry a 1 px border copied from their neighbours
         out = []
         for ty in range(by0, by1, step):
@@ -364,7 +367,7 @@ class Paints:
                 row = [0.0] * 16
                 row[0], row[4:10] = 3, _mul([1, 0, 0, 1, -x0, -y0], to_px)
                 tile = img.crop((x0 - bx0, y0 - by0, x1 - bx0, y1 - by0))
-                pi = self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(tile))
+                pi = self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(tile, lossless=self.lossless))
                 part = None
                 if bx1 - bx0 > step or by1 - by0 > step:
                     box = shapely.box(tx / W, ty / H, min(bx1, tx + step) / W, min(by1, ty + step) / H)
@@ -393,7 +396,7 @@ def triangulate(poly, tol):
 def build(doc, frames, tol):
     """svg-shapes.mjs output of one SVG, the image's frames [(x, y, w, h)], the
     curve tolerance in image pixels -> Mesh."""
-    paints = Paints()
+    paints = Paints(lossless=bool(doc.get('blur')))
     regions = []  # (area in image px, paint) in paint order
     run = []  # blurred shapes in a row under the same clips: one texture, its outline their hulls'
     seen = shapely.union_all([shapely.box(x, y, x + w, y + h) for x, y, w, h in frames])
@@ -453,6 +456,8 @@ class Mesh:
             cover = shapely.Polygon()  # opaque regions above
             out = []
             for area, pi in reversed(regions):
+                if not area.is_valid:  # a self-touching region GEOS cannot cut
+                    area = _polygonal(shapely.make_valid(area))
                 a = shapely.intersection(area, cell)
                 if not cover.is_empty:
                     a = shapely.difference(a, cover)

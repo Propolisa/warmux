@@ -28,6 +28,7 @@ MAX_TEXTURE = 2048  # mesh: largest texture side (low-end GPUs); larger pictures
 SHAPE = 0.97
 COLOUR = 0.02
 BLOCK = 0.1
+SOLID = 10  # check.solid_errors(): a region of error this many pixels across fails, accepted or not
 # ... and a mesh no group of at least STREAK pixels where its SVG is flat and it is off
 # by FLAT more than around it (a line across a fill) or by more than FILL (a lost fill):
 # check.streaks().
