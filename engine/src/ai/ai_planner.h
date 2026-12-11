@@ -206,6 +206,10 @@ float JetpackMs(const World& world, float px);
 inline float JetpackCruise(Vec from, Vec to) { return std::min(from.y, to.y) - 20; }
 // The body clears that way (its sides and head), through open air.
 bool JetpackClear(const World& world, const Fighter& me, Vec to);
+// A girder (the construct sprite, kGirderW by kGirderH flat) is laid only where its
+// whole box (w by h as turned) is clear of ground, characters and objects (ai_reach.cpp).
+extern const float kGirderW, kGirderH;
+bool GirderRoom(const World& world, Vec centre, float w, float h);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);
