@@ -577,7 +577,7 @@ suggests a random one (`wobbly-banana-bazooka-4821…`, 40 bits).
 | WS `/host/<room>?version=<v>&locked=0\|1`  | create a room (409 taken, 429 over the per-IP limit); `&token=` takes over one its host left |
 | WS `/join/<room>`                         | join (404 if missing)                                   |
 | WS `/rooms`                               | the room list, pushed on every change (use this in UIs) |
-| GET `/rooms`                              | `[{name, version, locked, players}]`, CORS-open         |
+| GET `/rooms`                              | `[{name, version, locked, players, running, seats}]`, CORS-open |
 | GET `/healthz`                            | `ok`                                                    |
 
 Every peer first receives the text `{"type":"welcome", iceServers,
@@ -964,10 +964,14 @@ on the Durable Object as paused (`players` online of `seats`, a few storage
 writes per change, no duration while hibernating: within the free-plan
 budget above), and the first one back hosts it again from its replay.
 
-**Room list.** For a running match the list should show it as running,
-joinable while a team slot is free, and how many are online of how many seats
-(planned: the host reports `{running, seats}` with a status frame on its
-relay socket).
+**Room list.** The host tells the relay its match's state, the only text
+message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`
+from `Away::Report` when it changes, again each time it hosts the room): a
+running match is listed as "2 / 3 online, playing" (`players` connected of
+its `seats`: players present or away, and those gone whose teams the AI
+plays). On the Durable Object a status costs one request and one list update,
+sent only on change. Joinable while a team slot is free once joining a
+running match is built.
 
 **Status.** Built: the precedence table (`Away::ai`, the players' own
 choice, `GRACE_MS`), the AI runner and its succession (`Away::Runs`,
@@ -975,9 +979,13 @@ choice, `GRACE_MS`), the AI runner and its succession (`Away::Runs`,
 players' teams kept for the AI (`Away::Keeps`, `Game::AbandonLeftTeams`),
 kicked ones never (`Away::Kicked`). `scripts/web-net-smoke.mjs` pauses a
 guest that chose a stand-in: after the grace, the host's AI plays its turn,
-and back, it plays the next. Planned (design above, not built yet): joining
-a running match, returning after leaving with a seat token, host
-continuation, durable paused rooms and the running state in the room list.
+and back, it plays the next; the room list shows its match running. Also
+checked by hand (a scratch script on the same helpers): a host hiding its
+page with the room's option on, its guest's AI playing for it, then both
+playing on in sync; a guest closing its tab, the host's AI playing its team
+on. Planned (design above, not built yet): joining a running match,
+returning after leaving with a seat token, host continuation and durable
+paused rooms.
 
 ## Computer opponent (`engine/src/ai/`)
 
