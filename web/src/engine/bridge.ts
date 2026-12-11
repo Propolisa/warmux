@@ -38,7 +38,8 @@ export type PlayerKind = 'human' | 'ai' | 'ai_dumb' | 'ai_strong'
 export interface TeamSetup { id: string; player: PlayerKind; characters: number; name: string; group: number }
 /** `nickname`: the player's name for the others (the engine's default player and team player names);
  *  `password`: the room's key (invite.ts roomKey), never the password typed. */
-export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string }
+/** `seat`: this player's token for the room (invite.ts seatToken): a running game takes it back to its teams. */
+export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string; seat?: string }
 /** The network lobby (web/lobby.cpp, NetworkMenu): `master` starts the game and
  *  picks the map and `mode` with its `rules`; a client validates (`waiting` until the master starts).
  *  `teams`: every player's teams; `choices`: the teams one may switch to;

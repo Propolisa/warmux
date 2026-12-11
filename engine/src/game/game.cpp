@@ -56,6 +56,7 @@
 #include "menu/results_menu.h"
 #include "menu/network_menu.h"
 #include "network/away.h"
+#include "network/seat.h"
 #include "network/network.h"
 #include "network/randomsync.h"
 #include "network/network_server.h"
@@ -154,7 +155,8 @@ void Game::InitEverything()
 
   std::cout << "o " << _("Initialisation") << std::endl;
   GameTime::GetInstance()->Reset();
-  if (!Replay::GetConstInstance()->IsPlaying())
+  bool joining = Seat::Joining(); // a running game: its history is queued (network/seat.h)
+  if (!Replay::GetConstInstance()->IsPlaying() && !joining)
     ActionHandler::GetInstance()->DropFrames(); // the last game's
 
   // initialize gaming data
@@ -222,7 +224,9 @@ void Game::InitEverything()
   cfg->SetSoundEffects(enable_sound);
 
   // Waiting for others players
-  if (!Network::GetInstance()->IsLocal()) {
+  if (joining) {
+    Seat::Started();
+  } else if (!Network::GetInstance()->IsLocal()) {
     std::cout << "o " << _("Waiting for remote players") << std::endl;
     loading_screen.StartLoading(5, "network_icon", _("Network"));
     WaitForOtherPlayers();
@@ -258,10 +262,6 @@ void Game::InitGameData_RePlay()
 
 void Game::InitGameData_NetGameMaster()
 {
-  if (Network::GetInstance()->IsServer()) {
-    Network::GetInstanceServer()->RejectIncoming();
-  }
-
   RandomSync().InitRandom();
 
   SendGameMode();

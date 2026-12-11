@@ -30,6 +30,7 @@
 #include "map/wind.h"
 #include "menu/network_menu.h"
 #include "network/away.h"
+#include "network/seat.h"
 #include "network/net_error_msg.h"
 #include "network/chat.h"
 #include "network/network.h"
@@ -836,6 +837,7 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
   net.address = relay.empty() ? net.room : relay + "/" + net.room;
   net.password = Str(json, "network.password");
   net.nickname = Str(json, "network.nickname");
+  Seat::SetMine(Str(json, "network.seat")); // this player's for this room: it comes back to its teams with it
   net_quit = false;
   game_requested = true;
 }

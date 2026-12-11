@@ -30,6 +30,7 @@
 #include "graphic/surface.h"
 #include "weapon/crosshair.h"
 #include "weapon/weapon.h"
+#include <WARMUX_team_config.h>
 
 #define NO_AI_NAME       "none"
 #define DEFAULT_AI_NAME  "default"
@@ -115,6 +116,7 @@ public:
   // Manage number of characters
   void SetNbCharacters(uint howmany) { nb_characters = howmany; }
   uint GetNbCharacters() const { return nb_characters; }
+  ConfigTeam GetConfig() const { return { m_id, m_player_name, nb_characters, ai_name, group }; }
 
   // Switch to next worm.
   void NextCharacter(bool new_turn = false);
@@ -216,6 +218,7 @@ public:
   void PushCustomCharactersNamesIntoAction(Action *a) const;
 
   void Abandon() { abandoned = true; }
+  void Reclaim() { abandoned = false; } // its player is back (network/away.h, Reseated)
   bool IsAbandoned() { return abandoned; }
   // Its turns are skipped while it sits out; frame-bound (Action_Player_Away)
   void SitOut(bool value) { sits_out = value; }

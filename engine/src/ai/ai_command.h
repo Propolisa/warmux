@@ -199,17 +199,26 @@ public:
   virtual bool Execute();
 };
 
-// Walks until x is reached, the way is blocked or time runs out.
+// A move's progress toward its goal: stalled once the distance has not shrunk
+// by a couple of pixels for half a second of game time, whatever blocks it.
+class Progress
+{
+  float best;
+  uint since;
+public:
+  Progress() : best(1e9f), since(0) { }
+  bool Stalled(uint now, float distance);
+};
+
+// Walks until x is reached, or the walk stalls (a wall, a fighter, anything).
 class WalkToCommand : public AICommand
 {
   const float target_x;
   LRDirection direction;
   bool started;
-  uint deadline, progress_time;
-  int last_x;
+  Progress progress;
 public:
-  WalkToCommand(float x) : target_x(x), direction(DIRECTION_RIGHT), started(false),
-                           deadline(0), progress_time(0), last_x(0) { }
+  WalkToCommand(float x) : target_x(x), direction(DIRECTION_RIGHT), started(false) { }
   virtual bool Execute();
 };
 
@@ -301,10 +310,15 @@ class FlyToCommand : public AICommand
   Point2i target;
   int push;            // the first push: 1 right, -1 left
   uint duration, start;
+  float cruise;  // the height it crosses at (ai::JetpackCruise)
+  bool landing;  // the flight is over: settling down where it is
   int up, side; // keys held: up 0/1, side -1/0/1
+  Progress progress;
   void Hold(int new_up, int new_side);
+  void Steer(float dx, float dy); // thrust toward a speed that brings it there (px off), no faster
 public:
-  FlyToCommand(const Point2i& target, uint ms) : target(target), duration(ms), start(0), up(0), side(0) { }
+  FlyToCommand(const Point2i& target, uint ms)
+    : target(target), duration(ms), start(0), cruise(0), landing(false), up(0), side(0) { }
   virtual bool Execute();
 };
 

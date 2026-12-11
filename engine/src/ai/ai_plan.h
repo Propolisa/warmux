@@ -89,6 +89,13 @@ private:
 
 // Can this plan be played as it is? (tools usable, angles in range, actor alive...)
 bool Validate(const World& world, const Plan& plan, std::string* why);
+// Where a plan's first move (a walk, a flight, a swing, a jump) heads; y -1: a walk's, any height. False: no move.
+bool MoveGoal(const Plan& plan, Vec* goal);
+// A spot near a move's goal (within `slack` px across, twice that in height).
+inline bool NearGoal(Vec at, Vec goal, float slack)
+{
+  return std::fabs(at.x - goal.x) <= slack && (goal.y < 0 || std::fabs(at.y - goal.y) <= 2 * slack);
+}
 
 // How long to wait after firing a tool that acts later (the suicide's countdown), in ms:
 // ending the turn before it goes off would waste it.

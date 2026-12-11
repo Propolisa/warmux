@@ -30,7 +30,7 @@ const players = computed(() => {
     const waited = a.wait && !p.out && !p.ai && !p.left && (!a.timeout || away < a.timeout)
     return {
       ...p, flag: catalog.value?.teams.find((c) => c.id === p.team)?.flag,
-      text: p.ai || p.left ? t('%s is away: the AI plays for them', p.name) : !waited ? t('%s is away: playing on without them', p.name)
+      text: p.ai ? t('%s is away: the AI plays for them', p.name) : !waited ? t('%s is away: playing on without them', p.name)
         : a.timeout ? t('%s is away: waiting %s more', p.name, clock(a.timeout - away)) : t('%s is away: waiting... %s', p.name, clock(away)),
     }
   })

@@ -1,0 +1,56 @@
+/******************************************************************************
+ *  Warmux is a convivial mass murder game.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ ******************************************************************************
+ * Joining a running network game (docs/ARCHITECTURE.md, "Unlimited-time
+ * matches"). Each player has a seat token, its own per room (the page keeps
+ * it), sent with its handshake. A running game's host takes in a player whose
+ * token is that of one who left and whose teams it kept (network/away.h):
+ * it flushes its frames, then sends it the game: its setup (map, seed, teams,
+ * players, who is away) and its history (the replay recorded so far, then
+ * what it has queued but not run), and only then forwards it anything else.
+ * The joiner starts the game from that setup, as every peer did, queues the
+ * history before whatever came since, and runs it at catch-up speed until it
+ * is live (Game::PaceSpectator); its teams come back to it by frame
+ * (Away::Reseat).
+ *****************************************************************************/
+#ifndef WARMUX_SEAT_H
+#define WARMUX_SEAT_H
+
+#include <string>
+#include <WARMUX_types.h>
+
+class Action;
+class DistantComputer;
+
+namespace Seat {
+
+// This player's token (the page's, for this room).
+void SetMine(const std::string& token);
+const std::string& Mine();
+
+// The host: each connected player's token.
+void Connected(uint player, const std::string& token);
+std::string Of(uint player);
+// The host: whether a player had this id (never given again: a left one's
+// teams are kept under it, network/away.h).
+bool Taken(uint player);
+// The host: whether a running game takes this player back, as the one who left.
+bool Admits(const std::string& token, uint& left);
+// The host: sends the game to the player it took back (before anything else).
+void Welcome(DistantComputer* client, uint player, uint left);
+
+void Received(Action* a);  // ACTION_GAME_JOIN_RUNNING {SETUP|HISTORY|END, ...}
+void Caught(Action* a);    // ACTION_GAME_JOINED: the history has run
+// This client joins a running game: it starts it at once (web/lobby.cpp) and
+// skips the start handshake (Game::InitEverything), until Started.
+bool Joining();
+void Started();
+
+}
+
+#endif

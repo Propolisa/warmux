@@ -245,7 +245,7 @@ void NetworkMenu::PrepareForNewGame()
   Network::GetInstance()->SetState(WNet::NETWORK_NEXT_GAME);
   Network::GetInstance()->SendNetworkState();
   if (Network::GetInstance()->IsServer())
-    Network::GetInstanceServer()->AcceptIncomingInLobby(); // closed when the game started
+    Network::GetInstanceServer()->AcceptIncomingInLobby(); // closed if it filled up
 
   RedrawMenu();
 }
