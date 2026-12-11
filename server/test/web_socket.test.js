@@ -50,7 +50,7 @@ function browser(Module = {}, globals = {}) {
 
 async function until(check) {
   for (let i = 0; i < 400; i++) {
-    const value = check();
+    const value = await check();
     if (value) return value;
     await new Promise((r) => setTimeout(r, 5));
   }
@@ -73,8 +73,11 @@ test('host accepts two browser clients and exchanges data over the relay', async
   const [ha, hb] = [host.accept(listener), host.accept(listener)];
   assert.equal(host.accept(listener), 0);
 
-  const rooms = await (await fetch(`${base.replace('ws', 'http')}/rooms`)).json();
-  assert.deepEqual(rooms, [{ name: 'arena', version: '11.04', locked: true, players: 3 }]);
+  const rooms = async () => (await fetch(`${base.replace('ws', 'http')}/rooms`)).json();
+  assert.deepEqual(await rooms(), [{ name: 'arena', version: '11.04', locked: true, players: 3, running: false, seats: 3 }]);
+  host.room_status(1, 4); // the match runs; a seat more than those connected (a player gone, the AI plays for it)
+  await until(async () => (await rooms())[0].running);
+  assert.deepEqual(await rooms(), [{ name: 'arena', version: '11.04', locked: true, players: 3, running: true, seats: 4 }]);
 
   alice.send(a, 'hello ');
   alice.send(a, 'host');

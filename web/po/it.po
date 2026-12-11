@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s online, in partita"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s pronti"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s è assente: si continua senza di lui"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s è assente: il computer gioca per lui"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Estrazione dei dati"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Vota per espellere %s"
+
+msgid "The AI plays for away players"
+msgstr "Il computer gioca per i giocatori assenti"
+
+msgid "The AI plays for me when I am away"
+msgstr "Il computer gioca per me quando sono assente"
 
 msgid "Wait for paused players"
 msgstr "Aspetta i giocatori in pausa"

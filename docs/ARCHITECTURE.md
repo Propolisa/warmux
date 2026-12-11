@@ -688,13 +688,13 @@ natively (network polled, received actions run, a lost connection closes
 it), runs the page's queued commands and emits `lobby` when its snapshot
 changed: `master`, `server`, `waiting` (a client that validated), `mode`
 and its `rules` (values and weapons, as `wx_game_mode`), `maxTeams`, `teams`
-(slots: id, name, player, group, characters, ai, `local`), `room` (its options: `wait`, `timeout` in minutes), `choices` (selectable team ids), `map` and `maps`, `players` (id,
+(slots: id, name, player, group, characters, ai, `local`), `room` (its options: `wait`, `timeout` in minutes, `ai`), `choices` (selectable team ids), `map` and `maps`, `players` (id,
 name, ready, master, me, teams) and `chat` (the menu's messages with their
 colour). Commands do what the widgets' clicks do: `lobby-chat` {text},
 `lobby-teams` {count} (`RequestTeam` / `RequestTeamRemoval`), `lobby-team`
 {team, id?, group?, characters?, player?} (`SetLocalTeam`, `TeamBox`
 fields), `lobby-map` {id} and `lobby-rules` {mode, rules, room} (master only: its
-map and Game tab; `room` {wait, timeout} as in the snapshot's `room`), `lobby-ready` (`signal_ok`: a
+map and Game tab; `room` {wait, timeout, ai} as in the snapshot's `room`), `lobby-ready` (`signal_ok`: a
 client validates, the master starts) and `lobby-leave`. Commands are queued
 only while the lobby is open, ignored while a client waits for the master,
 and the queue is cleared when a game starts, so a late or repeated click
@@ -754,21 +754,25 @@ peer whose link went silent (`away` in Liveness), which its host announces
 for it. The room's options, set by the host under the Game tab and carried
 after the game mode in `ACTION_RULES_SET_GAME_MODE`, say whether the game
 waits for them ("Wait for paused players", on by default) and for how long
-at most ("Give up waiting after" 1 to 10 min; unlimited by default). Who is
+at most ("Give up waiting after" 1 to 10 min; unlimited by default), and
+whether the AI then plays for them ("The AI plays for away players", off by
+default; else each player's own "The AI plays for me when I am away", in the
+lobby and the pause menu: see "Unlimited-time matches"). Who is
 away is news, each peer hearing it in its own time (frame-less
-`ACTION_ANNOUNCE_PAUSE`); while the game waits for someone the turn master
+`ACTION_ANNOUNCE_PAUSE`, which also carries the player's own choice); while the game waits for someone the turn master
 sends no frame, so nobody's turn timer or game clock runs, and when they are
 back it just goes on. A player going away flushes its last frames, then hands
-its teams over: on its turn the game master plays it (`Away::Drives`), which
-here means waiting. Past the timeout, or with waiting off, the turn master
-says in a frame (`ACTION_PLAYER_AWAY`) that their teams sit out
-(`Team::sits_out`: their turns skipped, an ongoing one ended); back, another
+its teams over: on its turn the runner (the game master, unless it is away
+too) plays it (`Away::Drives`), which here means waiting. Past the timeout, or
+with waiting off, the turn master says in a frame (`ACTION_PLAYER_AWAY`) that
+the AI plays their teams, or that they sit out (`Team::sits_out`: their turns
+skipped, an ongoing one ended); back, another
 frame brings them in again and the player warps to the present like any
 late spectator. A silent link only holds the game (nobody plays for it)
 until its 30 s grace ends and it is dropped. The page gets `away` {wait,
-timeout, players: id, name, team, for (ms), out} and shows a banner per
+timeout, players: id, name, team, for (ms), out, ai, left} and shows a banner per
 player (`AwayBanner.vue`: "Bob is away: waiting... 0:42", or what is left
-of the timeout, or "playing on without them"), with a thumb to vote them out.
+of the timeout, or "the AI plays for them", or "playing on without them"), with a thumb to vote them out.
 
 **Vote kick** (`web/src/engine/vote.ts`, `VotePrompt.vue`). Any player may
 start a vote against another, in the lobby (a thumb by their name) or in a
@@ -879,7 +883,14 @@ the frames left, deterministically for every peer, as they all execute the
 same frames). Coming back is frame-bound: a returning device is present
 again only once the frame `BACK` for it executes, at which frame the device
 that wrote it stops driving and the earlier one in the order starts, so two
-devices never drive at once.
+devices never drive at once. Exactly (`Away::Runs`): a present device runs
+when every device before it is away or back but not yet let in; a device back
+but not yet let in runs only when every other device is away or back too,
+every one before it away, and it has been back for `SETTLE_MS` (1 s, longer
+than news take to arrive), so that when everyone was away, the first one back
+lets itself in, and one back just after yields to it. A silent device (its
+link quiet, its frames perhaps on their way) counts as present until it is
+dropped.
 
 **Edge cases.**
 
@@ -901,7 +912,7 @@ devices never drive at once.
 | vote kick against a stand-in | The vote is between present players (`vote.ts` already excludes the target); `kicked` is heard by every engine (`ACTION_VOTE`), so the kicked player's teams are abandoned when its link closes, never kept for the AI. |
 | settings changed mid-game | `room.*` is the lobby's and only changes there (the Game tab is not shown in a match). `player.ai` may change in the pause menu: it travels at once and applies from the next decision of the turn master; an ongoing stand-in turn or sit-out is not undone by it, only the next. |
 | timeout racing a reconnect | The turn master decides in its frame stream: whichever news it has when it writes the frame wins, and every peer sees the same frame. A `BACK` arriving after `SITS_OUT` simply brings them back the frame after. |
-| two players back at once | Each gets its own `BACK`, in the turn master's order (`away` map, by player id) in the same or consecutive frames; nothing depends on their order. |
+| two players back at once | Each gets its own `BACK`, in the turn master's order (`away` map, by player id) in the same or consecutive frames; nothing depends on their order. When nobody was present, the lower id lets itself in first after `SETTLE_MS`, then the other by frame. |
 | the same player away twice in one turn | The away entry restarts its clock only once it was let back by frame; news in between are merged. |
 | join during someone's turn | Applied by frame at the next turn boundary (planned, below). |
 | join while the host migrates | Refused: the relay answers 503 "changing hosts" during migration (as today); the page retries once the room is hosted again. |
@@ -954,7 +965,15 @@ joinable while a team slot is free, and how many are online of how many seats
 (planned: the host reports `{running, seats}` with a status frame on its
 relay socket).
 
-**Status.** Design only so far; each part says what is built as it lands.
+**Status.** Built: the precedence table (`Away::ai`, the players' own
+choice, `GRACE_MS`), the AI runner and its succession (`Away::Runs`,
+`Drives`, `Team::StandIn`), a stand-in turn finished before a return, left
+players' teams kept for the AI (`Away::Keeps`, `Game::AbandonLeftTeams`),
+kicked ones never (`Away::Kicked`). `scripts/web-net-smoke.mjs` pauses a
+guest that chose a stand-in: after the grace, the host's AI plays its turn,
+and back, it plays the next. Planned (design above, not built yet): joining
+a running match, returning after leaving with a seat token, host
+continuation, durable paused rooms and the running state in the room list.
 
 ## Computer opponent (`engine/src/ai/`)
 

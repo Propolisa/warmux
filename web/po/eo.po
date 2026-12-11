@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s konektitaj, ludante"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s pretaj"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s forestas: ni ludas plu sen li"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s forestas: la komputilo ludas por li"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Malpakante datumojn"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Voĉdoni por elpeli %s"
+
+msgid "The AI plays for away players"
+msgstr "La komputilo ludas por forestantaj ludantoj"
+
+msgid "The AI plays for me when I am away"
+msgstr "La komputilo ludas por mi, kiam mi forestas"
 
 msgid "Wait for paused players"
 msgstr "Atendi paŭzintajn ludantojn"

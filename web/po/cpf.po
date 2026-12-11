@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s an liy, ka jwé"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s lé prêt"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s pa la: nou ka jwé san li"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s pa la: òdinatè-a ka jwé pou li"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Décompression bann données"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Voté pou mété %s déwò"
+
+msgid "The AI plays for away players"
+msgstr "Òdinatè-a ka jwé pou jwè ki pa la"
+
+msgid "The AI plays for me when I am away"
+msgstr "Òdinatè-a ka jwé pou mwen lè mwen pa la"
 
 msgid "Wait for paused players"
 msgstr "Atann jwè ki an poz"

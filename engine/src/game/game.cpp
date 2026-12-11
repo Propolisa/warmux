@@ -795,7 +795,7 @@ bool Game::Run()
   request_time = 0;
   request_speed = fast_forward ? Double(fast_forward) : ZERO;
 
-  Away::Reset();
+  Away::Reset(true);
 #ifdef __EMSCRIPTEN__
   web::GameStarted();
 #endif
@@ -841,7 +841,7 @@ bool Game::Run()
   if (Network::GetInstance()->IsConnected())
     Network::GetInstance()->SendFramesPack();
   EndCatchUp();
-  Away::Reset();
+  Away::Reset(false);
 
   isGameLaunched = false;
 
@@ -1198,20 +1198,22 @@ bool Game::Step()
 
 #ifdef __EMSCRIPTEN__
 // The teams of players who left (abandoned when their connection closed) are
-// removed by the game master at one frame for every peer: an action in the
-// frame stream, sent while it drives the frames (one of its teams plays), or
-// once the turn of a left team stalls, which it then takes over. Their
-// characters die, so the game goes on without them, or ends.
+// removed by the runner (network/away.h: the game master, unless it is away)
+// at one frame for every peer: an action in the frame stream, sent while it
+// drives the frames (one of its teams plays), or once the turn of a left team
+// stalls, which it then takes over. Their characters die, so the game goes on
+// without them, or ends. Those kept for the AI (Away::Keeps) play on instead.
 void Game::AbandonLeftTeams()
 {
   Network* net = Network::GetInstance();
-  if (!net->IsGameMaster() || net->IsLocal() || Replay::GetConstInstance()->IsPlaying())
+  if (net->IsLocal() || Replay::GetConstInstance()->IsPlaying() || !Away::Runs())
     return;
-  bool stalled = ActiveTeam().IsAbandoned() && ActiveTeam().IsRemote();
+  bool stalled = ActiveTeam().IsAbandoned() && ActiveTeam().IsRemote() && !Away::Keeps(ActiveTeam().GetId());
   if (!ActiveTeam().IsLocal() && !stalled)
     return; // another player drives the frames: wait for our turn or theirs to stall
   FOR_EACH_TEAM(team) {
-    if (!(*team)->IsAbandoned() || !(*team)->NbAliveCharacter() || abandoning.count((*team)->GetId()))
+    if (!(*team)->IsAbandoned() || !(*team)->NbAliveCharacter() || abandoning.count((*team)->GetId())
+        || Away::Keeps((*team)->GetId()))
       continue;
     abandoning.insert((*team)->GetId());
     if (stalled && *team == &ActiveTeam())

@@ -7,7 +7,8 @@
 // (started in the background) adds saved modes and the weapon settings.
 // `shown`: another's mode and values (a network game's host), read-only.
 // `room`: a network game's options beside them (whether and how long to wait
-// for away players, network/away.h), as editable as the rest.
+// for away players, and whether the AI then plays for them, network/away.h),
+// as editable as the rest.
 import { computed, ref, watch } from 'vue'
 import WxSpin from './WxSpin.vue'
 import WxCheckbox from './WxCheckbox.vue'
@@ -102,6 +103,7 @@ const switching = computed(() => [
             <WxSpin v-model="minutes" :label="t('Give up waiting after')" icon="menu/timing_end_turn.png" :choices="MINUTES" />
           </fieldset>
         </fieldset>
+        <WxCheckbox v-model="room.ai" :label="t('The AI plays for away players')" />
       </div>
     </div>
     <ul v-if="weapons" class="weapons" :aria-label="t('Weapons')">

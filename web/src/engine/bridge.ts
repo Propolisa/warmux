@@ -50,11 +50,13 @@ export interface Lobby {
 }
 export interface LobbyTeam { id: string; name: string; player: string; group: number; characters: number; ai: string; local: boolean }
 export interface LobbyPlayer { id: number; name: string; ready: boolean; master: boolean; me: boolean; teams: string[] }
-/** The room's options (network/away.h): wait for away players, `timeout` minutes at most (0: as long as they are away). */
-export interface RoomOptions { wait: boolean; timeout: number }
+/** The room's options (network/away.h): wait for away players, `timeout` minutes at most (0: as long as they are away),
+ *  `ai`: then the AI plays for them (else their own choice, `stand-in`, decides; else their teams sit out). */
+export interface RoomOptions { wait: boolean; timeout: number; ai: boolean }
 /** Players away from the network game (network/away.cpp): `for` ms so far,
- *  `out` once their teams sit out (no longer waited for). */
-export interface Away { wait: boolean; timeout: number; players: { id: number; name: string; team: string; for: number; out: boolean }[] }
+ *  `out` once their teams sit out (no longer waited for), `ai` once the AI plays
+ *  them, `left` a player who left whose teams the AI plays on. */
+export interface Away { wait: boolean; timeout: number; players: { id: number; name: string; team: string; for: number; out: boolean; ai: boolean; left: boolean }[] }
 /** A ballot of a vote to kick `target` out (web/src/engine/vote.ts). */
 export interface Ballot { voter: number; kind: 'start' | 'yes' | 'no' | 'kicked' | 'kept'; target: number }
 /** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */
@@ -217,6 +219,8 @@ export type Command =
   | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules']; room?: RoomOptions } | { type: 'map-ready'; id: string }
   // A vote to kick a player out (any time online): start one, vote, or (the host) tell its result.
   | { type: 'vote'; kind: Ballot['kind']; target: number }
+  // Our own choice: the AI plays for us while we are away from a network game (unless the room's `ai` decides).
+  | { type: 'stand-in'; on: boolean }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

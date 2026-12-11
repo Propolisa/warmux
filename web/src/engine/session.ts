@@ -198,11 +198,14 @@ function onNet({ state, message }: EngineEvents['net']) {
 }
 
 const config = () => ({ ...settings, language: language.value })
+// Our own stand-in choice reaches the engine as it changes (the lobby, the pause menu); it tells the others.
+watch(() => settings.aiStandIn, (on) => command({ type: 'stand-in', on }))
 
 export function useEngine(): Promise<Engine> {
   engine ??= loadEngine(document.getElementById('canvas') as HTMLCanvasElement, onEvent).then(async (e) => {
     game.mock = e.mock
     await e.setConfig(config())
+    e.command({ type: 'stand-in', on: settings.aiStandIn })
     Object.assign(live, e.catalog(), { ready: true })
     return e
   })

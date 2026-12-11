@@ -23,6 +23,12 @@
 //
 // A peer's CLOSE frame to the host carries its socket's close code (text), so
 // the host can tell a peer that left from one that dropped (and may be back).
+//
+// The host's only text message is its match's state for the room list,
+// `{"type":"status","running":bool,"seats":n}` (sent when it changes and when
+// it hosts the room again): a running match, and how many seats it has
+// (players present, away or gone with their teams played by the AI), beside
+// `players`, how many are connected.
 export const OPEN = 1;   // a peer joined
 export const DATA = 2;   // game bytes (relayed fallback when WebRTC fails)
 export const CLOSE = 3;  // a peer left, or the host drops it
@@ -104,7 +110,15 @@ export function hostGone(room, peers, code) {
 export const hostBack = (room, peers) => room.waiting === 'host' && tell(peers, { type: 'host-back' });
 
 export const roomInfo = (name, room) =>
-  ({ name, version: room.version, locked: room.locked, players: 1 + room.peers });
+  ({ name, version: room.version, locked: room.locked, players: 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers });
+
+// { running, seats } of a host's status message, or null if it is none.
+export function parseStatus(text) {
+  let s = null;
+  try { s = JSON.parse(text); } catch {}
+  return s?.type === 'status' && typeof s.running === 'boolean' && Number.isInteger(s.seats) && s.seats >= 0 && s.seats <= MAX_CLIENTS_PER_ROOM + 1
+    ? { running: s.running, seats: s.seats } : null;
+}
 
 // Counts events per key over fixed one-minute windows.
 export class RateLimiter {

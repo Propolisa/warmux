@@ -849,7 +849,7 @@ static void Action_Game_RequestTeamRemoval(Action *a)
 
 void WARMUX_DisconnectPlayer(Player& player)
 {
-  Away::Forget(player.GetId());
+  Away::Forget(player);
   std::list<ConfigTeam>::iterator it = player.owned_teams.begin();
   while (it != player.owned_teams.end()) {
     std::string team_id = it->id;
