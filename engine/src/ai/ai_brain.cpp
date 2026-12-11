@@ -51,7 +51,11 @@ AIMind& AIMind::Get()
 
 float AIMind::Roll()
 {
-  return RandomLocal().Getfloat();
+  // xorshift32: the AI's own local numbers, apart from the ones the display
+  // draws (particles), so a game replays the same AI whatever the screen.
+  uint32_t& s = Get().seed;
+  s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+  return float(s >> 8) / float(1 << 24);
 }
 
 void AIMind::GameStarted()
@@ -64,7 +68,8 @@ void AIMind::GameStarted()
   }
   memory.Reset(groups, players);
   director.Reset();
-  // WARMUX_AI_GAG=<id> (native, for demos): that gag whenever it can happen.
+  seed = RandomLocal().IsUnrandom() ? 0x5eed41u : RandomLocal().GetUint(1, 0x7fffffff);
+  // WARMUX_AI_GAG=<id>,<id>... (native, for demos): those gags whenever they can happen.
   if (const char* gag = getenv("WARMUX_AI_GAG"))
     director.Force(gag);
   vowed.assign(256, -100);
@@ -273,8 +278,11 @@ void AIBrain::Begin()
   switch (c.gag->act) {
   case ai::REPLACE: {
     ai::Plan p;
-    if (!ai::Perform(*c.gag, s, p) || !ai::Validate(world, p, nullptr))
+    std::string why = "no way to do it";
+    if (!ai::Perform(*c.gag, s, p) || !ai::Validate(world, p, &why)) {
+      std::cout << "ai-gag-unplayable: " << c.gag->id << " by " << world.fighters[actor].name << ": " << why << std::endl;
       return;
+    }
     mind.Gags().Fired(*c.gag, world.turn, key);
     std::cout << "ai-gag: " << c.gag->id << " by " << world.fighters[actor].name << std::endl;
     SayLine(p, c);

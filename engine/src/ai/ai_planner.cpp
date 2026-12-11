@@ -18,6 +18,7 @@ namespace ai {
 static const float kPi = 3.14159265f;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kSetupThreshold = 12;   // below this, a setup beats a feeble attack
+static const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 
 // ---------------------------------------------------------------------------
@@ -120,6 +121,16 @@ bool LandingAt(const World& world, float x, float h, Vec* out)
       if (world.Fits(*out, 10, h - 4))
         return true;
     }
+  return false;
+}
+
+bool TeleportSpot(const World& world, const Fighter& f, Vec* spot)
+{
+  // The game wants the whole box free (ParanoiacRectIsInVacuum): lift it a little off the ground.
+  for (float lift = 2; lift <= 10; lift += 4) {
+    Vec s = *spot - Vec(0, lift);
+    if (world.Fits(s, f.w + 2, f.h + 2)) { *spot = s; return true; }
+  }
   return false;
 }
 
@@ -358,6 +369,17 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  // Harmless shots that land close to an enemy: if nothing better turns up,
+  // they dig at its cover rather than skip turn after turn.
+  if (p.tactic == "ballistic" && p.utility >= 0 && !p.kills && p.impact.x >= 0) {
+    for (const Fighter& f : world.fighters)
+      if (f.alive && world.Enemies(world.fighters[p.actor], f) && f.pos.Dist(p.impact) < pressure_distance) {
+        pressure_distance = f.pos.Dist(p.impact);
+        pressure = p;
+        pressure.tactic = "pressure";
+        pressure.victim = int(&f - &world.fighters[0]);
+      }
+  }
   auto at = std::find_if(best.begin(), best.end(), [&](const Plan& b) { return p.utility > b.utility; });
   if (best.size() >= kKeep && at == best.end())
     return;
@@ -373,6 +395,21 @@ static Vec Muzzle(const Fighter& f, bool right, float world_angle)
 }
 
 static float WorldAngle(bool right, float angle) { return right ? angle : kPi - angle; }
+
+float MeleeReach(const World& world, Tool t) { return t == FLAMETHROWER ? 70.f : std::max(20.f, world.tools[t].range); }
+
+bool SwingHits(Vec stand, bool right, float angle, float reach, const Fighter& e)
+{
+  // The weapon checks points along its range, from the hand.
+  Vec hand = stand + Vec(right ? 6.f : -6.f, -4.f);
+  float wa = WorldAngle(right, angle);
+  for (float r = 1; r <= reach; r += 1) {
+    Vec p = hand + Vec(std::cos(wa), std::sin(wa)) * r;
+    if (std::fabs(p.x - e.pos.x) <= e.w / 2 && std::fabs(p.y - e.pos.y) <= e.h / 2)
+      return true;
+  }
+  return false;
+}
 
 // A rough value of a weapon's spread fragments (cluster bombs, cluzooka, footbomb).
 static float FragmentFactor(Tool t)
@@ -554,7 +591,7 @@ void Planner::Melee(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  float reach = t == FLAMETHROWER ? 70.f : std::max(20.f, spec.range);
+  float reach = MeleeReach(world, t);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 40 || std::fabs(e.pos.x - me.pos.x) > 220)
@@ -586,13 +623,7 @@ void Planner::Melee(int who, Tool t)
       }
       angle = std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
       float wa = WorldAngle(right, angle);
-      // Does the swing reach it? (the weapon checks points along its range)
-      bool hits = t == FLAMETHROWER;
-      for (float r = 1; r <= reach && !hits; r += 1) {
-        Vec p = hand + Vec(std::cos(wa), std::sin(wa)) * r;
-        hits = std::fabs(p.x - e.pos.x) <= e.w / 2 && std::fabs(p.y - e.pos.y) <= e.h / 2;
-      }
-      if (!hits)
+      if (t != FLAMETHROWER && !SwingHits(stand, right, angle, reach, e))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;
@@ -788,7 +819,7 @@ void Planner::Kamikaze(int who)
   plan.utility = doom * 0.8f * Utility(others, who, SUICIDE) + (1 - doom) * Utility(o, who, SUICIDE);
   Tally(world, me, o, plan);
   plan.tactic = "kamikaze";
-  plan.Select(SUICIDE).Fire(0);
+  plan.Select(SUICIDE).Fire(0).Wait(FuseWait(world, SUICIDE));
   Consider(plan);
 }
 
@@ -828,12 +859,13 @@ void Planner::Setups(int who)
   bool has_spot = vantage(&spot);
   bool can_see = world.ClearLine(me.pos + Vec(0, -8), e.pos);
 
-  if (has_spot && !can_see && Usable(TELEPORTATION)) {
+  Vec landing = spot;
+  if (has_spot && !can_see && Usable(TELEPORTATION) && TeleportSpot(world, me, &landing)) {
     Plan p;
     p.actor = who; p.tool = TELEPORTATION; p.victim = goal;
     p.utility = 6 + 6 * worth * me.traits[CUNNING] - AmmoCost(TELEPORTATION);
     p.tactic = "teleport-to-vantage";
-    p.Select(TELEPORTATION).Click(spot);
+    p.Select(TELEPORTATION).Click(landing);
     Consider(p);
   }
   if (has_spot && !can_see && Usable(JETPACK) && spot.Dist(me.pos) < 450) {
@@ -913,6 +945,8 @@ Plan Planner::Choose()
   skip.utility = 0;
   skip.tactic = "skip";
   skip.Select(SKIP_TURN).Fire(0);
+  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() && pressure_distance < kPressureReach)
+    return pressure;
   if (best.empty() || best.front().utility <= 0)
     return Usable(SKIP_TURN) ? skip : Plan();
   // A blunder: one of the next best (still a sensible plan).

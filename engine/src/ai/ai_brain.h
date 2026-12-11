@@ -29,6 +29,7 @@
 #ifndef AI_BRAIN_H
 #define AI_BRAIN_H
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include "ai/ai_gags.h"
@@ -45,6 +46,7 @@ class AIMind
   ai::Memory memory;
   ai::Director director;
   bool react = false;          // a turn ended: local AIs may react
+  uint32_t seed = 1;           // Roll()'s state
   std::vector<int> vowed;      // per character key: turn of its last vow
 
   void React();
@@ -54,7 +56,7 @@ public:
   static AIMind& Get();
   const ai::Memory& Memory() const { return memory; }
   ai::Director& Gags() { return director; }
-  static float Roll();         // uniform [0, 1), from RandomLocal: local AIs only
+  static float Roll();         // uniform [0, 1); local AIs only (never RandomSync)
 
   // From the simulation, on every peer.
   void GameStarted();

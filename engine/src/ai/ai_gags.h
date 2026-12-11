@@ -69,7 +69,7 @@ struct Situation {
   float grudge = 0;
   bool crate_close = false;    // a crate within walking reach
   float crate_x = 0;
-  bool crate_by_enemy = false; // ... and an enemy near it
+  bool crate_by_enemy = false; // ... and an enemy near it (160 px)
   bool lone_wolf = false;      // no ally within 300 px, enemies near
   bool can(Tool t) const { return world->tools[t].usable; }
   const Fighter& Me() const { return world->fighters[me]; }
@@ -124,17 +124,17 @@ const int kGagSpacing = 4;   // turns between two gags, game-wide
 
 // Who says or does what, and when: the rate limiter.
 class Director {
-  std::string forced;                // a gag to show off (Force)
-  int Forced() const;                // its row (kGagCount: none)
+  std::string forced;                // gags to show off (Force)
+  bool Shown(const char* id) const;
   int next_turn = 0;                 // no gag before this turn
   std::vector<int> fired;            // per gag: times this game
   std::vector<std::vector<int>> last;// per gag, per character key: turn of the last time
 public:
   struct Choice { const Gag* gag = nullptr; int line = -1; std::string subject; };
   void Reset();
-  // Demos and tests: this gag (by id) fires whenever its trigger holds,
-  // whatever its chance, spacing and cap (its cooldown still applies).
-  void Force(const std::string& id) { forced = id; }
+  // Demos and tests: these gags ("id,id,...") fire whenever their trigger
+  // holds, whatever their chance, spacing and cap (cooldowns still apply).
+  void Force(const std::string& ids) { forced = ids; }
   // The gag this character does now, if any (roll(): uniform [0,1)).
   Choice Pick(const Situation& s, Moment moment, const Roll& roll, int character_key);
   // Forced (tests): the gag if its trigger holds and it is not rate limited.

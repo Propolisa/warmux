@@ -116,7 +116,7 @@ struct TestGame {
     launcher(BOUNCE_BALL, 2, 0, 1, 0, 10, 50, 50, 4, 100);
     launcher(DYNAMITE, 100, 1, 1, 0, 5, 75, 90, 120, 6000);
     launcher(MINE, 500, 1, 1, 0, 1, 50, 60, 80, 3000);
-    launcher(SUICIDE, 1, 0, 0, 0, 0, 20, 60, 100, 4000);
+    launcher(SUICIDE, 1, 0, 0, 0, 3.6f, 20, 60, 100, 4000);
     launcher(AIR_ATTACK, 30, 0, 0.5f, 0, 0, 30, 40, 60, 2000);
     world.tools[AIR_ATTACK].timer_settable = false;
     for (Tool t : { GUN, SHOTGUN, SUBMACHINE_GUN, SNIPE_RIFLE, RAIL_GUN }) {
@@ -514,6 +514,13 @@ static void TestGags() {
     std::string why;
     if (done && gag.build)
       CHECK(Validate(t.world, plan, &why), "%s: %s", gag.id, why.c_str());
+    // A countdown tool keeps the turn alive until it goes off (a skipped turn would waste it).
+    if (done && plan.tool == SUICIDE) {
+      float after = 0;
+      for (const Step& st : plan.steps)
+        after = st.kind == Step::FIRE ? 0 : after + (st.kind == Step::WAIT ? st.a : 0);
+      CHECK(after >= 3600, "%s waits for the countdown (%.0f ms)", gag.id, after);
+    }
     // Lines exist and have a subject when they need one.
     std::string subject = Subject(gag, s);
     for (const char* line : gag.lines)
@@ -527,6 +534,26 @@ static void TestGags() {
     CHECK(!director.Ready(gag, s, 0), "%s: rate limited", gag.id);
   }
   CHECK(Lines().size() < 255, "lines fit the network's numbering: %d", int(Lines().size()));
+
+  // The misser stands on a ledge out of walking reach: no walk up the wall, an upward slap.
+  {
+    TestGame g;
+    for (int x = 340; x < 1600; x++) g.terrain.ground[x] = 665;
+    g.world.fighters[1].pos = Vec(362, 649);
+    Situation s = Observe(g.world, g.memory, 0);
+    s.world = &g.world;
+    s.ally_missed = true;
+    s.ally_missed_who = 1;
+    const Gag* slap = nullptr;
+    for (int i = 0; i < kGagCount; i++)
+      if (std::string(kGags[i].id) == "slap-the-misser") slap = &kGags[i];
+    Plan p;
+    std::string why;
+    CHECK(slap && Perform(*slap, s, p) && Validate(g.world, p, &why), "slap up a ledge: %s", why.c_str());
+    bool up = false;
+    for (const Step& st : p.steps) up = up || (st.kind == Step::AIM && st.a < 0);
+    CHECK((p.tool == SLAP || p.tool == BASEBALL) && up, "slap up a ledge aims up (%d)", int(p.tool));
+  }
 }
 
 // From real events (no hand-set fields): Observe sees what happened.

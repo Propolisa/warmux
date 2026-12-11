@@ -679,6 +679,52 @@ played without, a vote kick won on a tie), or another with `RELAY=`
 joins a host with WebRTC blocked over a relay that carries no data: the guest
 is told why, never left in a lobby without its host.
 
+## Computer opponent (`engine/src/ai/`)
+
+The AI runs only on the machine that owns its team and acts through
+`ActionHandler::NewAction` like a human, so it can never desync a network
+game. It never draws from `RandomSync`: `AIMind` keeps its own xorshift
+(seeded `0x5eed41` under `--unrandom`, else from `RandomLocal` once per
+game), so particles and other render-side draws cannot change a decision.
+
+* `ai_personality`: ten traits (aggression, caution, grudge,
+  recklessness, showmanship, loyalty, pyromania, cowardice, drama, cunning)
+  derived from a stable FNV-1a hash of the team and character ids (never
+  `std::hash`), then nudged by the team's and character's `disposition`
+  words in `team.xml` (`ai_manifest`, documented in
+  `engine/data/team/README.md`; unknown words warn with a suggestion).
+* `ai_memory`: who hurt whom, by how much and when. Grudges decay with
+  turns; revenge targets the character, then the team, then the player
+  responsible, scaled by the grudge trait.
+* `ai_world` / `ai_engine` / `ai_ballistics`: a snapshot of the map
+  (terrain probes, wind, fighters, crates, water) and a simplified,
+  deterministic re-implementation of the engine's projectile, explosion,
+  knockback, fall and drowning rules used to score candidate shots.
+* `ai_planner`: a time-sliced search over the team's tools (ballistic,
+  thrown, placed, melee, teleport, airstrike, anvil...), each candidate a
+  `Plan` scored as damage dealt minus damage taken, weighted by grudges and
+  by the traits' taste for each tool (`kToolStyles`). Plans may span turns
+  (teleport or jetpack to a vantage point, then strike); without a good
+  plan it plays a pressure shot near an enemy rather than skip. Difficulty
+  levels (`dumb`, `default`, `strong`) only change `Skills`: search budget,
+  angle and refine counts, aim noise and lookahead.
+* `ai_gags`: 53 hand-authored gags (taunts, mourning, kamikaze, slapping a
+  teammate who missed, batting into the water, crate snatching...), each a
+  trigger predicate, a chance, a cooldown and personality weights. The
+  `Director` spaces them (one gag per four turns game-wide, plus each
+  gag's cooldown and cap per game). `WARMUX_AI_GAG=id,...` (native) forces gags for testing.
+* `ai_brain` / `ai_command`: turns a plan into timed commands (walk, aim,
+  charge, fire) and says its barks through `ACTION_AI_SAY`, a frame-less
+  action shown like chat, stored in replays and translated with gettext.
+
+Thinking is budgeted in work units, not wall time: `kSlice` units per 20 ms
+game step (the slowest slice is under 1 ms native), so the same seed always
+gives the same decisions on any device. `engine/tests/ai_tests.cpp`
+(native, `ai_tests`) covers personalities, memory, ballistics, planner
+scenarios and every gag's trigger; `engine/scripts/ai-match.sh` plays a
+headless AI-only match and, with `RUNS=2`, replays it at another speed and
+compares the decisions.
+
 ## Budgets
 
 * Every gate (build + test) finishes in under 5 minutes; incremental native

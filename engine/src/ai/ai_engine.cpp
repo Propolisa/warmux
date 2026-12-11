@@ -125,6 +125,7 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     spec.blast.range = Setting(settings, "explosion_range");
     spec.blast.blast_range = Setting(settings, "blast_range");
     spec.blast.blast_force = Setting(settings, "blast_force");
+    spec.timeout = 3.6f;  // it goes off when its sound ends (SUICIDE_SOUND_DURATION_IN_MS)
   }
 }
 

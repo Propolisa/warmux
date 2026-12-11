@@ -107,7 +107,7 @@ Situation Observe(const World& world, const Memory& memory, int me)
     s.crate_close = true;
     s.crate_x = t.pos.x;
     for (const Fighter& o : world.fighters)
-      if (o.alive && world.Enemies(f, o) && o.pos.Dist(t.pos) < 100)
+      if (o.alive && world.Enemies(f, o) && o.pos.Dist(t.pos) < 160)
         s.crate_by_enemy = true;
   }
 
@@ -176,24 +176,35 @@ static int Nearest(const Situation& s, bool enemy)
 }
 
 // Walk up to a fighter, facing it.
-static bool WalkUpTo(const Situation& s, int who, Plan& p, bool* right)
+// Walk next to fighter `who` (as close as the ground allows), facing it. Done when
+// it ends up within `reach` px of touching it, on about the same level. `at`: where.
+static bool WalkUpTo(const Situation& s, int who, Plan& p, bool* right, float reach = 8, Vec* at = nullptr)
 {
   const Fighter& me = s.Me();
   const Fighter& o = s.world->fighters[who];
   *right = o.pos.x >= me.pos.x;
-  float x = o.pos.x + (*right ? -1 : 1) * (me.w + o.w) / 2;
-  Vec end;
+  float dir = *right ? 1.f : -1.f;
+  float touch = (me.w + o.w) / 2;
+  auto close = [&](Vec v) { return std::fabs(o.pos.x - v.x) <= touch + reach && std::fabs(o.pos.y - v.y) < 30 + reach; };
+  Vec end = me.pos;
   float drop = 0;
-  if (std::fabs(x - me.pos.x) > 6) {
-    if (!Walkable(*s.world, me, x, &end, &drop) || drop > 50 || std::fabs(end.x - x) > 8)
-      return false;
+  // From right beside it back towards me, the first spot the ground lets me reach.
+  for (float x = o.pos.x - dir * touch; (x - me.pos.x) * dir > 6; x -= dir * 4)
+    if (Walkable(*s.world, me, x, &end, &drop) && drop <= 50)
+      break;
+    else
+      end = me.pos;
+  if (!close(end))
+    return false;
+  if (std::fabs(end.x - me.pos.x) > 6)
     p.Walk(end.x);
-  }
+  if (at)
+    *at = end;
   p.Face(*right);
   return true;
 }
 
-static bool Kamikaze(const Situation&, Plan& p) { p.tool = SUICIDE; p.Select(SUICIDE).Fire(0); return true; }
+static bool Kamikaze(const Situation& s, Plan& p) { p.tool = SUICIDE; p.Select(SUICIDE).Fire(0).Wait(FuseWait(*s.world, SUICIDE)); return true; }
 static bool Swim(const Situation& s, Plan& p) { p.Walk(s.water_walk_x).Wait(3000); return s.water_close; }
 static bool Skip(const Situation& s, Plan& p) { p.tool = SKIP_TURN; p.Select(SKIP_TURN).Fire(0); return s.can(SKIP_TURN); }
 
@@ -222,7 +233,7 @@ static bool TeleportAway(const Situation& s, Plan& p)
   for (int k = 1; k < 12; k++) {
     Vec spot;
     float x = w.width * k / 12.f;
-    if (!LandingAt(w, x, s.Me().h, &spot))
+    if (!LandingAt(w, x, s.Me().h, &spot) || !TeleportSpot(w, s.Me(), &spot))
       continue;
     float d = 1e9f;
     for (const Fighter& o : w.fighters)
@@ -238,13 +249,32 @@ static bool TeleportAway(const Situation& s, Plan& p)
 
 static bool SlapMate(const Situation& s, Plan& p)
 {
-  Tool t = s.can(SLAP) ? SLAP : BASEBALL;
-  bool right;
-  if (s.ally_missed_who < 0 || !WalkUpTo(s, s.ally_missed_who, p, &right))
+  const int who = s.ally_missed_who;
+  if (who < 0)
     return false;
-  p.tool = t;
-  p.Select(t).Face(right).Aim(0).Fire(0);
-  return true;
+  const Fighter& mate = s.world->fighters[who];
+  for (Tool t : { SLAP, BASEBALL }) {
+    if (!s.can(t))
+      continue;
+    const ToolSpec& spec = s.world->tools[t];
+    float reach = MeleeReach(*s.world, t);
+    Plan walk;
+    bool right;
+    Vec stand;
+    if (!WalkUpTo(s, who, walk, &right, reach, &stand))
+      continue;
+    // A level swing, else the angle that reaches it (up a step, down a slope).
+    for (int k = 0; k <= 6; k++) {
+      float angle = k == 0 ? 0 : -spec.max_angle + (spec.max_angle - spec.min_angle) * (k - 1) / 5;
+      if (!SwingHits(stand, right, angle, reach, mate))
+        continue;
+      p.steps.insert(p.steps.end(), walk.steps.begin(), walk.steps.end());
+      p.tool = t;
+      p.Select(t).Face(right).Aim(angle).Fire(0);
+      return true;
+    }
+  }
+  return false;
 }
 
 static bool ShootSky(const Situation& s, Plan& p)
@@ -629,7 +659,7 @@ void Director::Reset()
 bool Director::Ready(const Gag& g, const Situation& s, int key) const
 {
   int i = int(&g - kGags);
-  bool shown = forced == g.id;
+  bool shown = Shown(g.id);
   if (fired.empty() || s.turn - last[i][Key(key)] < g.cooldown ||
       (!shown && (s.turn < next_turn || fired[i] >= g.per_game)))
     return false;
@@ -644,12 +674,9 @@ void Director::Fired(const Gag& g, int turn, int key)
   next_turn = turn + kGagSpacing;
 }
 
-int Director::Forced() const
+bool Director::Shown(const char* id) const
 {
-  for (int i = 0; i < kGagCount; i++)
-    if (forced == kGags[i].id)
-      return i;
-  return kGagCount;
+  return !forced.empty() && ("," + forced + ",").find("," + std::string(id) + ",") != std::string::npos;
 }
 
 Director::Choice Director::Pick(const Situation& s, Moment moment, const Roll& roll, int key)
@@ -657,17 +684,14 @@ Director::Choice Director::Pick(const Situation& s, Moment moment, const Roll& r
   Choice c;
   if (fired.empty())
     Reset();
-  // Each ready gag gets its chance (the forced one first and for sure), in
-  // an order that starts at a random row.
+  // The gags being shown off first and for sure, then each ready gag gets its
+  // chance, in an order that starts at a random row.
   int start = int(roll() * kGagCount);
-  for (int k = -1; k < kGagCount; k++) {
-    int row = k < 0 ? Forced() : (start + k) % kGagCount;
-    if (row == kGagCount)
+  for (int k = -kGagCount; k < kGagCount; k++) {
+    const Gag& g = kGags[k < 0 ? k + kGagCount : (start + k) % kGagCount];
+    if ((k < 0) != Shown(g.id) || g.moment != moment || !Ready(g, s, key))
       continue;
-    const Gag& g = kGags[row];
-    if (g.moment != moment || !Ready(g, s, key))
-      continue;
-    if ((k >= 0 || forced != g.id) && roll() >= g.chance * (0.5f + s.traits[g.affinity]))
+    if (k >= 0 && roll() >= g.chance * (0.5f + s.traits[g.affinity]))
       continue;
     int lines = 0;
     while (lines < 3 && g.lines[lines]) lines++;

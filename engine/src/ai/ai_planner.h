@@ -89,6 +89,8 @@ private:
   std::vector<std::function<void()>> tasks;
   size_t next = 0;
   std::vector<Plan> best;     // the best plans so far, best first
+  Plan pressure;              // the harmless shot landing nearest an enemy (see Consider)
+  float pressure_distance = 1e9f;
   float favor[TOOL_COUNT];
 
   void Consider(Plan p);
@@ -112,8 +114,15 @@ private:
 bool StandAt(const World& world, float x, float y_hint, float h, Vec* out);
 // The highest place at x where a character of height h can stand, above the water.
 bool LandingAt(const World& world, float x, float h, Vec* out);
+// Moves a standing spot so that f's whole box fits there, as teleportation wants.
+bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
 // Can `f` walk from its place to x? Gives the place reached and the largest drop on the way.
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
+
+// A melee tool's reach (px), and whether a swing from `stand`, facing right or left,
+// at `angle` (relative to the facing, negative is up) touches fighter `e`.
+float MeleeReach(const World& world, Tool t);
+bool SwingHits(Vec stand, bool right, float angle, float reach, const Fighter& e);
 
 } // namespace ai
 

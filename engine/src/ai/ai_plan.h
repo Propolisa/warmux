@@ -84,6 +84,10 @@ private:
 // Can this plan be played as it is? (tools usable, angles in range, actor alive...)
 bool Validate(const World& world, const Plan& plan, std::string* why);
 
+// How long to wait after firing a tool that acts later (the suicide's countdown), in ms:
+// ending the turn before it goes off would waste it.
+inline float FuseWait(const World& world, int tool) { return world.tools[tool].timeout * 1000.f + 500.f; }
+
 } // namespace ai
 
 #endif
