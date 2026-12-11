@@ -1,0 +1,437 @@
+"""SVG -> WXM1 mesh: edges are geometry,
+fills are paint parameters. Format: docs/ARCHITECTURE.md, "World art".
+
+Input: the shapes svg-shapes.mjs reads out of an SVG, in paint order. Each
+shape's fill and stroke (outlined) become regions: polygons in the original
+image's pixels, clipped to its clip paths and to each frame's grid cell, with
+the parts hidden under opaque regions painted later cut away; curves become
+polylines within a tolerance (config.tolerance()), triangulated (constrained Delaunay). Each region
+has one paint: a flat colour, a linear/radial gradient as parameters (the
+renderer evaluates it per pixel), or a texture (a picture fill, or a blurred
+shape rendered by resvg).
+"""
+import base64, io, math, struct
+import numpy as np
+import shapely
+from shapely import affinity
+from svgelements import Path, Move, Close, Line, QuadraticBezier, Arc
+from PIL import Image
+
+from .config import BLUR_SCALE
+
+
+# --- geometry -------------------------------------------------------------
+
+def _cubic(p, tol):
+    """Points of a cubic (4x2 array) after p[0], with the flattening error <= tol."""
+    dd = max(np.hypot(*(p[0] - 2 * p[1] + p[2])), np.hypot(*(p[1] - 2 * p[2] + p[3])))
+    n = max(1, math.ceil(math.sqrt(6 * dd / (8 * tol))))
+    t = np.linspace(0, 1, n + 1)[1:, None]
+    s = 1 - t
+    return s ** 3 * p[0] + 3 * s * s * t * p[1] + 3 * s * t * t * p[2] + t ** 3 * p[3]
+
+
+def flatten(d, tol):
+    """Path data -> list of (points Nx2, closed) subpaths, in its own user space."""
+    subs, pts, closed = [], [], False
+    for seg in Path(d):
+        if isinstance(seg, Move):
+            if len(pts) > 1:
+                subs.append((np.array(pts), closed))
+            pts, closed = [(seg.end.x, seg.end.y)], False
+        elif isinstance(seg, Close):
+            closed = True
+            if len(pts) > 1:
+                subs.append((np.array(pts), True))
+            pts = [pts[0]] if pts else []
+        else:
+            if not pts:
+                pts = [(seg.start.x, seg.start.y)]
+            if isinstance(seg, Line):
+                pts.append((seg.end.x, seg.end.y))
+            else:
+                curves = seg.as_cubic_curves() if isinstance(seg, Arc) else [seg]
+                for c in curves:
+                    if isinstance(c, QuadraticBezier):
+                        q = np.array([[c.start.x, c.start.y], [c.control.x, c.control.y], [c.end.x, c.end.y]])
+                        c4 = np.array([q[0], q[0] + 2 / 3 * (q[1] - q[0]), q[2] + 2 / 3 * (q[1] - q[2]), q[2]])
+                    else:
+                        c4 = np.array([[c.start.x, c.start.y], [c.control1.x, c.control1.y],
+                                       [c.control2.x, c.control2.y], [c.end.x, c.end.y]])
+                    pts.extend(map(tuple, _cubic(c4, tol)))
+            closed = False
+    if len(pts) > 1 and not closed:
+        subs.append((np.array(pts), False))
+    return [(p, c) for p, c in subs if np.isfinite(p).all()]
+
+
+def _polygonal(g):
+    parts = [p for p in shapely.get_parts(g) if isinstance(p, shapely.Polygon) and not p.is_empty]
+    return shapely.MultiPolygon(parts) if parts else shapely.Polygon()
+
+
+def _winding(rings, pts):
+    """Winding number of each point (Px2) with respect to the closed rings."""
+    w = np.zeros(len(pts), int)
+    x, y = pts[:, 0:1], pts[:, 1:2]
+    for r in rings:
+        a, b = r, np.roll(r, -1, axis=0)
+        ax, ay, bx, by = a[:, 0], a[:, 1], b[:, 0], b[:, 1]
+        cross = (bx - ax) * (y - ay) - (x - ax) * (by - ay)
+        up = (ay <= y) & (by > y) & (cross > 0)
+        down = (ay > y) & (by <= y) & (cross < 0)
+        w += up.sum(1) - down.sum(1)
+    return w
+
+
+def fill_region(subpaths, rule):
+    """The area a fill paints, as polygons, under the SVG fill rule."""
+    rings = [p for p, _ in subpaths if len(p) >= 3]
+    if not rings:
+        return shapely.Polygon()
+    if len(rings) == 1:
+        return _polygonal(shapely.make_valid(shapely.Polygon(rings[0])))
+    lines = shapely.unary_union([shapely.LinearRing(r) for r in rings])
+    faces = list(shapely.get_parts(shapely.polygonize(shapely.get_parts(lines))))
+    if not faces:
+        return shapely.Polygon()
+    reps = shapely.get_coordinates(shapely.point_on_surface(faces))
+    w = _winding(rings, reps)
+    keep = (w % 2 != 0) if rule == 'evenodd' else (w != 0)
+    return _polygonal(shapely.union_all([f for f, k in zip(faces, keep) if k]))
+
+
+def stroke_region(subpaths, width, cap, join, miter, tol):
+    cap = {'butt': 'flat', 'square': 'square'}.get(cap, 'round')
+    join = {'miter': 'mitre', 'bevel': 'bevel'}.get(join, 'round')
+    parts = []
+    for p, closed in subpaths:
+        g = shapely.LinearRing(p) if closed and len(p) >= 3 else shapely.LineString(p)
+        r = width / 2  # round ends and joins: segments per quarter circle for the tolerance
+        quad = max(2, math.ceil(math.pi / 2 / math.acos(max(-1.0, 1 - tol / r)))) if r > tol else 2
+        parts.append(g.buffer(r, quad_segs=quad, cap_style=cap, join_style=join, mitre_limit=max(miter, 1)))
+    return _polygonal(shapely.union_all(parts))
+
+
+def _transform(g, m):
+    return affinity.affine_transform(g, [m[0], m[2], m[1], m[3], m[4], m[5]])
+
+
+def _mul(p, q):
+    return [p[0] * q[0] + p[2] * q[1], p[1] * q[0] + p[3] * q[1], p[0] * q[2] + p[2] * q[3], p[1] * q[2] + p[3] * q[3],
+            p[0] * q[4] + p[2] * q[5] + p[4], p[1] * q[4] + p[3] * q[5] + p[5]]
+
+
+def _scale(m):
+    """Largest stretch of the matrix (to keep the flattening error in image pixels)."""
+    return max(np.linalg.svd(np.array([[m[0], m[2]], [m[1], m[3]]]), compute_uv=False)[0], 1e-9)
+
+
+def _inverse(m):
+    a = np.linalg.inv(np.array([[m[0], m[2], m[4]], [m[1], m[3], m[5]], [0, 0, 1]]))
+    return [a[0, 0], a[1, 0], a[0, 1], a[1, 1], a[0, 2], a[1, 2]]
+
+
+def _apply(m, pts):
+    return np.stack([m[0] * pts[:, 0] + m[2] * pts[:, 1] + m[4], m[1] * pts[:, 0] + m[3] * pts[:, 1] + m[5]], 1)
+
+
+def region_px(d, m, kind, sh, tol):
+    """A shape's fill (kind 'fill') or stroke area in image pixels, curves within tol."""
+    subs = flatten(d, tol / _scale(m))
+    if kind == 'fill':
+        g = fill_region(subs, sh['rule'] if sh else 'nonzero')
+    else:
+        g = stroke_region(subs, sh['sw'], sh['cap'], sh['join'], sh['miter'], tol / _scale(m))
+    return _transform(g, m)
+
+
+def _clip_px(clip, tol):
+    return shapely.union_all([region_px(s['d'], _mul(clip['m'], s['m']), 'fill', None, tol) for s in clip['shapes']])
+
+
+# --- paints -------------------------------------------------------------------
+
+def _rgba8(c, op):
+    return [int(round(c[0])), int(round(c[1])), int(round(c[2])), int(round(min(1, max(0, c[3] * op)) * 255))]
+
+
+def _webp(img):
+    buf = io.BytesIO()
+    img.save(buf, 'WEBP', quality=90, method=6)
+    return buf.getvalue()
+
+
+def _blurred_texture(sh, kind, area_px, sigma_px):
+    """Renders a blurred shape on its own (resvg) -> (WebP bytes, image px -> UV)."""
+    import resvg_py
+    x0, y0, x1, y1 = area_px.bounds
+    w, h = max(1, math.ceil((x1 - x0) * BLUR_SCALE)), max(1, math.ceil((y1 - y0) * BLUR_SCALE))
+    p = sh[kind]
+    m = sh['m']
+    if 'c' in p:
+        fill, defs = 'rgb({},{},{})'.format(*p['c'][:3]), ''
+        alpha = p['c'][3]
+    else:
+        g = p
+        tag = 'linearGradient' if g['g'] == 'linear' else 'radialGradient'
+        names = ['x1', 'y1', 'x2', 'y2'] if g['g'] == 'linear' else ['cx', 'cy', 'r', 'fx', 'fy', 'fr']
+        stops = ''.join(f'<stop offset="{s[0]}" stop-color="rgb({s[1]},{s[2]},{s[3]})" stop-opacity="{s[4]}"/>' for s in g['stops'])
+        attrs = ' '.join(f'{n}="{v}"' for n, v in zip(names, g['v']))
+        defs = (f'<{tag} id="g" gradientUnits="userSpaceOnUse" gradientTransform="matrix({" ".join(map(str, g["gm"]))})" '
+                f'spreadMethod="{["pad", "reflect", "repeat"][g["spread"]]}" {attrs}>{stops}</{tag}>')
+        fill, alpha = 'url(#g)', 1
+    paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
+        f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
+    sd = sh['blur']
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w / BLUR_SCALE} {h / BLUR_SCALE}">'
+           f'<defs>{defs}<filter id="b" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
+           f'<feGaussianBlur stdDeviation="{sd}"/></filter></defs>'
+           f'<g transform="matrix({" ".join(map(str, m))})"><path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b)"/></g></svg>')
+    img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
+    # resvg gives premultiplied-looking straight RGBA; textures are straight alpha
+    return _webp(img), [1 / (x1 - x0), 0, 0, 1 / (y1 - y0), -x0 / (x1 - x0), -y0 / (y1 - y0)]
+
+
+class Paints:
+    """The paint table and the stops and textures it refers to (WXM1)."""
+
+    def __init__(self):
+        self.rows, self.stops, self.textures, self.index = [], [], [], {}
+
+    def _add(self, row, stops, texture=None):
+        if texture is not None:
+            self.textures.append(texture)
+            row[13] = len(self.textures) - 1
+        row[2], row[3] = len(self.stops), len(stops)
+        key = (tuple(row[:2] + row[4:]), tuple(map(tuple, stops)), texture)
+        if key in self.index and texture is None:
+            return self.index[key]
+        self.stops.extend(stops)
+        self.rows.append(row)
+        self.index[key] = len(self.rows) - 1
+        return self.index[key]
+
+    def add(self, p, m, op):
+        """A paint of svg-shapes.mjs, used in a shape whose user space maps to image px by m."""
+        row = [0.0] * 16
+        if 'c' in p:
+            return self._add(row, [[0.0] + _rgba8(p['c'], op)])
+        if 'img' in p:
+            data = base64.b64decode(p['img'].split(',', 1)[1])
+            img = Image.open(io.BytesIO(data))
+            row[0] = 3
+            row[4:10] = _inverse(_mul(m, p['im']))  # image px -> unit square of the picture
+            return self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(img.convert('RGBA')))
+        q = _inverse(_mul(m, p['gm']))  # image px -> gradient space
+        if p['g'] == 'linear':
+            x1, y1, x2, y2 = p['v']
+            dx, dy = x2 - x1, y2 - y1
+            n = max(dx * dx + dy * dy, 1e-12)
+            # u along (x1,y1)->(x2,y2) (0..1), v across, in the same units
+            to_uv = [dx / n, -dy / n, dy / n, dx / n, -(x1 * dx + y1 * dy) / n, (x1 * dy - y1 * dx) / n]
+            row[0] = 1
+        else:
+            cx, cy, r, fx, fy, fr = p['v']
+            r = max(r, 1e-9)
+            to_uv = [1 / r, 0, 0, 1 / r, -cx / r, -cy / r]
+            row[0], row[10], row[11], row[12] = 2, (fx - cx) / r, (fy - cy) / r, fr / r
+        row[1] = p.get('spread', 0)
+        row[4:10] = _mul(to_uv, q)
+        return self._add(row, [[s[0]] + _rgba8(s[1:], op) for s in p['stops']])
+
+    def opaque(self, i):
+        r = self.rows[i]
+        return r[0] != 3 and all(s[4] == 255 for s in self.stops[int(r[2]):int(r[2] + r[3])])
+
+
+# --- regions -> triangles --------------------------------------------------------
+
+def triangulate(poly, tol):
+    """Triangles (Tx3x2) of a polygonal geometry, simplified within tol / 2."""
+    poly = shapely.simplify(poly, tol / 2, preserve_topology=True)
+    if poly.is_empty:
+        return np.zeros((0, 3, 2))
+    tris = shapely.get_parts(shapely.constrained_delaunay_triangles(poly))
+    if not len(tris):
+        return np.zeros((0, 3, 2))
+    return shapely.get_coordinates(tris).reshape(-1, 4, 2)[:, :3]
+
+
+def build(doc, frames, tol):
+    """svg-shapes.mjs output of one SVG, the image's frames [(x, y, w, h)], the
+    curve tolerance in image pixels -> Mesh."""
+    paints = Paints()
+    regions = []  # (area in image px, paint) in paint order
+    for sh in doc['shapes']:
+        m = sh['m']
+        clip = None
+        for c in sh['clips']:
+            r = _clip_px(c, tol)
+            clip = r if clip is None else shapely.intersection(clip, r)
+        for kind in ('fill', 'stroke'):
+            p = sh[kind]
+            if not p or (kind == 'stroke' and not sh['sw']):
+                continue
+            area = region_px(sh['d'], m, kind, sh, tol)
+            sigma = sh.get('blur', 0) * _scale(m)
+            if sigma > tol and not area.is_empty:
+                area = area.buffer(3 * sigma, quad_segs=4)
+                data, uv = _blurred_texture(sh, kind, area, sigma)
+                row = [0.0] * 16
+                row[0], row[4:10] = 3, uv
+                pi = paints._add(row, [[0.0, 255, 255, 255, int(round(sh['op'] * 255))]], data)
+            else:
+                pi = paints.add(p, m, sh['op'])
+            if clip is not None:
+                area = _polygonal(shapely.intersection(area, clip))
+            if not area.is_empty:
+                regions.append((area, pi))
+    return Mesh(frames, regions, paints, tol)
+
+
+class Mesh:
+    def __init__(self, frames, regions, paints, tol):
+        self.frames, self.paints = frames, paints
+        self.parts = []  # per frame: [(Tx3x2 triangles, paint)]
+        for x, y, w, h in frames:
+            cell = shapely.box(x, y, x + w, y + h)
+            cover = shapely.Polygon()  # opaque regions above
+            out = []
+            for area, pi in reversed(regions):
+                a = shapely.intersection(area, cell)
+                if not cover.is_empty:
+                    a = shapely.difference(a, cover)
+                a = _polygonal(a)
+                if a.is_empty:
+                    continue
+                t = triangulate(a, tol)
+                if len(t):
+                    out.append((t, pi))
+                if paints.opaque(pi):
+                    cover = shapely.union(cover, a)
+            self.parts.append(out[::-1])
+
+    def triangles(self):
+        return sum(len(t) for f in self.parts for t, _ in f)
+
+    def encode(self):
+        """WXM1 bytes (see docs/ARCHITECTURE.md)."""
+        pos, paint, idx, table = [], [], [], []
+        v = i = 0
+        for (x, y, w, h), part in zip(self.frames, self.parts):
+            i0 = i
+            for t, pi in part:
+                p = t.reshape(-1, 2)
+                key = np.round(p * 1024).astype(np.int64)
+                _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+                pos.append(p[first]); paint.append(np.full(len(first), pi, '<u2'))
+                idx.append(inv.reshape(-1) + v)
+                v += len(first); i += inv.size
+            table.append(struct.pack('<2I4f', i0, i - i0, x, y, x + w, y + h))
+        P = self.paints
+        pos = np.concatenate(pos).astype('<f4') if pos else np.zeros((0, 2), '<f4')
+        paint = np.concatenate(paint) if paint else np.zeros(0, '<u2')
+        idx = np.concatenate(idx).astype('<u4') if idx else np.zeros(0, '<u4')
+        pad = lambda b: b + b'\0' * (-len(b) % 4)
+        out = [struct.pack('<4s6I', b'WXM1', len(self.frames), len(P.rows), len(P.stops), len(pos), len(idx), len(P.textures)),
+               b''.join(table), np.array(P.rows, '<f4').tobytes(),
+               b''.join(struct.pack('<f4B', s[0], *s[1:]) for s in P.stops),
+               pos.tobytes(), pad(paint.tobytes()), idx.tobytes()]
+        out += [pad(struct.pack('<I', len(t)) + t) for t in P.textures]
+        return b''.join(out)
+
+
+# --- reading back (the check draws the mesh the way the renderer will) -----------
+
+def decode(data):
+    """WXM1 bytes -> dict of numpy arrays (an independent reader of the format)."""
+    _, nf, npaint, nstop, nv, ni, nt = struct.unpack_from('<4s6I', data)
+    o = 28
+    frames = [struct.unpack_from('<2I4f', data, o + 24 * k) for k in range(nf)]
+    o += 24 * nf
+    paints = np.frombuffer(data, '<f4', npaint * 16, o).reshape(-1, 16); o += 64 * npaint
+    stops = [struct.unpack_from('<f4B', data, o + 8 * k) for k in range(nstop)]; o += 8 * nstop
+    pos = np.frombuffer(data, '<f4', nv * 2, o).reshape(-1, 2); o += 8 * nv
+    paint = np.frombuffer(data, '<u2', nv, o); o += (2 * nv + 3) // 4 * 4
+    idx = np.frombuffer(data, '<u4', ni, o); o += 4 * ni
+    textures = []
+    for _ in range(nt):
+        n = struct.unpack_from('<I', data, o)[0]
+        textures.append(np.asarray(Image.open(io.BytesIO(data[o + 4:o + 4 + n])).convert('RGBA'), np.float32) / 255)
+        o += (4 + n + 3) // 4 * 4
+    return dict(frames=frames, paints=paints, stops=stops, pos=pos, paint=paint, idx=idx, textures=textures)
+
+
+def _paint_at(mesh, pi, x, y):
+    """Straight RGBA (0..1) of paint pi at image points (x, y)."""
+    r = mesh['paints'][pi]
+    kind, spread, s0, ns = int(r[0]), int(r[1]), int(r[2]), int(r[3])
+    a, b, c, d, e, f = r[4:10]
+    st = np.array(mesh['stops'][s0:s0 + ns], np.float32)
+    col = st[:, 1:] / 255
+    if kind == 0:
+        return np.repeat(col[:1], len(x), 0)
+    u, v = a * x + c * y + e, b * x + d * y + f
+    if kind == 3:
+        tex = mesh['textures'][int(r[13])]
+        th, tw = tex.shape[:2]
+        px = np.clip(u * tw - 0.5, 0, tw - 1); py = np.clip(v * th - 0.5, 0, th - 1)
+        x0, y0 = np.floor(px).astype(int), np.floor(py).astype(int)
+        x1, y1 = np.minimum(x0 + 1, tw - 1), np.minimum(y0 + 1, th - 1)
+        fx, fy = (px - x0)[:, None], (py - y0)[:, None]
+        pm = np.concatenate([tex[..., :3] * tex[..., 3:], tex[..., 3:]], 2)
+        s = (pm[y0, x0] * (1 - fx) + pm[y0, x1] * fx) * (1 - fy) + (pm[y1, x0] * (1 - fx) + pm[y1, x1] * fx) * fy
+        out = np.concatenate([s[:, :3] / np.maximum(s[:, 3:], 1e-6), s[:, 3:]], 1)
+        out[:, 3] *= col[0, 3]
+        return out
+    if kind == 1:
+        t = u
+    else:
+        fx, fy, fr = r[10], r[11], r[12]
+        qx, qy = u - fx, v - fy
+        A = fx * fx + fy * fy - (1 - fr) ** 2
+        B = qx * fx + qy * fy - fr * (1 - fr)
+        C = qx * qx + qy * qy - fr * fr
+        t = (-B - np.sqrt(np.maximum(B * B - A * C, 0))) / A if abs(A) > 1e-9 else -C / (2 * B + 1e-12)
+    t = np.clip(t, 0, 1) if spread == 0 else (t % 1 if spread == 2 else 1 - np.abs(t % 2 - 1))
+    return np.stack([np.interp(t, st[:, 0], col[:, k]) for k in range(4)], 1)
+
+
+def rasterize(data, w, h, scale=1, crop=None):
+    """Draws WXM1 bytes: an RGBA image of the original's size (or crop [x y w h])
+    x scale, antialiased by supersampling (less for big images, to bound memory)."""
+    mesh = decode(data)
+    x0, y0, cw, ch = crop or (0, 0, w, h)
+    W, H = round(cw * scale), round(ch * scale)
+    ss = max(1, min(4, 4096 // max(W, H)))
+    k = scale * ss
+    acc = np.zeros((H * ss, W * ss, 4), np.float32)
+    pos, paint = mesh['pos'], mesh['paint']
+    tris = mesh['idx'].reshape(-1, 3)
+    for t in tris:
+        p = (pos[t] - [x0, y0]) * k
+        lo = np.maximum(np.floor(p.min(0)).astype(int), 0)
+        hi = np.minimum(np.ceil(p.max(0)).astype(int), [W * ss, H * ss])
+        if (hi <= lo).any():
+            continue
+        ys, xs = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]]
+        sx, sy = xs.ravel() + 0.5, ys.ravel() + 0.5
+        (ax, ay), (bx, by), (cx, cy) = p
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-12:
+            continue
+        l1 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
+        l2 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
+        inside = (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
+        if not inside.any():
+            continue
+        sx, sy = sx[inside], sy[inside]
+        rgba = _paint_at(mesh, int(paint[t[0]]), sx / k + x0, sy / k + y0)
+        src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
+        iy, ix = (sy - 0.5).astype(int), (sx - 0.5).astype(int)
+        acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])
+    pm = acc.reshape(H, ss, W, ss, 4).mean((1, 3))
+    a = pm[..., 3:]
+    rgb = np.where(a > 0, pm[..., :3] / np.maximum(a, 1e-6), 0)
+    return Image.fromarray((np.concatenate([rgb, a], 2) * 255 + 0.5).clip(0, 255).astype(np.uint8), 'RGBA')

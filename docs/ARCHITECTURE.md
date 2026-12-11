@@ -78,6 +78,50 @@ CPU (MSAA costs it most; off by default, as textured quads gain nothing
 from it): a pessimistic proxy, not a phone's GPU. Babylon's
 `ThinEngine` plus the renderer: 54 KB gzipped (206 KB minified).
 
+## World art: SVG and meshes
+
+The images the world draws (characters, map layers, weapons, objects, water)
+also exist as vector art in `web/public/hd/world/`, named after their path
+under `engine/data`: `<path>.svg` (the art, in the original image's pixels; a
+sprite sheet keeps its frames in their grid cells) and `<path>.wxm` (the same
+as a mesh for the GPU renderer); `manifest.json` maps each image path (with
+its extension) to `{"svg", "mesh"}`, for the images whose art passed the
+checks. Edges are geometry, fills are paint parameters: no textures of the
+art itself.
+
+The SVGs come from `web/art/vector/` (its README): `source/`, the artists'
+drawings cut out of `data-src/` (the source of truth), and `overrides/`,
+reconstructions drawn by hand where there is no drawing. One offline script,
+not run in CI, makes the rest: `python3 web/scripts/world-art.py --cut`
+(re-cut the sources), then `python3 web/scripts/world-art.py [filters]`
+(stages in `web/scripts/worldart/`, tunables in its `config.py`): SVGO;
+checks; meshes; comparison pages and a report of the images still without
+SVG. An artists' drawing is only checked for major differences from the
+shipped image (a part missing or extra, another silhouette, a large area in
+another colour, after a blur), an override pixel for pixel at 1x, each mesh
+against its SVG. Curves become polylines within a quarter of a screen pixel
+at the largest zoom (`ZOOM`, 7: the 2x view on a 3.5 device-pixel screen),
+finer for sprites under about 34 px.
+
+**WXM1** (gzip-compressed; little-endian, every section 4-byte aligned):
+
+| Section | Contents |
+|---|---|
+| header | `"WXM1"`, u32 counts: frames, paints, stops, vertices, indices, textures |
+| frames | u32 first index, u32 index count, f32 minX minY maxX maxY (the grid cell, image px) |
+| paints | 16 f32: type (0 flat, 1 linear, 2 radial, 3 texture), spread (0 pad, 1 reflect, 2 repeat), first stop, stop count, a b c d e f (image px → paint space: u = a·x + c·y + e, v = b·x + d·y + f), fx fy fr, texture, 0, 0 |
+| stops | f32 offset, u8 r g b a (straight alpha, the shape's opacity folded in) |
+| vertices | f32 x y (image px) for all, then u16 paint per vertex (padded) |
+| indices | u32, triangles, per frame in paint order |
+| textures | u32 length + WebP bytes (padded) |
+
+Linear: t = u. Radial: the unit circle at the origin, focal point (fx, fy),
+focal radius fr. Texture (a picture fill, or a blurred shape rendered to an
+image): (u, v) is the texel position in 0..1, its colour multiplied by the
+first stop. Triangles do not overlap where an opaque region lies above
+(hidden parts are cut away), stay inside their frame's cell and carry no
+antialiasing geometry.
+
 ## Frame pacing (render interpolation)
 
 The simulation runs fixed 20 ms steps (deterministic: network lockstep and

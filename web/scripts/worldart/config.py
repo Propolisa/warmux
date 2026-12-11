@@ -1,0 +1,40 @@
+"""Everything the world-art pipeline can be tuned by, in one place."""
+import os
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+DATA = os.path.join(ROOT, 'engine', 'data')  # the shipped images
+DRAWINGS = os.path.join(ROOT, 'data-src')  # the artists' drawings
+ART = os.path.join(ROOT, 'web', 'art', 'vector')  # source/ (cut from DRAWINGS) and overrides/ (by hand)
+OUT = os.path.join(ROOT, 'web', 'public', 'hd', 'world')  # what the game loads
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# Images the game world draws: everything under these engine/data folders but
+# map previews and the HUD's weapon icons.
+WORLD = ['body', 'map', 'weapon', 'object', 'water']
+
+# The largest zoom the game shows the world at, in screen pixels per original
+# pixel: the view's 2x zoom on a screen of up to 3.5 device pixels per CSS pixel.
+# Curves and close-ups are judged there.
+ZOOM = 7
+BLUR_SCALE = 2  # mesh: texture pixels per original pixel for blurred shapes (soft anyway)
+
+# A mesh must look like its SVG: coverage matching to SHAPE and mean colour
+# difference at most COLOUR (check.compare(), edges may sit half a pixel off).
+SHAPE = 0.97
+COLOUR = 0.02
+# The SVGs (the artists' drawings, the source of truth, and drawings made by
+# hand after the shipped image) are checked for major differences from the
+# shipped image only (check.major_differences()): coverage off by more than 40 % or
+# colour by more than 25 % after a blur of 1/40 of the image, over an area at
+# least MAJOR of the image across.
+MAJOR = 0.1
+
+SHEET_WIDTH = 240  # comparison pictures: originals enlarged to about this width
+
+
+def tolerance(w, h):
+    """Mesh: curves become polylines within a quarter of a screen pixel when a w x h
+    image is shown at ZOOM, or SHEET_WIDTH wide if that is larger (small sprites
+    are judged close up)."""
+    return 0.25 / max(ZOOM, SHEET_WIDTH / max(w, h))
+SHEET_HEIGHT = 1550  # comparison pages: at most this tall

@@ -1,0 +1,470 @@
+{
+ "arm1": {
+  "files": 62,
+  "shapes per file (median)": 2.5,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.01,
+   1.01
+  ],
+  "joins": {
+   "round": 166,
+   "miter": 1
+  },
+  "caps": {
+   "round": 164,
+   "butt": 3
+  },
+  "stroke luminance / fill luminance (median)": 0.64,
+  "paints": {
+   "fill:flat": 216,
+   "stroke:flat": 165,
+   "fill:radial": 147,
+   "fill:linear": 10,
+   "stroke:linear": 2
+  }
+ },
+ "arm2": {
+  "files": 62,
+  "shapes per file (median)": 2.0,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.0,
+   1.01
+  ],
+  "joins": {
+   "round": 132,
+   "miter": 18
+  },
+  "caps": {
+   "round": 136,
+   "butt": 14
+  },
+  "stroke luminance / fill luminance (median)": 0.65,
+  "paints": {
+   "fill:flat": 200,
+   "stroke:flat": 150,
+   "fill:linear": 4
+  }
+ },
+ "arm3": {
+  "files": 62,
+  "shapes per file (median)": 1.0,
+  "stroke width px (p10/median/p90)": [
+   0.51,
+   1.0,
+   1.01
+  ],
+  "joins": {
+   "round": 70,
+   "miter": 24
+  },
+  "caps": {
+   "round": 74,
+   "butt": 20
+  },
+  "stroke luminance / fill luminance (median)": 0.65,
+  "paints": {
+   "stroke:flat": 94,
+   "fill:flat": 86
+  }
+ },
+ "back": {
+  "files": 2,
+  "shapes per file (median)": 4.0,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.0,
+   1.01
+  ],
+  "joins": {
+   "round": 8
+  },
+  "caps": {
+   "round": 8
+  },
+  "stroke luminance / fill luminance (median)": 0.81,
+  "paints": {
+   "fill:flat": 8,
+   "stroke:flat": 8
+  }
+ },
+ "baseball_tshirt": {
+  "files": 1,
+  "shapes per file (median)": 7.0,
+  "stroke width px (p10/median/p90)": [
+   0.19,
+   0.55,
+   0.91
+  ],
+  "joins": {
+   "miter": 1,
+   "round": 1
+  },
+  "caps": {
+   "butt": 1,
+   "round": 1
+  },
+  "stroke luminance / fill luminance (median)": 0.6,
+  "paints": {
+   "fill:flat": 6,
+   "stroke:flat": 2
+  }
+ },
+ "belt": {
+  "files": 1,
+  "shapes per file (median)": 7.0,
+  "stroke width px (p10/median/p90)": [
+   0.22,
+   0.5,
+   0.5
+  ],
+  "joins": {
+   "miter": 1,
+   "round": 3
+  },
+  "caps": {
+   "butt": 3,
+   "round": 1
+  },
+  "stroke luminance / fill luminance (median)": 0.6,
+  "paints": {
+   "fill:flat": 6,
+   "stroke:flat": 4
+  }
+ },
+ "body": {
+  "files": 31,
+  "shapes per file (median)": 4.0,
+  "stroke width px (p10/median/p90)": [
+   0.75,
+   1.0,
+   1.2
+  ],
+  "joins": {
+   "round": 56
+  },
+  "caps": {
+   "round": 54,
+   "butt": 2
+  },
+  "stroke luminance / fill luminance (median)": 0.75,
+  "paints": {
+   "fill:radial": 337,
+   "stroke:flat": 52,
+   "fill:flat": 40,
+   "fill:linear": 18,
+   "stroke:linear": 4
+  }
+ },
+ "dead": {
+  "files": 16,
+  "shapes per file (median)": 12.0,
+  "stroke width px (p10/median/p90)": [
+   0.01,
+   0.62,
+   0.9
+  ],
+  "joins": {
+   "miter": 23,
+   "round": 88
+  },
+  "caps": {
+   "butt": 32,
+   "round": 79
+  },
+  "stroke luminance / fill luminance (median)": 0.54,
+  "paints": {
+   "fill:flat": 143,
+   "stroke:flat": 110,
+   "fill:radial": 51,
+   "fill:linear": 31,
+   "stroke:linear": 1
+  }
+ },
+ "eyelid": {
+  "files": 31,
+  "shapes per file (median)": 8.0,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.0,
+   1.01
+  ],
+  "joins": {
+   "round": 4
+  },
+  "caps": {
+   "round": 4
+  },
+  "stroke luminance / fill luminance (median)": 0.91,
+  "paints": {
+   "fill:flat": 191,
+   "stroke:flat": 4,
+   "fill:linear": 2
+  }
+ },
+ "eyes": {
+  "files": 32,
+  "shapes per file (median)": 3.5,
+  "stroke width px (p10/median/p90)": [
+   1.02,
+   1.02,
+   1.02
+  ],
+  "joins": {
+   "round": 2
+  },
+  "caps": {
+   "round": 2
+  },
+  "stroke luminance / fill luminance (median)": 0.66,
+  "paints": {
+   "fill:flat": 171,
+   "fill:linear": 2,
+   "stroke:flat": 2
+  }
+ },
+ "foot": {
+  "files": 64,
+  "shapes per file (median)": 4.0,
+  "stroke width px (p10/median/p90)": [
+   0.75,
+   1.0,
+   1.21
+  ],
+  "joins": {
+   "round": 199,
+   "miter": 22
+  },
+  "caps": {
+   "round": 197,
+   "butt": 12,
+   "square": 12
+  },
+  "stroke luminance / fill luminance (median)": 0.66,
+  "paints": {
+   "stroke:flat": 221,
+   "fill:flat": 188,
+   "fill:linear": 34,
+   "fill:radial": 4
+  }
+ },
+ "hat": {
+  "files": 1,
+  "shapes per file (median)": 6.0,
+  "stroke width px (p10/median/p90)": [
+   0.45,
+   0.5,
+   0.5
+  ],
+  "joins": {
+   "round": 5
+  },
+  "caps": {
+   "round": 5
+  },
+  "stroke luminance / fill luminance (median)": 0.23,
+  "paints": {
+   "fill:flat": 6,
+   "stroke:flat": 5
+  }
+ },
+ "head": {
+  "files": 31,
+  "shapes per file (median)": 8.0,
+  "stroke width px (p10/median/p90)": [
+   0.5,
+   1.0,
+   1.2
+  ],
+  "joins": {
+   "round": 194,
+   "miter": 7
+  },
+  "caps": {
+   "round": 194,
+   "butt": 7
+  },
+  "stroke luminance / fill luminance (median)": 0.59,
+  "paints": {
+   "stroke:flat": 199,
+   "fill:flat": 177,
+   "fill:radial": 133,
+   "fill:linear": 26,
+   "stroke:linear": 2
+  }
+ },
+ "hornoveleft": {
+  "files": 1,
+  "shapes per file (median)": 0.0,
+  "paints": {}
+ },
+ "hornoverleft": {
+  "files": 3,
+  "shapes per file (median)": 1.0,
+  "stroke width px (p10/median/p90)": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "joins": {
+   "round": 3
+  },
+  "caps": {
+   "round": 3
+  },
+  "stroke luminance / fill luminance (median)": 0.4,
+  "paints": {
+   "stroke:flat": 3,
+   "fill:flat": 2,
+   "fill:linear": 1
+  }
+ },
+ "hornoverright": {
+  "files": 3,
+  "shapes per file (median)": 2.0,
+  "stroke width px (p10/median/p90)": [
+   1.01,
+   1.01,
+   1.01
+  ],
+  "joins": {
+   "miter": 2,
+   "round": 2
+  },
+  "caps": {
+   "butt": 2,
+   "round": 2
+  },
+  "stroke luminance / fill luminance (median)": 0.4,
+  "paints": {
+   "stroke:flat": 4,
+   "fill:flat": 2,
+   "fill:linear": 2
+  }
+ },
+ "hornrightright": {
+  "files": 1,
+  "shapes per file (median)": 0.0,
+  "paints": {}
+ },
+ "hornunderleft": {
+  "files": 4,
+  "shapes per file (median)": 0.5,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "joins": {
+   "round": 2
+  },
+  "caps": {
+   "round": 2
+  },
+  "stroke luminance / fill luminance (median)": 0.47,
+  "paints": {
+   "stroke:flat": 2,
+   "fill:linear": 1,
+   "fill:flat": 1
+  }
+ },
+ "hornunderright": {
+  "files": 4,
+  "shapes per file (median)": 2.0,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "joins": {
+   "miter": 2,
+   "round": 4
+  },
+  "caps": {
+   "butt": 2,
+   "round": 4
+  },
+  "stroke luminance / fill luminance (median)": 0.47,
+  "paints": {
+   "stroke:flat": 6,
+   "fill:flat": 4,
+   "fill:linear": 2
+  }
+ },
+ "noze": {
+  "files": 2,
+  "shapes per file (median)": 25.5,
+  "stroke width px (p10/median/p90)": [
+   1.0,
+   1.01,
+   1.01
+  ],
+  "joins": {
+   "round": 6
+  },
+  "caps": {
+   "round": 6
+  },
+  "stroke luminance / fill luminance (median)": 0.66,
+  "paints": {
+   "fill:flat": 49,
+   "stroke:flat": 6,
+   "fill:linear": 2
+  }
+ },
+ "pupil": {
+  "files": 16,
+  "shapes per file (median)": 3.0,
+  "paints": {
+   "fill:flat": 48
+  }
+ },
+ "sick_head": {
+  "files": 13,
+  "shapes per file (median)": 6.0,
+  "stroke width px (p10/median/p90)": [
+   0.75,
+   1.0,
+   1.2
+  ],
+  "joins": {
+   "round": 43,
+   "miter": 3
+  },
+  "caps": {
+   "round": 45,
+   "butt": 1
+  },
+  "stroke luminance / fill luminance (median)": 0.54,
+  "paints": {
+   "fill:radial": 48,
+   "stroke:flat": 46,
+   "fill:flat": 27,
+   "fill:linear": 25
+  }
+ },
+ "tail": {
+  "files": 17,
+  "shapes per file (median)": 1.0,
+  "stroke width px (p10/median/p90)": [
+   0.79,
+   1.0,
+   1.01
+  ],
+  "joins": {
+   "round": 18,
+   "miter": 2
+  },
+  "caps": {
+   "round": 18,
+   "butt": 2
+  },
+  "stroke luminance / fill luminance (median)": 0.64,
+  "paints": {
+   "stroke:flat": 20,
+   "fill:flat": 10,
+   "fill:linear": 6
+  }
+ }
+}
