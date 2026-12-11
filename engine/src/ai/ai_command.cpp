@@ -23,6 +23,7 @@
 #include "ai/ai_brain.h"
 #include "ai/ai_command.h"
 #include "character/character.h"
+#include "game/game.h"
 #include "game/game_time.h"
 #include "include/action_handler.h"
 #include "object/objects_list.h"
@@ -334,6 +335,14 @@ bool WalkToCommand::Execute()
     return false;
   StopMovingCommand(direction, false).Execute();
   return true;
+}
+
+bool WaitForShotCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  if (!deadline)
+    deadline = now + ms;
+  return Game::GetInstance()->ReadState() != Game::PLAYING || now > deadline;
 }
 
 bool JumpCommand::Execute()

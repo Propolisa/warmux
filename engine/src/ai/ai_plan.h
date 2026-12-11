@@ -54,6 +54,7 @@ struct Plan {
   float utility = -1e9f;
   float damage = 0;          // expected damage to enemies
   int kills = 0;             // expected kills
+  int self_harm = 0;         // expected damage to the actor (logs)
   Vec impact{-1, -1};        // where the blow is expected to land (logs, tests)
   bool ends_turn = true;     // false: the plan leaves the turn going (it skips at the end)
   std::string tactic;        // for logs and tests: "bazooka", "bat-into-water", "gag:..."

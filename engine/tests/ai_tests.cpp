@@ -657,7 +657,9 @@ static void TestTemperament() {
   {
     Work w;
     Outcome o = Explode(hb.world, risky.impact, hb.world.tools[risky.tool].blast, w);
-    CHECK(risky.tactic == "ballistic" && !o.harm[0].killed && o.harm[2].damage > 0,
+    // A plain shot, or the same shot for the pit it digs by the barrel.
+    bool shot = risky.tactic == "ballistic" || risky.tactic.compare(0, 6, "grave:") == 0;
+    CHECK(shot && !o.harm[0].killed && o.harm[2].damage > 0,
           "a risky shot by the barrel, not a suicidal one: %s, self %d", risky.tactic.c_str(), o.harm[0].damage);
   }
   {

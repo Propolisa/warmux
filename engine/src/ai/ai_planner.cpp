@@ -21,6 +21,7 @@ static const float kSetupThreshold = 12;   // below this, a setup beats a feeble
 static const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
+static const long kFinisherWork = 7000;    // a finisher's blasts stop past this much work
 
 // ---------------------------------------------------------------------------
 // Skill levels
@@ -274,8 +275,10 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   finish_from = tasks.size();
   if (skill.setups) {
     tasks.push_back([=] { Graves(actor); });
-    for (int k = 0; k < kGraveSims; k++) // one simulated setup per task: even slices
+    for (int k = 0; k < kGraveSims; k++) { // half a simulated setup per task: even slices
       tasks.push_back([=] { GraveSim(actor, k); });
+      tasks.push_back([=] { GraveEnd(actor, k); });
+    }
   }
   for (Tool t : { GUN, SHOTGUN, SNIPE_RIFLE, SUBMACHINE_GUN, RAIL_GUN })
     if (Usable(t) && !world.things.empty())
@@ -356,8 +359,11 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   const Traits& p = me.traits;
   float self_weight = std::max(0.3f, 1.2f + 1.5f * p[CAUTION] + p[COWARDICE] - p[RECKLESSNESS]);
   float friend_weight = std::max(0.2f, 0.8f + p[LOYALTY] - 0.5f * p[RECKLESSNESS]);
-  // Never one's own death, but for a kamikaze (whose plan weighs that itself).
-  if (tool != SUICIDE && who < (int)o.harm.size() && o.harm[who].killed)
+  // Never one's own death, but for a kamikaze (whose plan weighs that itself),
+  // nor a blow that would be with a little less luck: the hand shakes, a blast
+  // a few pixels nearer hurts a lot more.
+  if (tool != SUICIDE && who < (int)o.harm.size() &&
+      (o.harm[who].killed || (o.harm[who].damage > 0 && o.harm[who].damage * 1.6f + 8 >= me.energy)))
     return -1e9f;
   float u = 0;
   for (size_t i = 0; i < o.harm.size(); i++) {
@@ -400,6 +406,9 @@ static void Tally(const World& world, const Fighter& me, const Outcome& o, Plan&
 {
   plan.damage = 0;
   plan.kills = 0;
+  for (size_t i = 0; i < o.harm.size(); i++)
+    if (&world.fighters[i] == &me)
+      plan.self_harm = o.harm[i].damage;
   float most = 0;
   for (size_t i = 0; i < o.harm.size(); i++)
     if (world.Enemies(me, world.fighters[i])) {
@@ -835,6 +844,7 @@ void Planner::Strike(int who, Tool t)
     Outcome o;
     o.Resize(world.fighters.size());
     Vec click = e.pos;
+    Vec impact(-1, -1);
     if (t == ANVIL) {
       // Falls straight down: the first one under it is flattened.
       int hit = -1;
@@ -866,7 +876,32 @@ void Planner::Strike(int who, Tool t)
           if (one.harm[k].damage || one.harm[k].killed)
             o.Add(world, int(k), one.harm[k].damage, one.harm[k].drowned);
       }
-    } else { // AUTO_BAZOOKA: homes on the target once lit
+    } else if (spec.shape.known) {
+      // AUTO_BAZOOKA (RPG::Refresh): a ballistic flight for timeout x charge /
+      // max, then straight at the target, going off at the first ground or body.
+      bool right = e.pos.x >= me.pos.x;
+      Flight f = Shot(world, spec, who, right, std::max(-spec.max_angle, -0.9f), spec.max_strength * 0.5f,
+                      spec.timeout * 0.5f, work);
+      if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
+        continue;
+      Vec at = f.pos;
+      if (f.end == Flight::TIMEOUT) {
+        Vec d = e.pos - at;
+        float len = d.Norm();
+        for (float k = 2; k < len; k += 2) {
+          Vec p = at + d * (k / len);
+          bool body = false;
+          for (const Fighter& c : world.fighters)
+            body = body || (c.alive && p.x > c.pos.x + c.hit_lo.x && p.x < c.pos.x + c.hit_hi.x &&
+                            p.y > c.pos.y + c.hit_lo.y && p.y < c.pos.y + c.hit_hi.y);
+          if (body || world.Solid(int(p.x), int(p.y))) { at = p; break; }
+          if (k + 2 >= len) at = e.pos;
+        }
+        work.Spend(int(len / 16));
+      }
+      o = Explode(world, at, spec.blast, work);
+      impact = at;
+    } else {
       Vec up = me.pos + Vec(0, -60);
       if (!world.Free(up) || !world.ClearLine(up, e.pos))
         continue;
@@ -879,6 +914,7 @@ void Planner::Strike(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = t == AIR_ATTACK ? "airstrike" : t == ANVIL ? "anvil" : "homing";
+    plan.impact = impact;
     bool right = e.pos.x >= me.pos.x;
     plan.Select(t).Face(right);
     if (t == AUTO_BAZOOKA)
@@ -1081,8 +1117,10 @@ static float GravePotential(const World& world, const Fighter& e)
 
 static bool Bouncy(Tool t) { return t == GRENADE || t == CLUSTER_BOMB || t == BOUNCE_BALL || t == DISCO_GRENADE; }
 
-float Planner::Finisher(const World& after, int who, int victim, Vec at, Tool* tool)
+float Planner::Finisher(const World& after, int who, int victim, Vec at, Tool* tool, int* tries)
 {
+  const long start = work.used;
+  int tried = 0;
   const Fighter& me = after.fighters[who];
   float best = 0;
   // A pit: ground both sides of it, at its height, close by.
@@ -1094,8 +1132,11 @@ float Planner::Finisher(const World& after, int who, int victim, Vec at, Tool* t
   };
   bool pit = wall(-1) && wall(1);
   for (Tool t : { GRENADE, CLUSTER_BOMB, BOUNCE_BALL, DISCO_GRENADE, BAZOOKA, DYNAMITE }) {
+    if ((tries && tried >= *tries) || work.used - start > kFinisherWork)
+      break; // a fighter blown about a shaft is a long flight: the same few blasts dug and undug
     if (!Usable(t))
       continue;
+    tried++;
     // In a pit what bounces stays with it; out in the open a lob lands only near.
     float sure = pit ? (Bouncy(t) ? 1.f : 0.75f) : (t == DYNAMITE ? 0.3f : 0.6f);
     Blast blast = after.tools[t].blast;
@@ -1115,6 +1156,7 @@ float Planner::Finisher(const World& after, int who, int victim, Vec at, Tool* t
     }
   }
   (void)me;
+  if (tries) *tries = tried;
   return best;
 }
 
@@ -1147,7 +1189,9 @@ void Planner::Graves(int who)
       // Two kinds of setups: right under its feet (the floor goes), and on the
       // crater's rim beyond the blast's push (it slides into the hole and stays).
       float rim = std::fabs(d - (b.blast_range + b.range) / 2);
-      setups.push_back({ std::min(d, rim) + 40 * v.first, k, v.second });
+      GraveSetup g;
+      g.score = std::min(d, rim) + 40 * v.first; g.landing = k; g.victim = v.second;
+      setups.push_back(g);
     }
     work.Spend(int(landings.size() / 8));
   }
@@ -1179,7 +1223,6 @@ void Planner::GraveSim(int who, int k)
   float u_now = Utility(now, who, l.tool);
   if (u_now <= -1e8f)
     return;
-  const Fighter& e = world.fighters[s.victim];
   Plan plan;
   plan.actor = who;
   plan.tool = l.tool;
@@ -1196,32 +1239,52 @@ void Planner::GraveSim(int who, int k)
     Consider(plan);
     return;
   }
-  // Turn two, in the ground the setup leaves.
-  World after = world;
-  work.Spend(long(after.fighters.size()) * 8);
+  // Turn two, in the ground the setup leaves: what the hole is worth is next
+  // turn's best blow there, over the same blow in the ground as it is (GraveEnd).
   Overlay ground(world.terrain);
   ground.holes.push_back({ l.at, blast.range });
-  after.terrain = &ground;
-  after.field = nullptr;
+  // (the distance field stays: holes only take ground away, so it is still a lower bound)
+  World after = Aftermath(now, &ground);
+  Tool finisher = NO_TOOL;
+  int tries = 99;
+  float later = Finisher(after, who, s.victim, after.fighters[s.victim].pos, &finisher, &tries);
+  if (finisher == NO_TOOL)
+    return;
+  GraveSetup& g = grave_setups[k];
+  g.plan = plan; g.now = now; g.u_now = u_now; g.later = later; g.tries = tries;
+}
+
+void Planner::GraveEnd(int who, int k)
+{
+  if (k >= (int)grave_setups.size() || grave_setups[k].plan.steps.empty())
+    return;
+  GraveSetup& g = grave_setups[k];
+  World after = Aftermath(g.now, world.terrain);
+  after.fighters[g.victim].pos = world.fighters[g.victim].pos; // undug: where it stood
+  Tool plain_finisher = NO_TOOL;
+  float plain = Finisher(after, who, g.victim, after.fighters[g.victim].pos, &plain_finisher, &g.tries);
+  if (g.later - plain < 5)
+    return;
+  const Fighter& me = world.fighters[who];
+  float taste = 0.6f + 0.5f * (me.traits[SHOWMANSHIP] + me.traits[CUNNING]);
+  Plan plan = g.plan;
+  plan.tactic = "grave:pit";
+  plan.utility = g.u_now + kNextTurn * taste * (g.later - plain);
+  Consider(plan);
+}
+
+// The world after a blast: its harm done, everyone where it left them, on `ground`.
+World Planner::Aftermath(const Outcome& now, const Terrain* ground)
+{
+  World after = world;
+  work.Spend(long(after.fighters.size()) * 8);
+  after.terrain = ground;
   for (size_t i = 0; i < after.fighters.size(); i++) {
     after.fighters[i].energy -= now.harm[i].damage;
     after.fighters[i].alive = after.fighters[i].alive && !now.harm[i].killed;
     if (!now.rest.empty()) after.fighters[i].pos = now.rest[i];
   }
-  // What the hole is worth: next turn's best blow in the dug ground, over the
-  // same blow in the ground as it is (any shot leaves a next turn).
-  Tool finisher = NO_TOOL, plain_finisher = NO_TOOL;
-  float later = Finisher(after, who, s.victim, after.fighters[s.victim].pos, &finisher);
-  after.terrain = world.terrain;
-  Vec dug_at = after.fighters[s.victim].pos;
-  after.fighters[s.victim].pos = e.pos; // undug: where it stood
-  float plain = Finisher(after, who, s.victim, e.pos, &plain_finisher);
-  after.fighters[s.victim].pos = dug_at;
-  if (finisher == NO_TOOL || later - plain < 5)
-    return;
-  plan.tactic = "grave:pit";
-  plan.utility = u_now + kNextTurn * taste * (later - plain);
-  Consider(plan);
+  return after;
 }
 
 // A barrel by an enemy: shoot the barrel, not the enemy (and what it sets off).
@@ -1479,7 +1542,108 @@ Plan Planner::Choose()
     Plan shaken = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot);
     plan.impact = shaken.Empty() ? Vec(-1, -1) : shaken.impact;
   }
+  Retreat(plan);
   return plan;
+}
+
+// ---------------------------------------------------------------------------
+// After a timed blow (a fuse, a delayed strike), the turn's last seconds (the
+// mode's move time after a shot) go to a better place: out of the blast (its
+// push and the fall after it counted, as Explode has them), out of the
+// enemies' sights, off edges and slopes, by a crate on the way, with a line
+// for the next shot. Cowards run farther, hotheads stay to watch.
+
+void Planner::Retreat(Plan& plan)
+{
+  retreat = Vec(-1, -1);
+  retreat_gain = 0;
+  if (plan.tool < 0 || plan.actor < 0)
+    return;
+  const ToolSpec& spec = world.tools[plan.tool];
+  bool timed = spec.timeout > 0 || plan.tool == AIR_ATTACK;
+  bool fired = false;
+  Vec center = plan.impact;
+  for (const Step& s : plan.steps) {
+    if (s.kind == Step::FIRE || s.kind == Step::CLICK) fired = true;
+    else if (fired && (s.kind == Step::WALK_TO || s.kind == Step::JUMP)) return; // it has its own way out
+    if (s.kind == Step::CLICK && plan.tool == AIR_ATTACK) center = s.p;
+  }
+  if (!timed || !fired || !plan.ends_turn)
+    return;
+  const Fighter& me = world.fighters[plan.actor];
+  const Traits& tr = me.traits;
+  World there = world; // the same world with us standing elsewhere
+  Fighter& moved = there.fighters[plan.actor];
+  Work scratch;
+  const bool known = center.x >= 0;
+  auto cost = [&](Vec s, float drop, float travel) {
+    moved.pos = s;
+    float c = travel / 60;
+    if (known) {
+      // A fused blow rolls where small errors put it: the worst of it and a
+      // little either way. And never across where it lands (it would be kicked).
+      float worst = 0;
+      for (float dx : { 0.f, -40.f, 40.f }) {
+        Outcome o = Explode(there, center + Vec(dx, 0), spec.blast, scratch);
+        const Harm& h = o.harm[plan.actor];
+        worst = std::max(worst, h.damage + (h.killed ? 200.f : 0.f));
+      }
+      c += worst;
+      if (travel > 0 && (center.x - me.pos.x) * (center.x - s.x) < 0 && std::fabs(center.y - s.y) < 60)
+        c += 100;
+      float d = std::min(400.f, s.Dist(center));
+      c -= tr[COWARDICE] * d / 40;                                                        // runs farther
+      c += 0.5f * (tr[AGGRESSION] + tr[RECKLESSNESS]) * std::max(0.f, d - 200) / 40;    // stays to watch
+    }
+    c += (3 + 4 * tr[CAUTION] + 3 * tr[COWARDICE]) * Exposure(world, me, s);
+    c += Peril(world, me, s) + PathPeril(world, me, s, drop);
+    if (s.x < 40 || s.x > world.width - 40) c += 20;                                   // the map's edge
+    float lo = std::min(me.pos.x, s.x) - 15, hi = std::max(me.pos.x, s.x) + 15;
+    for (const Thing& t : world.things)
+      if ((t.kind == Thing::MEDKIT || t.kind == Thing::WEAPON_CRATE) && t.pos.x > lo && t.pos.x < hi &&
+          std::fabs(t.pos.y - s.y) < 40)
+        c -= t.kind == Thing::MEDKIT ? 6 + 10 * std::max(0.f, 1 - me.energy / 100.f) : 6;
+    if (plan.victim >= 0 && world.fighters[plan.victim].alive &&
+        world.ClearLine(s + Vec(0, -8), world.fighters[plan.victim].pos))
+      c -= 2;                                                                            // a line for the next shot
+    return c;
+  };
+  const float stay = cost(me.pos, 0, 0);
+  float best = stay - 1; // moving has to be worth it
+  Vec to(-1, -1);
+  int jump = -1; bool jump_right = true;
+  // On foot: as far as the move time goes.
+  const float reach = std::min(240.f, 0.8f * world.retreat_time * world.walk_speed);
+  for (float d = 20; d <= reach; d += 20)
+    for (float dir : { -1.f, 1.f }) {
+      Vec end;
+      float drop = 0;
+      Walkable(world, me, me.pos.x + dir * d, &end, &drop); // as far as it gets
+      if (std::fabs(end.x - me.pos.x) < 10 || end.y > world.water_y - 40)
+        continue;
+      float c = cost(end, drop, std::fabs(end.x - me.pos.x));
+      if (c < best) best = c, to = end, jump = -1;
+    }
+  // A jump from where it stands (the engine's own, unhurt).
+  static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
+  for (int j = 0; j < 3; j++)
+    for (bool right : { true, false }) {
+      const World::JumpSpec& js = world.jumps[j];
+      Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch);
+      if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || f.pos.y > world.water_y - 40 ||
+          f.time > world.retreat_time)
+        continue;
+      float c = cost(f.pos, 0, f.pos.Dist(me.pos)) + 1; // a jump is less sure than a walk
+      if (c < best) best = c, to = f.pos, jump = j, jump_right = right;
+    }
+  if (to.x < 0)
+    return;
+  if (jump >= 0)
+    plan.Face(jump_right).Jump(kJumps[jump]);
+  else
+    plan.Walk(to.x);
+  retreat = to;
+  retreat_gain = stay - best;
 }
 
 } // namespace ai

@@ -140,6 +140,18 @@ public:
   virtual bool Execute();
 };
 
+// Until the shot is really gone (the throw's wind-up done: the turn is over
+// for weapons, Game::HAS_PLAYED), or `ms` at most. Moving before that turns
+// or moves the hand that throws.
+class WaitForShotCommand : public AICommand
+{
+  uint deadline;
+  const uint ms;
+public:
+  WaitForShotCommand(uint ms) : deadline(0), ms(ms) { }
+  virtual bool Execute();
+};
+
 class DoNothingCommand : public AICommand
 {
   const uint duration;

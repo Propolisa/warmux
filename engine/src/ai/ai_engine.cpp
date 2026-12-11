@@ -161,6 +161,8 @@ void Capture(World& w, const Team& team)
   w.wind = Wind::GetRef().GetStrength().tofloat();
   w.safe_fall = float(mode->safe_fall);
   w.fall_damage = float(mode->damage_per_fall_unit);
+  w.retreat_time = float(mode->duration_move_player);
+  w.walk_speed = 1000.f / std::max(1u, uint(mode->character.walking_pause));
   // Read from the mode file in radians; GameMode's own defaults are in degrees.
   auto rad = [](Double a) { float r = a.tofloat(); return std::fabs(r) > 7 ? r * 3.14159265f / 180 : r; };
   w.jumps[0] = { float(mode->character.jump_strength), rad(mode->character.jump_angle) };
