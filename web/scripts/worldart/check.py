@@ -1,5 +1,6 @@
 """Does the vector art look like the shipped image?"""
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageFilter
 from .config import BLOCK, COLOUR, MAJOR, SHAPE
 from .node import node_json
@@ -58,5 +59,4 @@ def major_differences(orig, mine):
     o, t = soft(orig), soft(mine)
     bad = (np.abs(o[..., 3] - t[..., 3]) > 0.4) | (np.abs(o[..., :3] - t[..., :3]).mean(2) > 0.25)
     k = max(3, int(min(w, h) * MAJOR) | 1)  # an opening keeps only areas at least k pixels across
-    m = Image.fromarray(bad.astype(np.uint8) * 255).filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))
-    return np.asarray(m) > 0
+    return ndimage.maximum_filter(ndimage.minimum_filter(bad, k, mode='nearest'), k, mode='nearest')
