@@ -137,12 +137,15 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
       default: sh.turn = Shape::ALONG; break;
       }
     }
-  } else if (type == Weapon::WEAPON_SUICIDE) {
+  } else if (type == Weapon::WEAPON_SUICIDE || type == Weapon::WEAPON_AIR_ATTACK) { // one bomb's
     spec.blast.damage = Setting(settings, "damage");
     spec.blast.range = Setting(settings, "explosion_range");
     spec.blast.blast_range = Setting(settings, "blast_range");
     spec.blast.blast_force = Setting(settings, "blast_force");
-    spec.timeout = 3.6f;  // it goes off when its sound ends (SUICIDE_SOUND_DURATION_IN_MS)
+    spec.speed = Setting(settings, "speed");
+    spec.count = std::max(1, int(Setting(settings, "nbr_obus")));
+    if (type == Weapon::WEAPON_SUICIDE)
+      spec.timeout = 3.6f;  // it goes off when its sound ends (SUICIDE_SOUND_DURATION_IN_MS)
   }
 }
 

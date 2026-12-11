@@ -822,6 +822,31 @@ void Planner::Placed(int who, Tool t)
 // An anvil takes this much energy from whoever it lands on (Anvil::SignalObjectCollision).
 static const int kAnvilDamage = 200;
 
+// The air attack's bombs on `target`, the plane flying right (dir 1) or left
+// (Plane::Shoot, Refresh, DropBomb): the first let go `distance_to_release`
+// short of the target, each next once the last has fallen clear of the plane.
+static std::vector<Launch> AirStrikeBombs(const World& world, const ToolSpec& spec, Vec target, float dir)
+{
+  const float plane_h = 40, clear = plane_h + 60; // px: the plane's height, the gap a bomb waits for
+  const float vx = dir * (spec.speed - 25.f / 30), vy = 20.f / 30; // DropBomb's mean random push
+  float release = spec.speed * std::sqrt(2 * target.y);
+  if (dir > 0 ? release > target.x : release > world.width - target.x - 100)
+    release = 0;
+  // Each bomb waits for the last to fall `clear` px: t with g t²/2 + vy t = clear (m).
+  float g = world.gravity, h = clear / kPixelPerMeter;
+  float wait = (-vy + std::sqrt(vy * vy + 2 * g * h)) / g;
+  std::vector<Launch> bombs;
+  for (int k = 0; k < spec.count; k++) {
+    Launch l;
+    l.from = Vec(target.x - dir * release + dir * k * spec.speed * wait * kPixelPerMeter, plane_h);
+    l.speed = Vec(vx, vy);
+    l.body = spec.body;
+    l.max_time = 8;
+    bombs.push_back(l);
+  }
+  return bombs;
+}
+
 void Planner::Strike(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
@@ -835,6 +860,7 @@ void Planner::Strike(int who, Tool t)
     Outcome o;
     o.Resize(world.fighters.size());
     Vec click = e.pos;
+    bool plane_right = true;
     if (t == ANVIL) {
       // Falls straight down: the first one under it is flattened.
       int hit = -1;
@@ -851,21 +877,22 @@ void Planner::Strike(int who, Tool t)
         continue;
       o.Add(world, hit, kAnvilDamage, false);
     } else if (t == AIR_ATTACK) {
-      // A row of bombs falling about the target.
-      static const float offsets[] = { -30, -10, 10, 30 };
-      for (float dx : offsets) {
-        Launch l;
-        l.from = Vec(e.pos.x + dx, 1);
-        l.body = spec.body;
-        l.max_time = 8;
-        Flight f = Fly(world, l, work);
-        if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
-          continue;
-        Outcome one = Explode(world, f.pos, spec.blast, work);
-        for (size_t k = 0; k < one.harm.size(); k++)
-          if (one.harm[k].damage || one.harm[k].killed)
-            o.Add(world, int(k), one.harm[k].damage, one.harm[k].drowned);
+      // A row of bombs from the plane, flying the better way (the way we face).
+      Outcome way[2];
+      for (int w = 0; w < 2; w++) {
+        way[w].Resize(world.fighters.size());
+        for (const Launch& l : AirStrikeBombs(world, spec, e.pos, w ? -1.f : 1.f)) {
+          Flight f = Fly(world, l, work);
+          if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
+            continue;
+          Outcome one = Explode(world, f.pos, spec.blast, work);
+          for (size_t k = 0; k < one.harm.size(); k++)
+            if (one.harm[k].damage || one.harm[k].killed)
+              way[w].Add(world, int(k), one.harm[k].damage, one.harm[k].drowned);
+        }
       }
+      plane_right = Utility(way[0], who, t) >= Utility(way[1], who, t);
+      o = way[plane_right ? 0 : 1];
     } else { // AUTO_BAZOOKA: homes on the target once lit
       Vec up = me.pos + Vec(0, -60);
       if (!world.Free(up) || !world.ClearLine(up, e.pos))
@@ -879,7 +906,7 @@ void Planner::Strike(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = t == AIR_ATTACK ? "airstrike" : t == ANVIL ? "anvil" : "homing";
-    bool right = e.pos.x >= me.pos.x;
+    bool right = t == AIR_ATTACK ? plane_right : e.pos.x >= me.pos.x;
     plan.Select(t).Face(right);
     if (t == AUTO_BAZOOKA)
       plan.Click(click).Aim(std::max(-spec.max_angle, -0.9f)).Fire(spec.max_strength * 0.5f);
