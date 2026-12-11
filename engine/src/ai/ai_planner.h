@@ -57,6 +57,9 @@ struct Targets {
 };
 Targets Assess(const World& world, const Memory& memory, int actor);
 
+const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
+const float kSetupThreshold = 12; // below this, a setup beats a feeble attack
+
 typedef std::function<float()> Roll; // uniform in [0, 1)
 
 class Planner {
@@ -122,6 +125,7 @@ private:
   void Walker(int who, Tool t);
   void Kamikaze(int who);
   void Setups(int who);
+  void Reach(int who, int part); // ai_reach.cpp: part of ReachParts()
   void Temper(int who);
   void Graves(int who);
   void GraveSim(int who, int k);
@@ -160,6 +164,12 @@ float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);
+// What standing at `at` promises `me` for the next turn: a clear line to an enemy in range, or nearness.
+float Prospect(const World& world, const Fighter& me, Vec at);
+// Ground clearance (px) a rope swing starts from: climbed to before pumping.
+extern const float kSwingClearance;
+// The tasks a turn's search for a move (Planner::Reach) is cut into.
+int ReachParts(const World& world);
 
 // A melee tool's reach (px), and whether `me`'s swing from `stand`, facing right or left,
 // at `angle` (relative to the facing, negative is up) touches fighter `e`.
