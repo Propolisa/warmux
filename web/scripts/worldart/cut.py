@@ -39,12 +39,26 @@ def drawings():
     return sorted(out)
 
 
-def cut():
+# map folder -> the drawing its layers were drawn in and, per image, the area it
+# was exported from (found by matching renders of the drawing's layers to the
+# image) and the layers it shows; only the images named are cut
+MAPS = [
+    ('map/bankiz', 'maps/bankiz.svgz', {'sky.jpg': '@0,0,900,666.66663#^sky$', 'bankiz.png': '@59.6,146.6,780,520#^map$',
+                                        'flocon.png': '@870.1,14.1,14.6,14.6#^wind'}),
+]
+
+
+def cut(filters=()):
     """One SVG per shipped image that a drawing has an export area of that
-    image's size for, or whose page is that image (svg-cut.mjs)."""
+    image's size for, or whose page is that image (svg-cut.mjs); of a map's
+    drawing, the images its recipe names. filters: only folders containing one."""
     world = set(world_images())
-    for folder, drawing, areas in drawings():
-        pngs = [p for p in sorted(glob.glob(f'{DATA}/{folder}/*.png')) if os.path.relpath(p, DATA) in world and _area(p) > 4]
+    recipes = [(f, d, a, False) for f, d, a in drawings()] + [(f, f'{DRAWINGS}/{d}', a, True) for f, d, a in MAPS]
+    for folder, drawing, areas, named in recipes:
+        if filters and not any(f in folder + '/' for f in filters):
+            continue
+        pngs = [p for p in sorted(glob.glob(f'{DATA}/{folder}/*.*')) if os.path.relpath(p, DATA) in world and _area(p) > 4
+                and (os.path.basename(p) in areas if named else p.endswith('.png'))]
         args = [f'{os.path.basename(p)}={"x".join(map(str, Image.open(p).size))}{areas.get(os.path.basename(p), "")}' for p in pngs]
         done = node('svg-cut.mjs', drawing, os.path.join(ART, 'source', folder), *args).split()
         print(f'{folder}: {" ".join(done) or "nothing"} cut from {os.path.relpath(drawing, DRAWINGS)}', flush=True)

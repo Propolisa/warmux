@@ -114,7 +114,7 @@ def main():
     ap.add_argument('filters', nargs='*', help='only images whose path contains one of these')
     args = ap.parse_args()
     if args.cut:
-        return cut()
+        return cut(args.filters)
     if args.coverage:
         return coverage(args.filters)
     work = args.work
