@@ -314,6 +314,15 @@ static void Send(Action* a)
   ActionHandler::GetInstance()->NewAction(a);
 }
 
+bool Progress::Stalled(uint now, float distance)
+{
+  if (!since || distance < best - 2) {
+    best = std::min(best, distance);
+    since = now;
+  }
+  return now - since > 500;
+}
+
 bool WalkToCommand::Execute()
 {
   uint now = GameTime::GetInstance()->Read();
@@ -324,18 +333,9 @@ bool WalkToCommand::Execute()
     direction = (target_x > x) ? DIRECTION_RIGHT : DIRECTION_LEFT;
     StartMovingCommand(direction, false).Execute();
     started = true;
-    // The walk's own time (one pixel per walking_pause ms), with room for slopes.
-    deadline = now + 2000 + uint(std::abs(x - int(target_x))) * GameMode::GetInstance()->character.walking_pause * 3 / 2;
-    progress_time = now;
-    last_x = x;
-    return false;
-  }
-  if (x != last_x) {
-    last_x = x;
-    progress_time = now;
   }
   bool there = (direction == DIRECTION_RIGHT) ? x >= target_x - 2 : x <= target_x + 2;
-  bool stuck = now - progress_time > 1000 || now > deadline;
+  bool stuck = progress.Stalled(now, std::fabs(target_x - x));
   if (!there && !stuck)
     return false;
   StopMovingCommand(direction, false).Execute();
@@ -485,21 +485,50 @@ void FlyToCommand::Hold(int new_up, int new_side)
 bool FlyToCommand::Execute()
 {
   uint now = GameTime::GetInstance()->Read();
-  if (!start)
-    start = now;
   Point2i pos = ActiveCharacter().GetCenter();
+  if (!start) {
+    start = now;
+    cruise = ai::JetpackCruise(ai::Vec(pos.x, pos.y), ai::Vec(target.x, target.y));
+  }
   Point2i d = target - pos;
-  bool done = (std::abs(d.x) < 12 && std::abs(d.y) < 16) || now - start > duration
-           || !ActiveTeam().GetWeapon().EnoughAmmoUnit();
-  if (done) {
+  bool grounded = !ActiveCharacter().FootsInVacuum();
+  bool fuel = ActiveTeam().GetWeapon().EnoughAmmoUnit();
+  if (landing && (grounded || !fuel)) {
     Hold(0, 0);
-    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // switch the jetpack off: land
+    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // switch the jetpack off
     Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
     return true;
   }
-  // Climb to the target's height (a little above), then drift across.
-  Hold(d.y < 8 ? 1 : 0, std::abs(d.x) > 8 ? (d.x < 0 ? -1 : 1) : 0);
+  if (landing) { // straight down, gently
+    Steer(0, 1e9f);
+    return false;
+  }
+  bool across = std::abs(d.x) > 12;
+  // What is left of the way: up to the cruise height, across, down.
+  float left = across ? std::max(0.f, pos.y - cruise) + std::abs(d.x) + (target.y - cruise) : std::abs(d.y);
+  if ((!across && std::abs(d.y) < 16) || now - start > duration || !fuel || progress.Stalled(now, left))
+    landing = true; // there, or no further: never let go in the air
+  // The way the planner checked: up to the cruise height, across at it, then down onto the target.
+  if (across && pos.y > cruise + 20)
+    Steer(0, cruise - pos.y);
+  else if (across)
+    Steer(float(d.x), cruise - pos.y);
+  else
+    Steer(float(d.x), float(d.y));
   return false;
+}
+
+void FlyToCommand::Steer(float dx, float dy)
+{
+  // Speeds (m/s) that close the gap in about half a second, capped: the jetpack has
+  // no brakes but its thrust, so it must never go faster than it can stop.
+  const float kPxPerMps = 20, kMax = 6, kDown = 3, kDeadband = 0.5f;
+  Point2d v = ActiveCharacter().GetSpeed();
+  float want_x = std::max(-kMax, std::min(kMax, dx / kPxPerMps));
+  float want_y = std::max(-kMax, std::min(kDown, dy / kPxPerMps));
+  float vx = v.x.tofloat(), vy = v.y.tofloat();
+  int new_side = vx < want_x - kDeadband ? 1 : vx > want_x + kDeadband ? -1 : 0;
+  Hold(vy > want_y ? 1 : 0, new_side); // thrust only lifts: gravity does the rest
 }
 
 void SwingToCommand::Hold(int new_up, int new_side)

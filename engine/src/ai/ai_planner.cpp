@@ -190,6 +190,19 @@ Plan& Plan::Shoot(Tool t, bool right, float angle, float strength, int fuse)
   return Fire(strength);
 }
 
+bool MoveGoal(const Plan& plan, Vec* goal)
+{
+  for (const Step& s : plan.steps) {
+    if (s.kind == Step::WALK_TO) { *goal = Vec(s.a, -1); return true; }
+    if (s.kind == Step::FLY_TO || s.kind == Step::SWING_TO) { *goal = s.p; return true; }
+    if ((s.kind == Step::JUMP || s.kind == Step::HIGH_JUMP || s.kind == Step::BACK_JUMP) && plan.impact.x >= 0) {
+      *goal = plan.impact; // where it was to land
+      return true;
+    }
+  }
+  return false;
+}
+
 bool Validate(const World& world, const Plan& plan, std::string* why)
 {
   auto fail = [&](const std::string& w) { if (why) *why = w; return false; };
@@ -474,6 +487,12 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  // A move that got stuck this turn: not the same way again (jump, fly, go elsewhere).
+  Vec goal;
+  if (!blocked.empty() && MoveGoal(p, &goal))
+    for (Vec b : blocked)
+      if (NearGoal(goal.y < 0 ? Vec(goal.x, b.y) : goal, b, 20))
+        return;
   // Harmless shots that land close to an enemy: if nothing better turns up,
   // they dig at its cover rather than skip turn after turn.
   if (p.tactic == "ballistic" && p.utility >= 0 && !p.kills && p.impact.x >= 0) {
@@ -508,6 +527,16 @@ float JetpackMs(const World& world, float px)
   float a = kJetpackForce / std::max(1.f, world.fighter_body.mass) * kPixelPerMeter; // px/s²
   float ms = 2000 * std::sqrt(std::max(0.f, px) / a);
   return ms <= std::max(1, world.tools[JETPACK].units) * kFuelUnitMs ? ms : 1e9f;
+}
+
+bool JetpackClear(const World& world, const Fighter& me, Vec to)
+{
+  float cruise = JetpackCruise(me.pos, to);
+  Vec up(me.pos.x, cruise), over(to.x, cruise), down = to + Vec(0, -6);
+  for (Vec o : { Vec(-me.w / 2 - 2, 0), Vec(me.w / 2 + 2, 0), Vec(0, -me.h / 2 - 2) })
+    if (!world.ClearLine(me.pos + o, up + o) || !world.ClearLine(up + o, over + o) || !world.ClearLine(over + o, down + o))
+      return false;
+  return true;
 }
 
 float Peril(const World& world, const Fighter& me, Vec at)
@@ -1574,7 +1603,8 @@ void Planner::Setups(int who)
     p.Select(TELEPORTATION).Click(landing);
     Consider(p);
   }
-  if (has_spot && !can_see && Usable(JETPACK) && JetpackMs(world, spot.Dist(me.pos)) + 2000 <= world.MoveMs()) {
+  if (has_spot && !can_see && Usable(JETPACK) && JetpackMs(world, spot.Dist(me.pos)) + 2000 <= world.MoveMs() &&
+      JetpackClear(world, me, spot)) {
     Plan p;
     p.actor = who; p.tool = JETPACK; p.victim = goal;
     p.utility = 5 + 5 * worth * (me.traits[RECKLESSNESS] + me.traits[SHOWMANSHIP]) / 2 - AmmoCost(JETPACK);

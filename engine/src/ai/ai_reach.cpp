@@ -333,8 +333,7 @@ void Planner::Reach(int who, int part)
             JetpackMs(world, spot.Dist(me.pos)) > world.MoveMs())
           continue;
         work.Spend(80);
-        Vec top(me.pos.x, std::min(me.pos.y, spot.y) - 10);
-        if (!world.ClearLine(me.pos, top) || !world.ClearLine(top, spot + Vec(0, -10)))
+        if (!JetpackClear(world, me, spot))
           continue;
         Plan p;
         p.tool = JETPACK;

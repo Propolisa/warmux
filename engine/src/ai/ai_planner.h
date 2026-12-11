@@ -105,6 +105,8 @@ public:
   float Fear() const { return fear; }   // temperament this turn (logs)
   float Dare() const { return dare; }
   const std::string& SkipWhy() const { return skip_why; } // why Choose() passed (logs)
+  // Where moves got stuck this turn: plans heading there again are dropped.
+  void Blocked(const std::vector<Vec>& goals) { blocked = goals; }
 
   // Utility of an outcome for `actor` using `tool` (exposed for tests).
   float Utility(const Outcome& o, int actor, Tool tool) const;
@@ -130,6 +132,7 @@ private:
   Plan reposition;            // played first when temperament wants it enough
   Nav nav;                    // built by Reach's first task
   std::string skip_why;
+  std::vector<Vec> blocked;
   DistanceField own_field;
   DistanceField* field;
 
@@ -199,6 +202,10 @@ float Peril(const World& world, const Fighter& me, Vec at);
 float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);
 // A jetpack flight's time (ms) over `px` on its fuel; 1e9 out of its reach.
 float JetpackMs(const World& world, float px);
+// A jetpack flight's way (FlyToCommand flies it): up to the cruise height, across, down.
+inline float JetpackCruise(Vec from, Vec to) { return std::min(from.y, to.y) - 20; }
+// The body clears that way (its sides and head), through open air.
+bool JetpackClear(const World& world, const Fighter& me, Vec to);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);
