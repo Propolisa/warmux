@@ -1435,6 +1435,24 @@ void ActionHandler::ExecFrameLessActions()
   UnLock();
 }
 
+// The turn master may send frames after a peer saw the game end (its last
+// pack, flushed at the end): they stayed queued, and would run at the start
+// of the next game, which then desyncs at its first seed check. Frame-less
+// actions (the next game's seed, mode, states) stay.
+void ActionHandler::DropFrames()
+{
+  Lock();
+  for (std::list<Action*>::iterator it = queue.begin(); it != queue.end();) {
+    if ((*it)->IsFrameLess()) {
+      it++;
+      continue;
+    }
+    delete *it;
+    it = queue.erase(it);
+  }
+  UnLock();
+}
+
 void ActionHandler::NewAction(Action* a, bool repeat_to_network)
 {
   if (a->GetType() == Action::ACTION_GAME_PACK_CALCULATED_FRAMES) {
