@@ -298,6 +298,7 @@ void Team::PrepareTurn()
     NextCharacter();
   }
 
+  Camera::GetInstance()->NewTurn();
   Camera::GetInstance()->FollowObject(&ActiveCharacter(),true);
   CharacterCursor::GetInstance()->FollowActiveCharacter();
 

@@ -120,7 +120,8 @@ float Sky::GetSkyScale(uint layer) const
   float scale = 1 + nearness * (z - 1) / (z - nearness * (z - 1)); // z / (nearness + (1 - nearness) z), 1 at z = 1
   Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
   float cover = std::max(frame.x / float(image.x), frame.y / float(image.y));
-  return std::max(scale, std::min(cover, 1.0f));
+  // zoomed, the layer covers the frame even where its image is smaller (at 1, as the original)
+  return std::max(scale, z == 1 ? std::min(cover, 1.0f) : cover);
 }
 
 // Where the frame's top left is in the layer's image, at that scale. At zoom
