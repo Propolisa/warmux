@@ -62,7 +62,7 @@ used):
 | file          | role                                                                   |
 |---------------|------------------------------------------------------------------------|
 | `index.ts`    | `attachWorldRenderer(Module)` (async): its canvas over the engine's (which keeps the input), `onScene`; WebGL2, or WebGPU (`api: 'webgpu'`) falling back to WebGL2; `?debug=depth` / `?debug=glow` |
-| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large (only the tiles in view drawn), the ground's tiles and mask, a generated ground's shapes; quads batched per texture, art meshes per frame, as instances |
+| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large (only the tiles in view drawn), the ground's tiles and mask, a generated ground's shapes or the map's ground mesh; quads batched per texture, art meshes per frame, as instances |
 | `layers.ts`   | the layers: records, names, depth, draw order, effects (looks)         |
 | `atlas.ts`    | the shelf packer                                                       |
 | `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures |
@@ -107,6 +107,10 @@ then their textures' tiles, each only where its polygon is the one in front
 (depth equal), then the merged images, each the texture's vector art if it
 has some. The ground shader cuts that layer by the same mask, where the ground is
 empty all around (the polygons' slivers its pixels miss) too.
+A map's ground whose image has vector art (`GROUND_SIZE` names its file) is
+drawn alike, remastered: its mesh (motifs instanced) into that layer once
+loaded, its cells sent again as only what was put there since; until then, and
+without art, the original pixels.
 `scripts/web-smoke.mjs` checks the polygons cover the generated ground's
 pixels (IoU > 0.98).
 

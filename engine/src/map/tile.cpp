@@ -570,7 +570,7 @@ decoded_image:
     for (i.x = 0; i.x < nbCells.x; i.x++)
       item.push_back(&EmptyTile);
   ret = true;
-  web::GroundLoaded(upper_left_offset); // the page's copy too
+  web::GroundLoaded(upper_left_offset, filename); // the page's copy too
 
 end:
   free(decoded);
