@@ -139,7 +139,8 @@ def main():
         shutil.copy(found[1], raw)
         stem = os.path.join(work, 'render', rel)
         os.makedirs(os.path.dirname(stem), exist_ok=True)
-        jobs.append(dict(rel=rel, img=img, kind=found[0], stem=stem, s=max(1, round(SHEET_WIDTH / max(img.size))),
+        s = max(1, round(SHEET_WIDTH / max(img.size)))
+        jobs.append(dict(rel=rel, img=img, kind=found[0], stem=stem, s=s, k=max(1, math.ceil(max(img.size) * s / PREVIEW)),
                          svg=os.path.join(work, 'svgo', rel + '.svg'), frames=inventory.frames_of(rel, img.size, grids),
                          crop=sheets.busiest(img, round(SHEET_WIDTH / ZOOM))))
     if jobs:
@@ -151,7 +152,8 @@ def main():
 
     # 2. each SVG against the shipped image
     check.render_svgs([(j['view'], j['stem'] + '.1x.png', 1, None) for j in jobs]
-                      + [(j['view'], j['stem'] + '.big.png', j['s'], None) for j in jobs])
+                      + [(j['view'], j['stem'] + '.big.png', j['s'], None) for j in jobs]
+                      + [(j['view'], j['stem'] + '.small.png', 1 / j['k'], None) for j in jobs if j['k'] > 1])
     for j in jobs:
         mine = Image.open(j['stem'] + '.1x.png')
         if j['kind'] == 'source':
@@ -178,6 +180,8 @@ def main():
         j['mesh_ok'], shape, colour, _ = check.close(j['big'], j['mesh'], coherent=False)
         j['mesh_verdict'] = f'{j["tris"]} triangles; vs SVG: shape {shape:.3f} colour {colour * 100:.1f}%'
         j['close'] = mesh.rasterize(data, w, h, ZOOM, j['crop'])
+        if j['k'] > 1:
+            j['small'] = mesh.rasterize(data, w, h, 1 / j['k'])
 
     # 4. ship what passed; report
     manifest_path = os.path.join(OUT, 'manifest.json')
@@ -201,12 +205,16 @@ def main():
                     manifest[rel] = {'svg': base + '.svg', 'mesh': base + '.wxm'}
                 elif manifest.pop(rel, None):
                     unship(base)
-            s, big = j['s'], j['big']
+            s, big, k = j['s'], j['big'], j['k']
             enlarge = lambda im: im.convert('RGBA').resize((im.width * s, im.height * s), Image.NEAREST)
-            k = max(1, math.ceil(max(big.size) / PREVIEW))  # maps: the whole layer, shown smaller
-            show = lambda im: im if k == 1 else im.resize((im.width // k, im.height // k), Image.LANCZOS)
+            # a layer larger than PREVIEW (s is 1): the whole of it drawn at 1/k, then the busiest PREVIEW / 2
+            # square at 1x; nothing on the pages is resampled
+            box = sheets.busiest(j['img'], PREVIEW // 2) if k > 1 else None
+            show = lambda im: im if box is None else im.crop((box[0], box[1], box[0] + box[2], box[1] + box[3]))
+            at = '' if box is None else f' at {box[0]},{box[1]}'
             rows.append(sheets.row(f'{rel} ({j["kind"]}): {"pass" if ok else "FAIL"}; {j["verdict"]}; mesh {j["mesh_verdict"]}', [
-                (show(enlarge(j['img'])), f'original {s}x' if k == 1 else f'original 1/{k}'),
+                *([(Image.open(j['stem'] + '.small.png'), f'SVG 1/{k}'), (j['small'], f'mesh 1/{k}')] if k > 1 else []),
+                (show(enlarge(j['img'])), f'original {s}x' + at),
                 *([(show(sheets.highlight(big, j['diff'])), 'SVG, major differences red')] if j['kind'] == 'source' else
                   [(show(big), 'SVG'), (show(enlarge(j['diff'])), '1x vs PNG')]),
                 (show(j['mesh']), 'mesh'), (show(sheets.difference(big, j['mesh'])), 'mesh vs SVG'),
