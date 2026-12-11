@@ -559,6 +559,21 @@ static void TestParachute() {
   }
 }
 
+static void TestFlamer() {
+  // Flames arcing over 150 px of flat ground: Bea burns, most of the 25 flames
+  // meeting her (default_objects.xml, classic.xml).
+  TestGame g;
+  Only(g, { FLAMETHROWER });
+  ToolSpec& s = g.world.tools[FLAMETHROWER];
+  s.min_angle = -1.571f; s.max_angle = 1.571f; s.damage = 3; s.units = 25;
+  s.body.mass = 5; s.body.wind_factor = 0.8f; s.body.gravity_factor = 0.2f;
+  s.shape.known = true; s.shape.w = s.shape.h = 6; s.shape.on_ground = s.shape.on_object = true;
+  g.world.fighters[1].alive = false;
+  g.world.fighters[2].pos.x = 450;
+  Plan p = Think(g, 0);
+  CHECK(p.tool == FLAMETHROWER && p.tactic == "flame" && p.damage > 40, "flames: %s %.0f", p.tactic.c_str(), p.damage);
+}
+
 static void TestWalkers() {
   // Hopping along the ground to Bea, set off by her; not past a step higher than
   // a polecat's hops (1 to 2 m/s across, three times that up).
@@ -1017,6 +1032,7 @@ int main() {
   TestSuperTux();
   TestLowGrav();
   TestParachute();
+  TestFlamer();
   TestWalkers();
   TestTemperament();
   TestGags();

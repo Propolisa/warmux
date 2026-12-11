@@ -144,6 +144,7 @@ private:
   void Ballistic(int who, Tool t, bool right, int angle_index);
   void Hitscan(int who, Tool t);
   void Melee(int who, Tool t);
+  void Flamer(int who);
   void Placed(int who, Tool t);
   void Strike(int who, Tool t);
   void Walker(int who, Tool t);

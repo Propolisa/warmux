@@ -132,6 +132,7 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     if (type == Weapon::WEAPON_SUPERTUX)
       spec.speed = Setting(settings, "speed");
     if (WeaponProjectile* pr = launcher->GetProjectile()) {
+      pr->ResetConstants(); // as WeaponProjectile::Shoot sends it (a flame is made with air hold of its own)
       spec.body = BodyOf(*pr);
       Shape& sh = spec.shape;
       sh.known = true;

@@ -313,8 +313,11 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       case GUN: case SHOTGUN: case SUBMACHINE_GUN: case SNIPE_RIFLE: case RAIL_GUN:
         tasks.push_back([=] { Hitscan(who, tool); });
         break;
-      case BASEBALL: case SLAP: case SYRINGE: case FLAMETHROWER:
+      case BASEBALL: case SLAP: case SYRINGE:
         tasks.push_back([=] { Melee(who, tool); });
+        break;
+      case FLAMETHROWER:
+        tasks.push_back([=] { Flamer(who); });
         break;
       case DYNAMITE: case MINE:
         tasks.push_back([=] { Placed(who, tool); });
@@ -627,7 +630,7 @@ float Exposure(const World& world, const Fighter& me, Vec at)
   return e;
 }
 
-float MeleeReach(const World& world, Tool t) { return t == FLAMETHROWER ? 70.f : std::max(20.f, world.tools[t].range); }
+float MeleeReach(const World& world, Tool t) { return std::max(20.f, world.tools[t].range); }
 
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
 {
@@ -922,12 +925,12 @@ void Planner::Melee(int who, Tool t)
     work.Spend(20);
     Fighter moved = me;
     moved.pos = stand;
-    int angles = t == FLAMETHROWER || t == SYRINGE ? 1 : 6;
+    int angles = t == SYRINGE ? 1 : 6;
     for (int k = 0; k < angles; k++) {
       float angle = angles == 1 ? AimAt(me, stand, right, e.pos, spec)
                                 : -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
       float wa = WorldAngle(right, angle);
-      if (t != FLAMETHROWER && !SwingHits(me, stand, right, angle, reach, e))
+      if (!SwingHits(me, stand, right, angle, reach, e))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;
@@ -941,8 +944,7 @@ void Planner::Melee(int who, Tool t)
         o = Push(*w, int(i), wa, spec.strength / w->fighter_body.mass, t == SLAP ? spec.damage : 0, work);
       else {
         o.Resize(world.fighters.size());
-        int dmg = t == SYRINGE ? PoisonWorth(spec.damage, spec.turns, e.energy) : int(spec.damage * spec.units * 0.5f);
-        o.Add(world, int(i), dmg, false);
+        o.Add(world, int(i), PoisonWorth(spec.damage, spec.turns, e.energy), false);
       }
       Plan plan;
       plan.actor = who;
@@ -954,7 +956,52 @@ void Planner::Melee(int who, Tool t)
       if (std::fabs(stand.x - me.pos.x) > 6)
         plan.Walk(stand.x);
       plan.Select(t).Face(right).Aim(angle);
-      if (t == FLAMETHROWER) plan.Hold(2500); else plan.Fire(0);
+      plan.Fire(0);
+      Consider(plan);
+    }
+  }
+}
+
+// The flamethrower: held, it throws its units' flames one every 60 ms at 10 m/s
+// (FlameThrower::p_Shoot, uncharged), each spread up to 0.03 pi either way
+// (RandomizeShoot), arcing a little (gravity 0.2) and blown by the wind, each set
+// off on the first fighter it meets for its damage. Aimed at each enemy, straight
+// and lifted for the arc: the flames that meet anyone, over the spread, hurt.
+void Planner::Flamer(int who)
+{
+  ToolSpec spec = world.tools[FLAMETHROWER];
+  spec.max_strength = 0; // its flames leave at their speed, uncharged
+  const float kSpeed = 10, kSpread = 0.03f * kPi, kEveryMs = 60;
+  const int kRays = 5;
+  const Fighter& me = world.fighters[who];
+  for (size_t i = 0; i < world.fighters.size(); i++) {
+    const Fighter& e = world.fighters[i];
+    if (!e.alive || !world.Enemies(me, e))
+      continue;
+    bool right = e.pos.x >= me.pos.x;
+    float aim = AimAt(me, me.pos, right, e.pos, spec);
+    for (float lift : { 0.f, 0.1f, 0.2f, 0.35f }) {
+      float angle = std::max(-spec.max_angle, aim - lift);
+      std::vector<int> met(world.fighters.size(), 0);
+      for (int r = 0; r < kRays; r++) {
+        Flight f = Shot(world, spec, who, right, angle + kSpread * (2.f * r / (kRays - 1) - 1), kSpeed, 0, work);
+        if (f.end == Flight::FIGHTER)
+          met[f.fighter]++;
+      }
+      if (!met[i])
+        continue;
+      Outcome o;
+      o.Resize(world.fighters.size());
+      for (size_t k = 0; k < met.size(); k++)
+        if (met[k])
+          o.Add(world, int(k), int(std::lround(spec.damage * spec.units * met[k] / float(kRays))), false);
+      Plan plan;
+      plan.actor = who;
+      plan.tool = FLAMETHROWER;
+      plan.utility = Utility(o, who, FLAMETHROWER);
+      Tally(world, me, o, plan);
+      plan.tactic = "flame";
+      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.units * kEveryMs + 300);
       Consider(plan);
     }
   }
