@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s warlinen, ow kwari"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s parys"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s yw dhe-ves: ni a wari heb ev"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s yw dhe-ves: an jynn-amontya a wari ragdho"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Ow tispaka data"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Pysi rag pellhe %s"
+
+msgid "The AI plays for away players"
+msgstr "An jynn-amontya a wari rag gwaroryon dhe-ves"
+
+msgid "The AI plays for me when I am away"
+msgstr "An jynn-amontya a wari ragov pan vydhav dhe-ves"
 
 msgid "Wait for paused players"
 msgstr "Gortos gwarioryon powesys"

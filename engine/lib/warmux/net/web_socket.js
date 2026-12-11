@@ -50,6 +50,7 @@ addToLibrary({
     sockets: [null],
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome, token, version, droppedAt }
     heirToken: '', // to host again the room whose host left us as its heir
+    status: null, // our match for the room list: { running, seats } (wx_net_room_status)
 
     // A binary WebSocket, or null if the address is not a valid URL
     open(url) {
@@ -276,7 +277,7 @@ addToLibrary({
         room.welcome = JSON.parse(data);
         if (room.droppedAt) console.warn('[warmux] relay connection back');
         Object.assign(room, { token: room.welcome.token, state: WxNet.OPENED, droppedAt: 0 });
-        return;
+        return WxNet.sendStatus();
       }
       const type = new Uint8Array(data)[0];
       const id = new DataView(data).getUint32(1);
@@ -332,6 +333,12 @@ addToLibrary({
       room.state = WxNet.CLOSED;
       for (const peer of room.peers.values()) WxNet.relayClosed(peer.conn);
       if (WxNet.room === room) WxNet.room = null;
+    },
+
+    // Our match's state, to the relay's room list (protocol.js): on change, and
+    // each time we host the room (again).
+    sendStatus() {
+      if (WxNet.status && WxNet.room?.ws.readyState === 1) WxNet.room.ws.send(JSON.stringify({ type: 'status', ...WxNet.status }));
     },
 
     // A host leaves on purpose: its room closes before its links (see the top).
@@ -435,6 +442,13 @@ addToLibrary({
     if (conn?.hostLeft) return conn.hostLeft.token ? 2 : 1;
     if (conn?.hostBack) return 3;
     return conn?.ws.readyState < 2 && !conn.silent ? (conn.hostLost ? -2 : -1) : 0;
+  },
+
+  // A host's match runs (or not), with that many seats: the room list says so.
+  wx_net_room_status__deps: ['$WxNet'],
+  wx_net_room_status: (running, seats) => {
+    WxNet.status = { running: !!running, seats };
+    WxNet.sendStatus();
   },
 
   wx_net_leave__deps: ['$WxNet'],

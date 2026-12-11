@@ -572,7 +572,7 @@ void Network::SendNetworkState()
 
 bool Network::IsTurnMaster() const
 {
-  bool master = ActiveTeam().IsLocal() || Away::Drives(); // or the game master plays an away player's turn
+  bool master = ActiveTeam().IsLocal() || Away::Drives(); // or the runner plays an away player's turn
   if (!master)
     SendFramesPack(); // our turn ended: peers need its last frames
   return master;

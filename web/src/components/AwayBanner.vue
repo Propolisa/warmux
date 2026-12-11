@@ -2,7 +2,8 @@
 // Who is away from the network game (engine/src/network/away.h): a player
 // whose page is hidden or paused, or whose link went silent. While the match
 // waits for them (nobody's clock runs), how long so far, or how long it still
-// waits if the room gives up; then that it plays on without them. Their team's
+// waits if the room gives up; then that the AI plays for them (as for one who
+// left, its teams kept), or that the match plays on without them. Their team's
 // flag dozes. A thumb starts a vote to kick them out. A host gone silent is
 // waited for anyway (web_socket.js): Quit leaves.
 import { computed, onBeforeUnmount, ref } from 'vue'
@@ -25,10 +26,10 @@ const players = computed(() => {
   if (!a || game.phase === 'lobby') return []
   return a.players.filter((p) => p.id !== me.value?.id).map((p) => {
     const away = now.value - a.at + p.for
-    const waited = a.wait && !p.out && (!a.timeout || away < a.timeout)
+    const waited = a.wait && !p.out && !p.ai && !p.left && (!a.timeout || away < a.timeout)
     return {
       ...p, flag: catalog.value?.teams.find((c) => c.id === p.team)?.flag,
-      text: !waited ? t('%s is away: playing on without them', p.name)
+      text: p.ai || p.left ? t('%s is away: the AI plays for them', p.name) : !waited ? t('%s is away: playing on without them', p.name)
         : a.timeout ? t('%s is away: waiting %s more', p.name, clock(a.timeout - away)) : t('%s is away: waiting... %s', p.name, clock(away)),
     }
   })

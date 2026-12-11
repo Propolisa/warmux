@@ -57,8 +57,8 @@ void GroundChanged(const Rectanglei& world);
 // A circle dug in the ground (map/tileitem.cpp), its edge darkened `border`
 // pixels wide: sent before its cells, so that the page draws its edges round.
 void GroundDug(const Point2i& center, int radius, int border);
-// A new ground was loaded, its image's pixel (0, 0) at `origin`: all of it is sent.
-void GroundLoaded(const Point2i& origin);
+// A new ground was loaded from the image file `image`, its pixel (0, 0) at `origin`: all of it is sent.
+void GroundLoaded(const Point2i& origin, const std::string& image);
 // A surface's pixels changed after the page got them: it is sent again where drawn.
 void SceneTouched(Surface& surface);
 // An SDL surface is about to be freed: the page forgets its texture.
@@ -88,7 +88,7 @@ inline void SceneLine(const Point2i&, const Point2i&, const Color&) {}
 inline void SceneGround() {}
 inline void SceneLayer(int, float, const float* = NULL) {}
 inline void GroundChanged(const Rectanglei&) {}
-inline void GroundLoaded(const Point2i&) {}
+inline void GroundLoaded(const Point2i&, const std::string&) {}
 inline void GroundDug(const Point2i&, int, int) {}
 inline void SceneTouched(Surface&) {}
 inline void SceneFreed(SDL_Surface*) {}

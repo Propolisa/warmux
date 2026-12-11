@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s conectați, în joc"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s pregătiți"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s lipsește: jucăm mai departe fără el"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s lipsește: calculatorul joacă în locul lui"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Despachetare date"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Votează să-l dai afară pe %s"
+
+msgid "The AI plays for away players"
+msgstr "Calculatorul joacă în locul jucătorilor absenți"
+
+msgid "The AI plays for me when I am away"
+msgstr "Calculatorul joacă în locul meu când lipsesc"
 
 msgid "Wait for paused players"
 msgstr "Așteaptă jucătorii în pauză"

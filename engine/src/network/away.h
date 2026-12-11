@@ -6,27 +6,34 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  ******************************************************************************
- * Players away from a network game (docs/ARCHITECTURE.md, "Away players"):
- * one whose page is hidden or paused says so (SetMine); one whose link went
- * silent, the host tells (Poll). The game waits for them: the turn master
- * holds its frames, so nobody's clock runs (Holds). Unless the room says not
- * to wait, or they are away for longer than its timeout: then their teams sit
- * out, their turns skipped, until they are back.
+ * Players away from a network game (docs/ARCHITECTURE.md, "Away players" and
+ * "Unlimited-time matches"): one whose page is hidden or paused says so
+ * (SetMine); one whose link went silent, the host tells (Poll). The game
+ * waits for them: the turn master holds its frames, so nobody's clock runs
+ * (Holds), for as long as the room says. Then the AI plays their teams if the
+ * room or they say so (a stand-in), else their teams sit out, their turns
+ * skipped, until they are back. A left player's teams are kept for the AI
+ * the same way, unless it was voted out.
  *
  * Who is away is news, each peer hearing it in its own time (the frame-less
- * ACTION_ANNOUNCE_PAUSE); what changes the game is frame-bound
- * (ACTION_PLAYER_AWAY, from the turn master: sit out, back), so every peer
- * plays the same frames. A player that goes away hands its teams over (they
- * read as remote) until the frame that says it is back: its last frames go
- * out before its news, so the game master may play its turn meanwhile (Drives:
- * waits, or ends it).
+ * ACTION_ANNOUNCE_PAUSE, which also carries each player's own stand-in
+ * choice); what changes the game is frame-bound (ACTION_PLAYER_AWAY, from the
+ * turn master: sit out, stand in, back), so every peer plays the same frames.
+ * A player that goes away hands its teams over (they read as remote) until
+ * the frame that says it is back: its last frames go out before its news, so
+ * the runner may play its turn meanwhile (Drives: waits, the AI plays, or it
+ * ends). The runner is the first present device by player id (the game master
+ * first, then in join order, as the relay's heir): an away device's game loop
+ * does not run.
  *****************************************************************************/
 #ifndef WARMUX_AWAY_H
 #define WARMUX_AWAY_H
 
+#include <string>
 #include <WARMUX_types.h>
 
 class Action;
+class Player;
 
 namespace Away {
 
@@ -34,19 +41,26 @@ namespace Away {
 // carries them (PushRules / PopRules).
 extern bool wait;     // wait for away players
 extern uint timeout;  // minutes to wait at most; 0: as long as they are away
+extern bool ai;       // the AI plays for every away player once not (or no longer) waited for
 void PushRules(Action& a);
 void PopRules(Action* a);
 
-void Reset(); // a game starts or ends: nobody is away
+void Reset(bool starting); // a game starts or ends: nobody is away
 // This player's page is hidden or paused (true), or back (false).
 void SetMine(bool away);
-void Announced(Action* a);   // ACTION_ANNOUNCE_PAUSE {player, away, self}
-void Framed(Action* a);      // ACTION_PLAYER_AWAY {player, sits out, team ids}
-void Forget(uint player);    // it left the game
-void Poll();                 // the host: links gone silent, or back
+// This player's own choice: the AI plays for it when it is away (and the room's ai is off).
+void SetStandIn(bool on);
+void Announced(Action* a);   // ACTION_ANNOUNCE_PAUSE {player, away, self, stand-in (-1: not said)}
+void Framed(Action* a);      // ACTION_PLAYER_AWAY {player, SITS_OUT|BACK|STANDS_IN, team ids}
+void Forget(const Player& player); // it left the game: its teams are kept for the AI, or abandoned
+void Kicked(uint player);    // voted out: its teams are never kept
+bool Keeps(const std::string& team); // a left player's team the AI plays
+void Poll();                 // its news; the host: links gone silent, or back
+// This device plays for away players now: the first present one by player id.
+bool Runs();
 // The turn master waits for someone: no frame.
 bool Holds();
-// The game master plays the turn of a team whose player is away.
+// The runner plays the turn of a team whose player is away (or left, kept).
 bool Drives();
 // The turn master puts the news into its next frame: who sits out, who is back.
 void Drive();

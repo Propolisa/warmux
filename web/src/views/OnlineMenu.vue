@@ -14,7 +14,8 @@ import { roomKey, sillyPassword } from '../invite'
 import { play } from '../sound'
 import { t } from '../i18n'
 
-interface Room { name: string; version: string; locked: boolean; players: number }
+/** The relay's room list (server/protocol.js): `players` connected; a `running` match has `seats` (some may be away). */
+interface Room { name: string; version: string; locked: boolean; players: number; running?: boolean; seats?: number }
 
 const tabs = computed(() => [{ id: 'connect', label: t('Connect to game') }, { id: 'host', label: t('Host a game') }])
 const tab = ref('connect')
@@ -91,7 +92,7 @@ watch(invite, (i) => {
             <button type="button" role="option" :aria-selected="selected === r.name" @click="selected = r.name" @dblclick="selected = r.name; ok()">
               <img v-if="r.locked" :src="art('menu/padlock.png')" :alt="t('Password')" />
               <span class="bold">{{ r.name }}</span>
-              <span class="small">{{ r.players }}<template v-if="r.version !== catalog?.version"> · ⚠ {{ r.version }}</template></span>
+              <span class="small">{{ r.running ? t('%s / %s online, playing', r.players, r.seats ?? r.players) : r.players }}<template v-if="r.version !== catalog?.version"> · ⚠ {{ r.version }}</template></span>
             </button>
           </li>
         </ul>

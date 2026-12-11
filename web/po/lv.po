@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s tiešsaistē, spēlē"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "Gatavi: %s / %s"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s nav klāt: spēlējam bez viņa"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s nav klāt: dators spēlē viņa vietā"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Atpako datus"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Balsot par %s izmešanu"
+
+msgid "The AI plays for away players"
+msgstr "Dators spēlē prombūtnē esošo spēlētāju vietā"
+
+msgid "The AI plays for me when I am away"
+msgstr "Dators spēlē manā vietā, kad manis nav"
 
 msgid "Wait for paused players"
 msgstr "Gaidīt pauzētos spēlētājus"

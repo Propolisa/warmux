@@ -70,6 +70,7 @@ void web::Emit(const char* type, const std::string& json) { lobby_emit(type, jso
 
 void web::Vote(int voter, const std::string& kind, int target)
 {
+  if (kind == "kicked") Away::Kicked(target); // its teams are not kept for the AI
   Emit("vote", "{\"voter\":" + std::to_string(voter) + ",\"kind\":" + web::JsonQuote(kind) + ",\"target\":" + std::to_string(target) + "}");
 }
 
@@ -201,7 +202,7 @@ void NetworkMenu::WebReport()
   web::LobbyReport("{\"master\":" + Bool(master) + ",\"server\":" + Bool(net->IsServer())
                    + ",\"waiting\":" + Bool(waiting_for_server)
                    + ",\"mode\":" + web::JsonQuote(mode) + ",\"rules\":" + web::GameModeJson()
-                   + ",\"room\":{\"wait\":" + Bool(Away::wait) + ",\"timeout\":" + std::to_string(Away::timeout) + "}"
+                   + ",\"room\":{\"wait\":" + Bool(Away::wait) + ",\"timeout\":" + std::to_string(Away::timeout) + ",\"ai\":" + Bool(Away::ai) + "}"
                    + ",\"maxTeams\":" + std::to_string(GameMode::GetInstance()->GetMaxTeamsPerNetworkPlayer())
                    + ",\"teams\":" + team_box->WebTeams() + ",\"choices\":" + team_box->WebChoices()
                    + ",\"map\":" + web::JsonQuote(maps->IsRandom() ? "random" : maps->ActiveMap()->GetRawName())

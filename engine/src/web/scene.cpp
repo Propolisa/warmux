@@ -14,10 +14,11 @@
 //   QUAD    4, id (0: plain colour), sx, sy, sw, sh, a, b, c, d, tx, ty, r, g, b, alpha
 //           (floats from sx on) the source rectangle, mapped to frame pixels by
 //           x' = a x + c y + tx, y' = b x + d y + ty, its colour times (r, g, b, alpha)
-//   GROUND_SIZE 5, width, height, serial, pristine, x, y
+//   GROUND_SIZE 5, width, height, serial, pristine, x, y, image
 //           a ground (every cell follows): which one (a new one, or sent
-//           again), whether nothing of it has changed since it was loaded, and
-//           where its image's pixel (0, 0) is (the map's padding)
+//           again), whether nothing of it has changed since it was loaded,
+//           where its image's pixel (0, 0) is (the map's padding), and its
+//           image file (a C string under the data directory; 0: unknown)
 //   GROUND_CELL 6, x, y, pixels (0: empty), pitch    a 64 x 64 cell of the ground changed
 //   GROUND  7                                        the ground, in its layer (at 0, 0)
 //   GROUND_FILL 8, id (0: none), r, g, b, a, count, points
@@ -65,6 +66,7 @@ static bool ground_reset = false;
 static int ground_serial = 0;
 static bool ground_pristine = false;
 static Point2i ground_origin;
+static std::string ground_image; // under the data directory
 static std::vector<int> digs; // the ground's circles dug: x, y, radius, border
 static size_t digs_sent = 0;
 static std::vector<int> ground_dirty; // cell indices
@@ -93,13 +95,21 @@ static int Id(SDL_Surface* s) { return (int)(intptr_t)s->userdata; }
 struct Origin { std::string path; Point2i offset; };
 static std::map<const SDL_Surface*, Origin> origins;
 
-void web::SceneOrigin(const Surface& surface, const std::string& path)
+// `path` under the data directory, or "".
+static std::string UnderData(const std::string& path)
 {
   const std::string& data = Config::GetInstance()->GetDataDir();
-  if (surface.IsNull() || path.compare(0, data.size(), data) != 0)
-    return;
-  size_t start = path.find_first_not_of('/', data.size()); // the path under engine/data
-  origins[surface.GetSurface()] = Origin{ path.substr(start == std::string::npos ? path.size() : start), Point2i() };
+  if (path.compare(0, data.size(), data) != 0)
+    return "";
+  size_t start = path.find_first_not_of('/', data.size());
+  return path.substr(start == std::string::npos ? path.size() : start);
+}
+
+void web::SceneOrigin(const Surface& surface, const std::string& path)
+{
+  std::string under = UnderData(path);
+  if (!surface.IsNull() && !under.empty())
+    origins[surface.GetSurface()] = Origin{ under, Point2i() };
 }
 
 void web::SceneOrigin(const Surface& surface, const Surface& from, const Point2i& offset)
@@ -182,9 +192,10 @@ void web::SceneTouched(Surface& surface)
 
 static Point2i Cells() { return GetWorld().ground.GetCellCount(); }
 
-void web::GroundLoaded(const Point2i& origin)
+void web::GroundLoaded(const Point2i& origin, const std::string& image)
 {
   ground_origin = origin;
+  ground_image = UnderData(image);
   digs.clear();
   digs_sent = 0;
   ground_reset = ground_pristine = true;
@@ -274,6 +285,7 @@ static void SendGround()
     r.w[4].i = ground_pristine;
     r.w[5].i = ground_origin.x;
     r.w[6].i = ground_origin.y;
+    r.w[7].i = ground_image.empty() ? 0 : (int)(intptr_t)ground_image.c_str();
     ground_marked.assign(n.x * n.y, true);
     ground_dirty.clear();
     for (int i = 0; i < n.x * n.y; i++)
