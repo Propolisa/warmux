@@ -50,7 +50,7 @@ import { PROGRAMS, type ProgramName } from './shaders'
 import type { Layer3d, Layer3dModule } from './layer3d'
 
 type BTexture = Texture & { raw: RawTexture }
-type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture[] }
+type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture | null }
 /** A pooled draw: its mesh, what it last drew (to upload only what changed), its uniforms and textures (bound with it). */
 type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; drawn: number; key: unknown; placed: number[]; uniforms: Map<string, Vector2 | Vector4 | number>; textures: Map<string, BaseTexture> }
 
@@ -356,7 +356,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     mesh(data) { return art(scene, data, texture) },
     drawMesh(p, mesh, frame, data, count) {
       const art = mesh as BArt
-      // its frame's runs, each a slot of the art's mesh (an index range, its picture)
+      // its frame's runs, each a slot of the art's mesh (an index range)
       art.frames[frame].runs.forEach((run, k) => {
         const s = slot(run, () => {
           const m = art.make()
@@ -364,7 +364,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
           new SubMesh(0, 0, art.vertices, run.first, run.count, m, undefined, false)
           return m
         }, 'paint', { ...p, order: p.order + k / 1024 })
-        const picture = art.pictures[run.texture]
+        const picture = art.pictures
         if (!s.key) {
           s.key = run
           s.textures.set('ramps', art.ramps)
@@ -443,7 +443,7 @@ function art(scene: Scene, data: MeshData, texture: (pixels: Uint8Array, width: 
     },
     vertices: n,
     ramps: texture(data.paints ? data.ramps : new Uint8Array(RAMP * 4), RAMP, Math.max(1, data.paints)),
-    pictures: data.textures.map((t) => texture(t.pixels, t.width, t.height, true)),
+    pictures: data.pictures && texture(data.pictures.pixels, data.pictures.width, data.pictures.height, true),
   }
 }
 
