@@ -1287,10 +1287,11 @@ void Game::RequestBonusBoxDrop()
     Action a(Action::ACTION_DROP_BONUS_BOX);
     Replay *replay = Replay::GetInstance();
 
-    if (replay->IsRecording())
-      replay->StoreAction(&a);
-
     if (Network::GetInstance()->IsTurnMaster()) {
+      // Recorded where it drops: here, as the others record it as they run it
+      // (a request drops nothing: Replay::StoreAction skips it)
+      if (replay->IsRecording())
+        replay->StoreAction(&a);
       Network::GetInstance()->SendActionToAll(a);
 
       current_box->DropBox();
