@@ -122,6 +122,8 @@ export interface EngineEvents {
   'need-music': { file: string }
   /** A player left the network game (`name`: as the engine names them). */
   'peer-left': { name: string }
+  /** The match's players, on change (they leave and come back). */
+  players: { players: LobbyPlayer[] }
   /** Who is away from the network game, on change (an empty list once nobody is). */
   away: Away
   /** A ballot of a vote to kick a player out, ours included. */

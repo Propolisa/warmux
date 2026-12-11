@@ -239,6 +239,7 @@ void Report()
   }
   web::Emit("away", "{\"wait\":" + std::string(Away::wait ? "true" : "false") + ",\"timeout\":"
             + std::to_string(Away::timeout * 60000) + ",\"players\":[" + players + "]}");
+  web::Emit("players", "{\"players\":" + web::PlayersJson() + "}"); // they come and go as away news does
 #endif
 }
 
