@@ -164,13 +164,17 @@ void Capture(World& w, const Team& team)
   w.wind = Wind::GetRef().GetStrength().tofloat();
   w.safe_fall = float(mode->safe_fall);
   w.fall_damage = float(mode->damage_per_fall_unit);
-  w.retreat_time = float(mode->duration_move_player);
+  w.turn_ms = 1000.f * float(mode->duration_turn);
+  w.after_fire_ms = 1000.f * float(mode->duration_move_player);
+  w.time_left_ms = Game::GetInstance()->ReadState() == Game::PLAYING
+                   ? 1000.f * float(Game::GetInstance()->GetRemainingTime()) : w.turn_ms;
   w.walk_speed = 1000.f / std::max(1u, uint(mode->character.walking_pause));
   // Read from the mode file in radians; GameMode's own defaults are in degrees.
   auto rad = [](Double a) { float r = a.tofloat(); return std::fabs(r) > 7 ? r * 3.14159265f / 180 : r; };
   w.jumps[0] = { float(mode->character.jump_strength), rad(mode->character.jump_angle) };
   w.jumps[1] = { float(mode->character.super_jump_strength), rad(mode->character.super_jump_angle) };
   w.jumps[2] = { float(mode->character.back_jump_strength), rad(mode->character.back_jump_angle) };
+  w.start_energy = std::max(1, int(mode->character.init_energy));
   w.max_energy = int(mode->character.max_energy);
   w.can_choose_character = mode->AllowCharacterSelection() && Game::GetInstance()->ReadState() == Game::PLAYING &&
                            !Game::GetInstance()->IsCharacterAlreadyChosen();

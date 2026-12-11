@@ -317,6 +317,8 @@ void AIBrain::Begin()
   AIMind& mind = AIMind::Get();
   ai::Capture(world, team);
   world.turn = mind.Memory().Turn();
+  // Its skill's share of the turn: the time it leaves on the clock is not its to use.
+  world.time_left_ms = std::max(0.f, world.time_left_ms - world.turn_ms * (1 - skill.turn_share));
   actor = -1;
   for (size_t i = 0; i < world.fighters.size(); i++)
     if (world.fighters[i].active)
