@@ -163,17 +163,19 @@ def main():
         else:
             j['ok'], shape, colour, blocks = check.close(j['img'], mine)
             j['diff'] = sheets.difference(j['img'], mine)
-            solid = check.solid_errors(j['img'], mine)
+            solid, seams = check.solid_errors(j['img'], mine), check.seams(j['img'], mine)
             j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%' + (f' coherent errors {blocks}' if blocks else '') \
-                + (f' solid errors {solid} px' if solid else '')
-            if j['rel'] in accepted and not solid:  # nothing accepted excuses a solid region of error
+                + (f' solid errors {solid} px' if solid else '') + (f' seams {seams} px' if seams else '')
+            j['ok'] = j['ok'] and not solid and not seams
+            why = next((accepted[r] for r in [j['rel']] + inventory.twins(j['rel']) if r in accepted), None)  # or its twin's
+            if why and not solid and not seams:  # nothing accepted excuses a solid region of error or a seam
                 j['ok'] = True
-                j['verdict'] += f' (accepted: {accepted[j["rel"]]})'
+                j['verdict'] += f' (accepted: {why})'
 
     # 3. each mesh against its SVG, at the comparison pictures' size (1x hides the geometry of tiny images)
     docs = json.loads(node('svg-shapes.mjs', *[j['view'] for j in jobs])) if jobs else []
     for j, doc in zip(jobs, docs):
-        m = mesh.build(doc, j['frames'], tolerance(*j['img'].size))
+        m = mesh.build(doc, j['frames'], tolerance(*j['img'].size, j['rel']))
         j['wxm'], j['tris'], j['skipped'], j['blur'] = gzip.compress(m.encode(), 9, mtime=0), m.triangles(), doc['skipped'], doc.get('blur')
         w, h = j['img'].size
         data = gzip.decompress(j['wxm'])

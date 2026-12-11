@@ -6,11 +6,16 @@ from PIL import Image
 from svgelements import SVG, Path
 
 
-def outline(mask, turd=2, alphamax=1.0, opttol=0.4):
+def outline(mask, turd=2, alphamax=1.0, opttol=0.4, past_border=0):
     """A boolean mask -> path data (absolute, cubic Beziers and lines) of its
     outline, holes included (nonzero), in pixel units (pixel (x, y) is the square
     x..x+1, y..y+1). turd: specks up to this many pixels are dropped; alphamax:
-    corner threshold (0 = all corners, 1.33 = none); opttol: curve merging."""
+    corner threshold (0 = all corners, 1.33 = none); opttol: curve merging.
+    past_border: what touches the image border goes on this many pixels past it,
+    so the curves cannot round it off short of the border (a half-covered seam)."""
+    P = past_border
+    if P:
+        mask = np.pad(mask, P, mode='edge')
     with tempfile.TemporaryDirectory() as d:
         Image.fromarray(np.where(mask, 0, 255).astype(np.uint8)).convert('1').save(os.path.join(d, 'm.pbm'))
         subprocess.run(['potrace', '-s', '--flat', '-t', str(turd), '-a', str(alphamax), '-O', str(opttol), '-u', '100',
@@ -18,6 +23,8 @@ def outline(mask, turd=2, alphamax=1.0, opttol=0.4):
         text = open(os.path.join(d, 'm.svg')).read().replace('pt"', '"')  # its pt are pixels
     svg = SVG.parse(io.StringIO(text), reify=True)
     paths = [e for e in svg.elements() if isinstance(e, Path)]
+    if P:
+        paths = [Path(p * f'translate({-P},{-P})').reify() for p in paths]
     return ' '.join(p.d() for p in paths if len(p))
 
 

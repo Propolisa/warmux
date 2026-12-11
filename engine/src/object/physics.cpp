@@ -24,6 +24,7 @@
  * If the object go outside of the world, it become a ghost.
  *****************************************************************************/
 
+#include <cmath>
 #include <stdlib.h>
 #include <iostream>
 
@@ -33,6 +34,7 @@
 #include "game/config.h"
 #include "game/game_mode.h"
 #include "game/game_time.h"
+#include "map/camera.h"
 #include "map/wind.h"
 #include "tool/isnan.h"
 #include "tool/math_tools.h"
@@ -95,7 +97,10 @@ Point2d Physics::GetDrawPos() const
   Point2d pos(m_pos_x.x0, m_pos_y.x0);
   const GameTime *time = GameTime::GetConstInstance();
   uint step = time->Read();
-  if (m_draw_from_step != step || m_draw_jump_step == step)
+  // a move over half the view on an axis (a wrap, respawn, teleport): no motion between
+  Point2i view = Camera::GetConstInstance()->GetSize();
+  bool jumped = 2 * std::fabs((pos.x - m_draw_from.x).tofloat()) > view.x || 2 * std::fabs((pos.y - m_draw_from.y).tofloat()) > view.y;
+  if (m_draw_from_step != step || m_draw_jump_step == step || jumped)
     return pos; // did not move during the current step, or jumped
   return m_draw_from + (pos - m_draw_from) * Double(time->GetDrawAlpha());
 }

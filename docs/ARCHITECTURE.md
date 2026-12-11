@@ -243,6 +243,25 @@ Triangles do not overlap where an opaque region lies above
 (hidden parts are cut away), stay inside their frame's cell and carry no
 antialiasing geometry.
 
+After the textures may come extension blocks (4-byte aligned): u32 tag, u32
+version, u32 body length, the body. A reader skips a tag or version it does
+not know. **INST** v1, instances of repeated motifs (an SVG's `<use>`s of the
+same shapes, one-frame images only):
+
+| Part | Contents |
+|---|---|
+| counts | u32 motifs, u32 instances |
+| motifs | u32 first index, u32 index count, f32 minX minY maxX maxY (motif space) |
+| instances | u32 frame, u32 motif, u32 at, f32 a b c d e f (motif space → image px) |
+
+A motif's triangles share the vertices, paints and indices, after every
+frame's range (no frame refers to them). An instance is drawn in paint order,
+at `at`: after the first `at` indices of its frame's range (a multiple of 3;
+0 is under everything); instances are listed by (frame, at), equal `at` in
+paint order. Its paints are evaluated at the motif's own point (a gradient
+or texture moves with it). Instances are not cut, nor is anything under
+them; a reader without instancing draws each one expanded at its `at`.
+
 ## Frame pacing (render interpolation)
 
 The simulation runs fixed 20 ms steps (deterministic: network lockstep and
@@ -253,8 +272,10 @@ slows down), then draws one frame and presents it: natively on vsync (or at
 While a frame is drawn (`GameTime::IsDrawing`), physical objects
 (`Physics::GetPos`) and the camera read as where they are between the
 previous and the current step; the simulation only ever sees step values
-(checked by `engine/scripts/determinism-native.sh`). Spawns and teleports call
-`SkipDrawInterpolation()`. Online spectators pause their clock whenever the
+(checked by `engine/scripts/determinism-native.sh`). Spawns, teleports and
+objects entering the world (`ObjectsList::AddObject`) call
+`SkipDrawInterpolation()`; a step's move over half the view on an axis (a
+wrap, a respawn) is drawn at its end too, never streaked across. Online spectators pause their clock whenever the
 next frame has not arrived (that delay becomes their jitter buffer) and run
 10% fast to shed it once frames stayed queued for a few seconds
 (`Game::PaceSpectator`). A spectator over a second behind (its page was

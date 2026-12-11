@@ -35,6 +35,8 @@ SOLID = 10  # check.solid_errors(): a region of error this many pixels across fa
 FLAT = 0.05
 FILL = 0.25
 STREAK = 20
+SEAM = 12  # check.seams(): a straight line of error this long inside a flat fill, standing
+SEAM_ERR = 0.08  # this much above the error around it, is a seam (an image's own edge pixels vary less)
 # The SVGs (the artists' drawings, the source of truth, and drawings made by
 # hand after the shipped image) are checked for major differences from the
 # shipped image only (check.major_differences()): coverage off by more than 40 % or
@@ -45,10 +47,32 @@ MAJOR = 0.1
 SHEET_WIDTH = 240  # comparison pictures: originals enlarged to about this width
 
 
-def tolerance(w, h):
+MOTIF_TOL = 0.25  # mesh: curve tolerance (image px) of a motif an SVG repeats (<use>s of the same shapes)
+
+
+# Triangle budget: a layer's mesh should stay under TRIANGLES. A map layer over it at the
+# usual tolerance gets a coarser one of its own (the least of 0.05, 0.07, 0.1 px that fits,
+# found by scripts/worldart/budget.py), never above MAX_LAYER_TOL; one still over at that
+# is marked here and decided by hand. Repeated motifs are coarser anyway (MOTIF_TOL).
+TRIANGLES = 60000
+MAX_LAYER_TOL = 0.1
+LAYER_TOL = {  # triangles at the usual tolerance -> at the layer's own
+    'map/arcaderoom/map.png': 0.1,  # 133370 -> 85197, still over
+    'map/chess/map.png': 0.1,  # 105160 -> 68039, still over
+    'map/construction/map.png': 0.1,  # 86784 -> 58978
+    'map/farm/map.png': 0.1,  # 117768 -> 91431, still over
+    'map/frog/map.png': 0.1,  # 109979 -> 80135, still over
+    'map/hell/hell.png': 0.07,  # 79639 -> 54598
+    'map/pirates/pirates.png': 0.1,  # 120922 -> 75017, still over
+}
+
+
+def tolerance(w, h, rel=None):
     """Mesh: curves become polylines within a quarter of a screen pixel when a w x h
     image is shown at ZOOM, or SHEET_WIDTH wide if that is larger (small sprites
-    are judged close up)."""
-    return 0.25 / max(ZOOM, SHEET_WIDTH / max(w, h))
+    are judged close up); a layer in LAYER_TOL, its own."""
+    return LAYER_TOL.get(rel) or 0.25 / max(ZOOM, SHEET_WIDTH / max(w, h))
+
+
 SHEET_HEIGHT = 1550  # comparison pages: at most this tall
 PREVIEW = 600  # comparison pages: larger images (map layers) shown at a fraction, whole

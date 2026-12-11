@@ -44,8 +44,8 @@ import { FrameGraph } from '@babylonjs/core/FrameGraph/frameGraph.js'
 import { FrameGraphObjectRendererTask } from '@babylonjs/core/FrameGraph/Tasks/Rendering/objectRendererTask.js'
 import { FrameGraphClearTextureTask } from '@babylonjs/core/FrameGraph/Tasks/Texture/clearTextureTask.js'
 import { backbufferColorTextureHandle, backbufferDepthStencilTextureHandle, type FrameGraphTextureHandle } from '@babylonjs/core/FrameGraph/frameGraphTypes.js'
-import { QUAD_FLOATS, type Backend, type Mesh as ArtMesh, type Placement, type Polygons, type Texture } from './backend'
-import { RAMP, VERTEX_FLOATS, type MeshData } from './art'
+import { MESH_FLOATS, QUAD_FLOATS, type Backend, type Mesh as ArtMesh, type Placement, type Polygons, type Texture } from './backend'
+import { RAMP, VERTEX_FLOATS, type MeshData, type Run } from './art'
 import { PROGRAMS, type ProgramName } from './shaders'
 import type { Layer3d, Layer3dModule } from './layer3d'
 
@@ -94,7 +94,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   const language = engine.isWebGPU ? ShaderLanguage.WGSL : ShaderLanguage.GLSL
   const programs = engine.isWebGPU ? PROGRAMS.wgsl : PROGRAMS.glsl
   const scene = new Scene(engine)
-  Object.assign(scene, { autoClear: false, skipPointerMovePicking: true, skipFrustumClipping: true, blockMaterialDirtyMechanism: true })
+  Object.assign(scene, { autoClear: false, autoClearDepthAndStencil: false, skipPointerMovePicking: true, skipFrustumClipping: true, blockMaterialDirtyMechanism: true })
   scene.detachControl?.()
   // View pixels, y down; the layers' depths DEPTH pixels apart from back to
   // front (room for 3D in a layer), the camera looking at +z from in front.
@@ -187,11 +187,28 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       s.data = new Float32Array(Math.max(n, 64))
       s.data.set(data.subarray(0, n))
       s.mesh.thinInstanceSetBuffer('matrix', s.data, QUAD_FLOATS, false)
+      s.mesh.thinInstanceCount = count
     } else {
       s.data.set(data.subarray(0, n))
+      s.mesh.thinInstanceCount = count // (first: Babylon uploads as many instances as the count)
       s.mesh.thinInstanceBufferUpdated('matrix')
     }
-    s.mesh.thinInstanceCount = count
+  }
+  // A motif's run: each instance through each of its uses (motif → image px), in that order.
+  let composed = new Float32Array(0)
+  const placedUses = (data: Float32Array, count: number, run: Run): [Float32Array, number] => {
+    const u = run.uses!, n = count * (u.length / 6)
+    if (composed.length < n * MESH_FLOATS) composed = new Float32Array(n * MESH_FLOATS)
+    for (let i = 0, o = 0; i < count; i++) {
+      const p = data.subarray(i * MESH_FLOATS, (i + 1) * MESH_FLOATS)
+      for (let k = 0; k < u.length; k += 6, o += MESH_FLOATS) {
+        composed.set(p, o)
+        composed[o] = p[0] * u[k] + p[2] * u[k + 1]; composed[o + 1] = p[1] * u[k] + p[3] * u[k + 1]
+        composed[o + 2] = p[0] * u[k + 2] + p[2] * u[k + 3]; composed[o + 3] = p[1] * u[k + 2] + p[3] * u[k + 3]
+        composed[o + 4] = p[0] * u[k + 4] + p[2] * u[k + 5] + p[4]; composed[o + 5] = p[1] * u[k + 4] + p[3] * u[k + 5] + p[5]
+      }
+    }
+    return [composed, n]
   }
   const quadMesh = () => { const m = new Mesh('quads', scene); unit.applyToMesh(m, true); return m }
 
@@ -335,7 +352,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         }
         uniform(s, 'rows', [RAMP, art.rows])
         uniform(s, 'pictureSize', [picture?.getSize().width ?? 1, picture?.getSize().height ?? 1])
-        instances(s, data, count)
+        if (run.uses) instances(s, ...placedUses(data, count, run))
+        else instances(s, data, count)
       })
     },
     polygons(corners, colors) {
@@ -359,11 +377,19 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         }
       }
       frames++
+      // The same meshes as last frame: its lists kept, the active meshes frozen
+      // (not evaluated again); else the new lists, evaluated
+      const tasks = { shapes, back, front, screen }
+      let changed = false
+      for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) {
+        const list = lists[k], was = tasks[k].objectList.meshes ?? []
+        if (list.length === was.length && list.every((m, n) => m === was[n])) continue
+        tasks[k].objectList = { meshes: list, particleSystems: [] }
+        changed = true
+      }
+      if (changed && scene._activeMeshesFrozen) scene.unfreezeActiveMeshes()
+      else if (!changed && !scene._activeMeshesFrozen) scene.freezeActiveMeshes()
       clearLayer.disabled = shapes.disabled = !lists.shapes.length // (no generated ground)
-      shapes.objectList = { meshes: lists.shapes, particleSystems: [] }
-      back.objectList = { meshes: lists.back, particleSystems: [] }
-      front.objectList = { meshes: lists.front, particleSystems: [] }
-      screen.objectList = { meshes: lists.screen, particleSystems: [] }
       glowing?.(lists.front)
       scene.render()
     },

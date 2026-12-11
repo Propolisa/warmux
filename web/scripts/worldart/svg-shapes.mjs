@@ -4,7 +4,7 @@
 // JSON on stdout. The browser does the SVG semantics (CSS cascade, <use>,
 // transforms, hidden layers, inherited opacity, gradient references), so the
 // mesher only sees plain data:
-//   { w, h, shapes: [{ d, m, fill, stroke, sw, join, cap, miter, rule, op, clips, blur, group, dash, dashoff }], skipped }
+//   { w, h, shapes: [{ d, m, fill, stroke, sw, join, cap, miter, rule, op, clips, blur, group, dash, dashoff, use, og }], skipped }
 // d: path data in the shape's user space; m: [a b c d e f] user space -> SVG
 // viewport (= image pixels, the SVGs are sized like the image they stand for);
 // fill/stroke: null, { c: [r g b a] }, a gradient { g: 'linear'|'radial',
@@ -15,7 +15,11 @@
 // op: opacity of the shape and its groups multiplied; clips: clip paths
 // (and masks, as their shapes' outline) of the shape and its groups, each
 // { m, shapes: [{ d, m }] }; blur: Gaussian blur standard deviation in user units; group:
-// null or the blurred group the shape is in, { id, blur (its user units), m, op (its opacity) }.
+// null or the blurred group the shape is in, { id, blur (its user units), m, op (its opacity) }; og: null
+// or the outermost see-through group (opacity under 1) the shape is in, { id, op (the opacity there) }:
+// it is drawn as one layer, so a shape there opaque within it hides what it covers of the group's
+// shapes under it; use:
+// null or the <use>s the shape is drawn by, outermost first, [{ id, ref, m, op, clips (how many are from outside it) }].
 //
 // Usage:  node web/scripts/worldart/svg-shapes.mjs a.svg [b.svg ...] > shapes.json   (needs playwright)
 import { readFileSync } from 'node:fs'
@@ -34,6 +38,8 @@ function extract () {
     const g = document.createElementNS(NS, 'g')
     for (const a of use.attributes) if (!/^(x|y|width|height|href|xlink:href)$/.test(a.name)) g.setAttribute(a.name, a.value)  // its id too: a <use> of this <use>
     g.setAttribute('transform', `${use.getAttribute('transform') || ''} translate(${use.x.baseVal.value} ${use.y.baseVal.value})`)
+    // a repeatable motif (the mesh may draw it as an instance), nested ones too
+    if (ref) g.setAttribute('data-wx-use', ref.id)
     if (ref && !ref.contains(use)) {
       const copy = ref.cloneNode(true)
       copy.removeAttribute('id')
@@ -171,7 +177,8 @@ function extract () {
   let groups = 0
   // pm: the parent's matrix, for the content of a pattern (no CTM there); group: the blurred
   // group the element is in ({ id, blur, m, op }: its shapes are blurred together)
-  const visit = (el, op, clips, pm = null, group = null) => {
+  let uses = 0, ogs = 0
+  const visit = (el, op, clips, pm = null, group = null, use = null, og = null) => {
     const st = getComputedStyle(el)
     if ((!pm && st.display === 'none') || /^(defs|clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter|metadata|title|desc|style|script)$/.test(el.localName) ||
         el.namespaceURI !== NS) return
@@ -185,7 +192,10 @@ function extract () {
     if (el.localName === 'g' || el.localName === 'svg' || el.localName === 'a' || el.localName === 'switch') {
       const blur = blurOf(st)
       if (blur && m && !group) group = { id: ++groups, blur, m, op }
-      for (const k of el.children) visit(k, op, clips, pm && m, group)
+      if (Number(st.opacity) < 1 && !og) og = { id: ++ogs, op }
+      // a use's shapes: { id, ref, m (the motif's space -> the image), op and clips from outside it }
+      if (!pm && m && el.hasAttribute('data-wx-use')) use = [...(use || []), { id: ++uses, ref: el.getAttribute('data-wx-use'), m, op, clips: clips.length }]
+      for (const k of el.children) visit(k, op, clips, pm && m, group, use, og)
       return
     }
     if (el.localName === 'image') {  // an embedded picture: its box, painted with it (as a picture-filled rect)
@@ -193,7 +203,7 @@ function extract () {
       const x = num(el, 'x') || 0, y = num(el, 'y') || 0, w = num(el, 'width'), h = num(el, 'height')
       if (!(w > 0 && h > 0)) return
       shapes.push({ d: `M${x} ${y}h${w}v${h}h${-w}z`, m, fill: { img: el.getAttribute('href') || el.getAttribute('xlink:href'), im: [w, 0, 0, h, x, y], a: 1, own: true },
-        stroke: null, sw: 0, join: 'miter', cap: 'butt', miter: 4, rule: 'nonzero', op, clips, blur: blurOf(st), group, dash: null, dashoff: 0 })
+        stroke: null, sw: 0, join: 'miter', cap: 'butt', miter: 4, rule: 'nonzero', op, clips, blur: blurOf(st), group, dash: null, dashoff: 0, use, og })
       return
     }
     const d = pathData(el)
@@ -205,7 +215,7 @@ function extract () {
     const stroke = parseFloat(st.strokeWidth) > 0 ? paint(el, st.stroke, Number(st.strokeOpacity)) : null
     if (!fill && !stroke) return
     shapes.push({ d, m, fill, stroke, sw: parseFloat(st.strokeWidth), join: st.strokeLinejoin, cap: st.strokeLinecap,
-      miter: Number(st.strokeMiterlimit), rule: st.fillRule, op, clips, blur, group,
+      miter: Number(st.strokeMiterlimit), rule: st.fillRule, op, clips, blur, group, use, og,
       dash: st.strokeDasharray === 'none' ? null : st.strokeDasharray.split(/[ ,]+/).map(parseFloat), dashoff: parseFloat(st.strokeDashoffset) || 0 })
   }
   visit(svg, 1, [])

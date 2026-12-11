@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageFilter
-from .config import BLOCK, COLOUR, FILL, FLAT, MAJOR, SHAPE, SOLID, STREAK
+from .config import BLOCK, COLOUR, FILL, FLAT, MAJOR, SEAM, SEAM_ERR, SHAPE, SOLID, STREAK
 from .node import node_json
 
 
@@ -47,6 +47,7 @@ def streaks(orig, mine):
     lo, hi = _window(o, np.min), _window(o, np.max)
     err = np.maximum(0, np.maximum((o + lo) / 2 - t, t - (o + hi) / 2)).max(2)
     flat = (hi - lo).max(2) < 0.02
+    flat[[0, -1], :] = flat[:, [0, -1]] = False  # the browser resamples a picture's outermost pixels
     n = 0
     for bad in (err - ndimage.median_filter(err, 9) > FLAT, err > FILL):
         lab, k = ndimage.label(bad & flat, np.ones((3, 3)))
@@ -69,6 +70,21 @@ def solid_errors(orig, mine):
     lo, hi = (o + _window(o, np.min)) / 2, (o + _window(o, np.max)) / 2
     e = np.maximum(0, np.maximum(lo - t, t - hi)).max(2) > BLOCK
     return int(ndimage.binary_opening(e, np.ones((SOLID, SOLID))).sum())
+
+
+def seams(orig, mine):
+    """Pixels on seams: thin straight lines (SEAM or more pixels long, across or along)
+    inside a fill that is flat in orig, standing SEAM_ERR above the error around them: two
+    fills that abut without overlap, or a cut or tile edge showing the background
+    through. A seam is never antialiasing; nothing accepted excuses one."""
+    o, t = _premultiplied(orig), _premultiplied(mine)
+    lo, hi = _window(o, np.min), _window(o, np.max)
+    err = np.maximum(0, np.maximum((o + lo) / 2 - t, t - (o + hi) / 2)).max(2)
+    flat = ndimage.minimum_filter((hi - lo).max(2) < 0.02, 3) & (o[..., 3] > 0.98)
+    line = (err - ndimage.median_filter(err, 9) > SEAM_ERR) & flat
+    line[[0, -1], :] = line[:, [0, -1]] = False  # the browser resamples a picture's outermost pixels
+    return int((ndimage.binary_opening(line, np.ones((SEAM, 1))) |
+                ndimage.binary_opening(line, np.ones((1, SEAM)))).sum())
 
 
 def major_differences(orig, mine):
