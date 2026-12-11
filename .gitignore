@@ -8,3 +8,4 @@ web/public/assets/
 # engine build output (scripts/), copied into the web client
 web/public/engine/
 engine/build-*/
+__pycache__/
