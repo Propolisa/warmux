@@ -119,6 +119,14 @@ int LineIndex(const char* line);
 // Revenge vows are said apart from gags (they tell the player what is going on).
 extern const char* const kVowLines[];
 extern const int kVowLineCount;
+// Said when a plan goes wrong mid-move and the AI improvises (tricksters and show-offs more).
+extern const char* const kReplanLines[];
+extern const int kReplanLineCount;
+// Said when a grave plan starts (gloaters only) and when it pays off; %s: the victim.
+extern const char* const kGraveStartLines[];
+extern const int kGraveStartLineCount;
+extern const char* const kGravePayoffLines[];
+extern const int kGravePayoffLineCount;
 
 const int kGagSpacing = 4;   // turns between two gags, game-wide
 

@@ -31,6 +31,7 @@ struct Flight {
   Vec pos;                 // where it ended (px)
   float time = 0;          // s
   int fighter = -1;        // index in World::fighters when end == FIGHTER
+  int thing = -1;          // index in World::things when it struck a barrel
   float impact_speed = 0;  // m/s, normal to the ground, when end == GROUND
 };
 
@@ -65,12 +66,15 @@ struct Harm {
 // The outcome of an explosion (or a push) on every fighter (indexed as World::fighters).
 struct Outcome {
   std::vector<Harm> harm;
-  void Resize(size_t n) { harm.assign(n, Harm()); }
+  std::vector<Vec> rest;   // where each fighter ends up (its place if unmoved)
+  void Resize(size_t n) { harm.assign(n, Harm()); rest.clear(); }
+  void Rest(const World& world, int i, Vec at);
   void Add(const World& world, int i, int damage, bool drowned);
 };
 
-// An explosion at `at`, its blast pushing the fighters (simulated flights),
-// mines and barrels in range set off once.
+// An explosion at `at`: the engine digs its crater first, then its blast
+// pushes the fighters (simulated flights, over the crater), and the mines and
+// barrels it sets off go off in turn (each once).
 Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work);
 // A push (bat, slap...) of `speed` m/s along `world_angle` on one fighter, plus direct damage.
 Outcome Push(const World& world, int fighter, float world_angle, float speed, int damage, Work& work);
@@ -78,6 +82,10 @@ Outcome Push(const World& world, int fighter, float world_angle, float speed, in
 // Where a blasted or batted fighter lands, and how it hurts.
 Flight Knock(const World& world, int fighter, Vec speed, Work& work);
 int FallDamage(const World& world, const Flight& f);
+// Barrels take this much damage before they go off (PetrolBarrel's energy).
+const int kBarrelEnergy = 25;
+// A barrel's box, from its centre (as drawn: it stops contact shots).
+const float kBarrelHalfW = 10, kBarrelHalfH = 14;
 
 } // namespace ai
 

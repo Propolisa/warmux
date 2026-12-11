@@ -618,6 +618,27 @@ const char* const kVowLines[] = {
 };
 const int kVowLineCount = sizeof(kVowLines) / sizeof(kVowLines[0]);
 
+const char* const kReplanLines[] = {
+  N_("Huh?"), N_("Plan B!"), N_("Improvising!"), N_("That wasn't supposed to happen."), N_("Fine, new plan."),
+};
+const int kReplanLineCount = sizeof(kReplanLines) / sizeof(kReplanLines[0]);
+
+const char* const kGraveStartLines[] = {
+  N_("Dig, dig, dig... this one's for you, %s."),
+  N_("Mind your step, %s."),
+  N_("I'm making you a nice little hole, %s."),
+  N_("Gravity is my friend, %s. Not yours."),
+};
+const int kGraveStartLineCount = sizeof(kGraveStartLines) / sizeof(kGraveStartLines[0]);
+
+const char* const kGravePayoffLines[] = {
+  N_("Told you I was digging, %s."),
+  N_("Rest in pit, %s."),
+  N_("All according to plan."),
+  N_("And THAT is why I dug a hole."),
+};
+const int kGravePayoffLineCount = sizeof(kGravePayoffLines) / sizeof(kGravePayoffLines[0]);
+
 const std::vector<const char*>& Lines()
 {
   static std::vector<const char*> lines;
@@ -627,6 +648,12 @@ const std::vector<const char*>& Lines()
         if (l) lines.push_back(l);
     for (int v = 0; v < kVowLineCount; v++)
       lines.push_back(kVowLines[v]);
+    for (int v = 0; v < kReplanLineCount; v++)
+      lines.push_back(kReplanLines[v]);
+    for (int v = 0; v < kGraveStartLineCount; v++)
+      lines.push_back(kGraveStartLines[v]);
+    for (int v = 0; v < kGravePayoffLineCount; v++)
+      lines.push_back(kGravePayoffLines[v]);
   }
   return lines;
 }

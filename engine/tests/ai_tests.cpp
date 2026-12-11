@@ -362,6 +362,62 @@ static void TestBallistics() {
   CHECK(o.harm[edge].drowned && o.harm[edge].killed, "pushed into the water (%d at %.0f,%.0f)", int(kf.end), kf.pos.x, kf.pos.y);
 }
 
+// The cheap tier (flights stepping through the distance field) against the
+// pixel-exact one, over random shots and pushes on the test map: same landing
+// within a body's width, at a fraction of the cost.
+static void TestTiers() {
+  TestGame g;
+  g.terrain.boxes.push_back({ 900, 560, 980, 700 });   // a block
+  g.terrain.boxes.push_back({ 1200, 450, 1400, 470 }); // a ledge
+  DistanceField field;
+  field.Start(g.world);
+  long work = 0;
+  while (!field.Step(g.world, 16, &work)) {}
+  TestRoll roll(7);
+  int n = 0, close = 0, pushes = 0;
+  double fine_us = 0, coarse_us = 0;
+  long fine_work = 0, coarse_work = 0;
+  for (int i = 0; i < 260; i++) {
+    bool push = i >= 200;
+    Launch l;
+    Tool t = i % 3 == 0 ? GRENADE : i % 3 == 1 ? BAZOOKA : BOUNCE_BALL;
+    Vec from(100 + roll() * 1400, 300 + roll() * 380);
+    float angle = -0.2f - roll() * 2.7f, speed = 5 + roll() * 20;
+    if (push) {
+      int k = int(roll() * 4);
+      g.world.fighters[k].pos.x = 200 + roll() * 1300;
+      g.world.fighters[k].pos.y = 700 - 15;
+      if (g.world.fighters[k].pos.x > 900 && g.world.fighters[k].pos.x < 980) continue;
+    } else {
+      if (g.world.Solid(int(from.x), int(from.y))) continue;
+      l.from = from;
+      l.speed = LaunchSpeed(angle, speed);
+      l.body = g.world.tools[t].body;
+      l.timeout = g.world.tools[t].timeout;
+      l.max_time = l.timeout > 0 ? l.timeout : 6;
+    }
+    Flight a, b;
+    for (int tier = 0; tier < 2; tier++) {
+      g.world.field = tier ? &field : nullptr;
+      Work w;
+      auto t0 = std::chrono::steady_clock::now();
+      Flight f = push ? Knock(g.world, int(i % 4), LaunchSpeed(angle, speed), w) : Fly(g.world, l, w);
+      double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count();
+      (tier ? coarse_us : fine_us) += us;
+      (tier ? coarse_work : fine_work) += w.used;
+      (tier ? b : a) = f;
+    }
+    g.world.field = nullptr;
+    n++;
+    pushes += push;
+    close += a.end == b.end && a.pos.Dist(b.pos) <= 20;
+  }
+  CHECK(n >= 200 && pushes >= 40, "enough samples: %d (%d pushes)", n, pushes);
+  CHECK(close >= n * 9 / 10, "the cheap tier lands within a body's width: %d of %d", close, n);
+  std::printf("  tiers: %d of %d within 20 px; %.1f us/flight pixel-exact, %.1f us/flight through the field; work %ld vs %ld\n",
+              close, n, fine_us / n, coarse_us / n, fine_work, coarse_work);
+}
+
 static void TestPlanner() {
   // A clear shot: hurts the enemy, not us, and is a valid plan.
   TestGame g;
@@ -579,7 +635,37 @@ static void TestTemperament() {
   Plan back = Think(o, 0, "default", 42);
   x = -1;
   for (const Step& st : back.steps) if (st.kind == Step::WALK_TO) x = st.a;
-  CHECK(back.tactic == "retreat" && x < 600 - 60, "the coward backs off from Bea: %s to %.0f", back.tactic.c_str(), x);
+  CHECK(back.tactic == "take-cover" && x < 600 - 60, "the coward backs off from Bea: %s to %.0f", back.tactic.c_str(), x);
+
+  // A hothead next to a barrel by its target: never the shot that blows itself up,
+  // and its charge stops short of the barrel.
+  TestGame hb;
+  Only(hb, { BAZOOKA, GRENADE });
+  Thing barrel;
+  barrel.kind = Thing::BARREL;
+  barrel.pos = Vec(560, 685);
+  barrel.blast.damage = 40; barrel.blast.range = 60; barrel.blast.blast_range = 90; barrel.blast.blast_force = 50;
+  hb.world.things.push_back(barrel);
+  hb.world.fighters[0].pos.x = 530;
+  hb.world.fighters[0].energy = 20;
+  hb.world.fighters[1].pos.x = 120;
+  hb.world.fighters[2].pos.x = 590;
+  hb.world.fighters[3].pos.x = 1900;
+  SetTraits(hb.world.fighters[0], 0.f, 0.f, 1.f, 1.f);
+  Plan risky = Think(hb, 0, "default", 42);
+  {
+    Work w;
+    Outcome o = Explode(hb.world, risky.impact, hb.world.tools[risky.tool].blast, w);
+    CHECK(risky.tactic == "ballistic" && !o.harm[0].killed && o.harm[2].damage > 0,
+          "a risky shot by the barrel, not a suicidal one: %s, self %d", risky.tactic.c_str(), o.harm[0].damage);
+  }
+  {
+    TestRoll roll(1);
+    Planner planner(hb.world, hb.memory, SkillFor("default"), 0, [&] { return roll(); });
+    Work w;
+    Outcome boom = Explode(hb.world, barrel.pos + Vec(4, 0), hb.world.tools[BAZOOKA].blast, w);
+    CHECK(boom.harm[0].killed && planner.Utility(boom, 0, BAZOOKA) < -1e8f, "a shot that kills the shooter is vetoed");
+  }
 }
 
 static void TestGags() {
@@ -717,6 +803,7 @@ int main() {
   TestManifest();
   TestMemory();
   TestBallistics();
+  TestTiers();
   TestPlanner();
   TestTemperament();
   TestGags();

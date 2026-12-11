@@ -61,7 +61,11 @@ typedef std::function<float()> Roll; // uniform in [0, 1)
 
 class Planner {
 public:
-  Planner(const World& world, const Memory& memory, const Skill& skill, int actor, Roll roll);
+  // `field`: the turn's distance field, shared by its moves (built here if need be);
+  // none: the planner builds its own.
+  Planner(const World& world, const Memory& memory, const Skill& skill, int actor, Roll roll,
+          DistanceField* field = nullptr);
+  ~Planner();
   // Runs search tasks until `slice` work units are spent; true when done.
   bool Think(long slice);
   bool Done() const { return next >= tasks.size(); }
@@ -101,6 +105,8 @@ private:
   bool settled = false;
   float fear = 0, dare = 0;
   Plan reposition;            // played first when temperament wants it enough
+  DistanceField own_field;
+  DistanceField* field;
 
   void Consider(Plan p);
   bool Usable(Tool t) const { return world.tools[t].usable; }
@@ -128,6 +134,16 @@ bool LandingAt(const World& world, float x, float h, Vec* out);
 bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
 // Can `f` walk from its place to x? Gives the place reached and the largest drop on the way.
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
+
+// What ending up at `at` may cost `me`, in expected damage: barrels and mines
+// that may go off by it, an edge over the water or the void a blast would put
+// it over, a pit a lob would stay in.
+float Peril(const World& world, const Fighter& me, Vec at);
+// Walking from where `me` is to `to`: the mines it would walk over (their damage).
+float PathPeril(const World& world, const Fighter& me, Vec to);
+// How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
+// sky above (airstrikes, lobs). 0: hidden.
+float Exposure(const World& world, const Fighter& me, Vec at);
 
 // A melee tool's reach (px), and whether `me`'s swing from `stand`, facing right or left,
 // at `angle` (relative to the facing, negative is up) touches fighter `e`.

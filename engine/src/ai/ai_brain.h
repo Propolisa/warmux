@@ -38,6 +38,7 @@
 
 class Action;
 class AICommand;
+class CommandList;
 class Character;
 class Team;
 
@@ -48,6 +49,8 @@ class AIMind
   bool react = false;          // a turn ended: local AIs may react
   uint32_t seed = 1;           // Roll()'s state
   std::vector<int> vowed;      // per character key: turn of its last vow
+  ai::Vec expected{-1, -1};    // where the last shot should go off (calibration)
+  std::string expected_what;
 
   void React();
   bool Vow(const ai::World& world, int fighter);
@@ -63,6 +66,10 @@ public:
   void TurnStarted(const Team& team);
   void Hurt(const Character& victim, const Character* dealer, int amount, bool fatal);
   void Used(int weapon_type);
+  // An explosion (ApplyExplosion), on every peer: checks the last shot's prediction.
+  void Exploded(int x, int y);
+  // The local AI's shot is expected to go off here (calibration log).
+  void Expect(const ai::Vec& at, const std::string& what) { expected = at; expected_what = what; }
   // Each simulation step, on every peer (local AIs react, outside action execution).
   void Refresh();
 
@@ -78,6 +85,7 @@ class AIBrain : public AIPlayer
   const ai::Skill& skill;
   enum Phase { WAITING, THINKING, ACTING, FINISHED } phase;
   ai::World world;
+  ai::DistanceField field;     // this turn's, shared by its moves
   std::unique_ptr<ai::Planner> planner;
   ai::Plan plan;
   std::unique_ptr<AICommand> command;
@@ -85,11 +93,16 @@ class AIBrain : public AIPlayer
   uint since;                  // game time the phase began
   ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)
   int actor;
+  std::string deviation;       // set by a checkpoint: the plan went wrong mid-move
+  ai::Tool intent = ai::NO_TOOL; // the tool of a plan cut short (re-aimed first)
+  int replans = 0;             // this turn
 
   void Begin();
+  void Checkpoints(CommandList* list, const ai::Plan& p, const ai::Step& s, bool acts_later);
+  void Replan();
   void Decide();
   void Play(ai::Plan p);
-  AICommand* Compile(const ai::Plan& p) const;
+  AICommand* Compile(const ai::Plan& p);
   void SayLine(ai::Plan& p, const ai::Director::Choice& c) const;
 
 public:

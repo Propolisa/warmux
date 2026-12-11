@@ -131,6 +131,41 @@ public:
   virtual bool Solid(int x, int y) const = 0;
 };
 
+// Ground as it will be: holes dug (explosions, torches) and girders laid over
+// another terrain. Cheap enough to test per pixel in flight simulations.
+class Overlay : public Terrain {
+public:
+  struct Hole { Vec c; float r; };
+  struct Slab { Vec a, b; float half; }; // a girder: a thick segment
+  const Terrain* base = nullptr;
+  std::vector<Hole> holes;
+  std::vector<Slab> slabs;
+  explicit Overlay(const Terrain* base = nullptr) : base(base) {}
+  bool Solid(int x, int y) const override;
+};
+
+struct World;
+
+// A coarse distance field over the ground, built once per turn in slices:
+// each 8 px cell holds a lower bound of the distance (px) from anywhere in it
+// to solid ground. Flights far from the ground step in one lookup instead of
+// testing pixels (sphere tracing). Holes dug later only add room, so it stays
+// a lower bound; girders laid over it would not (Overlay slabs: not used with it).
+class DistanceField {
+public:
+  static const int kCell = 8, kSample = 4;
+  void Start(const World& world);
+  // Samples some rows of cells (work: ~cells sampled); true when complete.
+  bool Step(const World& world, int rows, long* work);
+  bool Ready() const { return ready; }
+  float At(float x, float y) const;  // lower bound (px); 0 when unsure
+private:
+  int cw = 0, ch = 0, next_row = 0;
+  bool ready = false;
+  std::vector<unsigned short> d;      // in cells, chamfer
+  void Transform();
+};
+
 struct World {
   int width = 0, height = 0;
   float water_y = 1e9f;    // water surface (y), or below the map
@@ -141,7 +176,10 @@ struct World {
   Ballistics fighter_body; // how a character flies when blasted
   int turn = 0;
   int max_energy = 200;
-  const Terrain* terrain = nullptr;
+  // The ground. Mutable so a what-if (a crater, a girder) can be laid over it
+  // for the length of a simulation (see Dug).
+  mutable const Terrain* terrain = nullptr;
+  mutable const DistanceField* field = nullptr; // set once built (the planner's)
   std::vector<Fighter> fighters;
   std::vector<TeamInfo> teams;
   std::vector<Thing> things;
@@ -163,6 +201,23 @@ struct World {
   bool Enemies(const Fighter& a, const Fighter& b) const { return Group(a) != Group(b); }
   int Group(const Fighter& f) const { return f.who.team >= 0 && f.who.team < (int)teams.size() ? teams[f.who.team].group : -1; }
   const Fighter* Active() const;
+};
+
+// For its lifetime, the world's ground has these holes (an explosion's crater
+// before its blast is judged, as the engine digs first).
+class Dug {
+  const World& world;
+  const Terrain* saved;
+  Overlay overlay;
+public:
+  Dug(const World& w, Vec c, float r) : world(w), saved(w.terrain), overlay(w.terrain)
+  {
+    if (r > 0) overlay.holes.push_back({ c, r });
+    world.terrain = &overlay;
+  }
+  ~Dug() { world.terrain = saved; }
+  Dug(const Dug&) = delete;
+  Dug& operator=(const Dug&) = delete;
 };
 
 } // namespace ai

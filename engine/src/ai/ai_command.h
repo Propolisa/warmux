@@ -23,6 +23,7 @@
 #define AI_COMMAND_H
 
 #include <WARMUX_types.h>
+#include <functional>
 #include <queue>
 #include <string>
 #include <WARMUX_point.h>
@@ -249,6 +250,16 @@ class FlyToCommand : public AICommand
 public:
   FlyToCommand(const Point2i& target, uint ms) : target(target), duration(ms), start(0), up(0), side(0) { }
   virtual bool Execute();
+};
+
+// A checkpoint between a plan's moves: compares what happened with what the
+// plan expected (a few comparisons, no search) and reports a deviation.
+class CheckpointCommand : public AICommand
+{
+  std::function<void()> check;
+public:
+  explicit CheckpointCommand(std::function<void()> check) : check(check) { }
+  virtual bool Execute() { check(); return true; }
 };
 
 // A line said by a character, shown to every player (AIMind::Say).

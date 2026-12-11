@@ -40,6 +40,7 @@
 #include "tool/resource_manager.h"
 #include <WARMUX_random.h>
 #include "weapon/weapon.h"
+#include "ai/ai_brain.h"
 
 Profile *weapons_res_profile = NULL;
 
@@ -92,6 +93,8 @@ void ApplyExplosion (const Point2i &pos,
   else
     ParticleEngine::AddNow(pos, 1, particle_GROUND, true);
 #endif
+
+  AIMind::Get().Exploded(pos.x, pos.y);
 
   // Make a hole in the ground
   if (config.explosion_range.IsNotZero())

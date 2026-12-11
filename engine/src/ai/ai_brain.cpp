@@ -10,6 +10,8 @@
  * The AI in the game (see ai_brain.h).
  *****************************************************************************/
 
+#include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <WARMUX_action.h>
@@ -34,6 +36,7 @@
 static const long kSlice = 2500;
 static const uint kMaxThinkMs = 6000;   // game time a turn may be thought about
 static const int kMaxMoves = 3;         // plans per turn (setups that leave the turn going)
+static const int kMaxReplans = 2;       // plans cut short and made again, per turn
 static const int kVowCooldown = 5;      // turns between two vows of one character
 
 static int Key(ai::Who w) { return w.team * 16 + w.index; }
@@ -94,6 +97,15 @@ void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, 
   if (!dealer)
     dealer = &ActiveCharacter(); // the turn's player set it in motion (a push, the water)
   memory.RecordHurt(ai::WhoIs(victim), ai::WhoIs(*dealer), amount, fatal);
+}
+
+void AIMind::Exploded(int x, int y)
+{
+  if (expected.x < 0)
+    return;
+  std::cout << "ai-calib: " << expected_what << " predicted " << int(expected.x) << "," << int(expected.y)
+            << " actual " << x << "," << y << " error " << int(std::hypot(x - expected.x, y - expected.y)) << std::endl;
+  expected = ai::Vec(-1, -1);
 }
 
 void AIMind::Used(int weapon_type)
@@ -226,6 +238,11 @@ void AIBrain::PrepareTurn()
 {
   phase = WAITING;
   moves = 0;
+  replans = 0;
+  intent = ai::NO_TOOL;
+  planner.reset();
+  field = ai::DistanceField();
+  deviation.clear();
   command.reset();
   planner.reset();
   gag = ai::Director::Choice();
@@ -264,9 +281,13 @@ void AIBrain::Begin()
       actor = int(i);
   if (actor < 0)
     return;
-  planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll));
+  planner.reset();
+  planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll, &field));
   if (moves > 1)
     planner->Settled();
+  if (intent != ai::NO_TOOL)
+    planner->Favor(intent, 1.5f); // the original idea, re-aimed, if it still works
+  intent = ai::NO_TOOL;
   gag = ai::Director::Choice();
   phase = THINKING;
   if (moves > 1)
@@ -344,7 +365,34 @@ void AIBrain::Decide()
             << " impact " << p.impact.x << "," << p.impact.y
             << " fear " << planner->Fear() << " dare " << planner->Dare();
   std::cout << std::endl;
+  if ((p.tactic == "ballistic" || p.tactic == "pressure") && weapon)
+    mind.Expect(p.impact, weapon->GetID());
   Play(p);
+}
+
+// Whether the plan still fires, aims or places something after this step.
+static bool ActsAfter(const ai::Plan& p, const ai::Step* s)
+{
+  for (const ai::Step* k = s + 1; k < p.steps.data() + p.steps.size(); k++)
+    if (k->kind == ai::Step::FIRE || k->kind == ai::Step::CLICK || k->kind == ai::Step::HOLD_FIRE)
+      return true;
+  return false;
+}
+
+// A checkpoint found the world off plan: drop the rest, think again from here
+// (the same tool first), maybe with a word about it.
+void AIBrain::Replan()
+{
+  const ai::Fighter& me = world.fighters[plan.actor];
+  std::cout << "ai-replan: turn " << world.turn << " " << me.name << " (" << plan.tactic << "): " << deviation << std::endl;
+  deviation.clear();
+  command.reset();
+  replans++;
+  intent = plan.tool;
+  float chatty = 0.2f + 0.4f * (me.traits[ai::CUNNING] + me.traits[ai::SHOWMANSHIP]);
+  if (AIMind::Roll() < chatty)
+    AIMind::Get().Say(*ai::FindCharacter(me.who), ai::LineIndex(ai::kReplanLines[int(AIMind::Roll() * ai::kReplanLineCount)]), "");
+  phase = WAITING;
 }
 
 void AIBrain::Play(ai::Plan p)
@@ -354,7 +402,34 @@ void AIBrain::Play(ai::Plan p)
   phase = ACTING;
 }
 
-AICommand* AIBrain::Compile(const ai::Plan& p) const
+// After a move, the plan expects the actor where it walked or flew to and its
+// victim where it was: off by more than a body's width, or the victim gone,
+// and what follows was planned for another world.
+void AIBrain::Checkpoints(CommandList* list, const ai::Plan& p, const ai::Step& s, bool acts_later)
+{
+  if (!acts_later)
+    return;
+  bool walk = s.kind == ai::Step::WALK_TO;
+  ai::Vec want = walk ? ai::Vec(s.a, 0) : s.p;
+  const ai::Fighter& me = world.fighters[p.actor];
+  float slack = me.w + 4;
+  const Character* victim = p.victim >= 0 ? ai::FindCharacter(world.fighters[p.victim].who) : NULL;
+  ai::Vec victim_at = p.victim >= 0 ? world.fighters[p.victim].pos : ai::Vec();
+  list->Add(new CheckpointCommand([=] {
+    Point2i at = ActiveCharacter().GetCenter();
+    char why[96] = "";
+    if (std::fabs(at.x - want.x) > slack || (!walk && std::fabs(at.y - want.y) > 2 * slack))
+      snprintf(why, sizeof(why), "ended at %d,%d, expected %.0f,%.0f", at.x, at.y, want.x, walk ? float(at.y) : want.y);
+    else if (victim && victim->IsDead())
+      snprintf(why, sizeof(why), "the target is gone");
+    else if (victim && std::hypot(victim->GetCenter().x - victim_at.x, victim->GetCenter().y - victim_at.y) > 25)
+      snprintf(why, sizeof(why), "the target moved to %d,%d", victim->GetCenter().x, victim->GetCenter().y);
+    if (why[0] && deviation.empty())
+      deviation = why;
+  }));
+}
+
+AICommand* AIBrain::Compile(const ai::Plan& p)
 {
   CommandList* list = new CommandList();
   Character* who = ai::FindCharacter(world.fighters[p.actor].who);
@@ -365,7 +440,10 @@ AICommand* AIBrain::Compile(const ai::Plan& p) const
   list->Add(new DoNothingCommand(400));
   for (const ai::Step& s : p.steps) {
     switch (s.kind) {
-    case ai::Step::WALK_TO:   list->Add(new WalkToCommand(s.a)); break;
+    case ai::Step::WALK_TO:
+      list->Add(new WalkToCommand(s.a));
+      Checkpoints(list, p, s, ActsAfter(p, &s));
+      break;
     case ai::Step::JUMP:      list->Add(new JumpCommand(Action::ACTION_CHARACTER_JUMP)); break;
     case ai::Step::HIGH_JUMP: list->Add(new JumpCommand(Action::ACTION_CHARACTER_HIGH_JUMP)); break;
     case ai::Step::BACK_JUMP: list->Add(new JumpCommand(Action::ACTION_CHARACTER_BACK_JUMP)); break;
@@ -389,7 +467,10 @@ AICommand* AIBrain::Compile(const ai::Plan& p) const
     case ai::Step::DETONATE_NEAR:
       list->Add(new DetonateNearCommand(ai::FindCharacter(world.fighters[s.i].who), uint(s.a)));
       break;
-    case ai::Step::FLY_TO:    list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a))); break;
+    case ai::Step::FLY_TO:
+      list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a)));
+      Checkpoints(list, p, s, ActsAfter(p, &s));
+      break;
     case ai::Step::WAIT:      list->Add(new DoNothingCommand(uint(s.a))); break;
     case ai::Step::BARK:      list->Add(new SayCommand(who, s.i, s.text)); break;
     }
@@ -416,8 +497,16 @@ void AIBrain::Refresh()
       Decide();
     break;
   case ACTING:
-    if (!command->Execute())
+    if (!command->Execute()) {
+      if (!deviation.empty() && replans < kMaxReplans && game->ReadState() == Game::PLAYING)
+        Replan();
       break;
+    }
+    if (!deviation.empty() && replans < kMaxReplans && game->ReadState() == Game::PLAYING) {
+      Replan();
+      break;
+    }
+    deviation.clear();
     command.reset();
     since = now;
     phase = (!plan.ends_turn && moves < kMaxMoves && game->ReadState() == Game::PLAYING) ? WAITING : FINISHED;

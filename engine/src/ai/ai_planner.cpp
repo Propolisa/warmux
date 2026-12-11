@@ -217,13 +217,20 @@ bool Validate(const World& world, const Plan& plan, std::string* why)
 // ---------------------------------------------------------------------------
 // The planner
 
-Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r)
-  : world(w), memory(m), skill(s), actor(a), roll(r)
+Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r, DistanceField* f)
+  : world(w), memory(m), skill(s), actor(a), roll(r), field(f ? f : &own_field)
 {
   std::fill(favor, favor + TOOL_COUNT, 1.f);
   targets = Assess(world, memory, actor);
 
   tasks.push_back([=] { Temper(actor); }); // first: cheap, and never cut short by the budget
+  // The distance field the flights step through, a few rows per task (once a turn).
+  if (!field->Ready()) {
+    tasks.push_back([=] { field->Start(world); });
+    for (int r = 0; r < world.height; r += 8 * DistanceField::kCell)
+      tasks.push_back([=] { field->Step(world, 8, &work.used); });
+  }
+  tasks.push_back([=] { world.field = field->Ready() ? field : nullptr; });
   for (int who : Actors()) {
     for (int t = 0; t < TOOL_COUNT; t++) {
       Tool tool = Tool(t);
@@ -265,6 +272,12 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r)
       tasks.push_back([=] { Refine(k, r); });
   if (skill.setups)
     tasks.push_back([=] { Setups(actor); });
+}
+
+Planner::~Planner()
+{
+  if (world.field == field)
+    world.field = nullptr;
 }
 
 std::vector<int> Planner::Actors() const
@@ -325,6 +338,9 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   const Traits& p = me.traits;
   float self_weight = std::max(0.3f, 1.2f + 1.5f * p[CAUTION] + p[COWARDICE] - p[RECKLESSNESS]);
   float friend_weight = std::max(0.2f, 0.8f + p[LOYALTY] - 0.5f * p[RECKLESSNESS]);
+  // Never one's own death, but for a kamikaze (whose plan weighs that itself).
+  if (tool != SUICIDE && who < (int)o.harm.size() && o.harm[who].killed)
+    return -1e9f;
   float u = 0;
   for (size_t i = 0; i < o.harm.size(); i++) {
     const Harm& h = o.harm[i];
@@ -411,6 +427,59 @@ static Vec Muzzle(const Fighter& f, bool right, float world_angle)
 
 static float WorldAngle(bool right, float angle) { return right ? angle : kPi - angle; }
 
+float Peril(const World& world, const Fighter& me, Vec at)
+{
+  float cost = 0;
+  for (const Thing& t : world.things) {
+    float d = t.pos.Dist(at);
+    if (t.kind == Thing::BARREL)       // goes off when anything blows near it
+      cost += 0.6f * t.blast.DamageAt(d);
+    else if (t.kind == Thing::MINE)    // goes off when walked near, or blown
+      cost += (d < 40 ? 0.9f : 0.4f) * t.blast.DamageAt(d);
+  }
+  // An edge: the ground falls away to the water or off the map close by.
+  float feet = at.y + me.h / 2;
+  for (float dx : { -36.f, 36.f }) {
+    float g = world.GroundBelow(Vec(at.x + dx, feet));
+    if (g >= world.water_y - 1 || g >= world.height || at.x + dx < 0 || at.x + dx >= world.width) {
+      cost += 0.35f * me.energy;
+      break;
+    }
+  }
+  // A pit: walls on both sides, what is lobbed in stays.
+  if (world.Solid(int(at.x - 24), int(at.y - 18)) && world.Solid(int(at.x + 24), int(at.y - 18)))
+    cost += 8;
+  return cost;
+}
+
+float PathPeril(const World& world, const Fighter& me, Vec to)
+{
+  float lo = std::min(me.pos.x, to.x) - 20, hi = std::max(me.pos.x, to.x) + 20, cost = 0;
+  for (const Thing& t : world.things)
+    if (t.kind == Thing::MINE && t.pos.x > lo && t.pos.x < hi &&
+        std::fabs(t.pos.y - (me.pos.y + to.y) / 2) < 50 + std::fabs(to.y - me.pos.y) / 2)
+      cost += t.blast.DamageAt(10);
+  return cost;
+}
+
+float Exposure(const World& world, const Fighter& me, Vec at)
+{
+  float e = 0;
+  Vec eye = at + Vec(0, -8);
+  for (const Fighter& o : world.fighters) {
+    if (!o.alive || !world.Enemies(me, o))
+      continue;
+    float d = o.pos.Dist(at);
+    if (d < 1500 && world.ClearLine(o.pos + Vec(0, -8), eye))
+      e += 1.2f - 0.8f * d / 1500;              // in its sights
+    else
+      e += 0.1f * std::max(0.f, 1 - d / 1000);  // a lob away
+  }
+  if (world.ClearLine(eye, Vec(at.x, std::max(1.f, at.y - 250))))
+    e += 0.25f;                                 // nothing overhead
+  return e;
+}
+
 float MeleeReach(const World& world, Tool t) { return t == FLAMETHROWER ? 70.f : std::max(20.f, world.tools[t].range); }
 
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
@@ -469,6 +538,14 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
     return plan; // still flying: lost in the sky
   Blast blast = spec.blast;
   blast.damage *= FragmentFactor(t);
+  // Our own life is judged pessimistically: the model is not the engine near
+  // the muzzle (bounces, fragments, the crater's edge), so a blast that would
+  // kill us a little closer, or blow us off an edge, is never fired.
+  float margin = 20 + (FragmentFactor(t) > 1 ? 50 : 0);
+  float near = std::max(0.f, f.pos.Dist(me.pos) - margin);
+  if (blast.DamageAt(near) >= me.energy ||
+      (blast.ForceAt(near) > 0 && Peril(world, me, me.pos) >= 0.35f * me.energy))
+    return plan;
   Outcome o = Explode(world, f.pos, blast, work);
   plan.actor = who;
   plan.tool = t;
@@ -664,7 +741,8 @@ void Planner::Melee(int who, Tool t)
       Plan plan;
       plan.actor = who;
       plan.tool = t;
-      plan.utility = Utility(o, who, t) - 0.02f * std::fabs(stand.x - me.pos.x);
+      plan.utility = Utility(o, who, t) - 0.02f * std::fabs(stand.x - me.pos.x) -
+                     0.5f * (Peril(*w, me, stand) + PathPeril(world, me, stand));
       Tally(world, me, o, plan);
       plan.tactic = o.harm[i].drowned ? "bat-into-water" : "melee";
       if (std::fabs(stand.x - me.pos.x) > 6)
@@ -706,7 +784,7 @@ void Planner::Placed(int who, Tool t)
     Plan plan;
     plan.actor = who;
     plan.tool = t;
-    plan.utility = Utility(o, who, t);
+    plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, me, fled) + PathPeril(world, me, fled));
     Tally(world, me, o, plan);
     plan.tactic = t == MINE ? "mine-trap" : "dynamite-drop";
     plan.Select(t).Face(side > 0).Fire(0).Walk(fled.x);
@@ -868,44 +946,49 @@ void Planner::Temper(int who)
   dare = t[RECKLESSNESS] + 0.5f * t[AGGRESSION] - 0.5f * t[COWARDICE] - 0.5f * t[CAUTION];
   if (settled)
     return;
+  auto dry = [&](Vec v) { return v.y < world.water_y - 30; };
+  // What a spot costs a fighter afraid for its life: being seen, and what may go off by it.
+  auto danger = [&](Vec at, Vec from) {
+    return 3 * Exposure(world, me, at) + (Peril(world, me, at) + PathPeril(world, me, from)) / 15;
+  };
   Vec end;
   float drop;
-  auto dry = [&](Vec v) { return v.y < world.water_y - 30; };
-  // How close the nearest enemy is: what a coward runs from.
-  auto nearest = [&](Vec at) {
-    float n = 1e9f;
-    for (const Fighter& o : world.fighters)
-      if (o.alive && world.Enemies(me, o))
-        n = std::min(n, o.pos.Dist(at));
-    return n;
-  };
-  float near_now = nearest(me.pos);
-  if (fear >= kTemperDesire && (near_now < 400 || InLineOfFire(world, me, me.pos))) {
-    // The nearest walkable spot no enemy can see; failing that, the one
-    // farthest from them.
-    Vec away;
-    float away_gain = 60;  // must be worth the walk
-    for (float d = 30; d <= 240; d += 30)
+  if (fear >= kTemperDesire) {
+    // Hiding: every spot in walking reach, and (afraid enough, and with one)
+    // every spot a teleport reaches; the least exposed wins if it is worth it.
+    float here = danger(me.pos, me.pos), best_cost = here - 0.6f;
+    for (float d = 30; d <= 300; d += 30)
       for (float dir : { -1.f, 1.f }) {
-        work.Spend(40);
-        bool wk = Walkable(world, me, me.pos.x + dir * d, &end, &drop);
-              if (!wk || drop > 40 || !dry(end))
+        work.Spend(60);
+        if (!Walkable(world, me, me.pos.x + dir * d, &end, &drop) || drop > 40 || !dry(end))
           continue;
-        Plan p;
-        p.actor = who;
-        p.utility = fear;
-        p.ends_turn = false;
-        if (!InLineOfFire(world, me, end)) {
+        float cost = danger(end, end) + d / 600;
+        if (cost < best_cost) {
+          best_cost = cost;
+          Plan p;
+          p.actor = who;
+          p.utility = fear;
+          p.ends_turn = false;
           p.tactic = "take-cover";
           p.Walk(end.x);
           reposition = p;
-          return;
         }
-        float gain = nearest(end) - near_now;
-        if (gain > away_gain) {
-          away_gain = gain;
-          p.tactic = "retreat";
-          p.Walk(end.x);
+      }
+    if (Usable(TELEPORTATION) && fear >= 0.7f)
+      for (float dx = -900; dx <= 900; dx += 75) {
+        Vec spot;
+        if (std::fabs(dx) < 300 || !LandingAt(world, me.pos.x + dx, me.h, &spot) || !TeleportSpot(world, me, &spot))
+          continue;
+        work.Spend(80);
+        float cost = danger(spot, me.pos) + 0.4f + AmmoCost(TELEPORTATION) / 20;
+        if (cost < best_cost) {
+          best_cost = cost;
+          Plan p;
+          p.actor = who;
+          p.tool = TELEPORTATION;
+          p.utility = fear;
+          p.tactic = "hide-teleport"; // the whole turn, to get out of sight
+          p.Select(TELEPORTATION).Click(spot);
           reposition = p;
         }
       }
@@ -918,10 +1001,12 @@ void Planner::Temper(int who)
   const Fighter& e = world.fighters[goal];
   float gap = std::fabs(e.pos.x - me.pos.x);
   float dir = e.pos.x > me.pos.x ? 1.f : -1.f;
-  // As far toward it as the ground allows (stopping short of bumping into it).
+  // As far toward it as the ground allows (stopping short of bumping into
+  // it), but never onto a mine, by a barrel or at the edge of the water.
   for (float step = std::min(200.f, gap - 50); step >= 40; step -= 40) {
-    work.Spend(40);
-    if (Walkable(world, me, me.pos.x + dir * step, &end, &drop) && drop <= 60 && dry(end)) {
+    work.Spend(60);
+    if (Walkable(world, me, me.pos.x + dir * step, &end, &drop) && drop <= 60 && dry(end) &&
+        Peril(world, me, end) + PathPeril(world, me, end) < 4 + 10 * dare) { // the bold accept some
       Plan p;
       p.actor = who;
       p.victim = goal;
@@ -994,7 +1079,8 @@ void Planner::Setups(int who)
     float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * std::min(160.f, std::fabs(e.pos.x - me.pos.x) - 60);
     Vec end;
     float drop = 0;
-    if (std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop) && !(drop > 60 && !Usable(PARACHUTE))) {
+    if (std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop) && !(drop > 60 && !Usable(PARACHUTE)) &&
+        Peril(world, me, end) + PathPeril(world, me, end) < 4) {
       Plan p;
       p.actor = who; p.victim = goal;
       p.utility = 3 + 2 * me.traits[AGGRESSION] - me.traits[COWARDICE];
@@ -1084,6 +1170,13 @@ Plan Planner::Choose()
     for (Step& s : plan.steps)
       if (s.kind == Step::AIM)
         s.a = std::min(-spec.min_angle, std::max(-spec.max_angle, s.a));
+  }
+  // Where the shaken shot is expected to land (the logs check it against the engine).
+  BallisticShot shot;
+  if ((plan.tactic == "ballistic" || plan.tactic == "pressure") && ShotOf(plan, &shot)) {
+    Work scratch;
+    Plan shaken = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot);
+    plan.impact = shaken.Empty() ? Vec(-1, -1) : shaken.impact;
   }
   return plan;
 }
