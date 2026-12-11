@@ -185,6 +185,7 @@ void Capture(World& w, const Team& team)
   w.gravity = float(mode->gravity);
   w.wind = Wind::GetRef().GetStrength().tofloat();
   w.safe_fall = float(mode->safe_fall);
+  w.death_blast = BlastOf(mode->death_explosion_cfg);
   w.fall_damage = float(mode->damage_per_fall_unit);
   w.turn_ms = 1000.f * float(mode->duration_turn);
   w.after_fire_ms = 1000.f * float(mode->duration_move_player);
