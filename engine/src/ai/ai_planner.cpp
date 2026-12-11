@@ -1052,14 +1052,14 @@ void Planner::Flamer(int who)
       o.Resize(world.fighters.size());
       for (size_t k = 0; k < met.size(); k++)
         if (met[k])
-          o.Add(world, int(k), int(std::lround(spec.damage * spec.units * met[k] / float(kRays))), false);
+          o.Add(world, int(k), int(std::lround(spec.damage * spec.left * met[k] / float(kRays))), false);
       Plan plan;
       plan.actor = who;
       plan.tool = FLAMETHROWER;
       plan.utility = Utility(o, who, FLAMETHROWER);
       Tally(world, me, o, plan);
       plan.tactic = "flame";
-      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.units * kEveryMs + 300);
+      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.left * kEveryMs + 300);
       Consider(plan);
     }
   }
