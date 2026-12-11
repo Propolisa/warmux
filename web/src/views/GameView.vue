@@ -70,6 +70,23 @@ const onKey = (e: KeyboardEvent) => {
 }
 addEventListener('keyup', onKey)
 onBeforeUnmount(() => removeEventListener('keyup', onKey))
+// The phone's back (gesture or button) during a match, local or online, acts
+// as Esc: it pauses, and in the pause menu goes back to battle. Leaving is the
+// menu's Quit. A history entry of the page's own (same URL) takes the back.
+let trapped = false
+const trap = () => { if (!trapped) { history.pushState({ backPauses: true }, ''); trapped = true } }
+watch(() => game.phase === 'playing' || game.phase === 'paused', (match) => match && trap(), { immediate: true })
+const onPop = () => {
+  if (!trapped || history.state?.backPauses) return
+  trapped = false
+  if (location.hash !== '#game') return // a navigation away (go(): popstate too), not the back
+  if (game.phase === 'playing') pause()
+  else if (game.phase === 'paused') sub.value ? back() : resume()
+  else return history.back() // the match is over: the back goes on as the player meant
+  trap()
+}
+addEventListener('popstate', onPop)
+onBeforeUnmount(() => removeEventListener('popstate', onPop))
 
 const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
 const winner = computed(() => team(game.results?.winner ?? null))
