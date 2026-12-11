@@ -7,6 +7,8 @@ DRAWINGS = os.path.join(ROOT, 'data-src')  # the artists' drawings
 ART = os.path.join(ROOT, 'web', 'art', 'vector')  # source/ (cut from DRAWINGS) and overrides/ (by hand)
 OUT = os.path.join(ROOT, 'web', 'public', 'hd', 'world')  # what the game loads
 HERE = os.path.dirname(os.path.abspath(__file__))
+# {image path: why}: drawings by hand that miss the 1x check on purpose (decided, see ART/README.md)
+ACCEPTED = os.path.join(ART, 'accepted.json')
 
 # Images the game world draws: everything under these engine/data folders but
 # map previews and the HUD's weapon icons.

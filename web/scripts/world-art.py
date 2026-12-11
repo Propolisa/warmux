@@ -32,7 +32,7 @@ import numpy as np
 from PIL import Image
 
 from worldart import check, inventory, mesh, sheets
-from worldart.config import DATA, OUT, ROOT, SHEET_WIDTH, ZOOM, tolerance
+from worldart.config import ACCEPTED, DATA, OUT, ROOT, SHEET_WIDTH, ZOOM, tolerance
 from worldart.cut import cut
 from worldart.node import node
 
@@ -59,6 +59,7 @@ def main():
         return cut()
     work = args.work
     grids = inventory.frame_grids()
+    accepted = json.load(open(ACCEPTED))
 
     # 1. the SVGs, through SVGO (what ships is what is checked)
     jobs, missing = [], []
@@ -98,6 +99,9 @@ def main():
             j['ok'], shape, colour = check.close(j['img'], mine)
             j['diff'] = sheets.difference(j['img'], mine)
             j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%'
+            if not j['ok'] and j['rel'] in accepted:
+                j['ok'] = True
+                j['verdict'] += f' (accepted: {accepted[j["rel"]]})'
 
     # 3. each mesh against its SVG, at the comparison pictures' size (1x hides the geometry of tiny images)
     docs = json.loads(node('svg-shapes.mjs', *[j['svg'] for j in jobs])) if jobs else []

@@ -15,6 +15,8 @@ grid cells).
   construction follows the matching parts of the sourced art (below), and
   rendered at 1x it must match the shipped image pixel for pixel within the
   pipeline's tolerance. An override wins over a source.
+- `accepted.json`: drawings by hand that miss the 1x check on purpose, and why
+  (decisions, not errors).
 - `style.json`: how the sourced characters are drawn, measured from `source/`
   per body part (stroke widths at export scale, joins and caps, outline to fill
   luminance, paint kinds).
@@ -28,8 +30,19 @@ gradient, arms flat with a highlight; no blur. Where an image's own pixels
 show a different construction (no outline, square ends, a gradient), the
 pixels win: style from the other characters, shapes from the image.
 
+**Rule: no gradient, blur or fade for a feature 2 px or less across in the
+shipped image.** Pixel variation at that size is antialiasing: by default a
+crisp flat shape whose 1x render gives those pixels; a stroke only where the
+other characters build that part with one or a band wider than an edge shows.
+A gradient only where shading runs across more than 2 pixels of the image.
+
+**Shapes a designer would draw.** Prefer the simplest shape that a designer
+would have drawn (circle, ellipse, capsule, rounded rectangle, dome) over a
+literal fit of pixel corners; the 1x check chooses between such shapes, it
+does not invent odd ones.
+
 ## Overrides
 
 | Images | Why | How |
 |---|---|---|
-| `body/android/*` | the android team has no drawing in data-src | Body: rectangle with rounded bottom corners and a 2 px band. Head: circular dome, straight antennas with square ends. Arms and feet: rectangles with cut corners. Hand: shaded like a cylinder (linear gradient across, darker toward the tip). Eyelids: plain ellipses. Eyes: circles fading out. The black and sick variants: the same shapes in their PNG's colours. Pupils: empty (the PNGs are transparent). Grave: every team's grave (the artists' drawing, identical pixels in all teams) with android's face fitted on it. The PNGs have hard pixel edges, so the 1x match is exact inside and off by antialiasing on the edges. |
+| `body/android/*` | the android team has no drawing in data-src | Body: rectangle with rounded bottom corners and a 2 px band. Head: circular dome, straight antennas with square ends. Arms: capsules. Feet: rounded rectangles, the heel rounded wide (a capsule misses the square toe). Hand: flat fill and outline, like the other characters' hands, with a small soft highlight on the tip (a user decision, beyond the 2 px rule). Eyelids and eyes: plain ellipses. The black and sick variants: the same shapes in their PNG's colours. Pupils: empty (the PNGs are transparent). Grave: every team's grave (the artists' drawing, identical pixels in all teams) with android's face on it (plate, dome, thin antennas, X eyes; flat colours). The PNGs have hard pixel edges, so the 1x match is exact inside and off by antialiasing on the edges. Accepted differences: the eyes' PNGs were exported softened (edge ramps 2 px wide, no crisp shape gives them), drawn crisp by decision; the hands' highlight is fitted to their light centre pixels. |
