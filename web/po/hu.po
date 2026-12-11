@@ -454,3 +454,6 @@ msgstr "Ez az eszköz nem tudja 3D-ben rajzolni ezt a pályát: itt laposan ját
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — 3D-s megjelenítés kell hozzá: itt: %s → %s, jelölje be: „%s”, és a(z) „%s” legyen „%s” fölött (WebGL 2-t ismerő böngészőben)."
+
+msgid "Keep the screen awake?"
+msgstr "Maradjon bekapcsolva a képernyő?"

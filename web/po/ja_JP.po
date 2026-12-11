@@ -454,3 +454,6 @@ msgstr "この端末ではこのマップを3Dで描けません：ここでは�
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — 3D描画が必要です：%s → %s で「%s」にチェックを入れ、「%s」を「%s」より上にしてください（WebGL 2 対応ブラウザで）。"
+
+msgid "Keep the screen awake?"
+msgstr "画面をつけたままにする？"

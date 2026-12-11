@@ -454,3 +454,6 @@ msgstr "Denne enhed kan ikke tegne kortet i 3D: her spilles det fladt."
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — kræver 3D-visning: i %s → %s, sæt flueben ved “%s” og sæt “%s” over “%s” (med en browser, der har WebGL 2)."
+
+msgid "Keep the screen awake?"
+msgstr "Hold skærmen tændt?"
