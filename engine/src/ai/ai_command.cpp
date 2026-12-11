@@ -389,9 +389,10 @@ const PhysicalObj* ShotWatch::Find()
 {
   const Weapon* weapon = &ActiveTeam().GetWeapon();
   const PhysicalObj* shot = NULL;
+  bool swims = weapon->GetType() == Weapon::WEAPON_SUPERTUX; // drowned, a tux swims on
   FOR_EACH_OBJECT(it) {
     const WeaponProjectile* p = dynamic_cast<const WeaponProjectile*>(*it);
-    if (p && !p->IsDead() && p->launcher == weapon)
+    if (p && p->launcher == weapon && (!p->IsDead() || (swims && p->IsDrowned())))
       shot = p;
   }
   if (shot)
