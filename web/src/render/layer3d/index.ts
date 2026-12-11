@@ -18,7 +18,7 @@ import { Constants } from '@babylonjs/core/Engines/constants.js'
 import { readLook, readParts, sideOf, type Generator, type Part, type Side } from './contract'
 import { DigField } from './digs'
 import { Layer3dPlugin, type Band, type Profile } from './material'
-import { make, type Job, type Made } from './generators'
+import type { Job, Made } from './generators'
 
 /** What the layer needs of the engine's Module. */
 export type Layer3dModule = {
@@ -30,9 +30,9 @@ export type Layer3dModule = {
 export type PlacedLayer = { name: string; m: ArrayLike<number> }
 
 export type Layer3d = {
-  /** A new ground, `width` × `height`, its pixel (0, 0) at (x, y) in its layer: the map's parts are made (async). */
+  /** A new ground, `width` × `height`, its image's pixel (0, 0) at (x, y) in it: the map's parts are made (async). */
   ground(width: number, height: number, x: number, y: number): void
-  /** A circle dug (GROUND_DIG: ground pixels): cut through z. */
+  /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z. */
   dig(x: number, y: number, radius: number, border: number): void
   /** Where `layer` is this frame, its depth in the world at `worldZ`: its parts follow it. */
   place(layer: PlacedLayer, worldZ: number): void
@@ -111,7 +111,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
     },
     dig(x, y, radius, border) {
       if (!digs) return
-      digs.dig(x, y, radius, border)
+      digs.dig(x - origin[0], y - origin[1], radius, border) // (in the image's pixels, as the parts' models)
       dirty = true
     },
     place(layer, worldZ) {
@@ -121,7 +121,8 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
         if (part.layer !== layer.name) continue
         // The part's pixels to the layer's (its offset, and the ground's origin), then to the view.
         const [ox, oy] = part.layer === 'ground' ? [origin[0] + part.x, origin[1] + part.y] : [part.x, part.y]
-        node.freezeWorldMatrix(Matrix.FromValues(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, 1, 0,
+        // (z scaled as x: as thick at any zoom)
+        node.freezeWorldMatrix(Matrix.FromValues(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, Math.hypot(m[0], m[1]), 0,
           m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5], worldZ, 1))
         for (const mesh of node.getChildMeshes()) mesh.computeWorldMatrix(true)
       }
@@ -136,7 +137,7 @@ async function model(module: Layer3dModule, at: { dir: string; shapes: string },
   if (part.mask !== 'shapes') throw new Error('a generated part needs the shapes (an image mask is for a file model)')
   const file = module.FS.readFile(at.shapes).slice() // (its own buffer: handed over)
   const job: Job = { generator: (part.model as { generator: Generator }).generator, shapes: file, look: readLook(xml), depth: part.depth }
-  if (typeof Worker === 'undefined') return make(job)
+  if (typeof Worker === 'undefined') return (await import('./generators')).make(job) // (no worker: here)
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   try {
     return await new Promise<Made>((resolve, reject) => {

@@ -448,8 +448,9 @@ msgstr "準備中"
 msgid "ready"
 msgstr "準備完了"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "このマップは3Dです：リマスター版グラフィック、低より上の画質、WebGL 2 が必要です。"
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "この端末ではこのマップを3Dで描けません：ここでは平面で遊びます。"
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — 3D描画が必要です：%s → %s で「%s」にチェックを入れ、「%s」を「%s」より上にしてください（WebGL 2 対応ブラウザで）。"

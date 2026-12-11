@@ -184,9 +184,18 @@ What no 3D part covers stays 2D: its layer's image, as always.
   - The main thread only loads the glb (with the lazily imported glTF
     loader) and uploads two textures.
   - Until the parts are ready, the ground is drawn flat.
+- **In the world renderer**: `scene.ts` forwards `GROUND_SIZE` and
+  `GROUND_DIG` to `Backend.layer3d`. `babylon.ts` loads the layer3d module
+  with the first map that has parts. Once the parts are made, it draws them
+  in place of the 2D ground: behind and across the plane in the `back`
+  task, in front of it in the `front` task.
 - **Availability**: a renderer reports `supports3dLayers`
-  (`layer3d/caps.ts`). Maps that need it (`needs3d` in the catalog) are
-  offered greyed out elsewhere, with the reason, and are played flat there.
+  (`layer3d/caps.ts`).
+  - Elsewhere, maps that need it (`needs3d` in the catalog) are greyed out
+    and cannot be chosen. When one is hovered, focused or tapped, the
+    caption gives its name and the settings that enable it.
+  - If such a map is chosen anyway (by a network game's master), it is
+    played flat.
 
 ## World art: SVG and meshes
 

@@ -448,8 +448,9 @@ msgstr "nicht bereit"
 msgid "ready"
 msgstr "bereit"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "Diese Karte ist in 3D: Sie braucht die Remastered-Grafik, eine Qualität über Niedrig und WebGL 2."
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "Dieses Gerät kann diese Karte nicht in 3D zeichnen: Hier wird sie flach gespielt."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — braucht die 3D-Darstellung: unter %s → %s „%s“ ankreuzen und „%s“ über „%s“ stellen (mit einem Browser mit WebGL 2)."

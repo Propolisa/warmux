@@ -448,8 +448,9 @@ msgstr "niet klaar"
 msgid "ready"
 msgstr "klaar"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "Deze kaart is in 3D: hij vraagt geremasterde graphics, een kwaliteit boven Laag en WebGL 2."
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "Dit apparaat kan deze kaart niet in 3D tekenen: hier wordt hij plat gespeeld."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — vraagt de 3D-weergave: zet in %s → %s een vinkje bij “%s” en zet “%s” boven “%s” (met een browser met WebGL 2)."

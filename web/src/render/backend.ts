@@ -83,6 +83,18 @@ export interface Backend {
    * edge one screen pixel wide), and cut where the ground is empty all around.
    */
   drawGround(p: Placement, texture: Texture, mask: Texture, quad: Float32Array, layered: boolean): void
+  /**
+   * The map's 3D parts (layer3d/, docs/ARCHITECTURE.md "3D layers"), with a
+   * renderer that has them: a ground (GROUND_SIZE: `serial` which one, its
+   * image's pixel (0, 0) at x, y), a circle dug in it, and the ground's layer
+   * drawn by them this frame (between begin and end; false: they are not
+   * ready, or the map has none: the 2D ground is drawn).
+   */
+  layer3d?: {
+    ground(serial: number, width: number, height: number, x: number, y: number): void
+    dig(x: number, y: number, radius: number, border: number): void
+    draw(m: number[], depth: number): boolean
+  }
   /** Draws the frame. */
   end(): void
   dispose(): void

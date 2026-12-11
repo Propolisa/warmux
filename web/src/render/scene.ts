@@ -116,7 +116,10 @@ export class WorldScene {
         case TEXTURE: this.announce(i[r + 1], i[r + 2], i[r + 3], i[r + 4], i[r + 5], i[r + 6] !== 0,
           i[r + 7] ? { path: this.string(i[r + 7]), x: i[r + 8], y: i[r + 9] } : null); break
         case RELEASE: this.release(i[r + 1]); break
-        case GROUND_SIZE: this.resize(i[r + 1], i[r + 2], i[r + 3], i[r + 4] !== 0); this.origin = [i[r + 5], i[r + 6]]; break
+        case GROUND_SIZE:
+          this.resize(i[r + 1], i[r + 2], i[r + 3], i[r + 4] !== 0); this.origin = [i[r + 5], i[r + 6]]
+          this.backend.layer3d?.ground(i[r + 3], i[r + 1], i[r + 2], i[r + 5], i[r + 6])
+          break
         case GROUND_FILL: {
           const polygon = new Float32Array(heap.buffer.slice(i[r + 7], i[r + 7] + i[r + 6] * 8)), box = [Infinity, Infinity, -Infinity, -Infinity]
           polygon.forEach((v, k) => { box[k & 1] = Math.min(box[k & 1], v); box[2 + (k & 1)] = Math.max(box[2 + (k & 1)], v) })
@@ -124,11 +127,16 @@ export class WorldScene {
           break
         }
         case GROUND_IMAGE: this.shapes.push({ image: i[r + 1], x: i[r + 2], y: i[r + 3] }); break
-        case GROUND_DIG: this.digs.push([i[r + 1] + 0.5, i[r + 2] + 0.5, i[r + 3] + 0.5, i[r + 4]]); break
+        case GROUND_DIG: {
+          const dig = [i[r + 1] + 0.5, i[r + 2] + 0.5, i[r + 3] + 0.5, i[r + 4]] as const
+          this.digs.push([...dig])
+          this.backend.layer3d?.dig(...dig)
+          break
+        }
         case GROUND_CELL: this.cell(i[r + 1], i[r + 2], i[r + 3], i[r + 4]); break
         case LAYER: this.flush(); this.layer = readLayer(i, f, r); this.step = 0; break
         case QUAD: if (drawing) this.draw(i[r + 1], f, r + 2); break
-        case GROUND: if (drawing) this.drawGround(); break
+        case GROUND: if (drawing && !this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, 0))) this.drawGround(); break // (its 3D parts, if ready)
       }
     }
     if (!drawing) return

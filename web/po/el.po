@@ -448,8 +448,9 @@ msgstr "όχι έτοιμος"
 msgid "ready"
 msgstr "έτοιμος"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "Αυτός ο χάρτης είναι σε 3D: χρειάζεται αναβαθμισμένα γραφικά, ποιότητα πάνω από Χαμηλή και WebGL 2."
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "Αυτή η συσκευή δεν μπορεί να σχεδιάσει τον χάρτη σε 3D: εδώ παίζεται επίπεδος."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — χρειάζεται τρισδιάστατη απόδοση: στο %s → %s, τσεκάρετε «%s» και ορίστε «%s» πάνω από «%s» (με φυλλομετρητή με WebGL 2)."

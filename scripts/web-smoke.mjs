@@ -18,7 +18,7 @@ const out = path.resolve(process.argv[2] ?? `${root}/engine/build-web/smoke`)
 const { chromium } = createRequire(import.meta.url)('playwright')
 fs.mkdirSync(out, { recursive: true })
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.ts': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }
 const server = createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname))
   if (!file.startsWith(root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end()
@@ -29,9 +29,15 @@ const server = createServer((req, res) => {
 let render = ''
 try {
   const require = createRequire(`${root}/web/package.json`)
+  // (Vite's `?raw` imports: the file's text)
+  const raw = { name: 'raw', setup(b) {
+    b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -4)), namespace: 'raw' }))
+    b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: fs.readFileSync(a.path, 'utf8'), loader: 'text' }))
+  } }
   const build = (entry, out) => require('esbuild').build({ entryPoints: [`${root}/web/src/render/${entry}`], bundle: true, format: 'esm',
-    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error' })
+    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error', plugins: [raw] })
   await build('index.ts', 'render.js')
+  await build('layer3d/worker.ts', 'worker.ts') // (the 3D layer's worker, by its source's name beside the bundle)
   await build('quality.ts', 'quality.mjs') // Auto's judgement, run here on the frame times measured
   render = '?render=/engine/build-web/render.js'
 } catch (e) { console.log(`no GPU renderer (${e.code ?? e.message}): software only`) }

@@ -7,12 +7,13 @@ import { EFFECTS } from './layers'
 import type { Backend } from './backend'
 import { GroundMemory, WorldScene, type SceneList } from './scene'
 import { WorldArt } from './art'
+import type { Layer3dModule } from './layer3d'
 
-/** What the renderer needs of the engine's Module. */
+/** What the renderer needs of the engine's Module (and for the map's 3D parts, its files: layer3d/). */
 export type SceneModule = {
   canvas: HTMLCanvasElement; onScene?: (list: SceneList | null) => void; sceneEpoch?: number
   sceneStats?: WorldScene['stats'] // the last frame's quads and draws
-}
+} & Partial<Layer3dModule>
 
 // The art loaded stays for the next renderer (Quality or Remastered toggled).
 const arts = new Map<string, WorldArt>()
@@ -34,7 +35,7 @@ export async function attachWorldRenderer(module: SceneModule, { antialias = fal
   const debug = new URLSearchParams(location.search).get('debug') ?? ''
   const create = async (webgpu: boolean) => {
     const canvas = Object.assign(document.createElement('canvas'), { className: 'wx-world' }) // one kind of context each
-    const backend = await createBabylon(canvas, { antialias, webgpu, debug })
+    const backend = await createBabylon(canvas, { antialias, webgpu, debug, module: module.FS ? (module as Layer3dModule) : null })
     return backend && { canvas, backend }
   }
   const made = (api === 'webgpu' && (await create(true))) || (await create(false))

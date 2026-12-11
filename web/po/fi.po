@@ -448,8 +448,9 @@ msgstr "ei valmis"
 msgid "ready"
 msgstr "valmis"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "Tämä kartta on 3D:nä: se vaatii remasteroidun grafiikan, Matalaa paremman laadun ja WebGL 2:n."
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "Tämä laite ei osaa piirtää karttaa 3D:nä: täällä sitä pelataan litteänä."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — vaatii 3D-piirron: kohdassa %s → %s rastita ”%s” ja aseta ”%s” tasoa ”%s” korkeammaksi (selaimella, jossa on WebGL 2)."

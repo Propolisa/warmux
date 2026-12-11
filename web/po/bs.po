@@ -448,8 +448,9 @@ msgstr "nije spreman"
 msgid "ready"
 msgstr "spreman"
 
-msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
-msgstr "Ova mapa je u 3D: treba joj remasterirana grafika, kvalitet iznad „Nisko“ i WebGL 2."
 
 msgid "This device cannot draw this map in 3D: it is played flat here."
 msgstr "Ovaj uređaj ne može prikazati ovu mapu u 3D: ovdje se igra ravna."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — treba 3D iscrtavanje: u %s → %s označite „%s“ i postavite „%s“ iznad „%s“ (uz preglednik s WebGL 2)."

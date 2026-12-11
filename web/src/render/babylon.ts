@@ -9,7 +9,9 @@
 //           meshes first, writing depth, then the rest in order (`alphaIndex`),
 //           testing it
 //   front   the scene in front of it (objects, labels, water), alike, its depth
-//           cleared first: over all of the ground, its 3D parts too
+//           cleared first: over all of the ground, its 3D parts too (but for
+//           those wholly in front of the play plane: drawn here, hiding what
+//           is behind them; layer3d/)
 //   [glow]
 //   screen  the interface, over it all
 // A draw is a pooled mesh, the n-th of its kind this frame; its instances are
@@ -45,6 +47,7 @@ import { backbufferColorTextureHandle, backbufferDepthStencilTextureHandle, type
 import { QUAD_FLOATS, type Backend, type Mesh as ArtMesh, type Placement, type Polygons, type Texture } from './backend'
 import { RAMP, VERTEX_FLOATS, type MeshData } from './art'
 import { PROGRAMS, type ProgramName } from './shaders'
+import type { Layer3d, Layer3dModule } from './layer3d'
 
 type BTexture = Texture & { raw: RawTexture }
 type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture[] }
@@ -60,8 +63,11 @@ const UNIFORMS: Record<ProgramName, string[]> = {
   image: ['size'], ground: ['size', 'target', 'layered'], paint: ['rows', 'pictureSize'], flat: [],
 }
 
-/** The backend, with WebGPU (if `webgpu` and it has it) or WebGL2; null with neither. `debug`: 'glow' adds a glow layer. */
-export async function createBabylon(canvas: HTMLCanvasElement, { antialias = false, webgpu = false, debug = '' } = {}): Promise<(Backend & { lost: Promise<void> }) | null> {
+/**
+ * The backend, with WebGPU (if `webgpu` and it has it) or WebGL2; null with neither. `debug`: 'glow' adds a glow layer.
+ * `module`: the engine's, for the map's 3D parts (layer3d/, loaded when a map has some).
+ */
+export async function createBabylon(canvas: HTMLCanvasElement, { antialias = false, webgpu = false, debug = '', module = null as Layer3dModule | null } = {}): Promise<(Backend & { lost: Promise<void> }) | null> {
   let engine: AbstractEngine
   try {
     if (webgpu && (await WebGPUEngine.IsSupportedAsync)) {
@@ -80,10 +86,10 @@ export async function createBabylon(canvas: HTMLCanvasElement, { antialias = fal
     console.warn('[warmux] no', webgpu ? 'WebGPU' : 'WebGL2', err)
     return null
   }
-  return world(engine, antialias, debug)
+  return world(engine, antialias, debug, module)
 }
 
-async function world(engine: AbstractEngine, antialias: boolean, debug: string) {
+async function world(engine: AbstractEngine, antialias: boolean, debug: string, module: Layer3dModule | null) {
   const canvas = engine.getRenderingCanvas()!
   const language = engine.isWebGPU ? ShaderLanguage.WGSL : ShaderLanguage.GLSL
   const programs = engine.isWebGPU ? PROGRAMS.wgsl : PROGRAMS.glsl
@@ -240,11 +246,36 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string) 
   await build()
   let size = [engine.getRenderWidth(), engine.getRenderHeight()], building: Promise<void> | null = null
 
+  // The map's 3D parts: the layer3d module loaded with the first map that has
+  // some; the ground's, drawn in place of its 2D ground once made (behind the
+  // play plane and across it with the ground, in front of it with the objects).
+  let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN
+  const layer3d = module && {
+    ground(ground: number, width: number, height: number, x: number, y: number) {
+      if (ground === serial) return // (sent again: the same ground)
+      serial = ground
+      if (!module.ground3d) return parts?.clear()
+      loading ??= import('./layer3d').then(async (m) => (parts = await m.createLayer3d(scene, module)))
+      void loading.then((p) => serial === ground && p.ground(width, height, x, y))
+    },
+    dig(x: number, y: number, radius: number, border: number) {
+      void loading?.then((p) => p.dig(x, y, radius, border)) // (in order: after its ground)
+    },
+    draw(m: number[], depth: number) {
+      if (!parts?.meshes.plane.length) return false
+      parts.place({ name: 'ground', m }, (2 * depth - 1) * DEPTH)
+      lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
+      lists.front.push(...(parts.meshes.front as Mesh[]))
+      return true
+    },
+  }
+
   let nextId = 1
   const lost = new Promise<void>((resolve) => engine.onContextLostObservable.addOnce(() => resolve()))
 
   const backend: Backend & { lost: Promise<void> } = {
     lost,
+    ...(layer3d ? { layer3d } : {}),
     maxTextureSize: engine.getCaps().maxTextureSize,
     texture(width, height) {
       return { width, height, raw: texture(new Uint8Array(width * height * 4), width, height), id: nextId++ } as BTexture
@@ -336,7 +367,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string) 
       glowing?.(lists.front)
       scene.render()
     },
-    dispose() { engine.dispose() },
+    dispose() { parts?.dispose(); engine.dispose() },
   }
   return backend
 }
