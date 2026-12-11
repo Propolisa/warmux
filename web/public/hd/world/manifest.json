@@ -2228,6 +2228,10 @@
 "svg": "map/battlenight/battlenight-bg.svg",
 "mesh": "map/battlenight/battlenight-bg.wxm"
 },
+"map/battlenight/battlenight-fg.png": {
+"svg": "map/battlenight/battlenight-fg.svg",
+"mesh": "map/battlenight/battlenight-fg.wxm"
+},
 "map/birds/map.png": {
 "svg": "map/birds/map.svg",
 "mesh": "map/birds/map.wxm"
@@ -2317,11 +2321,13 @@
 },
 "map/construction/sky1.png": {
 "svg": "map/construction/sky1.svg",
-"mesh": "map/construction/sky1.wxm"
+"mesh": "map/construction/sky1.wxm",
+"blur": 4
 },
 "map/construction/sky2.png": {
 "svg": "map/construction/sky2.svg",
-"mesh": "map/construction/sky2.wxm"
+"mesh": "map/construction/sky2.wxm",
+"blur": 3
 },
 "map/country/map.png": {
 "svg": "map/country/map.svg",
@@ -2338,6 +2344,10 @@
 "map/crystal/sky.jpg": {
 "svg": "map/crystal/sky.svg",
 "mesh": "map/crystal/sky.wxm"
+},
+"map/desert/desert.png": {
+"svg": "map/desert/desert.svg",
+"mesh": "map/desert/desert.wxm"
 },
 "map/desert/desert_bg.jpg": {
 "svg": "map/desert/desert_bg.svg",
@@ -2387,6 +2397,10 @@
 "svg": "map/farm/sky_layer-2.svg",
 "mesh": "map/farm/sky_layer-2.wxm"
 },
+"map/farm/sky_layer-3.png": {
+"svg": "map/farm/sky_layer-3.svg",
+"mesh": "map/farm/sky_layer-3.wxm"
+},
 "map/frog/map.png": {
 "svg": "map/frog/map.svg",
 "mesh": "map/frog/map.wxm"
@@ -2406,6 +2420,10 @@
 "map/funky_island/island_bg.jpg": {
 "svg": "map/funky_island/island_bg.svg",
 "mesh": "map/funky_island/island_bg.wxm"
+},
+"map/goodandevil/goodandevil.png": {
+"svg": "map/goodandevil/goodandevil.svg",
+"mesh": "map/goodandevil/goodandevil.wxm"
 },
 "map/goodandevil/sky.jpg": {
 "svg": "map/goodandevil/sky.svg",
@@ -2510,6 +2528,14 @@
 "map/leafs/back.jpg": {
 "svg": "map/leafs/back.svg",
 "mesh": "map/leafs/back.wxm"
+},
+"map/leafs/birds.png": {
+"svg": "map/leafs/birds.svg",
+"mesh": "map/leafs/birds.wxm"
+},
+"map/leafs/front.png": {
+"svg": "map/leafs/front.svg",
+"mesh": "map/leafs/front.wxm"
 },
 "map/lonely_island/map.png": {
 "svg": "map/lonely_island/map.svg",
