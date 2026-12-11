@@ -222,6 +222,7 @@ private:
 struct World {
   int width = 0, height = 0;
   float water_y = 1e9f;    // water surface (y), or below the map
+  float wave = 0;          // px its waves rise above water_y at most (Water::GetHeight)
   bool open_sky = true;    // airstrikes and anvils need an open map
   float gravity = 30;      // game mode's (m/s² equivalent)
   float wind = 0;          // engine's wind strength (force units)
@@ -254,6 +255,8 @@ struct World {
   bool Solid(int x, int y) const;
   bool Outside(Vec p) const { return p.x < 0 || p.x >= width || p.y >= height; }
   bool InWater(Vec p) const { return p.y >= water_y; }
+  // Perhaps in it, as the waves come and go: what a shot that must stay dry cannot count on.
+  bool InWaves(Vec p) const { return p.y >= water_y - wave; }
   bool Free(Vec p) const { return !Outside(p) && !Solid(int(p.x), int(p.y)); }
   // A character's box fits at this centre.
   bool Fits(Vec center, float w, float h) const;
