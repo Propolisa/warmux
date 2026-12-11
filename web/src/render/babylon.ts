@@ -51,8 +51,8 @@ import type { Layer3d, Layer3dModule } from './layer3d'
 
 type BTexture = Texture & { raw: RawTexture }
 type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture[] }
-/** A pooled draw: its mesh and material, what it last drew (to upload only what changed). */
-type Slot = { mesh: Mesh; material: ShaderMaterial; data: Float32Array | null; key: unknown; placed: number[]; opaque: boolean; shapes: string; vectors: Map<string, Vector2 | Vector4> }
+/** A pooled draw: its mesh, what it last drew (to upload only what changed), its uniforms and textures (bound with it). */
+type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; key: unknown; placed: number[]; uniforms: Map<string, Vector2 | Vector4 | number>; textures: Map<string, BaseTexture> }
 
 /** World units (view pixels) from the scene's back (depth 1) to its middle. */
 export const DEPTH = 1024
@@ -121,6 +121,29 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     m.checkReadyOnlyOnce = true // (its shader, compiled once ready)
     m.alphaMode = Constants.ALPHA_PREMULTIPLIED
     for (const name of SAMPLERS[program]) m.setTexture(name, none)
+    // each mesh's own values, as it is drawn (the material's: bound once a pass)
+    m.onBindObservable.add((mesh) => {
+      const s = mesh.metadata as Slot, effect = m.getEffect()!
+      for (const [name, t] of s.textures) effect.setTexture(name, t)
+      for (const [name, v] of s.uniforms) {
+        if (typeof v === 'number') effect.setFloat(name, v)
+        else if (v instanceof Vector2) effect.setVector2(name, v)
+        else effect.setVector4(name, v)
+      }
+    })
+    return m
+  }
+  // One material per program and way of drawing (blending, depth): shared by the meshes drawn that way.
+  const materials = new Map<string, ShaderMaterial>()
+  const material = (program: ProgramName, opaque: boolean, shapes: Placement['shapes']) => {
+    const key = `${program} ${opaque} ${shapes ?? ''}`
+    let m = materials.get(key)
+    if (!m) {
+      materials.set(key, (m = materialFor(program)))
+      m.needAlphaBlending = () => !opaque
+      m.depthFunction = shapes === 'equal' ? Constants.EQUAL : Constants.LEQUAL
+      m.disableDepthWrite = !!shapes && shapes !== 'write'
+    }
     return m
   }
   // The meshes' shapes: a unit quad (scaled per instance), and the art's (by mesh).
@@ -142,13 +165,14 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     if (!s) {
       const mesh = make()
       Object.assign(mesh, { alwaysSelectAsActiveMesh: true, isPickable: false, doNotSyncBoundingInfo: true })
-      const material = (mesh.material = materialFor(program)) as ShaderMaterial
-      s = { mesh, material, data: null, key: null, placed: [], opaque: false, shapes: '', vectors: new Map() }
-      material.needAlphaBlending = () => !s!.opaque
+      s = { mesh, program, data: null, key: null, placed: [], uniforms: new Map(), textures: new Map() }
+      mesh.metadata = s
       pool.push(s)
     }
-    const { mesh, material: m } = s
+    const { mesh } = s
     mesh.setEnabled(true)
+    const m = material(program, p.opaque, p.shapes)
+    if (mesh.material !== m) mesh.material = m
     const z = (p.screen ? 0 : 2 * p.depth - 1) * DEPTH // the back at DEPTH, the front at -DEPTH
     const placed = [...p.m, z]
     if (!equal(placed, s.placed, 7)) {
@@ -156,26 +180,15 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       mesh.freezeWorldMatrix(Matrix.FromValues(p.m[0], p.m[1], 0, 0, p.m[2], p.m[3], 0, 0, 0, 0, 1, 0, p.m[4], p.m[5], z, 1))
     }
     mesh.alphaIndex = p.order
-    s.opaque = p.opaque
     uniform(s, 'tint', p.look.tint)
     uniform(s, 'fog', p.look.fog)
-    if ((p.shapes ?? '') !== s.shapes) {
-      s.shapes = p.shapes ?? ''
-      m.depthFunction = p.shapes === 'equal' ? Constants.EQUAL : Constants.LEQUAL
-      m.disableDepthWrite = !!p.shapes && p.shapes !== 'write'
-    }
     lists[p.shapes ? 'shapes' : p.screen ? 'screen' : p.front ? 'front' : 'back'].push(mesh)
     return s
   }
-  // A vector uniform of the slot's material (2 or 4 numbers), kept by the
-  // material: changed in place.
+  // A vector uniform of the slot (2 or 4 numbers): changed in place.
   const uniform = (s: Slot, name: string, a: ArrayLike<number>) => {
-    let v = s.vectors.get(name)
-    if (!v) {
-      s.vectors.set(name, (v = a.length === 2 ? new Vector2() : new Vector4()))
-      if (v instanceof Vector2) s.material.setVector2(name, v)
-      else s.material.setVector4(name, v)
-    }
+    let v = s.uniforms.get(name) as Vector2 | Vector4 | undefined
+    if (!v) s.uniforms.set(name, (v = a.length === 2 ? new Vector2() : new Vector4()))
     if (v instanceof Vector2) v.set(a[0], a[1])
     else v.set(a[0], a[1], a[2], a[3])
   }
@@ -319,18 +332,18 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     },
     draw(p, t, data, count) {
       const s = slot('image', quadMesh, 'image', p)
-      s.material.setTexture('image', (t as BTexture).raw)
+      s.textures.set('image', (t as BTexture).raw)
       uniform(s, 'size', [t.width, t.height])
       instances(s, data, count)
     },
     drawGround(p, t, mask, quad, layered) {
       const s = slot('ground', quadMesh, 'ground', p)
-      s.material.setTexture('image', (t as BTexture).raw)
-      s.material.setTexture('mask', (mask as BTexture).raw)
-      s.material.setTexture('layer', (layered ? layer : none) as unknown as BaseTexture)
+      s.textures.set('image', (t as BTexture).raw)
+      s.textures.set('mask', (mask as BTexture).raw)
+      s.textures.set('layer', (layered ? layer : none) as unknown as BaseTexture)
       uniform(s, 'size', [t.width, t.height])
       uniform(s, 'target', size)
-      s.material.setFloat('layered', layered ? 1 : 0)
+      s.uniforms.set('layered', layered ? 1 : 0)
       instances(s, quad, 1)
     },
     mesh(data) { return art(scene, data, texture) },
@@ -347,8 +360,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         const picture = art.pictures[run.texture]
         if (!s.key) {
           s.key = run
-          s.material.setTexture('ramps', art.ramps)
-          s.material.setTexture('picture', picture ?? none)
+          s.textures.set('ramps', art.ramps)
+          s.textures.set('picture', picture ?? none)
         }
         uniform(s, 'rows', [RAMP, art.rows])
         uniform(s, 'pictureSize', [picture?.getSize().width ?? 1, picture?.getSize().height ?? 1])
@@ -372,7 +385,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         for (let n = used.get(kind) ?? 0; n < pool.length; n++) pool[n].mesh.setEnabled(false)
         // a polygon's or an art run's, long out of view (or gone): away
         if (typeof kind !== 'string' && frames - lastUsed.get(kind)! > 600) {
-          for (const s of pool) { s.material.dispose(); s.mesh.dispose() }
+          for (const s of pool) s.mesh.dispose()
           pools.delete(kind)
         }
       }
