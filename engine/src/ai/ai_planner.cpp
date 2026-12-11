@@ -17,8 +17,6 @@ namespace ai {
 
 static const float kPi = 3.14159265f;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
-static const float kSetupThreshold = 12;   // below this, a setup beats a feeble attack
-static const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
 
@@ -285,6 +283,8 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       tasks.push_back([=] { Refine(k, r); });
   if (skill.setups)
     tasks.push_back([=] { Setups(actor); });
+  for (int k = 0; k < ReachParts(world); k++)
+    tasks.push_back([=] { Reach(actor, k); });
 }
 
 Planner::~Planner()

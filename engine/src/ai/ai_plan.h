@@ -37,6 +37,7 @@ struct Step {
     HOLD_FIRE,     // a: ms holding the trigger (flamethrower, blowtorch, airhammer)
     DETONATE_NEAR, // i: blow the walking weapon (gnu, polecat, supertux) up near this fighter; a: ms at most
     FLY_TO,        // p: jetpack flight there; a: ms at most
+    SWING_TO,      // p: rope (hooked along the aim) swing, let go to land there; i: first push (1 right, -1 left); a: ms at most
     WAIT,          // a: ms
     BARK,          // i: line (ai_gags.h kLines), text: the %s
   } kind;
@@ -72,6 +73,7 @@ struct Plan {
   Plan& Hold(float ms) { return Add(Step::HOLD_FIRE, ms); }
   Plan& DetonateNear(int fighter, float ms) { Step s; s.kind = Step::DETONATE_NEAR; s.i = fighter; s.a = ms; steps.push_back(s); return *this; }
   Plan& FlyTo(Vec p, float ms) { Step s; s.kind = Step::FLY_TO; s.p = p; s.a = ms; steps.push_back(s); return *this; }
+  Plan& SwingTo(Vec p, int push, float ms) { Step s; s.kind = Step::SWING_TO; s.p = p; s.i = push; s.a = ms; steps.push_back(s); return *this; }
   Plan& Wait(float ms) { return Add(Step::WAIT, ms); }
   Plan& Bark(int line, const std::string& name = "") { Step s; s.kind = Step::BARK; s.i = line; s.text = name; steps.push_back(s); return *this; }
   // The usual shot: pick, face, aim, fuse, charge and release.
