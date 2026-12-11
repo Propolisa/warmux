@@ -59,6 +59,8 @@ export const game = reactive({
 export const players = computed(() => game.phase === 'lobby' ? game.lobby?.players ?? []
   : game.roster ?? (game.lobby?.players ?? []).filter((p) => !game.left.some((l) => l.name === p.name)))
 export const me = computed(() => players.value.find((p) => p.me))
+// The host: the lobby's (a match's list drops it as soon as it leaves), else the match's (a joiner has no lobby).
+const hostPlayer = () => game.lobby?.players.find((p) => p.master) ?? players.value.find((p) => p.master)
 
 /** Who hosts the network game since its host left ('' if it did not). */
 // The game has the keyboard only while a match is played: elsewhere Tab, Enter
@@ -157,7 +159,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
 
 // A ballot of a vote to kick (vote.ts). Voted out, we leave as by Quit (GameView), and are told why.
 function onVote(b: EngineEvents['vote']) {
-  onBallot(b, players.value.find((p) => p.master)?.id ?? -1)
+  onBallot(b, hostPlayer()?.id ?? -1)
   if (b.kind !== 'kicked' || b.target !== me.value?.id) return
   Object.assign(game, { leaving: true, netMessage: t('You were voted out. No hard feelings!') })
   if (view.value === 'game') go('online')
@@ -182,13 +184,13 @@ const JOIN_FAILURES: Record<string, () => string> = {
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
   console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
-  const host = players.value.find((p) => p.master)?.name
-  game.hostAway = state === 'host-away' ? host ?? t('The host') : ''
+  const name = hostPlayer()?.name
+  game.hostAway = state === 'host-away' ? name ?? t('The host') : ''
   if (state === 'host-away' || state === 'host-back') return
   if (state === 'connected') return void (game.net = 'connected')
   if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
-    const from = host ?? game.migration?.from ?? t('The host')
+    const from = name ?? game.migration?.from ?? t('The host')
     Object.assign(game, { migration: { from, heir: message === 'host' }, net: 'connecting', lobby: null })
     return
   }
