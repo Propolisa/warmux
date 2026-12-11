@@ -119,24 +119,66 @@ function extract () {
     return out
   }
   const shapes = [], skipped = {}
-  const visit = (el, op, clips) => {
+  // A fill with a pattern of shapes (not a picture): its tiles' shapes, each clipped to its tile
+  // and to the filled shape, as shapes of their own; true when the fill was such a pattern.
+  const tiles = (el, d, m, st, op, clips) => {
+    const chain = []
+    for (let g = byId(st.fill); g && g.localName === 'pattern' && !chain.includes(g); g = byId(`url(${g.getAttribute('xlink:href') || g.getAttribute('href')})`)) chain.push(g)
+    const content = chain.find((g) => g.children.length)
+    if (!content || content.querySelector('image')) return false
+    const v = (a, dflt) => { const g = chain.find((c) => c.hasAttribute(a)); return g ? num(g, a) : dflt }
+    const probe = svg.appendChild(document.createElementNS(NS, 'path'))
+    probe.setAttribute('d', d)
+    const b = probe.getBBox()
+    probe.remove()
+    let [x, y, w, h] = [v('x', 0), v('y', 0), v('width', 0), v('height', 0)]
+    const t = chain.find((c) => c.hasAttribute('patternTransform'))
+    let pt = t ? mat(t.patternTransform.baseVal.consolidate().matrix) : [1, 0, 0, 1, 0, 0]
+    if ((chain.find((c) => c.hasAttribute('patternUnits'))?.getAttribute('patternUnits') || 'objectBoundingBox') === 'objectBoundingBox') {
+      [x, y, w, h] = [b.x + x * b.width, b.y + y * b.height, w * b.width, h * b.height]
+    }
+    const inner = (chain.find((c) => c.hasAttribute('patternContentUnits'))?.getAttribute('patternContentUnits') === 'objectBoundingBox')
+      ? [b.width, 0, 0, b.height, 0, 0] : [1, 0, 0, 1, 0, 0]
+    if (!(w > 0 && h > 0)) return true  // paints nothing
+    // the tiles over the shape's box, in pattern space
+    const det = pt[0] * pt[3] - pt[1] * pt[2], inv = [pt[3] / det, -pt[1] / det, -pt[2] / det, pt[0] / det,
+      (pt[2] * pt[5] - pt[3] * pt[4]) / det, (pt[1] * pt[4] - pt[0] * pt[5]) / det]
+    const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]]
+      .map(([px, py]) => [inv[0] * px + inv[2] * py + inv[4], inv[1] * px + inv[3] * py + inv[5]])
+    const [i0, i1] = [Math.floor((Math.min(...corners.map((c) => c[0])) - x) / w), Math.ceil((Math.max(...corners.map((c) => c[0])) - x) / w)]
+    const [j0, j1] = [Math.floor((Math.min(...corners.map((c) => c[1])) - y) / h), Math.ceil((Math.max(...corners.map((c) => c[1])) - y) / h)]
+    if ((i1 - i0) * (j1 - j0) > 2000) { skipped['pattern of too many tiles'] = (skipped['pattern of too many tiles'] || 0) + 1; return true }
+    const filled = { m, shapes: [{ d, m: [1, 0, 0, 1, 0, 0] }], kind: 'clip' }
+    const fop = op * Number(st.fillOpacity)
+    for (let i = i0; i < i1; i++) {
+      for (let j = j0; j < j1; j++) {
+        const tm = mul(mul(m, pt), [1, 0, 0, 1, x + i * w, y + j * h])
+        const tile = { m: tm, shapes: [{ d: `M0 0h${w}v${h}h${-w}z`, m: [1, 0, 0, 1, 0, 0] }], kind: 'clip' }
+        for (const k of content.children) visit(k, fop, [...clips, filled, tile], mul(tm, inner))
+      }
+    }
+    return true
+  }
+  // pm: the parent's matrix, for the content of a pattern (no CTM there)
+  const visit = (el, op, clips, pm = null) => {
     const st = getComputedStyle(el)
-    if (st.display === 'none' || /^(defs|clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter|metadata|title|desc|style|script)$/.test(el.localName) ||
+    if ((!pm && st.display === 'none') || /^(defs|clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter|metadata|title|desc|style|script)$/.test(el.localName) ||
         el.namespaceURI !== NS) return
     op *= Number(st.opacity)
     if (op <= 0) return
-    const m = el.getCTM() ? mat(el.getCTM()) : null
+    const m = pm ? mul(pm, own(el)) : el.getCTM() ? mat(el.getCTM()) : null
     for (const [prop, kind] of [['clipPath', 'clip'], ['mask', 'mask']]) {
       const c = byId(st[prop])
       if (c && m) clips = [...clips, { m, shapes: clipShapes(c, el), kind }]
     }
     if (el.localName === 'g' || el.localName === 'svg' || el.localName === 'a' || el.localName === 'switch') {
-      for (const k of el.children) visit(k, op, clips)
+      for (const k of el.children) visit(k, op, clips, pm && m)
       return
     }
     const d = pathData(el)
     if (d === undefined) { skipped[el.localName] = (skipped[el.localName] || 0) + 1; return }
     if (st.visibility !== 'visible' || !m) return
+    const patterned = tiles(el, d, m, st, op, clips)
     let blur = 0
     const f = byId(st.filter)
     if (f) {
@@ -144,7 +186,7 @@ function extract () {
       if (b) blur = parseFloat(b.getAttribute('stdDeviation')) || 0
       if (f.querySelectorAll('*').length !== (b ? 1 : 0)) skipped['filter other than a blur'] = (skipped['filter other than a blur'] || 0) + 1
     }
-    const fill = paint(el, st.fill, Number(st.fillOpacity))
+    const fill = patterned ? null : paint(el, st.fill, Number(st.fillOpacity))
     const stroke = parseFloat(st.strokeWidth) > 0 ? paint(el, st.stroke, Number(st.strokeOpacity)) : null
     if (!fill && !stroke) return
     shapes.push({ d, m, fill, stroke, sw: parseFloat(st.strokeWidth), join: st.strokeLinejoin, cap: st.strokeLinecap,

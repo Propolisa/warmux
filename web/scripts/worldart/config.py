@@ -28,6 +28,12 @@ MAX_TEXTURE = 2048  # mesh: largest texture side (low-end GPUs); larger pictures
 SHAPE = 0.97
 COLOUR = 0.02
 BLOCK = 0.1
+# ... and a mesh no group of at least STREAK pixels where its SVG is flat and it is off
+# by FLAT more than around it (a line across a fill) or by more than FILL (a lost fill):
+# check.streaks().
+FLAT = 0.05
+FILL = 0.25
+STREAK = 20
 # The SVGs (the artists' drawings, the source of truth, and drawings made by
 # hand after the shipped image) are checked for major differences from the
 # shipped image only (check.major_differences()): coverage off by more than 40 % or

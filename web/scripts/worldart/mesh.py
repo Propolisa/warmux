@@ -69,7 +69,8 @@ def _polygonal(g):
     """The polygons of g, made valid (GEOS can return invalid results)."""
     if not g.is_valid:
         g = shapely.make_valid(g)
-    parts = [p for p in shapely.get_parts(g) if isinstance(p, shapely.Polygon) and not p.is_empty]
+    parts = [q for p in shapely.get_parts(g) for q in shapely.get_parts(p)  # a collection can hold multipolygons
+             if isinstance(q, shapely.Polygon) and not q.is_empty]
     return shapely.MultiPolygon(parts) if parts else shapely.Polygon()
 
 
@@ -180,43 +181,44 @@ def _rgba8(c, op):
     return [int(round(c[0])), int(round(c[1])), int(round(c[2])), int(round(min(1, max(0, c[3] * op)) * 255))]
 
 
-def _webp(img):
+def _webp(img, quality=90):
     buf = io.BytesIO()
-    img.save(buf, 'WEBP', quality=90, method=6)
+    img.save(buf, 'WEBP', quality=quality, method=6)
     return buf.getvalue()
 
 
-def _blurred_texture(sh, kind, area_px, sigma_px):
-    """Renders a blurred shape on its own (resvg) -> (WebP bytes, image px -> texel)."""
+def _blurred_texture(items, area_px, sigma_px):
+    """Blurred shapes [(shape, 'fill'|'stroke')] rendered together (resvg), as they
+    paint over each other -> (WebP bytes, image px -> texel)."""
     import resvg_py
     x0, y0, x1, y1 = area_px.bounds
     # texels: BLUR_SCALE per pixel, fewer where the blur is wide (two per sigma), at most MAX_TEXTURE
     k = min(BLUR_SCALE, max(2 / sigma_px, 0.25), MAX_TEXTURE / max(x1 - x0, y1 - y0, 1))
     w, h = max(1, math.ceil((x1 - x0) * k)), max(1, math.ceil((y1 - y0) * k))
-    p = sh[kind]
-    m = sh['m']
-    if 'c' in p:
-        fill, defs = 'rgb({},{},{})'.format(*p['c'][:3]), ''
-        alpha = p['c'][3]
-    else:
-        g = p
-        tag = 'linearGradient' if g['g'] == 'linear' else 'radialGradient'
-        names = ['x1', 'y1', 'x2', 'y2'] if g['g'] == 'linear' else ['cx', 'cy', 'r', 'fx', 'fy', 'fr']
-        stops = ''.join(f'<stop offset="{s[0]}" stop-color="rgb({s[1]},{s[2]},{s[3]})" stop-opacity="{s[4]}"/>' for s in g['stops'])
-        attrs = ' '.join(f'{n}="{v}"' for n, v in zip(names, g['v']))
-        defs = (f'<{tag} id="g" gradientUnits="userSpaceOnUse" gradientTransform="matrix({" ".join(map(str, g["gm"]))})" '
-                f'spreadMethod="{["pad", "reflect", "repeat"][g["spread"]]}" {attrs}>{stops}</{tag}>')
-        fill, alpha = 'url(#g)', 1
-    paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
-        f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
-    sd = sh['blur']
+    defs, body = [], []
+    for i, (sh, kind) in enumerate(items):
+        p = sh[kind]
+        if 'c' in p:
+            fill, alpha = 'rgb({},{},{})'.format(*p['c'][:3]), p['c'][3]
+        else:
+            g = p
+            tag = 'linearGradient' if g['g'] == 'linear' else 'radialGradient'
+            names = ['x1', 'y1', 'x2', 'y2'] if g['g'] == 'linear' else ['cx', 'cy', 'r', 'fx', 'fy', 'fr']
+            stops = ''.join(f'<stop offset="{s[0]}" stop-color="rgb({s[1]},{s[2]},{s[3]})" stop-opacity="{s[4]}"/>' for s in g['stops'])
+            attrs = ' '.join(f'{n}="{v}"' for n, v in zip(names, g['v']))
+            defs.append(f'<{tag} id="g{i}" gradientUnits="userSpaceOnUse" gradientTransform="matrix({" ".join(map(str, g["gm"]))})" '
+                        f'spreadMethod="{["pad", "reflect", "repeat"][g["spread"]]}" {attrs}>{stops}</{tag}>')
+            fill, alpha = f'url(#g{i})', 1
+        paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
+            f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
+        defs.append(f'<filter id="b{i}" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
+                    f'<feGaussianBlur stdDeviation="{sh["blur"]}"/></filter>')
+        body.append(f'<g transform="matrix({" ".join(map(str, sh["m"]))})" opacity="{sh["op"]}">'
+                    f'<path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b{i})"/></g>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w / k} {h / k}">'
-           f'<defs>{defs}<filter id="b" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
-           f'<feGaussianBlur stdDeviation="{sd}"/></filter></defs>'
-           f'<g transform="matrix({" ".join(map(str, m))})"><path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b)"/></g></svg>')
+           f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>')
     img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
-    # resvg gives premultiplied-looking straight RGBA; textures are straight alpha
-    return _webp(img), [k, 0, 0, k, -x0 * k, -y0 * k]
+    return _webp(img, 100), [k, 0, 0, k, -x0 * k, -y0 * k]  # few texels, smooth: lossy steps would show in dark tones
 
 
 def _edge_from_mesh(img):
@@ -357,6 +359,22 @@ def build(doc, frames, tol):
     curve tolerance in image pixels -> Mesh."""
     paints = Paints()
     regions = []  # (area in image px, paint) in paint order
+    run = []  # blurred shapes in a row under the same clips: one texture, its outline their hulls'
+    seen = shapely.union_all([shapely.box(x, y, x + w, y + h) for x, y, w, h in frames])
+
+    def flush():
+        if not run:
+            return
+        hull = _polygonal(shapely.intersection(shapely.union_all([shapely.convex_hull(a) for _, _, a, _ in run]), seen))
+        clip = run[0][0]['clip']
+        a = hull if clip is None else _polygonal(shapely.intersection(hull, clip))
+        if not a.is_empty:
+            data, uv = _blurred_texture([(sh, kind) for sh, kind, _, _ in run], a, min(s for *_, s in run))
+            row = [0.0] * 16
+            row[0], row[4:10] = 3, uv
+            regions.append((a, paints._add(row, [[0.0, 255, 255, 255, 255]], data)))
+        run.clear()
+
     for sh in doc['shapes']:
         m = sh['m']
         clip = None
@@ -370,21 +388,19 @@ def build(doc, frames, tol):
             area = region_px(sh['d'], m, kind, sh, tol)
             sigma = sh.get('blur', 0) * _scale(m)
             if sigma > tol and not area.is_empty:
-                area = area.buffer(3 * sigma, quad_segs=4)
-                data, uv = _blurred_texture(sh, kind, area, sigma)
-                row = [0.0] * 16
-                row[0], row[4:10] = 3, uv
-                parts = [(paints._add(row, [[0.0, 255, 255, 255, int(round(sh['op'] * 255))]], data), None)]
-            else:
-                parts = None
+                if run and run[0][0]['clips'] != sh['clips']:
+                    flush()
+                run.append((dict(sh, clip=clip), kind, area.buffer(3 * sigma, quad_segs=4), sigma))
+                continue
+            flush()
             if clip is not None:
                 area = _polygonal(shapely.intersection(area, clip))
-            if parts is None:
-                parts = paints.add(p, m, sh['op'], area)
+            parts = paints.add(p, m, sh['op'], area)
             for pi, part in parts:
                 a = area if part is None else _polygonal(shapely.intersection(area, part))
                 if not a.is_empty:
                     regions.append((a, pi))
+    flush()
     return Mesh(frames, regions, paints, tol)
 
 
@@ -498,6 +514,26 @@ def _paint_at(mesh, pi, x, y):
     return np.stack([np.interp(t, st[:, 0], col[:, k]) for k in range(4)], 1)
 
 
+def _covered(t, W, H):
+    """The pixels (xs, ys) of a W x H grid whose centres triangle t (3x2) covers, by the
+    GPU's rule: a centre on an edge belongs to the triangle on one side only (top-left),
+    so triangles sharing an edge never both draw it."""
+    lo = np.maximum(np.floor(t.min(0) - 0.5).astype(int), 0)
+    hi = np.minimum(np.ceil(t.max(0) + 0.5).astype(int), [W, H])
+    if (hi <= lo).any():
+        return np.zeros(0, int), np.zeros(0, int)
+    if (t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[1, 1] - t[0, 1]) * (t[2, 0] - t[0, 0]) < 0:
+        t = t[::-1]  # one winding: the inside on the left of each edge, y down
+    ys, xs = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]]
+    px, py = xs + 0.5, ys + 0.5
+    inside = np.ones(xs.shape, bool)
+    for (ax, ay), (bx, by) in zip(t, np.roll(t, -1, 0)):
+        e = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+        top_left = (ay == by and bx > ax) or by < ay
+        inside &= (e > 0) | ((e == 0) & top_left)
+    return xs[inside], ys[inside]
+
+
 def rasterize(data, w, h, scale=1, crop=None):
     """Draws WXM1 bytes: an RGBA image of the original's size (or crop [x y w h])
     x scale, antialiased by supersampling (less for big images, to bound memory)."""
@@ -510,23 +546,15 @@ def rasterize(data, w, h, scale=1, crop=None):
     pos, paint = mesh['pos'], mesh['paint']
     tris = mesh['idx'].reshape(-1, 3).astype(np.int64)
     # one region at a time (encode() gives each its own block of vertices, in paint order):
-    # its triangles filled into a mask, its paint evaluated there, composited over
+    # the pixels its triangles cover, its paint evaluated there, composited over
     seen = np.maximum.accumulate(tris.max(1)) if len(tris) else tris
     starts = np.nonzero(tris.min(1) > np.r_[-1, seen[:-1]])[0] if len(tris) else []
     for a, b in zip(starts, list(starts[1:]) + [len(tris)]):
-        p = (pos[tris[a:b]] - [x0, y0]) * k
-        lo = np.maximum(np.floor(p.min((0, 1))).astype(int), 0)
-        hi = np.minimum(np.ceil(p.max((0, 1))).astype(int), [W * ss, H * ss])
-        if (hi <= lo).any():
+        cover = [_covered(t, W * ss, H * ss) for t in (pos[tris[a:b]] - [x0, y0]) * k]
+        ix = np.concatenate([c[0] for c in cover])
+        iy = np.concatenate([c[1] for c in cover])
+        if not len(ix):
             continue
-        mask = Image.new('1', tuple(hi - lo))
-        draw = ImageDraw.Draw(mask)
-        for t in p - lo - 0.5:  # pixel centres
-            draw.polygon([tuple(v) for v in t], fill=1)
-        ys, xs = np.nonzero(np.asarray(mask))
-        if not len(xs):
-            continue
-        ix, iy = xs + lo[0], ys + lo[1]
         rgba = _paint_at(mesh, int(paint[tris[a, 0]]), (ix + 0.5) / k + x0, (iy + 0.5) / k + y0)
         src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
         acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])
