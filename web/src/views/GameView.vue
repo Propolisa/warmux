@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
+import WxCheckbox from '../components/WxCheckbox.vue'
 import OptionsMenu from './OptionsMenu.vue'
 import NetworkLobby from './NetworkLobby.vue'
 import HelpMenu from './HelpMenu.vue'
@@ -21,7 +22,7 @@ import { command, game, hostNotice, startGame } from '../engine/session'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
-import { art, catalog, go, network, replayToWatch, setup } from '../store'
+import { art, catalog, go, network, replayToWatch, settings, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -185,6 +186,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
             <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
             <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
           </nav>
+          <WxCheckbox v-if="game.network && !game.lobby?.room.ai" v-model="settings.aiStandIn" class="stand-in wx-box" :label="t('The AI plays for me when I am away')" />
         </div>
       </div>
     </div>
@@ -250,6 +252,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause .card::after { content: ''; position: absolute; inset: 0; border: var(--border) solid var(--c-box-border); border-radius: inherit; pointer-events: none; }
 .pause .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pause h2 { margin: 0; line-height: 0; }
+.pause .stand-in { padding: 0 var(--gap); font-weight: var(--bold); }
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 /* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }

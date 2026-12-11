@@ -403,11 +403,16 @@ void AIBrain::Decide()
             << " (" << skill.name << ") " << p.tactic << " " << (weapon ? weapon->GetID() : "-")
             << (p.victim >= 0 ? " at " + world.fighters[p.victim].name : std::string())
             << ": utility " << int(p.utility) << ", damage " << int(p.damage) << ", kills " << p.kills
-            << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
+            << ", self " << p.self_harm << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
             << " impact " << p.impact.x << "," << p.impact.y
             << " fear " << planner->Fear() << " dare " << planner->Dare();
   std::cout << std::endl;
-  if ((p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic.compare(0, 6, "grave:") == 0) && weapon)
+  if (planner->retreat.x >= 0)
+    std::cout << "ai-retreat: turn " << world.turn << " " << me.name << " to " << planner->retreat.x << ","
+              << planner->retreat.y << " gain " << planner->retreat_gain << " blast at " << p.impact.x << ","
+              << p.impact.y << std::endl;
+  if ((p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic == "homing" || p.tactic.compare(0, 6, "grave:") == 0) &&
+      weapon && p.impact.x >= 0)
     mind.Expect(p.impact, weapon->GetID());
   if (p.tactic.compare(0, 6, "grave:") == 0 && p.victim >= 0) {
     // Gloaters announce it; the timid dig in silence.
@@ -531,7 +536,16 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
     list->Add(new DoNothingCommand(600));
   }
   list->Add(new DoNothingCommand(400));
+  bool fired = false;
   for (const ai::Step& s : p.steps) {
+    // Moving away after a shot: once it is gone.
+    if (fired && (s.kind == ai::Step::WALK_TO || s.kind == ai::Step::FACE || s.kind == ai::Step::JUMP ||
+                  s.kind == ai::Step::HIGH_JUMP || s.kind == ai::Step::BACK_JUMP)) {
+      list->Add(new WaitForShotCommand(3000));
+      fired = false;
+    }
+    if (s.kind == ai::Step::FIRE)
+      fired = true;
     switch (s.kind) {
     case ai::Step::WALK_TO:
       list->Add(new WalkToCommand(s.a));
@@ -554,7 +568,7 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
         // to the aim it really has before the weapon charges.
         WaitForStrengthCommand* wait = new WaitForStrengthCommand(s.a);
         float planned = s.a;
-        if (p.tool >= 0 && world.tools[p.tool].shape.known && p.impact.x >= 0)
+        if (p.tool >= 0 && world.tools[p.tool].shape.known && p.impact.x >= 0 && p.tactic != "homing")
           list->Add(new CheckpointCommand([this, wait, planned] { wait->Retarget(Retune(plan, planned)); }));
         list->Add(new StartShootingCommand());
         list->Add(wait);

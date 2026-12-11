@@ -78,6 +78,7 @@ private:
   uint current_turn;
   bool abandoned;
   bool sits_out; // its player is away and no longer waited for (network/away.cpp)
+  bool stand_in; // this device's AI plays for its away player (network/away.cpp)
   WeaponsList * weapons_list;
 
   // Colors
@@ -219,6 +220,9 @@ public:
   // Its turns are skipped while it sits out; frame-bound (Action_Player_Away)
   void SitOut(bool value) { sits_out = value; }
   bool CanPlay() const { return NbAliveCharacter() && !sits_out; }
+  // This device's AI plays (true) or stops playing (false) for the team's away
+  // player; an AI team's own brain stays with its owner.
+  void StandIn(bool value);
 
   // Color management
   const Color& GetColor() const { return team_color; };

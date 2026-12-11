@@ -7,7 +7,7 @@
 //
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
 import {
-  CLOSE, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, frame, hostBack, hostGone, newToken, parseFrame, parseRoute, roomInfo, welcome,
+  CLOSE, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, frame, hostBack, hostGone, newToken, parseFrame, parseRoute, parseStatus, roomInfo, welcome,
 } from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -64,7 +64,7 @@ export class Room {
       .map((ws) => ({ id: ws.deserializeAttachment().id, ws }));
   }
 
-  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir' }
+  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir', running, seats }
   async fetch(request) {
     const route = parseRoute(request.url);
     const iceServers = JSON.parse(request.headers.get('X-Ice-Servers'));
@@ -99,6 +99,11 @@ export class Room {
     if (!host) {
       if (typeof msg === 'string') this.host()?.send(frame(SIGNAL, id, msg));
       return;
+    }
+    const status = typeof msg === 'string' && parseStatus(msg);
+    if (status) {
+      await this.ctx.storage.put('room', { ...(await this.ctx.storage.get('room')), ...status });
+      return this.publish();
     }
     const f = parseFrame(typeof msg === 'string' ? new TextEncoder().encode(msg) : msg);
     const peer = f && this.peer(f.id);

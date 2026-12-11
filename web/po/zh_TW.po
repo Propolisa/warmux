@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s 在線，遊戲中"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s 已就緒"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s 離開了: 不等他繼續玩"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s 離開了: 由電腦代打"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "正在解壓縮資料"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "投票踢出 %s"
+
+msgid "The AI plays for away players"
+msgstr "電腦代替離開的玩家"
+
+msgid "The AI plays for me when I am away"
+msgstr "我離開時由電腦代打"
 
 msgid "Wait for paused players"
 msgstr "等待暫停的玩家"

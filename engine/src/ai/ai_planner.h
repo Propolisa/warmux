@@ -74,6 +74,9 @@ public:
   bool Done() const { return next >= tasks.size(); }
   // The plan to play (with the hand's shake and blunders), or a setup / skip.
   Plan Choose();
+  // Where the chosen plan's retreat goes after a timed blow (-1: it stays), and what it gains.
+  Vec retreat{-1, -1};
+  float retreat_gain = 0;
   const std::vector<Plan>& Best() const { return best; }
   const Targets& GetTargets() const { return targets; }
   long WorkUsed() const { return work.used; }
@@ -92,6 +95,7 @@ public:
   float Utility(const Outcome& o, int actor, Tool tool) const;
 
 private:
+  void Retreat(Plan& plan);
   const World& world;
   const Memory& memory;
   const Skill& skill;
@@ -129,7 +133,13 @@ private:
   void Temper(int who);
   void Graves(int who);
   void GraveSim(int who, int k);
-  struct GraveSetup { float score; size_t landing; int victim; };
+  void GraveEnd(int who, int k);
+  World Aftermath(const Outcome& now, const Terrain* ground);
+  struct GraveSetup {
+    float score; size_t landing; int victim;
+    // GraveSim's half, for GraveEnd: the setup shot, its blast and next turn in the dug ground.
+    Plan plan; Outcome now; float u_now = 0, later = 0; int tries = 0;
+  };
   std::vector<GraveSetup> grave_setups; // picked by Graves, simulated one per task
   void BarrelShots(int who, Tool t);
   // Every scored shot's landing, for the grave search to pick setups from.
@@ -137,8 +147,9 @@ private:
   std::vector<Landing> landings;
 public:
   // Turn two of a grave plan: the best finisher on `victim` resting at `at` in
-  // `after` (a world with the setup's holes), as a utility for `who`.
-  float Finisher(const World& after, int who, int victim, Vec at, Tool* tool);
+  // `after` (a world with the setup's holes), as a utility for `who`. Blasts tried
+  // at most `*tries` (in: the most, out: how many), cut short past kFinisherWork.
+  float Finisher(const World& after, int who, int victim, Vec at, Tool* tool, int* tries = nullptr);
 private:
   void Refine(size_t k, int round);
   float Gauss(float sigma);

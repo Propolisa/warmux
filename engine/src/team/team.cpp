@@ -84,6 +84,7 @@ Team::Team(XmlReader& doc, Profile* res,
   , active_weapon(NULL)
   , abandoned(false)
   , sits_out(false)
+  , stand_in(false)
   , team_color(white_color)
   , group(0)
   , energy(this)
@@ -402,6 +403,7 @@ void Team::UnloadGamingData()
     delete ai;
     ai = NULL;
   }
+  stand_in = false;
   weapons_list = NULL;
 }
 
@@ -414,9 +416,23 @@ void Team::LoadAI()
   ai = new AIBrain(*this, ai_name); // "dumb", "default" or "strong" (ai::SkillFor)
 }
 
+void Team::StandIn(bool value)
+{
+  if (value == stand_in || (value && ai))
+    return;
+  stand_in = value;
+  if (value) {
+    ai = new AIBrain(*this, IsAI() ? ai_name : DEFAULT_AI_NAME);
+    ai->PrepareTurn(); // from where the turn stands
+  } else {
+    delete ai;
+    ai = NULL;
+  }
+}
+
 void Team::RefreshAI()
 {
-  if (ai != NULL)
+  if (ai != NULL && (IsLocal() || stand_in)) // not while its away owner's turns are another's
     ai->Refresh();
 }
 

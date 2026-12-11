@@ -19,14 +19,16 @@ export function persisted<T extends object>(key: string, defaults: T): T {
 
 // Defaults of the engine's Config (game/config.cpp), except the "Quality"
 // (graphics: Auto) and "Remastered" (render/quality.ts).
-// Web only: the relay, two joysticks (move, aim) instead of one, and keeping the screen awake (wake.ts).
-export const settings = persisted<Config & { relay: string; twoSticks: boolean; nickname: string; awake: boolean }>('warmux.settings', {
+// Web only: the relay, two joysticks (move, aim) instead of one, keeping the
+// screen awake (wake.ts), and whether the AI plays for us while we are away
+// from a network game (network/away.h).
+export const settings = persisted<Config & { relay: string; twoSticks: boolean; nickname: string; awake: boolean; aiStandIn: boolean }>('warmux.settings', {
   music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
   language: '', // (system language)
   graphics: 'auto', remastered: true, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,
-  relay: '', twoSticks: false, nickname: '', awake: true,
+  relay: '', twoSticks: false, nickname: '', awake: true, aiStandIn: false,
 })
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.
 const serverParam = new URLSearchParams(location.search).get('server')

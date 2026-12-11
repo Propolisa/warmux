@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s pålogget, spiller"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s klare"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s er borte: vi spiller videre uten dem"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s er borte: datamaskinen spiller for dem"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Pakker ut data"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Stem for å kaste ut %s"
+
+msgid "The AI plays for away players"
+msgstr "Datamaskinen spiller for fraværende spillere"
+
+msgid "The AI plays for me when I am away"
+msgstr "Datamaskinen spiller for meg når jeg er borte"
 
 msgid "Wait for paused players"
 msgstr "Vent på spillere på pause"

@@ -393,18 +393,11 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         }
       }
       frames++
-      // The same meshes as last frame: its lists kept, the active meshes frozen
-      // (not evaluated again); else the new lists, evaluated
+      // The tasks' lists, evaluated every frame. (Not Babylon's frozen active
+      // meshes: frozen frames drew every mesh twice, and a freeze, applied
+      // once the meshes are ready, can hold the lists of an earlier frame.)
       const tasks = { shapes, back, front, screen }
-      let changed = false
-      for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) {
-        const list = lists[k], was = tasks[k].objectList.meshes ?? []
-        if (list.length === was.length && list.every((m, n) => m === was[n])) continue
-        tasks[k].objectList = { meshes: list, particleSystems: [] }
-        changed = true
-      }
-      if (changed && scene._activeMeshesFrozen) scene.unfreezeActiveMeshes()
-      else if (!changed && !scene._activeMeshesFrozen) scene.freezeActiveMeshes()
+      for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: [] }
       clearLayer.disabled = shapes.disabled = !lists.shapes.length // (no generated ground)
       clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
       glowing?.(lists.front)

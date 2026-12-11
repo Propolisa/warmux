@@ -15,7 +15,9 @@
 // ground's shapes (map/random_map.cpp) are drawn instead of its pixels (into
 // the ground's layer: its polygons triangulated, each in front of those
 // before, its texture's tiles drawn where it is the one in front), then cut
-// the same way; those put there later are drawn over them.
+// the same way; those put there later are drawn over them. A map's ground
+// whose image has vector art is drawn alike: its mesh into the ground's layer,
+// once ready, under the pixels put there since, cut by the mask.
 import earcut from 'earcut'
 import { DEPTHS, MESH_FLOATS, QUAD_FLOATS, type Backend, type Polygons, type Mesh, type Placement, type Texture } from './backend'
 import { Shelves } from './atlas'
@@ -78,6 +80,8 @@ export class WorldScene {
   private z = 0 // of the instances written (backend.ts DEPTHS)
   private digs: number[][] = [] // circles dug: centre x, y, radius (to pixel centres), darkened border
   private origin = [0, 0] // of the shapes, in the ground
+  private groundImage = '' // the ground's image file (under engine/data), if known
+  private painted = false // the ground's image drawn as its mesh (its cells show only what was put there since)
   private view = [0, 0] // the frame, in view pixels
   private sent = new Set<number>() // cells this renderer has
   private quads = new Float32Array(1024 * QUAD_FLOATS)
@@ -119,6 +123,7 @@ export class WorldScene {
         case RELEASE: this.release(i[r + 1]); break
         case GROUND_SIZE:
           this.resize(i[r + 1], i[r + 2], i[r + 3], i[r + 4] !== 0); this.origin = [i[r + 5], i[r + 6]]
+          this.groundImage = i[r + 7] ? this.string(i[r + 7]) : ''
           this.backend.layer3d?.ground(i[r + 3], i[r + 1], i[r + 2], i[r + 5], i[r + 6])
           break
         case GROUND_FILL: {
@@ -171,8 +176,9 @@ export class WorldScene {
   // the images merged onto them, over what is behind, under what is in front.
   private drawGround() {
     this.flush()
+    this.paint()
     const layered = this.vectors()
-    if (layered) {
+    if (layered && this.shapes.length) {
       this.polygons ??= this.backend.polygons(...this.corners())
       const polygons = this.polygons
       this.marking = 'write'
@@ -199,10 +205,28 @@ export class WorldScene {
     })
   }
 
-  // The shapes are drawn: remastered (with art), there are some, and the
-  // reference is the ground as generated (else the holes made before it was
-  // sent are not known).
-  private vectors() { return !!this.art && this.shapes.length > 0 && this.memory.pristine }
+  // The shapes (or the ground's mesh) are drawn: remastered (with art), there
+  // are some, and the reference is the ground as loaded (else the holes made
+  // before it was sent are not known).
+  private vectors() { return !!this.art && (this.shapes.length > 0 || this.painted) && this.memory.pristine }
+
+  // A map's ground as its image's mesh (if it has one, once ready) into the
+  // ground's layer, at the image's place; the first time, its cells sent
+  // again as what is to be drawn over it.
+  private paint() {
+    if (!this.art || !this.memory.pristine || !this.groundImage || this.shapes.length) return
+    const mesh = this.meshOf(this.groundImage)
+    if (!mesh?.frames.length) return
+    this.marking = 'test'
+    this.batch = { mesh, frame: 0 }
+    this.next().set([1, 0, 0, 1, this.origin[0], this.origin[1], 0, 0, 1, 1, 1, 1], this.count++ * MESH_FLOATS)
+    this.flush()
+    this.marking = null
+    if (this.painted) return
+    this.painted = true
+    const columns = Math.ceil(this.ground.width / CELL)
+    for (const key of this.sent) this.show(key, (key % columns) * CELL, Math.floor(key / columns) * CELL)
+  }
 
   // The polygons' triangles' corners (x, y, z) and colours (premultiplied).
   private corners(): [Float32Array, Float32Array] {
@@ -254,12 +278,8 @@ export class WorldScene {
   private vector(image: Image, f: Float32Array, at: number): boolean {
     if (!image.origin || !this.art) return false
     const { path, x, y } = image.origin
-    let mesh = this.meshes.get(path)
-    if (!mesh) {
-      const data = this.art.mesh(path)
-      if (!data) return false
-      this.meshes.set(path, (mesh = this.backend.mesh(data)))
-    }
+    const mesh = this.meshOf(path)
+    if (!mesh) return false
     const [sx, sy, sw, sh, a, b, c, d, tx, ty] = f.subarray(at, at + 10)
     const left = x + sx, top = y + sy
     const cell = (l: number, t: number, w: number, h: number) => `${Math.round(l)} ${Math.round(t)} ${Math.round(w)} ${Math.round(h)}`
@@ -273,6 +293,17 @@ export class WorldScene {
     out.set([a, b, c, d, tx - a * left - c * top, ty - b * left - d * top, this.z, 0], q)
     out.set(f.subarray(at + 10, at + 14), q + 8)
     return true
+  }
+
+  // The mesh of the image at `path`, once its art is ready.
+  private meshOf(path: string) {
+    let mesh = this.meshes.get(path)
+    if (!mesh) {
+      const data = this.art?.mesh(path)
+      if (!data) return null
+      this.meshes.set(path, (mesh = this.backend.mesh(data)))
+    }
+    return mesh
   }
 
   private string(pointer: number) {
@@ -402,6 +433,7 @@ export class WorldScene {
     this.mask = this.grid(width, height, CELL)
     this.shapes = []
     this.polygons = null
+    this.painted = false
     this.digs = []
     this.sent.clear()
     if (serial !== this.memory.serial) this.memory.reset(serial, pristine)
@@ -446,8 +478,14 @@ export class WorldScene {
       mask[p * 4 + 1] = 32 * Math.min(dug || Math.abs(rings - halved) < 0.5 ? rings : halved, HALVED)
     }
     this.backend.upload(this.mask.tiles[t], x % TILE, y % TILE, CELL, CELL, mask)
-    if (!changed) return
-    const shown = new Uint32Array(CELL * CELL) // the reference, or what was put on the shapes
+    if (changed) this.show(key, x, y)
+  }
+
+  // A cell's pixels uploaded: its reference, or what was put on the shapes (or mesh).
+  private show(key: number, x: number, y: number) {
+    const tile = this.ground.tiles[Math.floor(y / TILE) * this.ground.columns + Math.floor(x / TILE)]
+    const reference = this.memory.references.get(key), own = this.memory.put.get(key)
+    const shown = new Uint32Array(CELL * CELL)
     if (reference) for (let p = 0; p < CELL * CELL; p++) if (!this.vectors() || own?.[p]) shown[p] = reference[p]
     this.backend.upload(tile, x % TILE, y % TILE, CELL, CELL,
       this.pixels({ pixels: 0, pitch: CELL * 4, alpha: true }, 0, 0, CELL, CELL, new Uint8Array(shown.buffer)))

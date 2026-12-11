@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s συνδεδεμένοι, σε παιχνίδι"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "Έτοιμοι: %s / %s"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "Ο/Η %s λείπει: συνεχίζουμε χωρίς αυτόν"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "Ο/Η %s λείπει: ο υπολογιστής παίζει γι' αυτόν"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Αποσυμπίεση δεδομένων"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Ψήφισε για αποβολή του/της %s"
+
+msgid "The AI plays for away players"
+msgstr "Ο υπολογιστής παίζει για τους απόντες παίκτες"
+
+msgid "The AI plays for me when I am away"
+msgstr "Ο υπολογιστής παίζει για μένα όταν λείπω"
 
 msgid "Wait for paused players"
 msgstr "Αναμονή για παίκτες σε παύση"

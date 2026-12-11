@@ -104,7 +104,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
     const master = s.network!.role === 'host'
     const me = s.network!.nickname || 'me'
     lobby = {
-      master, server: master, waiting: false, mode: s.mode, rules: { ...catalog.value!.gameModes[0], ...s.rules, weapons: [] }, room: { wait: true, timeout: 0 }, maxTeams: 7, map: s.map === 'random' ? catalog.value?.maps[0]?.id ?? '' : s.map,
+      master, server: master, waiting: false, mode: s.mode, rules: { ...catalog.value!.gameModes[0], ...s.rules, weapons: [] }, room: { wait: true, timeout: 0, ai: false }, maxTeams: 7, map: s.map === 'random' ? catalog.value?.maps[0]?.id ?? '' : s.map,
       maps: catalog.value?.maps.map((m) => m.id) ?? [], choices: teams.map((t) => t.id),
       teams: [{ id: teams[0]?.id ?? '', name: teams[0]?.name ?? '', player: me, group: 0, characters: 6, ai: 'none', local: true },
         { id: teams[1]?.id ?? '', name: teams[1]?.name ?? '', player: 'Friend', group: 1, characters: 6, ai: 'none', local: false }],

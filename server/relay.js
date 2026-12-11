@@ -13,7 +13,7 @@ import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import {
   CLOSE, DATA, LIMITS, MAX_CLIENTS_PER_ROOM, MAX_FRAME, OPEN, RateLimiter, SIGNAL, STUN, WAIT_MS,
-  frame, hostBack, hostGone, newToken, parseFrame, parseRoute, roomInfo, welcome,
+  frame, hostBack, hostGone, newToken, parseFrame, parseRoute, parseStatus, roomInfo, welcome,
 } from './protocol.js';
 
 const MAX_ROOMS = 1000;
@@ -92,6 +92,8 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
     ws.send(welcome(iceServers, relayData, room.token));
     roomsChanged();
     ws.on('message', (msg, isBinary) => {
+      const status = !isBinary && parseStatus(msg.toString());
+      if (status) return void (Object.assign(room, status), roomsChanged());
       const f = isBinary && parseFrame(msg);
       const client = f && room.clients.get(f.id);
       if (!client) return;

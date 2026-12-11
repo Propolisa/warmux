@@ -503,11 +503,18 @@ bool web::LoadGameRules()
   return loaded;
 }
 
+static bool Bool(const char* json, const char* path, bool current)
+{
+  std::string v = Str(json, path);
+  return v.empty() ? current : v == "true";
+}
+
 void web::SetGameRules(const std::string& json)
 {
   game_rules = json;
-  std::string wait = Str(json.c_str(), "room.wait"); // the room's options ({wait, timeout}, network/away.h)
-  if (!wait.empty()) Away::wait = wait == "true";
+  // the room's options ({wait, timeout, ai}, network/away.h)
+  Away::wait = Bool(json.c_str(), "room.wait", Away::wait);
+  Away::ai = Bool(json.c_str(), "room.ai", Away::ai);
   Away::timeout = std::min(std::max(json_num(json.c_str(), "room.timeout", Away::timeout), 0.0), 10.0);
   if (LoadGameRules()) SendGameMode();
 }
@@ -661,11 +668,6 @@ static void SendVote(const char* json)
 }
 
 // --- exports ------------------------------------------------------------------
-static bool Bool(const char* json, const char* path, bool current)
-{
-  std::string v = Str(json, path);
-  return v.empty() ? current : v == "true";
-}
 
 extern "C" {
 
@@ -886,6 +888,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type.compare(0, 6, "lobby-") == 0) { web::LobbyQueue(json); return; } // the network lobby (web/lobby.cpp)
   if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
   if (type == "vote") return SendVote(json);
+  if (type == "stand-in") return Away::SetStandIn(Bool(json, "on", false)); // {on}: the AI plays for us when we are away
   // The canvas' WebGL context is back after a loss (bridge.ts): SDL's renderer starts afresh.
   if (type == "gl-restored") {
     redraw = true;

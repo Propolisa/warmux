@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s 人オンライン、対戦中"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "%s / %s 準備完了"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s は離席中: 抜きで続行"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s は離席中: コンピューターが代わりにプレイ"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "データを展開中"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "%s のキックに投票"
+
+msgid "The AI plays for away players"
+msgstr "離席中のプレイヤーはコンピューターが代わりにプレイ"
+
+msgid "The AI plays for me when I am away"
+msgstr "離席中はコンピューターが代わりにプレイ"
 
 msgid "Wait for paused players"
 msgstr "一時停止中のプレイヤーを待つ"

@@ -9,12 +9,20 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #, c-format
+msgid "%s / %s online, playing"
+msgstr "%s / %s online, hrá sa"
+
+#, c-format
 msgid "%s / %s ready"
 msgstr "Pripravení: %s / %s"
 
 #, c-format
 msgid "%s is away: playing on without them"
 msgstr "%s je preč: hráme bez neho"
+
+#, c-format
+msgid "%s is away: the AI plays for them"
+msgstr "%s je preč: hrá zaň počítač"
 
 #, c-format
 msgid "%s is away: waiting %s more"
@@ -407,6 +415,12 @@ msgstr "Rozbaľovanie dát"
 #, c-format
 msgid "Vote to kick %s"
 msgstr "Hlasovať za vyhodenie hráča %s"
+
+msgid "The AI plays for away players"
+msgstr "Za neprítomných hráčov hrá počítač"
+
+msgid "The AI plays for me when I am away"
+msgstr "Keď som preč, hrá za mňa počítač"
 
 msgid "Wait for paused players"
 msgstr "Čakať na pozastavených hráčov"

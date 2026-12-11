@@ -14,10 +14,11 @@ import InviteLink from '../components/InviteLink.vue'
 import MapPicker from '../components/MapPicker.vue'
 import GameModeEditor from '../components/GameModeEditor.vue'
 import VoteIcon from '../components/VoteIcon.vue'
+import WxCheckbox from '../components/WxCheckbox.vue'
 import type { Lobby, LobbyTeam, RoomOptions } from '../engine/bridge'
 import { command, hostNotice } from '../engine/session'
 import { vote } from '../engine/vote'
-import { art, catalog, setup } from '../store'
+import { art, catalog, settings, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -134,6 +135,7 @@ function ok() { send({ type: 'lobby-ready' }) }
             <button v-if="!p.me" type="button" class="kick" :disabled="!!vote.current" :aria-label="t('Vote to kick %s', p.name)" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /></button>
           </li>
         </ul>
+        <WxCheckbox v-if="!room.ai" v-model="settings.aiStandIn" class="small bold" :label="t('The AI plays for me when I am away')" />
         <p v-if="l.master" class="small bold ready-count" role="status">{{ t('%s / %s ready', readyCount, others.length) }}</p>
         <p v-else-if="l.waiting" class="small bold ready-count" role="status">{{ t('Waiting for the server. All you can do is cancel or chat!') }}</p>
       </div>

@@ -9,6 +9,7 @@
  * Players away from a network game: see away.h.
  *****************************************************************************/
 
+#include <algorithm>
 #include <map>
 #include <set>
 #include <SDL_timer.h>
@@ -26,27 +27,47 @@
 #include "team/teams_list.h"
 #ifdef __EMSCRIPTEN__
 #include "web/bridge.h"
+extern "C" void wx_net_room_status(int running, int seats); // lib/warmux/net/web_socket.js
 #endif
 
 bool Away::wait = true;
 uint Away::timeout = 0;
+bool Away::ai = false;
 
 namespace {
 
-enum { BACK, SITS_OUT }; // ACTION_PLAYER_AWAY
+enum { BACK, SITS_OUT, STANDS_IN }; // ACTION_PLAYER_AWAY
+// With a stand-in, the game waits this long at most: a look at the pause menu
+// does not hand a turn to the AI.
+const uint GRACE_MS = 10000;
+// A device back while every other one is away runs the game only after this
+// long, so that the news of another one back just before it reaches it first.
+const uint SETTLE_MS = 1000;
+const uint FOREVER = ~0u;
 
 struct Entry {
   uint since;      // SDL ticks
   bool self;       // its page said so: its last frames came before
   bool back;       // it said it is back: the turn master lets it in
   bool sits_out;   // its teams sit out (frame-bound)
+  bool stands_in;  // the AI plays its teams (frame-bound)
+  bool left;       // it left; its teams are kept for the AI
   int  sent;       // what our turn master last put into a frame (-1: nothing)
+  uint back_at;    // when it said it is back
+  std::string name;               // a left player's
+  std::list<std::string> teams;   // a left player's
 };
-std::map<uint, Entry> away; // by player id
+std::map<uint, Entry> away;     // by player id
+std::map<uint, bool> choice;    // each player's own stand-in choice, as heard
+std::set<uint> kicked;          // voted out: never kept
+std::set<std::string> standing; // the teams the AI plays (frame-bound)
 bool announced = false;     // this player said it is away
 bool handed_over = false;   // its teams read as remote until the frame that says it is back
-const Team* driven = NULL;  // the away player's team whose turn the game master plays
+bool mine_ai = false;       // this player's own stand-in choice (SetStandIn)
+int told = -1;              // what we last told of it (-1: nothing yet this game)
+Team* driven = NULL;        // the away player's team whose turn the runner plays
 bool changed = false;       // the page has yet to hear of a player who left
+bool playing = false;       // a game runs (Reset)
 
 Network* Net() { return Network::GetInstance(); }
 uint Me() { return Net()->GetPlayer().GetId(); }
@@ -75,10 +96,18 @@ template <typename F> void EachPlayer(F f)
   Net()->UnlockRemoteHosts();
 }
 
-std::list<ConfigTeam> TeamsOf(uint player)
+std::list<std::string> TeamsOf(uint player)
 {
-  std::list<ConfigTeam> teams;
-  EachPlayer([&](const Player& p) { if (p.GetId() == player) teams = p.GetTeams(); return p.GetId() == player; });
+  std::map<uint, Entry>::const_iterator it = away.find(player);
+  if (it != away.end() && it->second.left)
+    return it->second.teams;
+  std::list<std::string> teams;
+  EachPlayer([&](const Player& p) {
+    if (p.GetId() == player)
+      for (const ConfigTeam& t : p.GetTeams())
+        teams.push_back(t.id);
+    return p.GetId() == player;
+  });
   return teams;
 }
 
@@ -93,28 +122,103 @@ bool OwnerOf(const Team& team, uint& owner)
   return found;
 }
 
-// Whether the game waits for them: their teams still play, the room waits,
-// not for longer than its timeout.
+// The AI plays for them once they are no longer waited for: the room says so,
+// or they do, or all their teams are the computer's anyway.
+bool StandsIn(uint player, const std::list<std::string>& teams)
+{
+  if (Away::ai || choice[player])
+    return true;
+  bool all_ai = !teams.empty();
+  for (const std::string& id : teams) {
+    Team* team = FindTeam(id);
+    all_ai &= team && team->IsAI();
+  }
+  return all_ai;
+}
+bool StandsIn(uint player) { return StandsIn(player, TeamsOf(player)); }
+
+// How long the game waits for them (ms): the precedence table of
+// docs/ARCHITECTURE.md, "Unlimited-time matches".
+uint Limit(uint player)
+{
+  if (!Away::wait)
+    return 0;
+  uint limit = Away::timeout ? Away::timeout * 60000 : FOREVER;
+  return StandsIn(player) ? std::min(limit, GRACE_MS) : limit;
+}
+
+// Whether the game waits for them: their teams still play, not for longer than the limit.
 bool Waited(uint player, const Entry& e)
 {
-  if (!Away::wait || e.back || e.sits_out || (Away::timeout && SDL_GetTicks() - e.since >= Away::timeout * 60000))
+  if (e.back || e.sits_out || e.stands_in || e.left || SDL_GetTicks() - e.since >= Limit(player))
     return false;
-  for (const ConfigTeam& t : TeamsOf(player)) {
-    Team* team = FindTeam(t.id);
+  for (const std::string& id : TeamsOf(player)) {
+    Team* team = FindTeam(id);
     if (team && team->NbAliveCharacter() && !team->IsAbandoned())
       return true;
   }
   return false;
 }
 
+// One of their teams plays its turn now.
+bool Playing(uint player)
+{
+  if (Game::GetInstance()->ReadState() == Game::END_TURN)
+    return false;
+  for (const std::string& id : TeamsOf(player))
+    if (id == ActiveTeam().GetId())
+      return true;
+  return false;
+}
+
+// What the turn master says of them in its next frame (-1: nothing). A
+// player is waited for, then the AI plays for them, or their teams sit out.
+// One back from a stand-in turn lets the AI finish it; a switch between
+// stand-in and sitting out (their choice changed) waits for the turn's end.
+int News(uint player, const Entry& e)
+{
+  bool turn = Playing(player);
+  if (e.back)
+    return e.stands_in && turn ? -1 : BACK;
+  if (e.left)
+    return e.stands_in ? -1 : STANDS_IN;
+  if (!e.sits_out && !e.stands_in)
+    return Waited(player, e) ? -1 : StandsIn(player) ? STANDS_IN : SITS_OUT;
+  if (turn || e.stands_in == StandsIn(player))
+    return -1;
+  return e.stands_in ? SITS_OUT : STANDS_IN;
+}
+
+// The host tells the relay's room list whether its match runs, and its
+// seats: its players, and those who left whose teams the AI plays.
+void RoomStatus()
+{
+#ifdef __EMSCRIPTEN__
+  static int told = -1;
+  if (Net()->IsLocal() || !Net()->IsServer())
+    return;
+  int seats = 0;
+  EachPlayer([&](const Player&) { seats++; return false; });
+  for (const std::pair<const uint, Entry>& a : away)
+    seats += a.second.left;
+  int status = playing ? seats : -2;
+  if (status != told)
+    wx_net_room_status(playing, seats);
+  told = status;
+#endif
+}
+
 // The page's banner: `away` {wait, timeout (ms, 0: none), players: [{id,
-// name, team, for (ms away), out (its teams sit out)}]}, on every change.
+// name, team, for (ms away), out (its teams sit out), ai (the AI plays them),
+// left}]}, on every change.
 void Report()
 {
+  RoomStatus();
 #ifdef __EMSCRIPTEN__
   std::string players;
   for (const std::pair<const uint, Entry>& a : away) {
-    std::string name, team;
+    const Entry& e = a.second;
+    std::string name = e.name, team = e.teams.empty() ? "" : e.teams.front();
     EachPlayer([&](const Player& p) {
       if (p.GetId() != a.first) return false;
       name = p.GetNickname();
@@ -126,36 +230,44 @@ void Report()
     });
     players += (players.empty() ? "" : ",") + std::string("{\"id\":") + std::to_string(a.first)
              + ",\"name\":" + web::JsonQuote(name) + ",\"team\":" + web::JsonQuote(team)
-             + ",\"for\":" + std::to_string(SDL_GetTicks() - a.second.since)
-             + ",\"out\":" + (a.second.sits_out ? "true" : "false") + "}";
+             + ",\"for\":" + std::to_string(SDL_GetTicks() - e.since)
+             + ",\"out\":" + (e.sits_out ? "true" : "false") + ",\"ai\":" + (e.stands_in ? "true" : "false")
+             + ",\"left\":" + (e.left ? "true" : "false") + "}";
   }
   web::Emit("away", "{\"wait\":" + std::string(Away::wait ? "true" : "false") + ",\"timeout\":"
             + std::to_string(Away::timeout * 60000) + ",\"players\":[" + players + "]}");
 #endif
 }
 
-void Apply(uint player, bool is_away, bool self)
+void Apply(uint player, bool is_away, bool self, int stand_in)
 {
+  if (stand_in >= 0)
+    choice[player] = stand_in;
   std::map<uint, Entry>::iterator it = away.find(player);
   if (is_away) {
     Entry& e = away[player];
     if (it == away.end() || e.back)
-      e = { SDL_GetTicks(), self || (it != away.end() && e.self), false, it != away.end() && e.sits_out, -1 };
+      e = { SDL_GetTicks(), self || (it != away.end() && e.self), false, it != away.end() && e.sits_out,
+            it != away.end() && e.stands_in, false, -1, 0, "", {} };
     e.self |= self;
-  } else if (it != away.end() && (self || !it->second.self)) {
+  } else if (it != away.end() && !it->second.left && !it->second.back && (self || !it->second.self)) {
     it->second.back = true; // in until the frame that says so
+    it->second.back_at = SDL_GetTicks();
+  } else if (stand_in < 0) {
+    return;
   }
   Report();
 }
 
-void Announce(uint player, bool is_away, bool self)
+void Announce(uint player, bool is_away, bool self, int stand_in)
 {
   Action a(Action::ACTION_ANNOUNCE_PAUSE);
   a.Push(int(player));
   a.Push(int(is_away));
   a.Push(int(self));
+  a.Push(stand_in);
   Net()->SendActionToAll(a);
-  Apply(player, is_away, self);
+  Apply(player, is_away, self, stand_in);
 }
 
 void HandOver(bool remote)
@@ -166,26 +278,52 @@ void HandOver(bool remote)
       team->SetRemote(remote);
 }
 
+// The runner no longer plays the team it played (any team, or one of these).
+void Release(const std::list<std::string>* only = NULL)
+{
+  if (!driven || (only && std::find(only->begin(), only->end(), driven->GetId()) == only->end()))
+    return;
+  driven->StandIn(false);
+  driven = NULL;
+}
+
+// The team's player is away (its frames flushed), or left and kept for the AI.
+bool AwayTeam(const Team& team)
+{
+  uint owner;
+  if (!OwnerOf(team, owner))
+    return Away::Keeps(team.GetId());
+  std::map<uint, Entry>::const_iterator it = away.find(owner);
+  return it != away.end() && it->second.self;
+}
+
 } // namespace
 
 void Away::PushRules(Action& a)
 {
   a.Push(int(wait));
   a.Push(int(timeout));
+  a.Push(int(ai));
 }
 
 void Away::PopRules(Action* a)
 {
   wait = a->PopInt();
   timeout = a->PopInt();
+  ai = a->PopInt();
 }
 
-void Away::Reset()
+void Away::Reset(bool starting)
 {
+  playing = starting;
   if (handed_over)
     HandOver(false);
   away.clear();
+  choice.clear();
+  kicked.clear();
+  standing.clear();
   announced = false;
+  told = -1;
   driven = NULL;
   Report();
 }
@@ -197,8 +335,18 @@ void Away::SetMine(bool is_away)
   announced = is_away;
   if (is_away && !handed_over)
     HandOver(true);
-  Net()->SendFramesPack(); // our last frames before the news: the game master may play on from them
-  Announce(Me(), is_away, true);
+  Net()->SendFramesPack(); // our last frames before the news: the runner may play on from them
+  Announce(Me(), is_away, true, mine_ai);
+  told = mine_ai;
+}
+
+void Away::SetStandIn(bool on)
+{
+  mine_ai = on;
+  if (Online()) { // at once: the pause menu, where it may change, holds the game loop
+    told = on;
+    Announce(Me(), announced, true, on);
+  } // else told in Poll, once a game runs
 }
 
 void Away::Announced(Action* a)
@@ -206,42 +354,92 @@ void Away::Announced(Action* a)
   uint player = a->PopInt();
   bool is_away = a->PopInt();
   bool self = a->PopInt();
+  int stand_in = a->PopInt();
   if (player != Me() && Online())
-    Apply(player, is_away, self);
+    Apply(player, is_away, self, stand_in);
 }
 
 void Away::Framed(Action* a)
 {
   uint player = a->PopInt();
-  bool sits_out = a->PopInt() == SITS_OUT;
+  int news = a->PopInt();
+  std::list<std::string> teams;
   for (int n = a->PopInt(); n > 0; n--)
-    if (Team* team = FindTeam(a->PopString())) {
-      team->SitOut(sits_out);
-      // One that is playing ends its turn (the game master plays it meanwhile)
-      if (sits_out && team == &ActiveTeam() && Game::GetInstance()->ReadState() == Game::PLAYING)
-        Game::GetInstance()->SetState(Game::END_TURN);
+    teams.push_back(a->PopString());
+  for (const std::string& id : teams) {
+    Team* team = FindTeam(id);
+    if (!team)
+      continue;
+    team->SitOut(news == SITS_OUT);
+    if (news == STANDS_IN) {
+      standing.insert(id);
+    } else {
+      standing.erase(id);
+      team->StandIn(false);
     }
+    // One that is playing ends its turn (the runner plays it meanwhile)
+    if (news == SITS_OUT && team == &ActiveTeam() && Game::GetInstance()->ReadState() == Game::PLAYING)
+      Game::GetInstance()->SetState(Game::END_TURN);
+  }
   if (!Online())
     return; // a replay: the frames are all there is
-  if (sits_out) {
-    std::map<uint, Entry>::iterator it = away.find(player);
-    if (it != away.end())
-      it->second.sits_out = true;
-  } else {
+  std::map<uint, Entry>::iterator it = away.find(player);
+  if (news == BACK) {
+    Release(&teams); // its turns are its own again
     away.erase(player);
-    driven = NULL;
     if (player == Me() && handed_over && !announced)
       HandOver(false); // our turns are ours again, from the next frame
+  } else if (it != away.end()) {
+    it->second.sits_out = news == SITS_OUT;
+    it->second.stands_in = news == STANDS_IN;
   }
   Report();
 }
 
-void Away::Forget(uint player) // while its host is being deleted: reported later (Poll)
+void Away::Forget(const Player& player) // while its host is being deleted: reported later (Poll)
 {
-  if (away.erase(player)) {
-    driven = NULL;
+  uint id = player.GetId();
+  std::list<std::string> teams;
+  for (const ConfigTeam& t : player.GetTeams())
+    teams.push_back(t.id);
+  if (Online() && !kicked.count(id) && !teams.empty() && StandsIn(id, teams)) {
+    std::map<uint, Entry>::iterator it = away.find(id);
+    Entry& e = away[id];
+    if (it == away.end())
+      e = { SDL_GetTicks(), true, false, false, false, false, -1, 0, "", {} };
+    e.left = true;
+    e.back = false;
+    e.sent = -1;
+    e.name = player.GetNickname();
+    e.teams = teams;
+  } else {
+    away.erase(id);
+    Release(&teams); // abandoned (Game::AbandonLeftTeams)
+  }
+  changed = true;
+}
+
+void Away::Kicked(uint player)
+{
+  kicked.insert(player);
+  std::map<uint, Entry>::iterator it = away.find(player);
+  if (it != away.end() && it->second.left) { // its teams are abandoned after all (Game::AbandonLeftTeams)
+    for (const std::string& id : it->second.teams)
+      standing.erase(id);
+    Release(&it->second.teams);
+    away.erase(it);
     changed = true;
   }
+}
+
+bool Away::Keeps(const std::string& team)
+{
+  for (const std::pair<const uint, Entry>& a : away)
+    if (a.second.left)
+      for (const std::string& id : a.second.teams)
+        if (id == team)
+          return true;
+  return false;
 }
 
 void Away::Poll()
@@ -250,7 +448,13 @@ void Away::Poll()
   if (changed)
     Report();
   changed = false;
-  if (!Online() || !Net()->IsServer())
+  if (!Online())
+    return;
+  if (told != int(mine_ai)) {
+    told = mine_ai;
+    Announce(Me(), announced, true, mine_ai);
+  }
+  if (!Net()->IsServer())
     return;
   std::list<std::pair<uint, bool> > news;
   std::set<const DistantComputer*> now;
@@ -266,7 +470,32 @@ void Away::Poll()
   Net()->UnlockRemoteHosts();
   silent.swap(now);
   for (const std::pair<uint, bool>& n : news)
-    Announce(n.first, n.second, false);
+    Announce(n.first, n.second, false, -1);
+}
+
+// The first present device by player id runs: a device away (its frames
+// flushed) or back but not yet let in by frame yields to the next. One back
+// but not let in runs only when every other one is away, the lowest of
+// them, and after SETTLE_MS (docs/ARCHITECTURE.md, "AI runner succession").
+bool Away::Runs()
+{
+  if (!Online() || announced)
+    return false;
+  std::map<uint, Entry>::const_iterator mine = away.find(Me());
+  bool pending = mine != away.end();
+  if (pending && SDL_GetTicks() - mine->second.back_at < SETTLE_MS)
+    return false;
+  bool runs = true;
+  EachPlayer([&](const Player& p) {
+    if (p.GetId() == Me())
+      return false;
+    std::map<uint, Entry>::const_iterator it = away.find(p.GetId());
+    bool gone = it != away.end() && it->second.self && !it->second.back;
+    bool back = it != away.end() && it->second.back;
+    runs = p.GetId() < Me() ? gone || (back && !pending) : !pending || gone || back;
+    return !runs;
+  });
+  return runs;
 }
 
 bool Away::Holds()
@@ -281,18 +510,21 @@ bool Away::Holds()
 
 bool Away::Drives()
 {
-  if (!Online() || !Net()->IsGameMaster())
+  if (!Online())
     return false;
-  const Team& team = ActiveTeam();
-  if (driven == &team)
-    return true;
-  driven = NULL;
-  uint owner;
-  if (!OwnerOf(team, owner) || !away.count(owner) || !away[owner].self)
+  if (!Runs()) {
+    Release();
     return false;
-  if (ActionHandler::GetInstance()->GetQueuedFrames())
-    return false; // its last frames first
-  driven = &team;
+  }
+  Team& team = ActiveTeam();
+  if (driven != &team) {
+    Release();
+    if (!AwayTeam(team) || ActionHandler::GetInstance()->GetQueuedFrames())
+      return false; // its last frames first
+    driven = &team;
+  }
+  if (standing.count(team.GetId()))
+    team.StandIn(true); // the AI plays it, from this frame on
   return true;
 }
 
@@ -300,17 +532,17 @@ void Away::Drive()
 {
   for (std::pair<const uint, Entry>& a : away) {
     Entry& e = a.second;
-    int news = e.back ? BACK : !e.sits_out && !Waited(a.first, e) ? SITS_OUT : -1;
+    int news = News(a.first, e);
     if (news < 0 || news == e.sent)
       continue;
     e.sent = news;
-    std::list<ConfigTeam> teams = TeamsOf(a.first);
+    std::list<std::string> teams = TeamsOf(a.first);
     Action* action = new Action(Action::ACTION_PLAYER_AWAY);
     action->Push(int(a.first));
     action->Push(news);
     action->Push(int(teams.size()));
-    for (const ConfigTeam& t : teams)
-      action->Push(t.id);
+    for (const std::string& id : teams)
+      action->Push(id);
     ActionHandler::GetInstance()->NewAction(action);
   }
 }

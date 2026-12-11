@@ -213,6 +213,8 @@ struct World {
   float safe_fall = 15, fall_damage = 2;
   Ballistics fighter_body; // how a character flies when blasted
   // The jumps (Character::Jump, HighJump, BackJump): strength (m/s) and angle (rad, facing right).
+  float retreat_time = 3;  // s to move after a shot (duration_move_player)
+  float walk_speed = 66;   // px/s on foot (one pixel per walking_pause ms)
   struct JumpSpec { float strength, angle; } jumps[3] = { { 8, -1.0472f }, { 11, -1.3963f }, { 9, -1.7453f } };
   int turn = 0;
   int max_energy = 200;

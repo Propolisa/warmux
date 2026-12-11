@@ -28,6 +28,8 @@
 //      back and the game goes on; its relay socket drops (no leave): the
 //      relay keeps its room and its guest, it hosts the room again and the
 //      game goes on. (A host that closes its tab migrates at once: round 2.)
+//      The guest pauses, saying the AI plays for it when it is away: after
+//      the grace the host's AI plays its turn; back, it plays the next.
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
 // instead (the relay still runs here). RELAY=<wss url>: play over that relay
@@ -95,7 +97,7 @@ async function player(name, device, setup) {
     if (text.startsWith('Playing team')) page.turns++
     if (process.env.VERBOSE || /network peer (lost|left|dropped)/.test(text)) log(`[${name}] ${text}`)
     // (the engine's stderr is console.error: only what goes wrong counts)
-    if (/assert|abort|exception|out of sync|desync|unreachable/i.test(text)) problems.push(`[${name}] ${text.slice(0, 200)}`)
+    if (/assert|abort|exception|out of sync|wrong sync|desync|unreachable/i.test(text)) problems.push(`[${name}] ${text.slice(0, 200)}`)
   })
   page.on('pageerror', (e) => problems.push(`[${name}] ${e.message}`))
   page.name = name
@@ -317,6 +319,7 @@ try {
     const turn = (page) => page.getByRole('spinbutton', { name: 'Duration of a turn' })
     while ((await turn(c).getAttribute('aria-valuetext')) !== '10') await turn(c).getByRole('button', { name: 'Decrease' }).click()
     if (!await c.getByRole('checkbox', { name: 'Wait for paused players' }).isChecked()) throw new Error('not waiting by default')
+    if (await c.getByRole('checkbox', { name: 'The AI plays for away players' }).isChecked()) throw new Error('the AI stands in by default')
     await shot(c, 'lobby-rules-host')
     await d.getByRole('tab', { name: 'Map' }).click() // a tab of its own on phones
     await d.getByRole('option', { name: 'Cheese', selected: true }).waitFor({ timeout: 10_000 })
@@ -447,7 +450,22 @@ try {
     await play([e, g], 60, async () => e.turns >= turns[0] + 2 && g.turns >= turns[1] + 2)
     if (await g.locator('.net-message, .host-notice').count()) throw new Error('the guest was told its host left')
     const rooms = await (await fetch(`http://localhost:${port}/rooms`)).json()
-    if (rooms.find((r) => r.name === 'smoke-2')?.players !== 2) throw new Error(`rooms: ${JSON.stringify(rooms)}`)
+    const listed = rooms.find((r) => r.name === 'smoke-2') // its match runs, both online
+    if (listed?.players !== 2 || !listed.running || listed.seats !== 2) throw new Error(`rooms: ${JSON.stringify(rooms)}`)
+  })
+  await step('the guest pauses, the AI to play for it: the host plays its turns, until it is back', async () => {
+    await g.locator('.pause-btn').click()
+    await g.getByRole('checkbox', { name: 'The AI plays for me when I am away' }).check()
+    const standIn = e.locator('.away', { hasText: 'Gus is away: the AI plays for them' })
+    await standIn.waitFor({ timeout: 20_000 }) // after the grace (10 s)
+    await shot(e, 'stand-in-host')
+    // Only the host's stand-in thinks there (its own teams are human)
+    let played = false
+    e.on('console', (m) => { if (/^ai-(calib|result|say)/.test(m.text())) played = true })
+    await play([e], 90, async () => played)
+    if (!played) throw new Error('the AI did not play for the paused guest')
+    await g.getByRole('button', { name: 'Back to battle' }).click()
+    await standIn.waitFor({ state: 'detached', timeout: 70_000 }) // once its stand-in turn ends
   })
 } catch (err) {
   failed = true
