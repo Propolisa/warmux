@@ -904,8 +904,14 @@ void Planner::Placed(int who, Tool t)
     }
   // Then away from it in the move after the drop, the farther the better for its blast.
   const float reach = world.WalkReach(world.after_fire_ms);
+  auto friends_near = [&](Vec at) { // a trap our own may walk onto first
+    for (const Fighter& c : world.fighters)
+      if (c.alive && !world.Enemies(me, c) && !(c.who == me.who) && c.pos.Dist(at) < 150)
+        return true;
+    return false;
+  };
   for (const Spot& spot : spots) {
-    if (spot.sure <= 0)
+    if (spot.sure <= 0 || (t == MINE && spot.sure < 0.8f && friends_near(spot.at)))
       continue;
     Fighter there = me;
     there.pos = spot.at;
