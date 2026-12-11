@@ -10,9 +10,22 @@ def world_images():
         for p in sorted(glob.glob(f'{DATA}/{top}/**/*.*', recursive=True)):
             rel = os.path.relpath(p, DATA)
             name = os.path.basename(rel)
-            if re.search(r'\.(png|jpe?g)$', name) and not name.startswith('preview') and not name.endswith('_ico.png'):
+            if re.search(r'\.(png|jpe?g)$', name) and not name.startswith('preview') and not name.endswith('_ico.png') \
+                    and (top != 'map' or name in _map_layers(os.path.dirname(p))):
                 out.append(rel)
     return out
+
+
+def _map_layers(folder):
+    """The images a map's config.xml names, but its preview (map/random_map.jpg,
+    in no map's folder, is the menu's)."""
+    try:
+        text = open(os.path.join(folder, 'config.xml'), encoding='utf-8', errors='replace').read()
+    except FileNotFoundError:
+        return set()
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    return {f for n, f in re.findall(r'<surface\s+name="([^"]*)"\s+file="([^"]+)"', text) if n != 'preview'} \
+        | set(re.findall(r'<image\s+file="([^"]+)"', text))
 
 
 def frame_grids():
