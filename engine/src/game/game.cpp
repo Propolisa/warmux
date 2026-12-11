@@ -56,6 +56,7 @@
 #include "menu/results_menu.h"
 #include "menu/network_menu.h"
 #include "network/away.h"
+#include "network/join.h"
 #include "network/seat.h"
 #include "network/network.h"
 #include "network/randomsync.h"
@@ -727,7 +728,7 @@ void Game::Draw()
   // Draw MsgBox for chat network
   if (Network::GetInstance()->IsConnected() || Replay::GetConstInstance()->IsPlaying()) {
     StatStart("GameDraw:chatsession");
-    chatsession.Show();
+    chatsession.Show(!page_ui);
     StatStop("GameDraw:chatsession");
   }
 
@@ -799,6 +800,7 @@ bool Game::Run()
   request_speed = fast_forward ? Double(fast_forward) : ZERO;
 
   Away::Reset(true);
+  Join::Reset();
 #ifdef __EMSCRIPTEN__
   web::GameStarted();
 #endif
@@ -845,6 +847,7 @@ bool Game::Run()
     Network::GetInstance()->SendFramesPack();
   EndCatchUp();
   Away::Reset(false);
+  Join::Reset();
 
   isGameLaunched = false;
 
@@ -1162,13 +1165,16 @@ bool Game::Step()
   AbandonLeftTeams();
 #endif
   Away::Poll();
+  Join::Poll();
 
   // The turn master waits for away players (network/away.h): no frame, so
   // nobody's clock runs; its news (who sits out, who is back) go in the next.
   bool is_turn_master = net->IsTurnMaster();
   bool holding = is_turn_master && Away::Holds();
-  if (is_turn_master)
+  if (is_turn_master) {
     Away::Drive();
+    Join::Drive();
+  }
   if (is_turn_master && !holding) {
     time->SetWaitingForNetwork(false);
     Action *a = new Action(Action::ACTION_GAME_CALCULATE_FRAME);
@@ -1287,10 +1293,11 @@ void Game::RequestBonusBoxDrop()
     Action a(Action::ACTION_DROP_BONUS_BOX);
     Replay *replay = Replay::GetInstance();
 
-    if (replay->IsRecording())
-      replay->StoreAction(&a);
-
     if (Network::GetInstance()->IsTurnMaster()) {
+      // Recorded where it drops: here, as the others record it as they run it
+      // (a request drops nothing: Replay::StoreAction skips it)
+      if (replay->IsRecording())
+        replay->StoreAction(&a);
       Network::GetInstance()->SendActionToAll(a);
 
       current_box->DropBox();
@@ -1316,6 +1323,7 @@ void Game::SetState(game_loop_state_t new_state, bool begin_game)
   switch (state) {
   // Beginning of a new turn:
   case PLAYING:
+    Join::Apply(); // the teams named to join come in, before the next team is picked
     __SetState_PLAYING();
     break;
 

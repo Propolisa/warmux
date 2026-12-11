@@ -31,6 +31,7 @@
 #include "menu/network_menu.h"
 #include "network/away.h"
 #include "network/seat.h"
+#include "network/join.h"
 #include "network/net_error_msg.h"
 #include "network/chat.h"
 #include "network/network.h"
@@ -891,6 +892,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
   if (type == "vote") return SendVote(json);
   if (type == "stand-in") return Away::SetStandIn(Bool(json, "on", false)); // {on}: the AI plays for us when we are away
+  if (type == "join") return Join::Ask(json_num(json, "count", 0)); // {count}: teams to join the running match with
   // The canvas' WebGL context is back after a loss (bridge.ts): SDL's renderer starts afresh.
   if (type == "gl-restored") {
     redraw = true;

@@ -202,6 +202,9 @@ msgstr "Ссылка-приглашение"
 msgid "Join my Warmux game"
 msgstr "Присоединяйся к моей игре в Warmux"
 
+msgid "Join the match"
+msgstr "Присоединиться к матчу"
+
 msgid "Jump, high jump and back jump"
 msgstr "Прыжок, высокий прыжок и прыжок назад"
 
@@ -448,6 +451,9 @@ msgstr "Да"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Тебя выгнали голосованием. Без обид!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Твои команды делят среднее число персонажей и здоровья команд в игре."
 
 msgid "characters"
 msgstr "персонажи"

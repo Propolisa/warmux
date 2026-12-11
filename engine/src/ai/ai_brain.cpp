@@ -616,7 +616,7 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
       break;
     }
     case ai::Step::FLY_TO:
-      list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a)));
+      list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a), std::max(1, s.i)));
       Checkpoints(list, p, s, ActsAfter(p, &s));
       break;
     case ai::Step::SWING_TO:

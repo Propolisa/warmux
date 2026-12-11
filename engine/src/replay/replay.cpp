@@ -225,16 +225,9 @@ void Replay::StoreAction(const Action* a)
       type == Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC ||
       type == Action::ACTION_TIME_VERIFY_SYNC ||
       type == Action::ACTION_RULES_SET_GAME_MODE ||
+      type == Action::ACTION_REQUEST_BONUS_BOX_DROP || // the box drops by ACTION_DROP_BONUS_BOX (Game::RequestBonusBoxDrop)
       type == Action::ACTION_GAME_JOINED)
     return;
-
-  // Special case to convert into local packet
-  if (type == Action::ACTION_REQUEST_BONUS_BOX_DROP) {
-    // The timestamp shouldn't have moved
-    Action a(Action::ACTION_DROP_BONUS_BOX);
-    StoreAction(&a);
-    return;
-  }
 
   size = a->GetSize();
   // Enlarge buffer if it can't contain max packet size

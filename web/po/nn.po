@@ -202,6 +202,9 @@ msgstr "Invitasjonslenkje"
 msgid "Join my Warmux game"
 msgstr "Bli med i Warmux-spelet mitt"
 
+msgid "Join the match"
+msgstr "Bli med i kampen"
+
 msgid "Jump, high jump and back jump"
 msgstr "Hopp, hopp høgt og hopp baklengs"
 
@@ -448,6 +451,9 @@ msgstr "Ja"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Du vart røysta ut. Ikkje ta det ille opp!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Laga dine deler gjennomsnittet av figurar og helse for laga i spelet."
 
 msgid "characters"
 msgstr "spelarar"

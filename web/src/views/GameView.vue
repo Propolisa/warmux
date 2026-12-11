@@ -18,6 +18,7 @@ import WorldOverlay from '../hud/WorldOverlay.vue'
 import AwayBanner from '../components/AwayBanner.vue'
 import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
+import JoinPanel from '../components/JoinPanel.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
@@ -154,14 +155,16 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     </div>
     <!-- Top centre, over the game and the lobby, not in their way: who is away
          (the host dropped: it may come back; the player may not wait), who
-         left, a vote to kick. -->
-    <div class="notices">
+         left, a vote to kick, the offer to join. The world's labels and
+         messages keep clear of them. -->
+    <div class="notices" data-label-avoid>
       <AwayBanner @quit="leaveLobby" />
-      <div v-if="leftNotice.length && !game.hostAway && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box" role="alert">
+      <div v-if="leftNotice.length && !game.hostAway && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
         <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
       </div>
       <VotePrompt v-if="game.network" />
+      <JoinPanel v-if="game.network && game.phase === 'playing'" />
     </div>
     <PlayersMenu v-if="game.network && game.phase === 'playing'" />
 
@@ -271,9 +274,13 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   position: fixed; z-index: calc(var(--z-overlay) + 2); top: calc(var(--safe-t) + 8px); left: 50%; translate: -50% 0;
   display: flex; flex-direction: column; align-items: center; gap: var(--margin); pointer-events: none; width: max-content; max-width: 92vw;
 }
+/* Portrait: under the pause and Players buttons, which they would cover, and the players' list when open. */
+@media (orientation: portrait) {
+  .notices { top: max(calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))), var(--players-bottom, 0px) + var(--margin)); }
+}
 .left-notice {
   display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--gap);
-  font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow);
+  font-size: var(--f-medium); font-weight: var(--bold);
 }
 .left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */

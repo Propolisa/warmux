@@ -202,6 +202,9 @@ msgstr "Uitnodigingslink"
 msgid "Join my Warmux game"
 msgstr "Speel mee in mijn Warmux-spel"
 
+msgid "Join the match"
+msgstr "Meedoen aan de wedstrijd"
+
 msgid "Jump, high jump and back jump"
 msgstr "Sprong, hoge sprong en achterwaartse sprong"
 
@@ -448,6 +451,9 @@ msgstr "Ja"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Je bent weggestemd. Niets persoonlijks!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Je teams delen het gemiddelde aantal figuren en de gemiddelde gezondheid van de teams in het spel."
 
 msgid "characters"
 msgstr "karakters"

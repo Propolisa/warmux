@@ -202,6 +202,9 @@ msgstr "Kevren galow"
 msgid "Join my Warmux game"
 msgstr "Junyewgh ow gwari Warmux"
 
+msgid "Join the match"
+msgstr "Junya an kesstrif"
+
 msgid "Jump, high jump and back jump"
 msgstr "Lamm, lamm yn uhel ha lamm war-dhelergh"
 
@@ -448,6 +451,9 @@ msgstr "Ya"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Ty re beu pellhes gans pysadow. Heb sorr!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Dha bagasow a rann an mayn a wariwyon ha yeghes an bagasow y'n gwari."
 
 msgid "characters"
 msgstr "persons"

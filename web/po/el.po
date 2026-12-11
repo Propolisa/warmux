@@ -202,6 +202,9 @@ msgstr "Σύνδεσμος πρόσκλησης"
 msgid "Join my Warmux game"
 msgstr "Έλα στο παιχνίδι μου στο Warmux"
 
+msgid "Join the match"
+msgstr "Μπες στον αγώνα"
+
 msgid "Jump, high jump and back jump"
 msgstr "Άλμα, ψηλό άλμα και άλμα προς τα πίσω"
 
@@ -448,6 +451,9 @@ msgstr "Ναι"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Αποβλήθηκες με ψηφοφορία. Χωρίς παρεξήγηση!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Οι ομάδες σου μοιράζονται τον μέσο όρο χαρακτήρων και υγείας των ομάδων στο παιχνίδι."
 
 msgid "characters"
 msgstr "χαρακτήρες"

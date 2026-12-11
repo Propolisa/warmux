@@ -74,6 +74,9 @@ public:
   void UnloadGamingData();
   void Clear() { selection.clear(); playing_list.clear(); }
   void RandomizeFirstPlayer();
+  // A team joining the running game (network/join.h), in play: its group is
+  // new, so last in the turn order; its first turn comes with the rotation.
+  void JoinGroup(Team* team);
 
   // Add a new team to playing, and change active team
   void AddTeam(const ConfigTeam& the_team_cfg, bool is_local, bool generate_error = true);

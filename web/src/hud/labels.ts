@@ -8,8 +8,9 @@
 export interface Rect { top: number; bottom: number; left: number; right: number }
 
 /** How far down (CSS px) a label must move to stay readable, or null to fade
- *  it out (its character is behind a control). `head`: its head's top, `top`
- *  .. `bottom`, `left` .. `right`: the label's box, in page px. */
+ *  it out (its character is behind a control). `head`: its head's top
+ *  (Infinity: never behind one), `top` .. `bottom`, `left` .. `right`: the
+ *  label's box, in page px. */
 export function labelShift(head: number, top: number, bottom: number, left: number, right: number, safe: number, rects: Rect[]): number | null {
   let dy = 0
   const min = safe + 2

@@ -44,6 +44,7 @@
 #include "interface/game_msg.h"
 #include "network/away.h"
 #include "network/seat.h"
+#include "network/join.h"
 #include "network/chat.h"
 #include "network/network.h"
 #include "map/camera.h"
@@ -1344,6 +1345,8 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_GAME_JOIN_RUNNING, "GAME_join_running", &Seat::Received);
   ah->Register(Action::ACTION_PLAYER_SEAT, "PLAYER_seat", &Away::Reseated);
   ah->Register(Action::ACTION_GAME_JOINED, "GAME_joined", &Seat::Caught);
+  ah->Register(Action::ACTION_GAME_JOIN_ASK, "GAME_join_ask", &Join::Asked);
+  ah->Register(Action::ACTION_GAME_JOIN_TEAMS, "GAME_join_teams", &Join::Framed);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

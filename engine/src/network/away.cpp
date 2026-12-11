@@ -101,6 +101,13 @@ template <typename F> void EachPlayer(F f)
   Net()->UnlockRemoteHosts();
 }
 
+bool Present(uint player)
+{
+  bool found = false;
+  EachPlayer([&](const Player& p) { return found = p.GetId() == player; });
+  return found;
+}
+
 std::list<std::string> TeamsOf(uint player)
 {
   std::map<uint, Entry>::const_iterator it = away.find(player);
@@ -213,7 +220,7 @@ void RoomStatus()
 
 // The page's banner: `away` {wait, timeout (ms, 0: none), players: [{id,
 // name, team, for (ms away), out (its teams sit out), ai (the AI plays them),
-// left}]}, on every change.
+// left}]}, on every change; one with no teams (watching) is no news.
 void Report()
 {
   RoomStatus();
@@ -221,6 +228,8 @@ void Report()
   std::string players;
   for (const std::pair<const uint, Entry>& a : away) {
     const Entry& e = a.second;
+    if (TeamsOf(a.first).empty())
+      continue;
     std::string name = e.name, team = e.teams.empty() ? "" : e.teams.front();
     EachPlayer([&](const Player& p) {
       if (p.GetId() != a.first) return false;
@@ -248,6 +257,8 @@ void Apply(uint player, bool is_away, bool self, int stand_in)
   if (stand_in >= 0)
     choice[player] = stand_in;
   std::map<uint, Entry>::iterator it = away.find(player);
+  if (is_away && it == away.end() && !Present(player))
+    return; // news of one already gone (Forget)
   if (is_away) {
     Entry& e = away[player];
     if (it == away.end() || e.back)

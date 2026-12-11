@@ -42,6 +42,7 @@ class JetPack : public Weapon
     void Reset();
 
     virtual void StartShooting();
+    bool IsActive() const { return active; } // switched on (a tank in use)
     virtual void StopShooting() {};
 
     virtual bool IsPreventingLRMovement();

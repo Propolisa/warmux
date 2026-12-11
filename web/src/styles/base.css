@@ -52,6 +52,12 @@ button { cursor: pointer; touch-action: manipulation; }
   border: var(--border) solid var(--c-box-border);
   padding: var(--margin);
 }
+/* A box over the match (who is away, a vote, the join offer, the players):
+   opaque, light text, so the world's labels and messages never show through. */
+.wx-panel {
+  --c-text: var(--c-text-light); --c-text-hover: var(--c-text-light);
+  background: var(--c-box-border); color: var(--c-text); text-shadow: var(--text-shadow);
+}
 
 /* Label (gui/label.cpp): dark gray Ubuntu; .bold = Font::FONT_BOLD */
 .bold { font-weight: var(--bold); }

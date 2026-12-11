@@ -44,7 +44,7 @@ watch(() => vote.current, (v) => v || (vote.focused = false))
 </script>
 
 <template>
-  <section v-if="shown && target" class="vote wx-box" :class="{ result: !vote.current }" role="status" :data-pad-scope="vote.focused ? '' : undefined"
+  <section v-if="shown && target" class="vote wx-box wx-panel" :class="{ result: !vote.current }" role="status" :data-pad-scope="vote.focused ? '' : undefined"
            :aria-label="t('Kick %s?', target.name)">
     <img v-if="flag" class="flag" :src="flag" alt="" />
     <template v-if="vote.current">
@@ -70,7 +70,6 @@ watch(() => vote.current, (v) => v || (vote.focused = false))
 <style scoped>
 .vote {
   position: relative; display: flex; align-items: center; gap: var(--gap); pointer-events: auto; max-width: min(92vw, 34em);
-  background: rgb(59 88 129 / 0.94); color: var(--c-text-light); text-shadow: var(--text-shadow);
   animation: pop var(--dur-2) var(--ease);
 }
 .flag { width: calc(40 * var(--px)); height: calc(40 * var(--px)); object-fit: contain; flex: none; }

@@ -202,6 +202,9 @@ msgstr "Odkaz s pozvánkou"
 msgid "Join my Warmux game"
 msgstr "Přidej se k mé hře Warmux"
 
+msgid "Join the match"
+msgstr "Připojit se k zápasu"
+
 msgid "Jump, high jump and back jump"
 msgstr "Skok, vysoký skok a skok vzad"
 
@@ -448,6 +451,9 @@ msgstr "Ano"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Byl jsi vyhlasován ze hry. Bez urážky!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Tvé týmy si dělí průměrný počet postav a zdraví týmů ve hře."
 
 msgid "characters"
 msgstr "postavy"

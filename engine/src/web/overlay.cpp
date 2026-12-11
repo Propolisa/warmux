@@ -15,6 +15,7 @@
 #include "game/game.h"
 #include "game/game_time.h"
 #include "graphic/surface.h"
+#include "graphic/text.h"
 #include "include/app.h"
 #include "graphic/video.h"
 #include "interface/game_msg.h"
@@ -75,7 +76,8 @@ void web::OverlayReset()
 
 static const uint AUTHOR_INFO_TIME = 5000; // map.cpp: how long the map's author shows
 
-// {messages: [{text, color, time}], author: [line, line] | null,
+// {messages: [{text, color, time}], chat: [{text, color}] (network chat and
+//  news, Chat::Show), author: [line, line] | null,
 //  help: {id, text} | null, fps: "12.3 fps" | null, waiting: text | null,
 //  minimap: shown, water: color | null}
 static std::string OverlayState()
@@ -84,6 +86,9 @@ static std::string OverlayState()
   for (const Message* m : GameMessages::GetInstance()->GetList())
     messages += std::string(messages.empty() ? "" : ",") + "{\"text\":" + Quote(m->GetText())
               + ",\"color\":" + Quote(Hex(m->GetColor())) + ",\"time\":" + std::to_string(const_cast<Message*>(m)->get_time()) + "}";
+  std::string chat;
+  for (const Text* line : Game::GetInstance()->chatsession.Lines().list)
+    chat += std::string(chat.empty() ? "" : ",") + "{\"text\":" + Quote(line->GetText()) + ",\"color\":" + Quote(Hex(line->GetColor())) + "}";
   std::string author = "null";
   if (GameTime::GetInstance()->Read() <= AUTHOR_INFO_TIME) {
     InfoMapBasicAccessor* basic = ActiveMap()->LoadBasicInfo();
@@ -100,7 +105,7 @@ static std::string OverlayState()
   snprintf(fps, sizeof fps, _("%.1f fps"), average);
   const std::string& waiting = Game::GetInstance()->GetWaitingText();
   const Water& water = GetWorld().water;
-  return "{\"messages\":[" + messages + "],\"author\":" + author + ",\"help\":" + tip
+  return "{\"messages\":[" + messages + "],\"chat\":[" + chat + "],\"author\":" + author + ",\"help\":" + tip
        + ",\"fps\":" + (average < 0 ? std::string("null") : Quote(fps))
        + ",\"waiting\":" + (waiting.empty() ? std::string("null") : Quote(waiting))
        + ",\"minimap\":" + (hud->IsMinimapDisplayed() ? "true" : "false")

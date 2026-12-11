@@ -231,6 +231,13 @@ void TeamsList::RandomizeFirstPlayer()
   }
 }
 
+void TeamsList::JoinGroup(Team* team)
+{
+  TeamGroup& group = groups[team->GetGroup()];
+  group.push_back(team);
+  group.active_team = group.end() - 1; // the next of it is its first
+}
+
 //-----------------------------------------------------------------------------
 
 void TeamsList::UnloadGamingData()

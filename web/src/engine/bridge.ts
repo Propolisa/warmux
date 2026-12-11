@@ -124,6 +124,8 @@ export interface EngineEvents {
   'peer-left': { name: string }
   /** The match's players, on change (they leave and come back). */
   players: { players: LobbyPlayer[] }
+  /** How many teams this newcomer may join the running match with, on change (0: none). */
+  join: { max: number }
   /** Who is away from the network game, on change (an empty list once nobody is). */
   away: Away
   /** A ballot of a vote to kick a player out, ours included. */
@@ -162,11 +164,13 @@ export interface EngineEvents {
 /** Interface::DrawReplayInfo: `toolbar` shown (else the normal bar), paused,
  *  speed 1-8, `progress` 0-1 of the replay's duration. */
 export interface ReplayState { toolbar: boolean; paused: boolean; speed: number; progress: number }
-/** web/overlay.cpp: game messages (`time`: when, ms of game time), the map's
- *  author (two lines, at the start), the weapon help, the fps counter, the
- *  network wait, whether the minimap shows, and the water's color. */
+/** web/overlay.cpp: game messages (`time`: when, ms of game time), the
+ *  network chat's lines, the map's author (two lines, at the start), the
+ *  weapon help, the fps counter, the network wait, whether the minimap
+ *  shows, and the water's color. */
 export interface Overlay {
   messages: { text: string; color: string; time: number }[]
+  chat: { text: string; color: string }[]
   author: [string, string] | null
   help: { id: string; text: string } | null
   fps: string | null; waiting: string | null; minimap: boolean; water: string | null
@@ -222,6 +226,7 @@ export type Command =
   | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules']; room?: RoomOptions } | { type: 'map-ready'; id: string }
   // A vote to kick a player out (any time online): start one, vote, or (the host) tell its result.
   | { type: 'vote'; kind: Ballot['kind']; target: number }
+  | { type: 'join'; count: number }
   // Our own choice: the AI plays for us while we are away from a network game (unless the room's `ai` decides).
   | { type: 'stand-in'; on: boolean }
 
@@ -300,7 +305,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   const tick = (d: Float32Array) => {
     const now = performance.now()
     frameSize = [d[0], d[1]]
-    const next = policy?.frame(now - last)
+    const next = page.hidden ? null : policy?.frame(now - last) // (a hidden page's frames are its timers', not its renderer's)
     last = now
     if (next != null) apply(next)
     else if (policy?.level === 0 && economy === 1) apply(0) // the frame's size is known now
@@ -396,6 +401,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       if (audio?.state === 'running') { suspended = true; audio.suspend() }
     },
     show() {
+      last = performance.now() // (the time away: no frame)
       if (suspended) module.SDL2?.audioContext?.resume()
       suspended = false
       if (take()) resized()

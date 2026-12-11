@@ -49,8 +49,9 @@ class Chat
 public:
   Chat();
   ~Chat();
-  void Show();
+  void Show(bool draw = true); // draw: false when the page shows the lines (web/overlay.cpp)
   void ShowInput();
+  const TextList& Lines() const { return chat; }
   bool CheckInput() const { return check_input; }
   void Clear() { chat.Clear(); }
   void NewMessage(const std::string& msg, const Color& color);

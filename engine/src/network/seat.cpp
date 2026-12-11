@@ -10,6 +10,7 @@
  *****************************************************************************/
 
 #include <map>
+#include <set>
 #include <WARMUX_action.h>
 #include <WARMUX_distant_cpu.h>
 #include <WARMUX_player.h>
@@ -19,6 +20,7 @@
 #include "include/action_handler.h"
 #include "map/maps_list.h"
 #include "network/away.h"
+#include "network/join.h"
 #include "network/network.h"
 #include "network/randomsync.h"
 #include "replay/replay.h"
@@ -32,8 +34,10 @@ const uint CHUNK = 60000;     // history bytes per action (a string holds 64 KiB
 
 std::string mine;                    // this player's token
 std::map<uint, std::string> tokens;  // the host: every connected player's
+std::set<std::string> kicked;        // the host: those voted out
 std::string history;                 // a joiner: received so far
 bool joining = false;
+bool catching_up = false;
 
 void PushPlayer(Action& a, const Player& p)
 {
@@ -84,7 +88,7 @@ void Setup(Action* a)
 }
 
 // The history first, then what came since; the lobby starts the game.
-void Join(DistantComputer* host)
+void RunHistory(DistantComputer* host)
 {
   std::list<Action*> actions;
   bool ok = Replay::Restore(history, actions);
@@ -99,6 +103,7 @@ void Join(DistantComputer* host)
   actions.push_back(new Action(Action::ACTION_GAME_JOINED));
   ActionHandler::GetInstance()->QueueFirst(actions);
   joining = true;
+  catching_up = true;
   Network::GetInstance()->SetState(WNet::NETWORK_PLAYING);
 }
 
@@ -125,13 +130,25 @@ bool Seat::Taken(uint player) { return tokens.count(player); }
 
 bool Seat::Admits(const std::string& token, uint& left)
 {
-  return GameIsRunning() && Away::LeftWith(token, left);
+  if (!GameIsRunning() || kicked.count(token))
+    return false;
+  if (!Away::LeftWith(token, left))
+    left = NEWCOMER;
+  return true;
+}
+
+void Seat::Kicked(uint player)
+{
+  std::string token = Of(player);
+  if (!token.empty())
+    kicked.insert(token);
 }
 
 void Seat::Welcome(DistantComputer* client, uint player, uint left)
 {
   Network* net = Network::GetInstance();
-  Away::Reseat(player, left);
+  if (left != NEWCOMER)
+    Away::Reseat(player, left);
 
   Action map(Action::ACTION_GAME_SET_MAP);
   MapsList::GetInstance()->FillActionMenuSetMap(map);
@@ -141,7 +158,10 @@ void Seat::Welcome(DistantComputer* client, uint player, uint left)
   setup.Push(int(SETUP));
   setup.Push(int(Replay::GetConstInstance()->GetSeed()));
   Away::PushRules(setup);
-  const std::vector<Team*>& teams = GetTeamsList().playing_list;
+  std::vector<const Team*> teams; // as the game started: those who joined since come in by its history
+  for (const Team* team : GetTeamsList().playing_list)
+    if (!Join::Added(team->GetId()))
+      teams.push_back(team);
   setup.Push(int(teams.size()));
   for (const Team* team : teams) {
     ConfigTeam t = team->GetConfig();
@@ -183,11 +203,17 @@ void Seat::Received(Action* a)
   switch (a->PopInt()) {
   case SETUP: Setup(a); break;
   case HISTORY: history += a->PopString(); break;
-  case END: Join(a->GetCreator()); break;
+  case END: RunHistory(a->GetCreator()); break;
   }
 }
 
-void Seat::Caught(Action*) { Away::Joined(); }
+void Seat::Caught(Action*)
+{
+  catching_up = false;
+  Away::Joined();
+}
+
+bool Seat::CatchingUp() { return catching_up; }
 
 bool Seat::Joining() { return joining; }
 
