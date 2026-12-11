@@ -810,6 +810,152 @@ played without, a vote kick won on a tie), or another with `RELAY=`
 joins a host with WebRTC blocked over a relay that carries no data: the guest
 is told why, never left in a lobby without its host.
 
+### Unlimited-time matches
+
+Goal: a match that never has to end because someone went offline. Any
+player, the host included, may leave between turns (or during one), for as
+long as they like, and come back to the same match; the computer plays for
+them if the room or they say so; newcomers may join a running match on fair
+terms. Status of each part is at the end of this section.
+
+**Words.** A player is *present* when its page runs the game loop and the
+frames say it is in; *away* when its page is hidden or paused (`self`, it
+said so after flushing its last frames) or its link went silent (not
+`self`); *left* when its link closed. The *succession order* of devices is
+the game master first, then every other device by ascending engine player id
+(`NextPlayerId` hands them out in join order), which is the relay's heir
+order (earliest joined) too: one order for the host's heir and for the
+*runner*, so they never disagree. The runner is the first device in that
+order that is present (an away device's game loop does not run: see
+`CheckInactive`, so it cannot play for anyone).
+
+**Who plays an away player's turn** (`Away::StandsIn`, `Waited`, `Drive`).
+`room.ai` is the host's room option "The AI plays for away players";
+`player.ai` is each player's own "The AI plays for me when I am away" (page
+setting, `settings.aiStandIn`), which travels to every peer with its away
+news (`ACTION_ANNOUNCE_PAUSE` {player, away, self, ai}) and once when a game
+starts. `wait` and `timeout` are the room's existing options. `GRACE` is
+10 s: long enough for a look at the pause menu, short enough not to stall
+the others.
+
+| room.ai | player.ai | wait | the game waits for them (holds every frame) | then their teams |
+|---------|-----------|------|----------------------------------------------|------------------|
+| on      | any       | on   | `GRACE`, or `timeout` if shorter             | are played by the AI (runner) |
+| on      | any       | off  | not at all                                   | are played by the AI (runner) |
+| off     | on        | on   | `GRACE`, or `timeout` if shorter             | are played by the AI (runner) |
+| off     | on        | off  | not at all                                   | are played by the AI (runner) |
+| off     | off       | on   | `timeout` (unlimited when 0)                 | sit out (turns skipped) |
+| off     | off       | off  | not at all                                   | sit out (turns skipped) |
+
+Exactly one row applies, read from the state the turn master has when it
+writes its next frame; its decision then rides that frame
+(`ACTION_PLAYER_AWAY` {player, SITS_OUT | STANDS_IN | BACK, teams}), so every
+peer switches at the same frame. A player whose link only went silent
+(not `self`) is held at most until its link is dropped (30 s, Liveness),
+never played for: its last frames may still be on their way. Once dropped it
+has *left*: the same table decides, its teams are kept and played by the AI
+when either setting is on (frame `STANDS_IN` sent instead of
+`ACTION_GAME_ABANDON_TEAM`), and otherwise abandoned as before.
+
+**Where the AI runs, and why there.** The AI runs on one device, the runner,
+as the turn master: it plays the away team through `ActionHandler::NewAction`
+like a human, and its frames go out as usual. Seeding the AI identically on
+every peer would make every device think in lockstep: each would need the
+AI's whole internal state (its memory, its own xorshift, its planner slices)
+to be identical at all times, a peer that catches up or joins would have to
+rebuild it, and replays would need it too. The frames already carry the
+result to everyone, replays included, so nothing new has to agree. The AI's
+brain is created on the runner when it starts driving a stand-in turn
+(`Team::StandIn`), and dropped when the player is back.
+
+**AI runner succession.** The runner drives the active team when its owner
+is away `self` (or left with a stand-in) and it has executed every frame it
+received (`GetQueuedFrames() == 0`: the owner flushed its last frames before
+its news). A runner that goes away flushes its frames and stops; the next
+present device in the succession order, having heard that and executed
+those frames, takes the turn over from that frame boundary and plans again
+from there (no half-sent frames are replayed: the AI plays from the state
+the frames left, deterministically for every peer, as they all execute the
+same frames). Coming back is frame-bound: a returning device is present
+again only once the frame `BACK` for it executes, at which frame the device
+that wrote it stops driving and the earlier one in the order starts, so two
+devices never drive at once.
+
+**Edge cases.**
+
+| case | resolution |
+|------|------------|
+| away during their own turn | Waited for per the table (the turn's clock stops with the frames); then the AI finishes that turn from the current frame, or the turn ends (sits out). |
+| away between turns | Nothing happens until one of their teams is due: with a stand-in the AI plays it after what is left of the wait; else the game waits, then skips it. |
+| back during an AI turn | The AI finishes the turn: the turn master holds the `BACK` frame while one of their teams plays a stand-in turn, and sends it once another team plays; the human plays the next one. |
+| back while waited for | `BACK` at once: they play their own turn where it stood. |
+| back after sitting out | `BACK` at the next frame; skipped turns are not given back. |
+| host away (paused, hidden) | Its page still forwards frames (`CheckInactive` polls the network); the runner moves to the next present device; its own teams follow the table like anyone's. |
+| host left or dropped for good | The relay migrates the room (heir: earliest joined). Today the match then ends with its results; the planned continuation is below. |
+| AI runner away mid-turn | Its last frames are flushed before its news; the next present device takes over from the last frame everyone executed and plans again. |
+| AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
+| AI runner's link drops (silent) | Held up to 30 s like any silent link (its frames may be in flight), then it has left; the next present device takes over. |
+| everyone away | No device runs the game loop, so nothing is played and nobody's clock runs: the match pauses; the first one back resumes it (with stand-ins, playing the others' turns). |
+| everyone left (all devices offline) | Planned: the match pauses in durable room state until someone returns (below). Today the room ends. |
+| the last human leaves, AI teams remain | The game master's AI teams keep playing only while a device runs; a match with no human left ends with its results (nobody to watch or resume it). |
+| vote kick against a stand-in | The vote is between present players (`vote.ts` already excludes the target); `kicked` is heard by every engine (`ACTION_VOTE`), so the kicked player's teams are abandoned when its link closes, never kept for the AI. |
+| settings changed mid-game | `room.*` is the lobby's and only changes there (the Game tab is not shown in a match). `player.ai` may change in the pause menu: it travels at once and applies from the next decision of the turn master; an ongoing stand-in turn or sit-out is not undone by it, only the next. |
+| timeout racing a reconnect | The turn master decides in its frame stream: whichever news it has when it writes the frame wins, and every peer sees the same frame. A `BACK` arriving after `SITS_OUT` simply brings them back the frame after. |
+| two players back at once | Each gets its own `BACK`, in the turn master's order (`away` map, by player id) in the same or consecutive frames; nothing depends on their order. |
+| the same player away twice in one turn | The away entry restarts its clock only once it was let back by frame; news in between are merged. |
+| join during someone's turn | Applied by frame at the next turn boundary (planned, below). |
+| join while the host migrates | Refused: the relay answers 503 "changing hosts" during migration (as today); the page retries once the room is hosted again. |
+
+**Join a running match (planned).** A newcomer joins as a spectator first:
+the host accepts it during the game, sends the game's setup and its replay so
+far (every peer records one: `Replay` buffer, frame-bound actions from the
+seed on), and keeps forwarding live frames after it; the newcomer replays at
+catch-up speed (the spectator catch-up) until it is live. It then picks
+`k` teams; its request reaches the turn master, which applies it with a
+frame-bound `ACTION_GAME_JOIN_TEAMS` at the first frame of the next turn
+(never mid-turn), so every peer builds the same teams from the same state:
+
+* *Characters*: `n` = the mean living-character count of the living teams,
+  rounded half up, at least 1; `k` is capped at `n`.
+* *Health*: each living team's living characters' energies, sorted from
+  highest, are resampled to `n` ranks (rank `r` reads the sorted list at
+  position `(r - 1)(m - 1)/(n - 1)`, linearly interpolated, `m` its count);
+  rank `r` gets the mean over teams, rounded half up, at least 1.
+* *Several teams*: one player gets one averaged share, split: rank `r` goes
+  to team `(r - 1) mod k`, so the strongest ranks spread evenly. All `k`
+  teams form one new alliance (group), so they share one turn per round
+  like any alliance. Giving each team a full share would give that player
+  `k` times the health and characters of anyone else.
+* *Spawn and first turn*: characters are placed as at a game start
+  (`PutRandomly`, `RandomSync`: the same spot on every peer); the new group
+  is appended to the turn order and first plays when the rotation reaches
+  it; it gets the mode's starting ammo plus the weapons already released.
+
+**Returning after leaving (planned).** A player's first join gives it a seat
+token (kept by its page per room); a returning player presents it, gets its
+kept teams back by frame (`BACK` with its new player id), and never a second
+seat. Names are not identities: a duplicate name is told apart in the lobby
+(`Player::UpdateNickname`), the token decides. A version mismatch is refused
+as any join is (the room's `version`), and told so.
+
+**Host continuation (planned).** Every peer runs the same frames, so the heir
+already holds the match: it hosts the room again (relay migration) and stays
+in the game instead of ending it; the others rejoin and say how many frames
+they executed; whoever is ahead (only the turn master can be, with frames it
+sent that the old host never forwarded) sends the tail, from its replay
+buffer, to everyone, and play goes on. If every device is offline, the pages
+keep the match's replay (saved at each turn's end), the room stays listed
+on the Durable Object as paused (`players` online of `seats`, a few storage
+writes per change, no duration while hibernating: within the free-plan
+budget above), and the first one back hosts it again from its replay.
+
+**Room list.** For a running match the list should show it as running,
+joinable while a team slot is free, and how many are online of how many seats
+(planned: the host reports `{running, seats}` with a status frame on its
+relay socket).
+
+**Status.** Design only so far; each part says what is built as it lands.
+
 ## Computer opponent (`engine/src/ai/`)
 
 The AI runs only on the machine that owns its team and acts through

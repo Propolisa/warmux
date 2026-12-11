@@ -9,7 +9,7 @@
 //           meshes first, writing depth, then the rest in order (`alphaIndex`),
 //           testing it
 //   front   the scene in front of it (objects, labels, water), alike, its depth
-//           cleared first: over all of the ground, its 3D parts too (but for
+//           cleared first if the ground has 3D parts: over them too (but for
 //           those wholly in front of the play plane: drawn here, hiding what
 //           is behind them; layer3d/)
 //   [glow]
@@ -251,7 +251,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   const shapes = renderTask('shapes', clearLayer, true)
   const back = renderTask('back', clearTask('clear', backbufferColorTextureHandle, backbufferDepthStencilTextureHandle, new Color4(0, 0, 0, 1)), true)
   back.dependencies = new Set([shapes.outputTexture]) // the ground samples the shapes' layer
-  const front = renderTask('front', clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null), true)
+  const clearDepth = clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null)
+  const front = renderTask('front', clearDepth, true)
   // ?debug=glow: Babylon's glow layer over the scene (its meshes glowing in their own colours)
   let glowing: ((meshes: Mesh[]) => void) | null = null, beforeScreen = front.outputTexture
   if (debug === 'glow') {
@@ -279,7 +280,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   // The map's 3D parts: the layer3d module loaded with the first map that has
   // some; the ground's, drawn in place of its 2D ground once made (behind the
   // play plane and across it with the ground, in front of it with the objects).
-  let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN
+  let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN, drawn3d = false
   const layer3d = module && {
     ground(ground: number, width: number, height: number, x: number, y: number) {
       if (ground === serial) return // (sent again: the same ground)
@@ -294,6 +295,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     draw(m: number[], depth: number) {
       if (!parts?.meshes.plane.length) return false
       parts.place({ name: 'ground', m }, (2 * depth - 1) * DEPTH)
+      drawn3d = true
       lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
       return true
@@ -327,6 +329,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       const [w, h] = [Math.round(frame[0] * zoom), Math.round(frame[1] * zoom)]
       camera.viewport = new Viewport(Math.floor((size[0] - w) / 2) / size[0], Math.floor((size[1] - h) / 2) / size[1], w / size[0], h / size[1])
       used.clear()
+      drawn3d = false
       for (const k of Object.keys(lists) as (keyof typeof lists)[]) lists[k] = [] // (fresh: Babylon watches the arrays it renders)
       return true
     },
@@ -403,6 +406,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       if (changed && scene._activeMeshesFrozen) scene.unfreezeActiveMeshes()
       else if (!changed && !scene._activeMeshesFrozen) scene.freezeActiveMeshes()
       clearLayer.disabled = shapes.disabled = !lists.shapes.length // (no generated ground)
+      clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
       glowing?.(lists.front)
       scene.render()
     },
