@@ -32,7 +32,7 @@ function extract () {
   for (let use; (use = svg.querySelector('use'));) {
     const ref = document.getElementById((use.getAttribute('href') || use.getAttribute('xlink:href') || '#').slice(1))
     const g = document.createElementNS(NS, 'g')
-    for (const a of use.attributes) if (!/^(x|y|width|height|href|xlink:href|id)$/.test(a.name)) g.setAttribute(a.name, a.value)
+    for (const a of use.attributes) if (!/^(x|y|width|height|href|xlink:href)$/.test(a.name)) g.setAttribute(a.name, a.value)  // its id too: a <use> of this <use>
     g.setAttribute('transform', `${use.getAttribute('transform') || ''} translate(${use.x.baseVal.value} ${use.y.baseVal.value})`)
     if (ref && !ref.contains(use)) {
       const copy = ref.cloneNode(true)
