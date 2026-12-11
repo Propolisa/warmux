@@ -26,6 +26,7 @@
 #include "ai/ai_command.h"
 #include "character/character.h"
 #include "game/game.h"
+#include "game/game_mode.h"
 #include "game/game_time.h"
 #include "include/action_handler.h"
 #include "object/objects_list.h"
@@ -322,7 +323,8 @@ bool WalkToCommand::Execute()
     direction = (target_x > x) ? DIRECTION_RIGHT : DIRECTION_LEFT;
     StartMovingCommand(direction, false).Execute();
     started = true;
-    deadline = now + 8000;
+    // The walk's own time (one pixel per walking_pause ms), with room for slopes.
+    deadline = now + 2000 + uint(std::abs(x - int(target_x))) * GameMode::GetInstance()->character.walking_pause * 3 / 2;
     progress_time = now;
     last_x = x;
     return false;

@@ -153,6 +153,8 @@ void Game::InitEverything()
 
   std::cout << "o " << _("Initialisation") << std::endl;
   GameTime::GetInstance()->Reset();
+  if (!Replay::GetConstInstance()->IsPlaying())
+    ActionHandler::GetInstance()->DropFrames(); // the last game's
 
   // initialize gaming data
   Replay *replay = Replay::GetInstance();

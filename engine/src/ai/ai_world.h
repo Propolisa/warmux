@@ -20,6 +20,7 @@
 
 #include <cmath>
 #include <string>
+#include <algorithm>
 #include <vector>
 #include "ai/ai_memory.h"
 #include "ai/ai_personality.h"
@@ -159,6 +160,7 @@ struct Thing {
   // (mines let them through).
   Vec lo{-8, -8}, hi{8, 8};
   float mass = 100;
+  float trigger = 40;       // a mine: a fighter's centre this near sets it off (detection_range)
   bool Blocks() const { return kind == BARREL || kind == WEAPON_CRATE || kind == MEDKIT; }
 };
 
@@ -213,11 +215,19 @@ struct World {
   float safe_fall = 15, fall_damage = 2;
   Ballistics fighter_body; // how a character flies when blasted
   // The jumps (Character::Jump, HighJump, BackJump): strength (m/s) and angle (rad, facing right).
-  float retreat_time = 3;  // s to move after a shot (duration_move_player)
+  // Time (GameMode, the turn's timer): a turn, the move after a shot
+  // (duration_move_player), and what is left of this turn as it was read.
+  float turn_ms = 60000, after_fire_ms = 3000, time_left_ms = 60000;
   float walk_speed = 66;   // px/s on foot (one pixel per walking_pause ms)
+  // How far a walk gets in `ms`, most of the way (slopes, the odd stop).
+  float WalkReach(float ms) const { return std::max(0.f, 0.8f * walk_speed * ms / 1000); }
+  // Time to move before a shot: what is left less choosing, aiming and charging it.
+  float MoveMs() const { return std::max(0.f, time_left_ms - 6000); }
+  // Time to move when nothing follows (the turn ends there): what is left less a margin.
+  float LastMoveMs() const { return std::max(0.f, time_left_ms - 2500); }
   struct JumpSpec { float strength, angle; } jumps[3] = { { 8, -1.0472f }, { 11, -1.3963f }, { 9, -1.7453f } };
   int turn = 0;
-  int max_energy = 200;
+  int start_energy = 100, max_energy = 200;
   // The ground. Mutable so a what-if (a crater, a girder) can be laid over it
   // for the length of a simulation (see Dug).
   mutable const Terrain* terrain = nullptr;

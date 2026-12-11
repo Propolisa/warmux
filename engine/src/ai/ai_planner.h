@@ -44,6 +44,7 @@ struct Skill {
   float blunder;      // chance to play one of the next best plans instead
   int actors;         // how many teammates it considers to play (when it may choose)
   bool setups;        // plans over several turns (teleport, dig, girders...)
+  float turn_share;   // of each turn's time it plays (the rest it leaves unused)
 };
 const Skill& SkillFor(const std::string& ai_name);
 
@@ -172,6 +173,8 @@ float Peril(const World& world, const Fighter& me, Vec at);
 // Walking from where `me` is to `to`: the mines it would walk over (their damage),
 // and the fall off the largest `drop` (px) on the way.
 float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);
+// A jetpack flight's time (ms) over `px` on its fuel; 1e9 out of its reach.
+float JetpackMs(const World& world, float px);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);

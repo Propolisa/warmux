@@ -25,6 +25,7 @@ static const float kShotWorth = 30;    // a clear shot next turn, in damage
 static const float kMinGain = 2;       // a move must gain this much to beat staying
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
 static const float kCloser = 0.01f;    // per px nearer the target
+static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
 static const float kPi = 3.14159265f;
 const float kSwingClearance = 24;      // px under the feet a swing starts with (SwingToCommand climbs to it)
@@ -128,7 +129,7 @@ void Planner::Reach(int who, int part)
 
   // Walking, either way (with a parachute for a big drop).
   if (part == WALKS) {
-    for (float dx = 40; dx <= 480; dx += 40)
+    for (float dx = 40; dx <= world.WalkReach(world.MoveMs()); dx += std::max(40.f, dx / 4)) // finer near
       for (float dir : { -1.f, 1.f }) {
         Vec end;
         float drop;
@@ -146,7 +147,7 @@ void Planner::Reach(int who, int part)
   }
 
   // A rope swing: hooked overhead, pumped, let go where the flight lands well.
-  if (part == ROPE_SWING && Usable(GRAPPLE)) {
+  if (part == ROPE_SWING && Usable(GRAPPLE) && world.MoveMs() >= kSwingMs) {
     const ToolSpec& spec = world.tools[GRAPPLE];
     for (bool right : { true, false })
       for (float deg : { -80.f, -65.f, -50.f }) {
@@ -162,7 +163,7 @@ void Planner::Reach(int who, int part)
             p.tool = GRAPPLE;
             p.tactic = "reach-rope";
             p.ends_turn = false;
-            p.Select(GRAPPLE).Face(right).Aim(angle).SwingTo(spot, push, 7000);
+            p.Select(GRAPPLE).Face(right).Aim(angle).SwingTo(spot, push, world.MoveMs());
             offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(GRAPPLE) - kSwingRisk);
           }
       }
@@ -183,24 +184,25 @@ void Planner::Reach(int who, int part)
       offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(TELEPORTATION));
     }
 
-  // A jetpack flight to ground in reach: up, then across, through open air.
+  // A jetpack flight to ground the fuel and the time reach: up, then across, through open air.
   if (part == JETPACK_FLIGHT && Usable(JETPACK))
-    for (float dx = -450; dx <= 450; dx += 50) {
-      Vec spot;
-      if (std::fabs(dx) < 50 || !LandingAt(world, me.pos.x + dx, me.h, &spot) || !dry(spot) ||
-          spot.Dist(me.pos) > 500)
-        continue;
-      work.Spend(80);
-      Vec top(me.pos.x, std::min(me.pos.y, spot.y) - 10);
-      if (!world.ClearLine(me.pos, top) || !world.ClearLine(top, spot + Vec(0, -10)))
-        continue;
-      Plan p;
-      p.tool = JETPACK;
-      p.tactic = "reach-jetpack";
-      p.ends_turn = false;
-      p.Select(JETPACK).Fire(0).FlyTo(spot, 6000);
-      offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(JETPACK));
-    }
+    for (float d = 50; d < world.width; d += std::max(50.f, d / 4)) // finer near
+      for (float dir : { -1.f, 1.f }) {
+        Vec spot;
+        if (!LandingAt(world, me.pos.x + dir * d, me.h, &spot) || !dry(spot) ||
+            JetpackMs(world, spot.Dist(me.pos)) > world.MoveMs())
+          continue;
+        work.Spend(80);
+        Vec top(me.pos.x, std::min(me.pos.y, spot.y) - 10);
+        if (!world.ClearLine(me.pos, top) || !world.ClearLine(top, spot + Vec(0, -10)))
+          continue;
+        Plan p;
+        p.tool = JETPACK;
+        p.tactic = "reach-jetpack";
+        p.ends_turn = false;
+        p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs());
+        offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(JETPACK));
+      }
 }
 
 } // namespace ai

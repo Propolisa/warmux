@@ -17,6 +17,9 @@ namespace ai {
 
 static const float kPi = 3.14159265f;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
+static const float kJetpackForce = 1800;    // JetPack's thrust (force units), JETPACK_FORCE
+static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
+static const float kMineFling = 20;        // what a mine's fling may add to its blast (fall damage)
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
 static const long kFinisherWork = 7000;    // a finisher's blasts stop past this much work
@@ -26,10 +29,12 @@ static const long kFinisherWork = 7000;    // a finisher's blasts stop past this
 
 const Skill& SkillFor(const std::string& ai_name)
 {
-  //                              budget  ang str ref  aim    power blunder actors setups
-  static const Skill dumb    = { "dumb",    60000, 10, 4, 0, 0.060f, 0.08f, 0.20f, 1, false };
-  static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true };
-  static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true };
+  // turn: the share of each turn's time it moves and shoots in (a slow mind
+  // leaves time on the clock); the strong one uses all of it.
+  //                              budget  ang str ref  aim    power blunder actors setups turn
+  static const Skill dumb    = { "dumb",    60000, 10, 4, 0, 0.060f, 0.08f, 0.20f, 1, false, 0.5f };
+  static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true,  0.8f };
+  static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true,  1.0f };
   if (ai_name == "dumb") return dumb;
   if (ai_name == "strong") return strong;
   return normal;
@@ -82,7 +87,7 @@ Targets Assess(const World& world, const Memory& memory, int actor)
       w += 0.5f * revenge;
     else if (!t.nemesis_player.empty() && memory.Player(f.who.team) == t.nemesis_player)
       w += 0.25f * revenge;
-    w += 0.3f * std::max(0.f, 1 - f.energy / 100.f);     // finish the weak
+    w += 0.3f * std::max(0.f, 1 - float(f.energy) / world.start_energy); // finish the weak
     for (const Fighter& friend_ : world.fighters)        // stop who threatens us
       if (friend_.alive && !world.Enemies(me, friend_) && friend_.pos.Dist(f.pos) < 150) {
         w += 0.15f * (1 + me.traits[LOYALTY]);
@@ -454,6 +459,15 @@ static Vec Muzzle(const Fighter& f, bool right, float world_angle)
 
 static float WorldAngle(bool right, float angle) { return right ? angle : kPi - angle; }
 
+// A jetpack flight's time over `px`: thrust across half the way, against it the rest,
+// on the fuel there is (a unit per kFuelUnitMs); 1e9 when the fuel runs out first.
+float JetpackMs(const World& world, float px)
+{
+  float a = kJetpackForce / std::max(1.f, world.fighter_body.mass) * kPixelPerMeter; // px/s²
+  float ms = 2000 * std::sqrt(std::max(0.f, px) / a);
+  return ms <= std::max(1, world.tools[JETPACK].units) * kFuelUnitMs ? ms : 1e9f;
+}
+
 float Peril(const World& world, const Fighter& me, Vec at)
 {
   float cost = 0;
@@ -461,8 +475,12 @@ float Peril(const World& world, const Fighter& me, Vec at)
     float d = t.pos.Dist(at);
     if (t.kind == Thing::BARREL)       // goes off when anything blows near it
       cost += 0.6f * t.blast.DamageAt(d);
-    else if (t.kind == Thing::MINE)    // goes off when walked near, or blown
-      cost += (d < 40 ? 0.9f : 0.4f) * t.blast.DamageAt(d);
+    else if (t.kind == Thing::MINE) {  // goes off when walked near, or blown
+      float hurt = t.blast.DamageAt(d);
+      cost += (d < t.trigger ? 0.9f : 0.4f) * hurt;
+      if (d < t.trigger && hurt + kMineFling >= me.energy)
+        cost += 1000; // its blast, then the landing it flings one to
+    }
   }
   // An edge: the ground falls away to the water or off the map close by.
   float feet = at.y + me.h / 2;
@@ -735,7 +753,7 @@ void Planner::Melee(int who, Tool t)
   float reach = MeleeReach(world, t);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
-    if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 40 || std::fabs(e.pos.x - me.pos.x) > 220)
+    if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 40)
       continue;
     if (t == SYRINGE && e.poisoned)
       continue;
@@ -745,8 +763,9 @@ void Planner::Melee(int who, Tool t)
     float x = e.pos.x + (right ? -1 : 1) * ((me.w + e.w) / 2 + 2);
     Vec stand = me.pos;
     float drop = 0;
-    if (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop))
-      continue;
+    if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) + 6 ||
+        (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop)))
+      continue; // too far to walk before the swing, in the time left
     if (drop > 60 || std::fabs(stand.x - x) > 8)
       continue;
     work.Spend(20);
@@ -957,13 +976,15 @@ void Planner::Walker(int who, Tool t)
       // Far enough not to be caught in its blast, in its aim range, and a corridor
       // as wide as it is clear all the way (it goes off on the first thing it brushes).
       Vec side(-std::sin(wa) * 8, std::cos(wa) * 8);
-      if (d > 900 || d < spec.blast.range + 40 || -angle < spec.min_angle || -angle > spec.max_angle ||
+      if (d < spec.blast.range + 40 || -angle < spec.min_angle || -angle > spec.max_angle ||
           !world.ClearLine(hand + side, e.pos + side) || !world.ClearLine(hand - side, e.pos - side))
         continue;
     } else { // gnu and polecat hop along the ground
       Vec end;
       float drop;
-      if (d > 450 || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
+      // Hops of 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, for its fuse (RandomSync's ranges).
+      float hops = (t == GNU ? 3.5f : 1.5f) * kPixelPerMeter * (spec.timeout > 0 ? spec.timeout : 15);
+      if (d > hops || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
         continue;
       angle = -0.5f;
     }
@@ -977,7 +998,7 @@ void Planner::Walker(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = "walker";
-    plan.Select(t).Face(right).Aim(angle).Fire(spec.max_strength * 0.4f).DetonateNear(int(i), t == SUPERTUX ? 8000 : 6000);
+    plan.Select(t).Face(right).Aim(angle).Fire(spec.max_strength * 0.4f).DetonateNear(int(i), std::min(world.LastMoveMs(), spec.timeout > 0 ? spec.timeout * 1000 + 500 : 8000.f));
     Consider(plan);
   }
 }
@@ -1036,7 +1057,7 @@ void Planner::Temper(int who)
     // Hiding: every spot in walking reach, and (afraid enough, and with one)
     // every spot a teleport reaches; the least exposed wins if it is worth it.
     float here = danger(me.pos, me.pos), best_cost = here - 0.6f;
-    for (float d = 30; d <= 300; d += 30)
+    for (float d = 30; d <= world.WalkReach(world.LastMoveMs()); d += std::max(30.f, d / 4)) // finer near
       for (float dir : { -1.f, 1.f }) {
         work.Spend(60);
         if (!Walkable(world, me, me.pos.x + dir * d, &end, &drop) || drop > 40 || !dry(end))
@@ -1390,13 +1411,13 @@ void Planner::Setups(int who)
     p.Select(TELEPORTATION).Click(landing);
     Consider(p);
   }
-  if (has_spot && !can_see && Usable(JETPACK) && spot.Dist(me.pos) < 450) {
+  if (has_spot && !can_see && Usable(JETPACK) && JetpackMs(world, spot.Dist(me.pos)) + 2000 <= world.MoveMs()) {
     Plan p;
     p.actor = who; p.tool = JETPACK; p.victim = goal;
     p.utility = 5 + 5 * worth * (me.traits[RECKLESSNESS] + me.traits[SHOWMANSHIP]) / 2 - AmmoCost(JETPACK);
     p.tactic = "jetpack-to-vantage";
     p.ends_turn = false; // fly there, then think again and shoot
-    p.Select(JETPACK).Fire(0).FlyTo(spot, 6000);
+    p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs() - 2000);
     Consider(p);
   }
   // Walk toward the target (with a parachute for big drops), then think again.
@@ -1406,8 +1427,10 @@ void Planner::Setups(int who)
   auto approach = [&](int goal) {
     const Fighter& e = world.fighters[goal];
     bool found = false;
-    // Up to beside it (in reach of a swing), 160 px at a time.
-    float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * std::min(160.f, std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 2);
+    // Up to beside it (in reach of a swing), as far as the turn's time allows while
+    // leaving it a shot: none when what is left is for the shot.
+    float leg = world.WalkReach(world.MoveMs());
+    float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * std::min(leg, std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 2);
     Vec end;
     float drop = 0;
     float advance = 3 + 2 * me.traits[AGGRESSION] - me.traits[COWARDICE];
@@ -1436,6 +1459,7 @@ void Planner::Setups(int who)
           float gain = before - std::fabs(e.pos.x - f.pos.x);
           // Unhurt with a margin, and well out of the water: a jump is only as sure as its take-off.
           if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || gain < 24 ||
+              f.time * 1000 + 1500 > world.MoveMs() ||
               f.pos.y > world.water_y - 40 || Peril(world, me, f.pos) >= risk)
             continue;
           Plan p;
@@ -1444,7 +1468,10 @@ void Planner::Setups(int who)
           p.tactic = "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
-          // From the end of a walk: walk there first, and jump from where it really stops.
+          // From the end of a walk: walk there first (no worse off there either),
+          // and jump from where it really stops.
+          if (from.Dist(me.pos) > 6 && Peril(world, me, from) + PathPeril(world, me, from) >= risk)
+            continue;
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;
           else
@@ -1618,7 +1645,7 @@ void Planner::Retreat(Plan& plan)
     for (const Thing& t : world.things)
       if ((t.kind == Thing::MEDKIT || t.kind == Thing::WEAPON_CRATE) && t.pos.x > lo && t.pos.x < hi &&
           std::fabs(t.pos.y - s.y) < 40)
-        c -= t.kind == Thing::MEDKIT ? 6 + 10 * std::max(0.f, 1 - me.energy / 100.f) : 6;
+        c -= t.kind == Thing::MEDKIT ? 6 + 10 * std::max(0.f, 1 - float(me.energy) / world.start_energy) : 6;
     if (plan.victim >= 0 && world.fighters[plan.victim].alive &&
         world.ClearLine(s + Vec(0, -8), world.fighters[plan.victim].pos))
       c -= 2;                                                                            // a line for the next shot
@@ -1629,7 +1656,7 @@ void Planner::Retreat(Plan& plan)
   Vec to(-1, -1);
   int jump = -1; bool jump_right = true;
   // On foot: as far as the move time goes.
-  const float reach = std::min(240.f, 0.8f * world.retreat_time * world.walk_speed);
+  const float reach = world.WalkReach(world.after_fire_ms);
   for (float d = 20; d <= reach; d += 20)
     for (float dir : { -1.f, 1.f }) {
       Vec end;
@@ -1647,7 +1674,7 @@ void Planner::Retreat(Plan& plan)
       const World::JumpSpec& js = world.jumps[j];
       Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch);
       if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || f.pos.y > world.water_y - 40 ||
-          f.time > world.retreat_time)
+          f.time * 1000 > world.after_fire_ms)
         continue;
       float c = cost(f.pos, 0, f.pos.Dist(me.pos)) + 1; // a jump is less sure than a walk
       if (c < best) best = c, to = f.pos, jump = j, jump_right = right;
