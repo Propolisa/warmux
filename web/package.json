@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^9.39.0",
+    "earcut": "^3.2.4",
     "vue": "^3.5.0"
   },
   "devDependencies": {

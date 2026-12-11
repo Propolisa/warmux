@@ -96,7 +96,15 @@ void Sky::RedrawParticle(const Rectanglei& particle, const std::vector<float>& s
     Point2i to(floor(sky_pos[layer].x + (frame.GetPositionX() + frame.GetSizeX()) / scale[layer]),
                floor(sky_pos[layer].y + (frame.GetPositionY() + frame.GetSizeY()) / scale[layer]));
     // as Camera::ViewToFrame, so that touching particles touch; at least a pixel
-    GetMainWindow().BlitStretched(*(images[layer]), Rectanglei(from, (to - from).max(Point2i(1, 1))), view);
+    Rectanglei source(from, (to - from).max(Point2i(1, 1)));
+    if (web::Scene(GetMainWindow())) { // a layer of the page's scene: its whole image, that rectangle on the view
+      float sx = view.GetSizeX() / float(source.GetSizeX()), sy = view.GetSizeY() / float(source.GetSizeY());
+      const float m[6] = { sx, 0, 0, sy, view.GetPositionX() - from.x * sx, view.GetPositionY() - from.y * sy };
+      web::SceneLayer(web::LAYER_SKY + layer, -(1 - float(layer) / images.size()), m);
+      GetMainWindow().Blit(*(images[layer]), Point2i());
+      continue;
+    }
+    GetMainWindow().BlitStretched(*(images[layer]), source, view);
   }
 }
 

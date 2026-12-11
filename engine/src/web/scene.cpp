@@ -19,7 +19,7 @@
 //           again), whether nothing of it has changed since it was loaded, and
 //           where its image's pixel (0, 0) is (the map's padding)
 //   GROUND_CELL 6, x, y, pixels (0: empty), pitch    a 64 x 64 cell of the ground changed
-//   GROUND  7, x, y                                  the ground layer, its origin in the frame
+//   GROUND  7                                        the ground, in its layer (at 0, 0)
 //   GROUND_FILL 8, id (0: none), r, g, b, a, count, points
 //           after GROUND_SIZE, a generated ground's polygon (count points: floats
 //           x, y, in its image's pixels), filled with the colour (bytes), then the
@@ -27,6 +27,8 @@
 //   GROUND_IMAGE 9, id, x, y                         then an image merged at x, y
 //   GROUND_DIG 10, x, y, radius, border              a circle dug (before its cells),
 //           its edge darkened border pixels wide; after GROUND_SIZE, all so far
+//   LAYER  11, id, z, a, b, c, d, tx, ty             (floats from z on) what follows
+//           is layer id's (SceneLayer), in its pixels: view pixel = (a x + c y + tx, b x + d y + ty)
 // Pixels are SDL's ARGB8888 (bytes B, G, R, A), or RGB888 without alpha.
 // A surface's id is kept in its SDL userdata from its first blit until it is
 // freed, so each is sent once (again under the same id once touched); the
@@ -48,7 +50,7 @@
 #include "map/map.h"
 #include "map/tileitem.h"
 
-enum { FRAME = 1, TEXTURE, RELEASE, QUAD, GROUND_SIZE, GROUND_CELL, GROUND, GROUND_FILL, GROUND_IMAGE, GROUND_DIG };
+enum { FRAME = 1, TEXTURE, RELEASE, QUAD, GROUND_SIZE, GROUND_CELL, GROUND, GROUND_FILL, GROUND_IMAGE, GROUND_DIG, LAYER };
 union Word { int32_t i; float f; };
 struct Record { Word w[16]; };
 
@@ -412,8 +414,20 @@ void web::SceneLine(const Point2i& from, const Point2i& to, const Color& color)
 
 void web::SceneGround()
 {
-  Record& r = Add(GROUND);
   Point2i origin = -Camera::GetInstance()->GetPosition();
-  r.w[1].i = origin.x;
-  r.w[2].i = origin.y;
+  const float m[6] = { 1, 0, 0, 1, float(origin.x), float(origin.y) };
+  SceneLayer(LAYER_GROUND, Z_GROUND, m);
+  Add(GROUND);
+}
+
+void web::SceneLayer(int id, float z, const float m[6])
+{
+  if (!scene_recording)
+    return;
+  static const float same[6] = { 1, 0, 0, 1, 0, 0 };
+  Record& r = Add(LAYER);
+  r.w[1].i = id;
+  r.w[2].f = z;
+  for (int i = 0; i < 6; i++)
+    r.w[3 + i].f = (m ? m : same)[i];
 }

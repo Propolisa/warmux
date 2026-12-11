@@ -297,6 +297,7 @@ void Map::Draw(bool redraw_all)
   to_redraw_particles->clear();
   to_redraw = to_redraw_particles;
 
+  web::SceneLayer(web::LAYER_WIND, web::Z_WIND);
   Wind::GetRef().DrawParticles();
   to_redraw = tmp;
 

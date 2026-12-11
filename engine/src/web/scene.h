@@ -19,6 +19,13 @@ struct SDL_Surface;
 
 namespace web {
 
+// The scene's layers (SceneLayer), back to front: the sky's, its layer i of n
+// at -(1 - i / n) (map/sky.cpp: its nearness); the wind's leaves; the ground
+// at 0; what is on it, its labels (names, energy, timers: text, never lit),
+// the water just in front; the interface, on the screen, out of the scene.
+enum { LAYER_SKY = 0, LAYER_WIND = 64, LAYER_GROUND, LAYER_OBJECTS, LAYER_LABELS, LAYER_WATER, LAYER_INTERFACE };
+const float Z_WIND = -0.002f, Z_GROUND = 0, Z_OBJECTS = 0.002f, Z_WATER = 0.004f, Z_INTERFACE = 1;
+
 #ifdef __EMSCRIPTEN__
 extern bool scene_recording;
 // Game::Draw is recording (the page renders the world): drawing onto `target` records.
@@ -38,8 +45,13 @@ void SceneBlit(const Surface& src, const Rectanglei& src_rect, const Rectanglei&
 void SceneQuad(const Surface& src, const Rectanglei& src_rect, const float m[6], float alpha);
 void SceneBox(const Rectanglei& rect, const Color& color);
 void SceneLine(const Point2i& from, const Point2i& to, const Color& color);
-// The ground's layer, here in the drawing order, at its place under the camera.
+// The ground, here in the drawing order: the ground's layer at its place under the camera.
 void SceneGround();
+// What is recorded next belongs to layer `id` of the page's 2.5D scene
+// (web/src/render/layers.ts) at depth `z`, from -1 (the farthest sky) to 1 (in
+// front): drawn in its own pixels, mapped to view pixels by `m` (a b c d tx
+// ty, as SceneQuad's; NULL: the same).
+void SceneLayer(int id, float z, const float m[6] = NULL);
 // The ground's pixels changed (dug, a sprite put or merged): its cells are sent again.
 void GroundChanged(const Rectanglei& world);
 // A circle dug in the ground (map/tileitem.cpp), its edge darkened `border`
@@ -74,6 +86,7 @@ inline void SceneQuad(const Surface&, const Rectanglei&, const float[6], float) 
 inline void SceneBox(const Rectanglei&, const Color&) {}
 inline void SceneLine(const Point2i&, const Point2i&, const Color&) {}
 inline void SceneGround() {}
+inline void SceneLayer(int, float, const float* = NULL) {}
 inline void GroundChanged(const Rectanglei&) {}
 inline void GroundLoaded(const Point2i&) {}
 inline void GroundDug(const Point2i&, int, int) {}

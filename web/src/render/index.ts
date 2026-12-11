@@ -2,8 +2,8 @@
 // the engine's, drawing each frame the engine records (Module.onScene, see
 // engine/src/web/scene.h) instead of the engine drawing it in software.
 // Loaded lazily, only when it is used.
-import { createWebGL } from './webgl'
-import { createWebGPU } from './webgpu'
+import { createBabylon } from './babylon'
+import { EFFECTS } from './layers'
 import type { Backend } from './backend'
 import { GroundMemory, WorldScene, type SceneList } from './scene'
 import { WorldArt } from './art'
@@ -22,29 +22,37 @@ const ground = new GroundMemory()
 
 /**
  * Renders the engine's world until the returned function detaches it (the
- * engine draws in software again): with WebGL2, or with `api` 'webgpu' WebGPU
- * (webgpu.ts, not yet the default), WebGL2 where it has none or loses its
+ * engine draws in software again), as a Babylon scene (babylon.ts): with
+ * WebGL2, or with `api` 'webgpu' WebGPU, WebGL2 where it has none or loses its
  * device. Fails without either. `art`: where the vector art is
- * (web/public/hd/world), else the original images are drawn.
+ * (web/public/hd/world), else the original images are drawn. ?debug=depth
+ * (each layer tinted by its depth) or ?debug=glow (a glow layer) show the
+ * scene's effects. The function returned says whether the renderer takes 3D
+ * layers (`supports3dLayers`).
  */
-export async function attachWorldRenderer(module: SceneModule, { antialias = false, art = null as URL | null, api = 'webgl2' as 'webgpu' | 'webgl2' } = {}): Promise<() => void> {
-  const create = () => Object.assign(document.createElement('canvas'), { className: 'wx-world' })
-  const gpu = api === 'webgpu' ? await createWebGPU(create(), antialias) : null
-  const webgl = () => createWebGL(create(), antialias) // a fresh canvas: one kind of context each
-  const backend = gpu ?? webgl()
-  if (!backend) throw new Error('no WebGL2')
-  let detach = attach(module, backend, art)
-  gpu?.lost.then(() => {
+export async function attachWorldRenderer(module: SceneModule, { antialias = false, art = null as URL | null, api = 'webgl2' as 'webgpu' | 'webgl2' } = {}): Promise<(() => void) & { supports3dLayers: boolean }> {
+  const debug = new URLSearchParams(location.search).get('debug') ?? ''
+  const create = async (webgpu: boolean) => {
+    const canvas = Object.assign(document.createElement('canvas'), { className: 'wx-world' }) // one kind of context each
+    const backend = await createBabylon(canvas, { antialias, webgpu, debug })
+    return backend && { canvas, backend }
+  }
+  const made = (api === 'webgpu' && (await create(true))) || (await create(false))
+  if (!made) throw new Error('no WebGL2')
+  let detach: (() => void) | null = attach(module, made.canvas, made.backend, art, debug)
+  made.backend.lost.then(async () => {
+    if (!detach) return // (detached: its context released)
     detach()
-    const again = webgl()
-    detach = again ? attach(module, again, art) : () => {}
+    const again = await create(false)
+    detach = again ? attach(module, again.canvas, again.backend, art, debug) : () => {}
   })
-  return () => detach()
+  // supports3dLayers: its scene can take 3D layers (meshes at depth among the 2D ones)
+  return Object.assign(() => { detach?.(); detach = null }, { supports3dLayers: true })
 }
 
-function attach(module: SceneModule, backend: Backend, art: URL | null): () => void {
-  const under = module.canvas, canvas = backend.canvas
-  const scene = new WorldScene(backend, art && artAt(art), ground)
+function attach(module: SceneModule, canvas: HTMLCanvasElement, backend: Backend, art: URL | null, debug: string): () => void {
+  const under = module.canvas
+  const scene = new WorldScene(backend, art && artAt(art), ground, EFFECTS[debug] ?? null)
   module.sceneStats = scene.stats
   // Exactly over the engine's canvas (which keeps the input), as large in device pixels
   Object.assign(canvas.style, { position: 'fixed', pointerEvents: 'none', visibility: 'hidden', zIndex: getComputedStyle(under).zIndex })

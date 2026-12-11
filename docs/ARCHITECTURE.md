@@ -48,19 +48,28 @@ conversions, so a sprite's frame knows its cell), sent with it, so the page
 can draw the image's vector art instead. Records are in view pixels; the
 `FRAME` record carries the camera's zoom to frame pixels.
 
-**Page** (`web/src/render/`, Babylon's `ThinEngine`, tree-shaken, loaded only
-when used):
+**Layers.** The engine says which layer it draws into (`LAYER` records: an
+id, a z, a transform): the sky's layers (parallax: each its whole image,
+moved and scaled), the wind, the ground, the objects, their labels, the water,
+the interface. The page draws them as a 2.5D scene: each layer's draws at its
+depth under an orthographic camera, opaque ones front to back writing depth,
+the rest back to front testing it, the interface over it all (`layers.ts`,
+free of any GPU API).
+
+**Page** (`web/src/render/`, Babylon.js core, tree-shaken, loaded only when
+used):
 
 | file          | role                                                                   |
 |---------------|------------------------------------------------------------------------|
-| `index.ts`    | `attachWorldRenderer(Module)` (async): its canvas over the engine's (which keeps the input), `onScene` |
-| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles and mask, a generated ground's shapes, quads batched per texture in the engine's order |
+| `index.ts`    | `attachWorldRenderer(Module)` (async): its canvas over the engine's (which keeps the input), `onScene`; WebGL2, or WebGPU (`api: 'webgpu'`) falling back to WebGL2; `?debug=depth` / `?debug=glow` |
+| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large (only the tiles in view drawn), the ground's tiles and mask, a generated ground's shapes; quads batched per texture, art meshes per frame, as instances |
+| `layers.ts`   | the layers: records, names, depth, draw order, effects (looks)         |
 | `atlas.ts`    | the shelf packer                                                       |
 | `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures |
 | `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
-| `backend.ts`  | what a GPU backend provides: textures, instanced quad batches, meshes, polygon clips, the ground's layer and tiles |
-| `webgl.ts`    | the WebGL2 backend and its shaders (the default)                       |
-| `webgpu.ts`   | the same draws on raw WebGPU, its shaders in WGSL; opt-in (`api: 'webgpu'`), WebGL2 where it has no adapter or loses its device |
+| `backend.ts`  | what the GPU side provides: textures, instanced quads and meshes, polygons, the ground's layer and tiles |
+| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen` |
+| `shaders.ts`  | the materials' shaders, GLSL and WGSL                                  |
 
 Every quad is one shader: an affine map from source pixels to frame pixels,
 premultiplied BGRA textures (engine pixels as they are, swizzled in the
@@ -93,10 +102,11 @@ agree with the pixels, so explosions' holes and darkened rims are round.
 A generated map (`map/random_map.cpp`) has no image to remaster: its
 generator's polygons (the Bézier shapes and their border, exact, not their
 pixels) and the images merged onto them are recorded as drawn (`GROUND_FILL`,
-`GROUND_IMAGE`) and, remastered, drawn into an offscreen layer: each polygon
-marks the stencil (even-odd, as SDL_gfx fills), then its colour and its
-texture's tiles, each the texture's vector art if it has some, are clipped to
-it. The ground shader cuts that layer by the same mask, where the ground is
+`GROUND_IMAGE`) and, remastered, drawn into an offscreen layer, each shape in
+front of those before (by depth): the polygons (triangulated, one mesh, kept),
+then their textures' tiles, each only where its polygon is the one in front
+(depth equal), then the merged images, each the texture's vector art if it
+has some. The ground shader cuts that layer by the same mask, where the ground is
 empty all around (the polygons' slivers its pixels miss) too.
 `scripts/web-smoke.mjs` checks the polygons cover the generated ground's
 pixels (IoU > 0.98).
