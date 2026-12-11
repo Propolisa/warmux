@@ -108,6 +108,10 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   Weapon::Weapon_type type = weapon.GetType();
   spec.ammo = team.ReadNbAmmos(type);
   spec.units = std::max(1, int(weapon.ReadInitialNbUnit()));
+  // The weapon in hand, mid-use, has what is left of its ammo (read live); any
+  // other is picked afresh, full.
+  bool in_hand = &team == &ActiveTeam() && &team.GetWeapon() == &weapon;
+  spec.left = in_hand ? std::max(0, std::min(spec.units, team.ReadNbUnits(type))) : spec.units;
   spec.usable = spec.ammo != 0 && (GetWorld().IsOpen() || weapon.CanBeUsedOnClosedMap());
   spec.min_angle = weapon.GetMinAngle().tofloat();
   spec.max_angle = weapon.GetMaxAngle().tofloat();
@@ -132,6 +136,7 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     if (type == Weapon::WEAPON_SUPERTUX)
       spec.speed = Setting(settings, "speed");
     if (WeaponProjectile* pr = launcher->GetProjectile()) {
+      pr->ResetConstants(); // as WeaponProjectile::Shoot sends it (a flame is made with air hold of its own)
       spec.body = BodyOf(*pr);
       Shape& sh = spec.shape;
       sh.known = true;

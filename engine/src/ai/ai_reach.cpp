@@ -26,8 +26,10 @@ namespace ai {
 
 static const float kShotWorth = 30;    // a clear shot next turn, in damage
 static const float kMinGain = 2;       // a move must gain this much to beat staying
+static const float kMinIdleGain = 0.5f; // a turn with nothing better: a smaller gain will do
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
 static const float kCloser = 0.01f;    // per px nearer the target
+static const float kWalkCost = 0.0025f; // per px walked: nearer by a walk is a gain
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
 static const float kHammerReach = 60;  // px of floor an air hammer digs down through
 static const float kHammerMsPerPx = 40; // its digging time
@@ -58,11 +60,11 @@ static bool Hook(const World& world, Vec hand, float world_angle, float length, 
 // (the rope's sideways force, its sign the first way) along the swing: where
 // letting go lands fighter `who`, unhurt, every so often of the swing (until it
 // hits the ground).
-static std::vector<Vec> SwingLandings(const World& world, int who, Vec anchor, float push, Work& work)
+static std::vector<Vec> SwingLandings(const World& world, int who, Vec anchor, float push, Work& work, const Vec* from = nullptr)
 {
   const Fighter& me = world.fighters[who];
   const float dt = 0.02f, damping = 0.4f, g = world.gravity;
-  Vec rel = me.pos - anchor;
+  Vec rel = (from ? *from : me.pos) - anchor;
   float a = std::atan2(rel.x, rel.y), w = 0;
   // Hooked, the rope is 10 px short; then it is climbed until the feet are off the ground.
   float length = rel.Norm() - 10;
@@ -186,11 +188,23 @@ void Planner::Reach(int who, int part)
     return kShotWorth * prospect - 8 * (0.5f + fear) * Exposure(world, me, at) - peril - closer;
   };
   const float here = worth(me.pos, Peril(world, me, me.pos));
-  auto offer = [&](Plan p, Vec at, float gain) {
-    if (gain < kMinGain)
+  // `walk`: where it walks to before it flies (me.pos: no walk; `at`: on foot all the
+  // way): the boxes on the way, and where it lands, are picked up.
+  auto offer = [&](Plan p, Vec at, float gain, Vec walk) {
+    float box = walk.Dist(me.pos) > 6 ? BoxesOn(me, me.pos, walk) : 0;
+    if (walk.Dist(at) > 6)
+      box += BoxesOn(me, at, at);
+    gain += 4 * box; // as a box run's utility
+    if (box > 0 && p.tactic.find("+box") == std::string::npos)
+      p.tactic += "+box";
+    if (gain < kMinIdleGain)
       return;
     p.actor = who;
     p.utility = std::min(gain / 4, kSetupThreshold - 1); // a setup's: below a real blow
+    if (gain < kMinGain) { // a small step for the better: only when it is that or passing
+      p.utility = 0.05f * gain / kMinGain;
+      p.tactic += "+idle";
+    }
     p.impact = at;
     Consider(p);
   };
@@ -212,7 +226,7 @@ void Planner::Reach(int who, int part)
         p.ends_turn = false; // there, think again
         if (drop > 60) { p.tool = PARACHUTE; p.Select(PARACHUTE); }
         p.Walk(end.x);
-        offer(p, end, worth(end, Peril(world, me, end) + PathPeril(world, me, end, drop > 60 ? 0 : drop)) - here - dx / 100); // unhurt under the parachute
+        offer(p, end, worth(end, Peril(world, me, end) + PathPeril(world, me, end, drop > 60 ? 0 : drop)) - here - dx * kWalkCost, end); // unhurt under the parachute
       }
     // Where a walk stops either way: a wall to torch through, or a gap to bridge with a girder.
     for (float dir : { -1.f, 1.f }) {
@@ -230,9 +244,9 @@ void Planner::Reach(int who, int part)
         Plan torch = p;
         torch.tool = BLOWTORCH;
         torch.tactic = "reach-torch";
-        torch.Select(BLOWTORCH).Face(dir > 0).Aim(0).Fire(0).Walk(out.x).Fire(0); // lit, walked through, off
+        torch.Select(BLOWTORCH).Face(dir > 0).Aim(TorchLevelAim(me, world.tools[BLOWTORCH].range)).Fire(0).Walk(out.x).Fire(0); // lit, walked through, off
         offer(torch, out, worth(out, Peril(world, me, out) + PathPeril(world, me, stop, drop)) - here -
-                          std::fabs(out.x - me.pos.x) / 100 - AmmoCost(BLOWTORCH));
+                          std::fabs(out.x - me.pos.x) * kWalkCost - AmmoCost(BLOWTORCH), out);
       }
       Vec girder;
       if (Usable(CONSTRUCT) && Bridge(world, me, stop, dir, &girder, &out, work) && dry(out)) {
@@ -241,7 +255,7 @@ void Planner::Reach(int who, int part)
         bridge.tactic = "reach-girder";
         bridge.Select(CONSTRUCT).GirderAngle(0).Click(girder).Walk(out.x);
         offer(bridge, out, worth(out, Peril(world, me, out) + PathPeril(world, me, stop, drop)) - here -
-                           std::fabs(out.x - me.pos.x) / 100 - AmmoCost(CONSTRUCT));
+                           std::fabs(out.x - me.pos.x) * kWalkCost - AmmoCost(CONSTRUCT), out);
       }
     }
     // Down through a thin floor, under the air hammer.
@@ -256,7 +270,7 @@ void Planner::Reach(int who, int part)
         p.tactic = "reach-hammer";
         p.ends_turn = false;
         p.Select(AIR_HAMMER).Hold(kHammerMsPerPx * (y - feet) + 500);
-        offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER));
+        offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER), me.pos);
       }
     }
     return;
@@ -291,7 +305,7 @@ void Planner::Reach(int who, int part)
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x);
           p.Face(right).Jump(kJumps[j]);
-          offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos)) - here - std::fabs(from.x - me.pos.x) / 100);
+          offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos)) - here - std::fabs(from.x - me.pos.x) * kWalkCost, from);
         }
     return;
   }
@@ -314,7 +328,7 @@ void Planner::Reach(int who, int part)
             p.tactic = "reach-rope";
             p.ends_turn = false;
             p.Select(GRAPPLE).Face(right).Aim(angle).SwingTo(spot, push, world.MoveMs());
-            offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(GRAPPLE) - kSwingRisk);
+            offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(GRAPPLE) - kSwingRisk, me.pos);
           }
       }
     return;
@@ -331,7 +345,7 @@ void Planner::Reach(int who, int part)
       p.tool = TELEPORTATION;
       p.tactic = "reach-teleport";
       p.Select(TELEPORTATION).Click(spot);
-      offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(TELEPORTATION));
+      offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(TELEPORTATION), me.pos);
     }
 
   // A jetpack flight to ground the fuel and the time reach: up, then across, through open air.
@@ -349,8 +363,9 @@ void Planner::Reach(int who, int part)
         p.tool = JETPACK;
         p.tactic = "reach-jetpack";
         p.ends_turn = false;
-        p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs());
-        offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(JETPACK));
+        int tanks = JetpackTanks(world, spot.Dist(me.pos));
+        p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs(), tanks);
+        offer(p, spot, worth(spot, Peril(world, me, spot)) - here - tanks * AmmoCost(JETPACK), me.pos);
       }
 }
 
@@ -449,12 +464,22 @@ void Planner::NavLinks(int who, int i)
       link(out, 3000 + 1000 * AmmoCost(BLOWTORCH));
     if (Usable(CONSTRUCT) && Bridge(world, me, there.pos, dir, &girder, &out, work))
       link(out, 3000 + 1000 * AmmoCost(CONSTRUCT));
+    // A rope swing from here, hooked ahead and up (one aim: coarse), either push.
+    if (Usable(GRAPPLE) && world.turn_ms >= kSwingMs + 6000) {
+      const ToolSpec& rope = world.tools[GRAPPLE];
+      float angle = std::min(-rope.min_angle, std::max(-rope.max_angle, -65 * kPi / 180));
+      Vec anchor;
+      if (Hook(world, there.Hand(there.pos, dir > 0), dir > 0 ? angle : kPi - angle, rope.range, &anchor, work))
+        for (int push : { -1, 1 })
+          for (const Vec& spot : SwingLandings(world, who, anchor, rope.strength * push, work, &there.pos))
+            link(spot, kSwingMs + 1000 * (AmmoCost(GRAPPLE) + kSwingRisk / 4));
+    }
   }
   if (Usable(JETPACK)) // a hop to any spot its fuel reaches in a turn (open air not checked: coarse)
     for (int m = 0; m < n; m++) {
       float ms = JetpackMs(world, nav.at[i].Dist(nav.at[m]));
       if (m != i && ms < world.turn_ms - 6000)
-        nav.back[m].push_back(std::make_pair(i, ms + 2000 + 1000 * AmmoCost(JETPACK)));
+        nav.back[m].push_back(std::make_pair(i, ms + 2000 + 1000 * JetpackTanks(world, nav.at[i].Dist(nav.at[m])) * AmmoCost(JETPACK)));
     }
   if (Usable(TELEPORTATION)) {
     nav.back[n].push_back(std::make_pair(i, world.turn_ms + 1000 * AmmoCost(TELEPORTATION)));

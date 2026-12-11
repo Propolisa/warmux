@@ -17,7 +17,6 @@ namespace ai {
 
 static const float kPi = 3.14159265f;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
-static const float kJetpackForce = 1800;    // JetPack's thrust (force units), JETPACK_FORCE
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
 static const float kTrapSure = 0.5f;        // a mine on an enemy's way, as sure as a victim meets it at best
@@ -313,8 +312,11 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       case GUN: case SHOTGUN: case SUBMACHINE_GUN: case SNIPE_RIFLE: case RAIL_GUN:
         tasks.push_back([=] { Hitscan(who, tool); });
         break;
-      case BASEBALL: case SLAP: case SYRINGE: case FLAMETHROWER:
+      case BASEBALL: case SLAP: case SYRINGE:
         tasks.push_back([=] { Melee(who, tool); });
+        break;
+      case FLAMETHROWER:
+        tasks.push_back([=] { Flamer(who); });
         break;
       case DYNAMITE: case MINE:
         tasks.push_back([=] { Placed(who, tool); });
@@ -413,6 +415,34 @@ static float ToolWorth(const ToolSpec& spec, Tool t)
 {
   float blast = spec.blast.damage * std::max(1, spec.count) * (t == CLUSTER_BOMB || t == FOOTBOMB ? 1.4f : 1.f);
   return std::min(150.f, std::max(blast, float(spec.damage * std::max(1, spec.units))));
+}
+
+// A medkit for the hurt, a crate for more ammo (what it holds is a lottery, worth
+// more the scarcer our arsenal).
+float Planner::BoxWant(const Thing& b, const Fighter& me) const
+{
+  if (b.kind == Thing::MEDKIT)
+    return 4 + 30 * std::max(0.f, 1 - float(me.energy) / world.start_energy);
+  if (b.kind != Thing::WEAPON_CRATE)
+    return 0;
+  int spent = 0; // strong weapons used up
+  for (int k = 0; k < TOOL_COUNT; k++)
+    spent += world.tools[k].ammo == 0 && ToolWorth(world.tools[k], Tool(k)) > 40;
+  return 6 + std::min(6.f, 2.f * spent);
+}
+
+float Planner::BoxesOn(const Fighter& me, Vec from, Vec to) const
+{
+  float lo = std::min(from.x, to.x) - 15, hi = std::max(from.x, to.x) + 15, sum = 0;
+  float dx = to.x - from.x;
+  for (const Thing& b : world.things) {
+    float y = std::fabs(dx) < 1 ? to.y : from.y + (to.y - from.y) * std::max(0.f, std::min(1.f, (b.pos.x - from.x) / dx));
+    bool on = from.x == to.x && from.y == to.y ? b.pos.Dist(to) < 30
+                                               : b.pos.x > lo && b.pos.x < hi && std::fabs(b.pos.y - y) < 40;
+    if (on)
+      sum += BoxWant(b, me);
+  }
+  return sum;
 }
 
 // Spending a shot of a scarce tool: a flat price (the ammo is gone), plus a share of
@@ -548,13 +578,32 @@ static Vec Muzzle(const Fighter& f, bool right, float world_angle)
 
 static float WorldAngle(bool right, float angle) { return right ? angle : kPi - angle; }
 
-// A jetpack flight's time over `px`: thrust across half the way, against it the rest,
-// on the fuel there is (a unit per kFuelUnitMs); 1e9 when the fuel runs out first.
+// A jetpack flight as FlyToCommand flies it, over `px` as the crow flies: up, across
+// and down (a fifth more) at its cruising speed, then settling; the thrust is on
+// for part of it (kJetpackDuty), against gravity and to steer.
+static const float kJetpackCruise = 4.5f * kPixelPerMeter, kJetpackDuty = 0.7f; // px/s, of the time
+static float JetpackFlightMs(float px) { return 1.2f * std::max(0.f, px) / kJetpackCruise * 1000 + 1000; }
+static float JetpackThrustMs(const World&, float px) { return kJetpackDuty * JetpackFlightMs(px); }
+
+// The tanks a flight over `px` burns, as a player flies it: a full one to start
+// (picking the jetpack again refills a spent one), and, while there is ammo, a
+// switch off and on again in the air for a fresh one (each an ammo); 0 when the
+// ammo runs out first. At most kMaxTanks: the turn's time runs out anyway.
+int JetpackTanks(const World& world, float px)
+{
+  const ToolSpec& jet = world.tools[JETPACK];
+  if (jet.ammo == 0)
+    return 0;
+  int have = jet.ammo < 0 ? kMaxTanks : std::min(kMaxTanks, jet.ammo);
+  float tank = std::max(1, jet.units) * kFuelUnitMs, ms = JetpackThrustMs(world, px);
+  int need = std::max(1, int(std::ceil(ms / tank)));
+  return need <= have ? need : 0;
+}
+
+// Its time on the fuel there is: 1e9 when the fuel runs out first.
 float JetpackMs(const World& world, float px)
 {
-  float a = kJetpackForce / std::max(1.f, world.fighter_body.mass) * kPixelPerMeter; // px/s²
-  float ms = 2000 * std::sqrt(std::max(0.f, px) / a);
-  return ms <= std::max(1, world.tools[JETPACK].units) * kFuelUnitMs ? ms : 1e9f;
+  return JetpackTanks(world, px) > 0 ? JetpackFlightMs(px) : 1e9f;
 }
 
 bool JetpackClear(const World& world, const Fighter& me, Vec to)
@@ -627,7 +676,7 @@ float Exposure(const World& world, const Fighter& me, Vec at)
   return e;
 }
 
-float MeleeReach(const World& world, Tool t) { return t == FLAMETHROWER ? 70.f : std::max(20.f, world.tools[t].range); }
+float MeleeReach(const World& world, Tool t) { return std::max(20.f, world.tools[t].range); }
 
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
 {
@@ -866,7 +915,7 @@ void Planner::Hitscan(int who, Tool t)
         blocked = true;
     if (blocked)
       continue;
-    int shots = std::max(1, spec.units);
+    int shots = std::max(1, spec.left); // mid-use, what is left of the clip
     float per = float(spec.damage) * (t == SHOTGUN ? 4 : 1);
     float spread = t == SHOTGUN || t == SUBMACHINE_GUN ? std::max(0.3f, 1 - d / reach) : 1.f;
     Outcome o;
@@ -917,17 +966,21 @@ void Planner::Melee(int who, Tool t)
     if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) + 6 ||
         (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop)))
       continue; // too far to walk before the swing, in the time left
-    if (drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) // level with it, after the walk
-      continue;
+    if (drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) { // level with it, after the walk
+      if (me.pos.Dist(e.pos) > reach + me.w) // else from here, up or down a pit's side (the swing's reach checks it)
+        continue;
+      stand = me.pos;
+      drop = 0;
+    }
     work.Spend(20);
     Fighter moved = me;
     moved.pos = stand;
-    int angles = t == FLAMETHROWER || t == SYRINGE ? 1 : 6;
+    int angles = t == SYRINGE ? 1 : 6;
     for (int k = 0; k < angles; k++) {
       float angle = angles == 1 ? AimAt(me, stand, right, e.pos, spec)
                                 : -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
       float wa = WorldAngle(right, angle);
-      if (t != FLAMETHROWER && !SwingHits(me, stand, right, angle, reach, e))
+      if (!SwingHits(me, stand, right, angle, reach, e))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;
@@ -941,8 +994,7 @@ void Planner::Melee(int who, Tool t)
         o = Push(*w, int(i), wa, spec.strength / w->fighter_body.mass, t == SLAP ? spec.damage : 0, work);
       else {
         o.Resize(world.fighters.size());
-        int dmg = t == SYRINGE ? PoisonWorth(spec.damage, spec.turns, e.energy) : int(spec.damage * spec.units * 0.5f);
-        o.Add(world, int(i), dmg, false);
+        o.Add(world, int(i), PoisonWorth(spec.damage, spec.turns, e.energy), false);
       }
       Plan plan;
       plan.actor = who;
@@ -954,7 +1006,52 @@ void Planner::Melee(int who, Tool t)
       if (std::fabs(stand.x - me.pos.x) > 6)
         plan.Walk(stand.x);
       plan.Select(t).Face(right).Aim(angle);
-      if (t == FLAMETHROWER) plan.Hold(2500); else plan.Fire(0);
+      plan.Fire(0);
+      Consider(plan);
+    }
+  }
+}
+
+// The flamethrower: held, it throws its units' flames one every 60 ms at 10 m/s
+// (FlameThrower::p_Shoot, uncharged), each spread up to 0.03 pi either way
+// (RandomizeShoot), arcing a little (gravity 0.2) and blown by the wind, each set
+// off on the first fighter it meets for its damage. Aimed at each enemy, straight
+// and lifted for the arc: the flames that meet anyone, over the spread, hurt.
+void Planner::Flamer(int who)
+{
+  ToolSpec spec = world.tools[FLAMETHROWER];
+  spec.max_strength = 0; // its flames leave at their speed, uncharged
+  const float kSpeed = 10, kSpread = 0.03f * kPi, kEveryMs = 60;
+  const int kRays = 5;
+  const Fighter& me = world.fighters[who];
+  for (size_t i = 0; i < world.fighters.size(); i++) {
+    const Fighter& e = world.fighters[i];
+    if (!e.alive || !world.Enemies(me, e))
+      continue;
+    bool right = e.pos.x >= me.pos.x;
+    float aim = AimAt(me, me.pos, right, e.pos, spec);
+    for (float lift : { 0.f, 0.1f, 0.2f, 0.35f }) {
+      float angle = std::max(-spec.max_angle, aim - lift);
+      std::vector<int> met(world.fighters.size(), 0);
+      for (int r = 0; r < kRays; r++) {
+        Flight f = Shot(world, spec, who, right, angle + kSpread * (2.f * r / (kRays - 1) - 1), kSpeed, 0, work);
+        if (f.end == Flight::FIGHTER)
+          met[f.fighter]++;
+      }
+      if (!met[i])
+        continue;
+      Outcome o;
+      o.Resize(world.fighters.size());
+      for (size_t k = 0; k < met.size(); k++)
+        if (met[k])
+          o.Add(world, int(k), int(std::lround(spec.damage * spec.units * met[k] / float(kRays))), false);
+      Plan plan;
+      plan.actor = who;
+      plan.tool = FLAMETHROWER;
+      plan.utility = Utility(o, who, FLAMETHROWER);
+      Tally(world, me, o, plan);
+      plan.tactic = "flame";
+      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.units * kEveryMs + 300);
       Consider(plan);
     }
   }
@@ -1588,7 +1685,7 @@ void Planner::BarrelShots(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  int shots = std::max(1, spec.units);
+  int shots = std::max(1, spec.left);
   if (spec.damage * (t == SHOTGUN ? 4 : 1) * shots < kBarrelEnergy)
     return;
   float reach = t == SHOTGUN ? 250.f : t == SUBMACHINE_GUN ? 500.f : t == GUN ? 600.f : 2000.f;
@@ -1675,10 +1772,11 @@ void Planner::Setups(int who)
       JetpackClear(world, me, spot)) {
     Plan p;
     p.actor = who; p.tool = JETPACK; p.victim = goal;
-    p.utility = 5 + 5 * worth * (me.traits[RECKLESSNESS] + me.traits[SHOWMANSHIP]) / 2 - AmmoCost(JETPACK);
+    int tanks = JetpackTanks(world, spot.Dist(me.pos));
+    p.utility = 5 + 5 * worth * (me.traits[RECKLESSNESS] + me.traits[SHOWMANSHIP]) / 2 - tanks * AmmoCost(JETPACK);
     p.tactic = "jetpack-to-vantage";
     p.ends_turn = false; // fly there, then think again and shoot
-    p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs() - 2000);
+    p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs() - 2000, tanks);
     Consider(p);
   }
   // Walk toward the target (with a parachute for big drops), then think again.
@@ -1763,11 +1861,7 @@ void Planner::Setups(int who)
       if (approach(others[k].second))
         break;
   }
-  // A box in walking reach: a medkit for the hurt, a crate for more ammo (what it
-  // holds is a lottery, worth more the scarcer our arsenal), then think again.
-  int spent = 0; // strong weapons used up
-  for (int k = 0; k < TOOL_COUNT; k++)
-    spent += world.tools[k].ammo == 0 && ToolWorth(world.tools[k], Tool(k)) > 40;
+  // A box in walking reach, then think again.
   for (const Thing& b : world.things) {
     if (b.kind != Thing::MEDKIT && b.kind != Thing::WEAPON_CRATE)
       continue;
@@ -1776,8 +1870,7 @@ void Planner::Setups(int who)
     if (std::fabs(b.pos.x - me.pos.x) > world.WalkReach(world.LastMoveMs()) || std::fabs(b.pos.y - me.pos.y) > 120 ||
         !Walkable(world, me, b.pos.x, &end, &drop) || std::fabs(end.x - b.pos.x) > 10 || drop > 60)
       continue;
-    float want = b.kind == Thing::MEDKIT ? 4 + 30 * std::max(0.f, 1 - float(me.energy) / world.start_energy)
-                                         : 6 + std::min(6.f, 2.f * spent);
+    float want = BoxWant(b, me);
     Plan p;
     p.actor = who;
     p.utility = want - std::fabs(end.x - me.pos.x) / 200 - 3 * Exposure(world, me, end) -
@@ -1822,7 +1915,12 @@ void Planner::Setups(int who)
     p.actor = who; p.tool = BLOWTORCH; p.victim = goal;
     p.utility = 2 + 5 * me.traits[CUNNING] - AmmoCost(BLOWTORCH);
     p.tactic = "tunnel";
-    p.Select(BLOWTORCH).Face(right).Aim(0).Hold(3000);
+    // The torch digs as its bearer walks: lit, walked on through the wall, put out; then think again.
+    float through = std::min(std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 4, 150.f);
+    if (through < 20)
+      return;
+    p.ends_turn = false;
+    p.Select(BLOWTORCH).Face(right).Aim(TorchLevelAim(me, world.tools[BLOWTORCH].range)).Fire(0).Walk(me.pos.x + (right ? through : -through)).Fire(0);
     Consider(p);
   }
 }

@@ -314,12 +314,16 @@ class FlyToCommand : public AICommand
   float cruise;  // the height it crosses at (ai::JetpackCruise)
   bool landing;  // the flight is over: settling down where it is
   int up, side; // keys held: up 0/1, side -1/0/1
+  int tanks;     // it may burn, a refill in the air each
+  bool lit;      // the jetpack was seen on
+  uint refilled; // when it was last refilled in the air
   Progress progress;
   void Hold(int new_up, int new_side);
+  void Click(); // the fire key: switches the jetpack on or off
   void Steer(float dx, float dy); // thrust toward a speed that brings it there (px off), no faster
 public:
-  FlyToCommand(const Point2i& target, uint ms)
-    : target(target), duration(ms), start(0), cruise(0), landing(false), up(0), side(0) { }
+  FlyToCommand(const Point2i& target, uint ms, int tanks = 1)
+    : target(target), duration(ms), start(0), cruise(0), landing(false), up(0), side(0), tanks(tanks), lit(false), refilled(0) { }
   virtual bool Execute();
 };
 

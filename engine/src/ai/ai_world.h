@@ -114,6 +114,7 @@ struct ToolSpec {
   bool usable = false;     // ammo, unlocked (available_after_turn), allowed on this map
   int ammo = 0;            // -1: unlimited
   int units = 1;           // shots per ammo (guns, jetpack fuel...)
+  int left = 1;            // of them, still in the hand: fewer mid-use (a shot of two fired)
   float min_angle = 0, max_angle = 0; // the weapon's aim range (engine's sign: positive is up)
   float max_strength = 0;  // m/s at full charge; 0: fires at once
   Blast blast;

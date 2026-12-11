@@ -28,6 +28,8 @@ const FRAME = 1, TEXTURE = 2, RELEASE = 3, QUAD = 4, GROUND_SIZE = 5, GROUND_CEL
 const WORDS = 16 // per record
 const CELL = 64 // the ground's cells (engine CELL_DIM)
 const TILE = 1024 // textures of a grid
+/** The ground's mesh drawn from SHARP[0] device pixels an image pixel up, kept down to SHARP[1] (no flipping between). */
+const SHARP = [1.05, 0.95]
 const PAGE = 2048, PAGES = 4 // atlas pages, at most
 const LARGE = 512 // images over this size go into a grid
 
@@ -83,6 +85,7 @@ export class WorldScene {
   private groundImage = '' // the ground's image file (under engine/data), if known
   private painted = false // the ground's image drawn as its mesh (its cells show only what was put there since)
   private view = [0, 0] // the frame, in view pixels
+  private sharp = true // the ground's mesh worth drawing: over a device pixel an image pixel (hysteresis: SHARP)
   private sent = new Set<number>() // cells this renderer has
   private quads = new Float32Array(1024 * QUAD_FLOATS)
   private count = 0
@@ -117,6 +120,7 @@ export class WorldScene {
         case FRAME:
           drawing = this.backend.begin([i[r + 1], i[r + 2]], zoom, f[r + 3] || 1)
           this.view = [i[r + 1] / (f[r + 3] || 1), i[r + 2] / (f[r + 3] || 1)]
+          this.sharp = zoom * (f[r + 3] || 1) > (this.sharp ? SHARP[1] : SHARP[0])
           break
         case TEXTURE: this.announce(i[r + 1], i[r + 2], i[r + 3], i[r + 4], i[r + 5], i[r + 6] !== 0,
           i[r + 7] ? { path: this.string(i[r + 7]), x: i[r + 8], y: i[r + 9] } : null); break
@@ -211,19 +215,24 @@ export class WorldScene {
   private vectors() { return !!this.art && (this.shapes.length > 0 || this.painted) && this.memory.pristine }
 
   // A map's ground as its image's mesh (if it has one, once ready) into the
-  // ground's layer, at the image's place; the first time, its cells sent
-  // again as what is to be drawn over it.
+  // ground's layer, at the image's place, when shown over a device pixel an
+  // image pixel (under, its pixels are as sharp); the first time, its cells
+  // sent again as what is to be drawn over it (and, no longer drawn, as all).
   private paint() {
     if (!this.art || !this.memory.pristine || !this.groundImage || this.shapes.length) return
-    const mesh = this.meshOf(this.groundImage, true)
-    if (!mesh?.frames.length) return
+    const mesh = this.sharp ? this.meshOf(this.groundImage, true) : null
+    if (!mesh?.frames.length) { if (this.painted && !this.sharp) this.again(false); return }
     this.marking = 'test'
     this.batch = { mesh, frame: 0 }
     this.next().set([1, 0, 0, 1, this.origin[0], this.origin[1], 0, 0, 1, 1, 1, 1], this.count++ * MESH_FLOATS)
     this.flush()
     this.marking = null
-    if (this.painted) return
-    this.painted = true
+    if (!this.painted) this.again(true)
+  }
+
+  // Each cell sent shown again, for the mesh drawn under it or not.
+  private again(painted: boolean) {
+    this.painted = painted
     const columns = Math.ceil(this.ground.width / CELL)
     for (const key of this.sent) this.show(key, (key % columns) * CELL, Math.floor(key / columns) * CELL)
   }
