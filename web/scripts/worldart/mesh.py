@@ -508,28 +508,27 @@ def rasterize(data, w, h, scale=1, crop=None):
     k = scale * ss
     acc = np.zeros((H * ss, W * ss, 4), np.float32)
     pos, paint = mesh['pos'], mesh['paint']
-    tris = mesh['idx'].reshape(-1, 3)
-    for t in tris:
-        p = (pos[t] - [x0, y0]) * k
-        lo = np.maximum(np.floor(p.min(0)).astype(int), 0)
-        hi = np.minimum(np.ceil(p.max(0)).astype(int), [W * ss, H * ss])
+    tris = mesh['idx'].reshape(-1, 3).astype(np.int64)
+    # one region at a time (encode() gives each its own block of vertices, in paint order):
+    # its triangles filled into a mask, its paint evaluated there, composited over
+    seen = np.maximum.accumulate(tris.max(1)) if len(tris) else tris
+    starts = np.nonzero(tris.min(1) > np.r_[-1, seen[:-1]])[0] if len(tris) else []
+    for a, b in zip(starts, list(starts[1:]) + [len(tris)]):
+        p = (pos[tris[a:b]] - [x0, y0]) * k
+        lo = np.maximum(np.floor(p.min((0, 1))).astype(int), 0)
+        hi = np.minimum(np.ceil(p.max((0, 1))).astype(int), [W * ss, H * ss])
         if (hi <= lo).any():
             continue
-        ys, xs = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]]
-        sx, sy = xs.ravel() + 0.5, ys.ravel() + 0.5
-        (ax, ay), (bx, by), (cx, cy) = p
-        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
-        if abs(den) < 1e-12:
+        mask = Image.new('1', tuple(hi - lo))
+        draw = ImageDraw.Draw(mask)
+        for t in p - lo - 0.5:  # pixel centres
+            draw.polygon([tuple(v) for v in t], fill=1)
+        ys, xs = np.nonzero(np.asarray(mask))
+        if not len(xs):
             continue
-        l1 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den
-        l2 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den
-        inside = (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
-        if not inside.any():
-            continue
-        sx, sy = sx[inside], sy[inside]
-        rgba = _paint_at(mesh, int(paint[t[0]]), sx / k + x0, sy / k + y0)
+        ix, iy = xs + lo[0], ys + lo[1]
+        rgba = _paint_at(mesh, int(paint[tris[a, 0]]), (ix + 0.5) / k + x0, (iy + 0.5) / k + y0)
         src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
-        iy, ix = (sy - 0.5).astype(int), (sx - 0.5).astype(int)
         acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])
     pm = acc.reshape(H, ss, W, ss, 4).mean((1, 3))
     a = pm[..., 3:]
