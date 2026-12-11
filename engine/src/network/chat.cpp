@@ -55,7 +55,7 @@ Chat::Chat():
 {
 }
 
-void Chat::Show()
+void Chat::Show(bool draw)
 {
   uint now = GameTime::GetInstance()->ReadSec();
 
@@ -64,7 +64,8 @@ void Chat::Show()
     last_time = now;
   }
 
-  chat.Draw(XPOS, YPOS, HEIGHT);
+  if (draw)
+    chat.Draw(XPOS, YPOS, HEIGHT);
 
   if(check_input)
     ShowInput();

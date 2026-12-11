@@ -164,11 +164,13 @@ export interface EngineEvents {
 /** Interface::DrawReplayInfo: `toolbar` shown (else the normal bar), paused,
  *  speed 1-8, `progress` 0-1 of the replay's duration. */
 export interface ReplayState { toolbar: boolean; paused: boolean; speed: number; progress: number }
-/** web/overlay.cpp: game messages (`time`: when, ms of game time), the map's
- *  author (two lines, at the start), the weapon help, the fps counter, the
- *  network wait, whether the minimap shows, and the water's color. */
+/** web/overlay.cpp: game messages (`time`: when, ms of game time), the
+ *  network chat's lines, the map's author (two lines, at the start), the
+ *  weapon help, the fps counter, the network wait, whether the minimap
+ *  shows, and the water's color. */
 export interface Overlay {
   messages: { text: string; color: string; time: number }[]
+  chat: { text: string; color: string }[]
   author: [string, string] | null
   help: { id: string; text: string } | null
   fps: string | null; waiting: string | null; minimap: boolean; water: string | null

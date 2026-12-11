@@ -1,15 +1,17 @@
 <script setup lang="ts">
 // What the engine drew over the world besides its bottom bar (web/overlay.cpp):
 // the labels over the characters (Character::DrawName, DrawEnergyBar,
-// DrawLostEnergy), the minimap, game messages (GameMessages), the map's
-// author (Map::DrawAuthorName), the weapon help (WeaponHelp), the strength
-// bar (WeaponStrengthBar), the fps counter and the network wait.
+// DrawLostEnergy), the minimap, game messages (GameMessages), the network
+// chat (Chat), the map's author (Map::DrawAuthorName), the weapon help
+// (WeaponHelp), the strength bar (WeaponStrengthBar), the fps counter and the
+// network wait.
 // Labels follow the world: sized in frame pixels (--fp, CSS px per frame
 // pixel) and moved each frame without reactivity. They stay readable at the
-// top of the screen: held under its top edge and under the controls there
-// (the minimap, the pause and top buttons: [data-label-avoid]) while their
-// character is below them, faded out while it is behind them. The rest is
-// screen UI, sized like the HUD (--u).
+// top of the screen: held under its top edge and under the controls and
+// panels there (the minimap, the pause and top buttons, the notices:
+// [data-label-avoid]) while their character is below them, faded out while
+// it is behind them; the game messages and the chat are held under them too.
+// The rest is screen UI, sized like the HUD (--u).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { art, catalog } from '../store'
 import { energyColor, hud } from './hud'
@@ -23,6 +25,8 @@ const root = ref<HTMLElement>()
 const labels = ref<HTMLElement>()
 const strength = ref<HTMLElement>()
 const safeProbe = ref<HTMLElement>()
+const messages = ref<HTMLElement>()
+const chat = ref<HTMLElement>()
 const ov = computed(() => hud.overlay)
 const helpIcon = computed(() => {
   const id = ov.value?.help?.id
@@ -52,6 +56,15 @@ function nameWidth(i: number, el: HTMLElement, name: string) {
   if (m?.key !== key) widths.set(i, (m = { key, w: (el.children[0] as HTMLElement).offsetWidth }))
   return m.w
 }
+// A list of lines (the messages, the chat), moved down under whatever control
+// or panel its text meets.
+function keepClear(list: HTMLElement) {
+  const was = Number(list.dataset.dy ?? 0)
+  const r = [...list.children].map((li) => li.getBoundingClientRect())
+  const dy = labelShift(Infinity, Math.min(...r.map((b) => b.top)) - was, Math.max(...r.map((b) => b.bottom)) - was,
+    Math.min(...r.map((b) => b.left)), Math.max(...r.map((b) => b.right)), safeTop, avoid)!
+  if (dy !== was) { list.dataset.dy = String(dy); list.style.transform = `translateY(${dy}px)` }
+}
 // WeaponStrengthBar::ComputeValueColor: (242,239,22) to (160,0,0) as it fills.
 const strengthColor = (f: number) => `rgb(${242 - 82 * f} ${239 - 239 * f} ${22 - 22 * f})`
 
@@ -60,7 +73,8 @@ function update(d: Float32Array) {
   // Labels: one element per character (hud.labels' order), at the head's centre and top.
   const els = labels.value?.children
   const max = hud.bar?.maxEnergy || 100
-  if (els) obstacles(performance.now())
+  obstacles(performance.now())
+  for (const list of [messages.value, chat.value]) if (list?.children.length) keepClear(list)
   if (els) for (let i = 0; i < els.length && i < d[F.characters]; i++) {
     const c = character(d, i), el = els[i] as HTMLElement
     const show = c.flags & (LABEL.name | LABEL.bar | LABEL.lost)
@@ -111,8 +125,11 @@ function update(d: Float32Array) {
     <Minimap />
 
     <template v-if="ov">
-      <ol class="messages" aria-live="polite">
+      <ol ref="messages" class="messages" aria-live="polite">
         <li v-for="m in ov.messages" :key="`${m.time}-${m.text}`" :style="{ color: m.color }">{{ m.text }}</li>
+      </ol>
+      <ol ref="chat" class="chat" aria-live="polite">
+        <li v-for="(l, i) in ov.chat" :key="`${i}-${l.text}`" :style="{ color: l.color }">{{ l.text }}</li>
       </ol>
       <p v-if="ov.author" class="author">{{ ov.author[0] }}<br />{{ ov.author[1] }}</p>
       <p v-if="ov.fps" class="fps">{{ ov.fps }}</p>
@@ -148,7 +165,7 @@ function update(d: Float32Array) {
    "x"'s width, at least 1, so 1 at these sizes), in frame pixels for labels.
    Not in em on .labels: it would resolve there, at the page's font size. */
 .label { text-shadow: var(--fp) var(--fp) 0 #000; }
-.messages, .author, .fps, .waiting { text-shadow: var(--u) var(--u) 0 #000; }
+.messages, .chat, .author, .fps, .waiting { text-shadow: var(--u) var(--u) 0 #000; }
 
 /* --- labels (character.cpp: SPACE 3, HEIGHT_FONT_NAME 13, the energy bar 40 × 6) --- */
 .labels { inset: 0; overflow: hidden; }
@@ -171,7 +188,12 @@ function update(d: Float32Array) {
   top: calc(var(--safe-t) + 50 * var(--u)); left: 50%; translate: -50% 0;
   width: calc(100% - var(--safe-l) - var(--safe-r) - 8 * var(--u));
   margin: 0; padding: 0; list-style: none; text-align: center;
-  display: grid; gap: calc(3 * var(--u)); font-size: calc(16 * var(--u));
+  display: grid; justify-items: center; gap: calc(3 * var(--u)); font-size: calc(16 * var(--u));
+}
+/* --- the chat: FONT_SMALL bold, in its color, from (25, 130), 15 apart --- */
+.chat {
+  top: calc(var(--safe-t) + 130 * var(--u)); left: calc(var(--safe-l) + 25 * var(--u)); max-width: 60%;
+  margin: 0; padding: 0; list-style: none; font-size: calc(12 * var(--u)); line-height: calc(15 * var(--u));
 }
 /* --- the map's author: FONT_SMALL bold, white, at (100, 50) for 5 s --- */
 .author { top: calc(var(--safe-t) + 50 * var(--u)); left: calc(var(--safe-l) + 100 * var(--u)); margin: 0; color: #fff; font-size: calc(12 * var(--u)); line-height: 1.15; }

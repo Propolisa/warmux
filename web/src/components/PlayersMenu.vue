@@ -2,7 +2,7 @@
 // The players of a network match, from a button under the pause button: the
 // game goes on meanwhile. A worded thumb starts a vote to kick one out
 // (VotePrompt; a bare thumb read as a verdict on the AI playing for them).
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import VoteIcon from './VoteIcon.vue'
 import { command, me, players } from '../engine/session'
 import { vote } from '../engine/vote'
@@ -11,6 +11,16 @@ import { play } from '../sound'
 import { t } from '../i18n'
 
 const open = ref(false)
+// Where it ends (--players-bottom), for what goes under it (GameView's notices, in portrait).
+const panel = ref<HTMLElement>()
+const root = document.documentElement.style
+const measure = new ResizeObserver(() => root.setProperty('--players-bottom', `${panel.value?.getBoundingClientRect().bottom ?? 0}px`))
+watch(panel, (el, old) => {
+  if (old) measure.unobserve(old)
+  if (el) measure.observe(el)
+  else root.removeProperty('--players-bottom')
+})
+onBeforeUnmount(() => { measure.disconnect(); root.removeProperty('--players-bottom') })
 const others = computed(() => players.value.filter((p) => p.id !== me.value?.id))
 const flag = (team?: string) => catalog.value?.teams.find((c) => c.id === team)?.flag ?? ''
 function kick(id: number) {
@@ -22,7 +32,7 @@ function kick(id: number) {
 
 <template>
   <button type="button" class="players-btn" data-label-avoid :aria-expanded="open" @click="play('clic'); open = !open">{{ t('Players') }}</button>
-  <div v-if="open" class="players wx-box" role="dialog" :aria-label="t('Players')" @keydown.esc.stop.prevent="open = false">
+  <div v-if="open" ref="panel" class="players wx-box wx-panel" data-label-avoid role="dialog" :aria-label="t('Players')" @keydown.esc.stop.prevent="open = false">
     <p class="title">{{ t('Players') }}</p>
     <ul>
       <li v-for="p in others" :key="p.id">
@@ -42,7 +52,7 @@ function kick(id: number) {
   color: var(--c-text); font: inherit; font-weight: var(--bold);
 }
 .players {
-  position: fixed; z-index: calc(var(--z-touch) + 1); top: calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
+  position: fixed; z-index: calc(var(--z-overlay) + 2); top: calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
   min-width: 14rem; max-width: min(90vw, 24rem); max-height: calc(100% - 100px); overflow: auto; display: grid; gap: var(--margin);
 }
 .title { margin: 0; font-size: var(--f-medium); color: var(--c-title); }

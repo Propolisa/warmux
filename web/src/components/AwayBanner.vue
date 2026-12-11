@@ -39,12 +39,12 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
 </script>
 
 <template>
-  <div v-if="game.hostAway" class="away host-away wx-box" role="alert">
+  <div v-if="game.hostAway" class="away host-away wx-box wx-panel" role="alert">
     <img :src="art('menu/warning.png')" alt="" />
     <p>{{ t('%s lost connection: waiting for them to come back...', game.hostAway) }}</p>
     <button type="button" class="quit bold" @click="$emit('quit')">{{ t('Quit') }}</button>
   </div>
-  <div v-for="p in players" :key="p.id" class="away wx-box" role="status">
+  <div v-for="p in players" :key="p.id" class="away wx-box wx-panel" role="status">
     <span class="dozing"><img :src="p.flag ?? art('menu/warning.png')" alt="" /></span>
     <p>{{ p.text }}</p>
     <button type="button" class="kick" :disabled="!!vote.current" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /><span>{{ t('Kick %s?', p.name) }}</span></button>
@@ -54,8 +54,7 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
 <style scoped>
 .away {
   display: flex; align-items: center; gap: var(--gap); max-width: min(92vw, 36em); pointer-events: auto;
-  font-size: var(--f-medium); font-weight: var(--bold); color: var(--c-text-light); text-shadow: var(--text-shadow);
-  background: rgb(59 88 129 / 0.92); animation: drop-in var(--dur-2) var(--ease);
+  font-size: var(--f-medium); font-weight: var(--bold); animation: drop-in var(--dur-2) var(--ease);
 }
 .away p { margin: 0; flex: 1; font-variant-numeric: tabular-nums; }
 .away > img { width: calc(32 * var(--px)); }

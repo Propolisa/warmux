@@ -728,7 +728,7 @@ void Game::Draw()
   // Draw MsgBox for chat network
   if (Network::GetInstance()->IsConnected() || Replay::GetConstInstance()->IsPlaying()) {
     StatStart("GameDraw:chatsession");
-    chatsession.Show();
+    chatsession.Show(!page_ui);
     StatStop("GameDraw:chatsession");
   }
 

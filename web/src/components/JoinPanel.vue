@@ -15,7 +15,7 @@ function join() { play('clic'); command({ type: 'join', count: count.value }) }
 </script>
 
 <template>
-  <section v-if="game.joinMax > 0" class="join wx-box" role="dialog" :aria-label="t('Join the match')">
+  <section v-if="game.joinMax > 0" class="join wx-box wx-panel" role="dialog" :aria-label="t('Join the match')">
     <p class="title">{{ t('Join the match') }}</p>
     <p class="small">{{ t('Your teams share the average characters and health of the teams in play.') }}</p>
     <div class="row">
@@ -26,9 +26,11 @@ function join() { play('clic'); command({ type: 'join', count: count.value }) }
 </template>
 
 <style scoped>
-.join { display: grid; justify-items: center; gap: var(--margin); max-width: min(90vw, 28rem); text-align: center; pointer-events: auto; }
-.join p { margin: 0; }
-.row { display: flex; align-items: center; justify-content: center; gap: var(--gap); }
-.count { flex: none; width: calc(120 * var(--px)); } /* as the lobby's */
-.count :deep(.label) { font-size: var(--f-small); }
+.join {
+  --f-option: var(--f-medium); --torus: calc(80 * var(--px)); --icon: calc(64 * var(--px)); /* compact: it sits over the match */
+  display: grid; justify-items: center; gap: var(--margin); max-width: min(90vw, 28rem); text-align: center; pointer-events: auto; }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--margin) var(--gap); }
+/* Its label before the dial, read as one: "Number of teams: (2)". */
+.row .count { flex-direction: row-reverse; height: auto; min-height: 0; }
+.row .pic { height: auto; gap: var(--margin); }
 </style>
