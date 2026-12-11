@@ -124,12 +124,17 @@ const int kGagSpacing = 4;   // turns between two gags, game-wide
 
 // Who says or does what, and when: the rate limiter.
 class Director {
+  std::string forced;                // a gag to show off (Force)
+  int Forced() const;                // its row (kGagCount: none)
   int next_turn = 0;                 // no gag before this turn
   std::vector<int> fired;            // per gag: times this game
   std::vector<std::vector<int>> last;// per gag, per character key: turn of the last time
 public:
   struct Choice { const Gag* gag = nullptr; int line = -1; std::string subject; };
   void Reset();
+  // Demos and tests: this gag (by id) fires whenever its trigger holds,
+  // whatever its chance, spacing and cap (its cooldown still applies).
+  void Force(const std::string& id) { forced = id; }
   // The gag this character does now, if any (roll(): uniform [0,1)).
   Choice Pick(const Situation& s, Moment moment, const Roll& roll, int character_key);
   // Forced (tests): the gag if its trigger holds and it is not rate limited.

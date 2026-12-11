@@ -629,7 +629,9 @@ void Director::Reset()
 bool Director::Ready(const Gag& g, const Situation& s, int key) const
 {
   int i = int(&g - kGags);
-  if (fired.empty() || s.turn < next_turn || fired[i] >= g.per_game || s.turn - last[i][Key(key)] < g.cooldown)
+  bool shown = forced == g.id;
+  if (fired.empty() || s.turn - last[i][Key(key)] < g.cooldown ||
+      (!shown && (s.turn < next_turn || fired[i] >= g.per_game)))
     return false;
   return g.when(s);
 }
@@ -642,18 +644,30 @@ void Director::Fired(const Gag& g, int turn, int key)
   next_turn = turn + kGagSpacing;
 }
 
+int Director::Forced() const
+{
+  for (int i = 0; i < kGagCount; i++)
+    if (forced == kGags[i].id)
+      return i;
+  return kGagCount;
+}
+
 Director::Choice Director::Pick(const Situation& s, Moment moment, const Roll& roll, int key)
 {
   Choice c;
   if (fired.empty())
     Reset();
-  // Each ready gag gets its chance, in an order that starts at a random row.
+  // Each ready gag gets its chance (the forced one first and for sure), in
+  // an order that starts at a random row.
   int start = int(roll() * kGagCount);
-  for (int k = 0; k < kGagCount; k++) {
-    const Gag& g = kGags[(start + k) % kGagCount];
+  for (int k = -1; k < kGagCount; k++) {
+    int row = k < 0 ? Forced() : (start + k) % kGagCount;
+    if (row == kGagCount)
+      continue;
+    const Gag& g = kGags[row];
     if (g.moment != moment || !Ready(g, s, key))
       continue;
-    if (roll() >= g.chance * (0.5f + s.traits[g.affinity]))
+    if ((k >= 0 || forced != g.id) && roll() >= g.chance * (0.5f + s.traits[g.affinity]))
       continue;
     int lines = 0;
     while (lines < 3 && g.lines[lines]) lines++;

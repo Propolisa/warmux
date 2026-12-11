@@ -10,6 +10,7 @@
  * The AI in the game (see ai_brain.h).
  *****************************************************************************/
 
+#include <cstdlib>
 #include <iostream>
 #include <WARMUX_action.h>
 #include <WARMUX_random.h>
@@ -63,6 +64,9 @@ void AIMind::GameStarted()
   }
   memory.Reset(groups, players);
   director.Reset();
+  // WARMUX_AI_GAG=<id> (native, for demos): that gag whenever it can happen.
+  if (const char* gag = getenv("WARMUX_AI_GAG"))
+    director.Force(gag);
   vowed.assign(256, -100);
   react = false;
 }
