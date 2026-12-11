@@ -38,6 +38,7 @@ try {
     minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error', plugins: [raw] })
   await build('index.ts', 'render.js')
   await build('layer3d/worker.ts', 'worker.ts') // (the 3D layer's worker, by its source's name beside the bundle)
+  await build('art-worker.ts', 'art-worker.ts') // (the world art's, alike)
   await build('quality.ts', 'quality.mjs') // Auto's judgement, run here on the frame times measured
   render = '?render=/engine/build-web/render.js'
 } catch (e) { console.log(`no GPU renderer (${e.code ?? e.message}): software only`) }

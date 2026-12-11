@@ -119,7 +119,7 @@ void main() {
   float row = (kind.z + 0.5) / rows.y;
   vec4 first = texture2D(ramps, vec2(0.5 / ${RAMP}.0, row));
   vec4 c = first;
-  if (kind.x > 2.5) c = texture2D(picture, spread(uv / pictureSize, kind.y)) * first;
+  if (kind.x > 2.5) c = texture2D(picture, (vec2(kind.w, focus.x) + spread(uv / focus.yz, kind.y) * focus.yz) / pictureSize) * first; // (in the atlas: art.ts)
   else if (kind.x > 0.5) {
     float t = spread(vec2(kind.x < 1.5 ? uv.x : radial(uv)), kind.y).x;
     c = texture2D(ramps, vec2((t * ${RAMP - 1}.0 + 0.5) / ${RAMP}.0, row));
@@ -261,12 +261,13 @@ fn radial(p: vec2f, focus: vec3f) -> f32 {
   let kind = fragmentInputs.kind;
   let uv = fragmentInputs.uv;
   let row = (kind.z + 0.5) / uniforms.rows.y;
-  let at = uv / uniforms.pictureSize;
-  let dx = dpdx(at);
-  let dy = dpdy(at);
+  let box = vec4f(kind.w, fragmentInputs.focus); // the picture in the atlas (art.ts)
+  let at = uv / box.zw;
+  let dx = dpdx(uv) / uniforms.pictureSize;
+  let dy = dpdy(uv) / uniforms.pictureSize;
   let first = textureSampleLevel(ramps, rampsSampler, vec2f(0.5 / ${RAMP}.0, row), 0.0);
   var c = first;
-  if (kind.x > 2.5) { c = textureSampleGrad(picture, pictureSampler, spread(at, kind.y), dx, dy) * first; }
+  if (kind.x > 2.5) { c = textureSampleGrad(picture, pictureSampler, (box.xy + spread(at, kind.y) * box.zw) / uniforms.pictureSize, dx, dy) * first; }
   else if (kind.x > 0.5) {
     let t = spread(vec2f(select(radial(uv, fragmentInputs.focus), uv.x, kind.x < 1.5)), kind.y).x;
     c = textureSampleLevel(ramps, rampsSampler, vec2f((t * ${RAMP - 1}.0 + 0.5) / ${RAMP}.0, row), 0.0);

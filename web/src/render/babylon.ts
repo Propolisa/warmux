@@ -50,9 +50,9 @@ import { PROGRAMS, type ProgramName } from './shaders'
 import type { Layer3d, Layer3dModule } from './layer3d'
 
 type BTexture = Texture & { raw: RawTexture }
-type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture[] }
+type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture | null }
 /** A pooled draw: its mesh, what it last drew (to upload only what changed), its uniforms and textures (bound with it). */
-type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; key: unknown; placed: number[]; uniforms: Map<string, Vector2 | Vector4 | number>; textures: Map<string, BaseTexture> }
+type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; drawn: number; key: unknown; placed: number[]; uniforms: Map<string, Vector2 | Vector4 | number>; textures: Map<string, BaseTexture> }
 
 /** World units (view pixels) from the scene's back (depth 1) to its middle. */
 export const DEPTH = 1024
@@ -165,7 +165,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     if (!s) {
       const mesh = make()
       Object.assign(mesh, { alwaysSelectAsActiveMesh: true, isPickable: false, doNotSyncBoundingInfo: true })
-      s = { mesh, program, data: null, key: null, placed: [], uniforms: new Map(), textures: new Map() }
+      s = { mesh, program, data: null, drawn: 0, key: null, placed: [], uniforms: new Map(), textures: new Map() }
       mesh.metadata = s
       pool.push(s)
     }
@@ -196,6 +196,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   const instances = (s: Slot, data: Float32Array, count: number) => {
     const n = count * QUAD_FLOATS // (as many as MESH_FLOATS: either is an instance matrix)
     if (s.data && s.data.length >= n && s.mesh.thinInstanceCount === count && equal(s.data, data, n)) return
+    s.drawn++
     if (!s.data || s.data.length < n) {
       s.data = new Float32Array(Math.max(n, 64))
       s.data.set(data.subarray(0, n))
@@ -234,6 +235,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       formats: [depth ? Constants.TEXTUREFORMAT_DEPTH24_STENCIL8 : Constants.TEXTUREFORMAT_RGBA], useSRGBBuffers: [false], labels: [name] },
   })
   const graph = new FrameGraph(scene)
+  graph.optimizeTextureAllocation = false // (the layer is kept from frame to frame: not shared)
   const clearTask = (name: string, color: FrameGraphTextureHandle, depth: FrameGraphTextureHandle, background: Color4 | null) => {
     const t = new FrameGraphClearTextureTask(name, graph)
     Object.assign(t, { targetTexture: color, depthTexture: depth, color: background ?? new Color4(), clearColor: !!background, clearDepth: true, clearStencil: !!background })
@@ -269,10 +271,12 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   scene.frameGraph = graph
   // The layer, as the ground's material samples it (again after each build).
   const layer = new ThinTexture(null)
+  let drawnLayer: number[] = [] // what the layer holds: its draws' meshes, instances, placements, textures and looks
   const build = async () => {
     graph.textureManager.resetBackBufferTextures() // (the canvas's size, now)
     await graph.buildAsync()
     layer._texture = graph.textureManager.getTextureFromHandle(shapes.outputTexture)
+    drawnLayer = [] // (a new target: drawn again)
   }
   await build()
   let size = [engine.getRenderWidth(), engine.getRenderHeight()], building: Promise<void> | null = null
@@ -352,7 +356,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     mesh(data) { return art(scene, data, texture) },
     drawMesh(p, mesh, frame, data, count) {
       const art = mesh as BArt
-      // its frame's runs, each a slot of the art's mesh (an index range, its picture)
+      // its frame's runs, each a slot of the art's mesh (an index range)
       art.frames[frame].runs.forEach((run, k) => {
         const s = slot(run, () => {
           const m = art.make()
@@ -360,7 +364,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
           new SubMesh(0, 0, art.vertices, run.first, run.count, m, undefined, false)
           return m
         }, 'paint', { ...p, order: p.order + k / 1024 })
-        const picture = art.pictures[run.texture]
+        const picture = art.pictures
         if (!s.key) {
           s.key = run
           s.textures.set('ramps', art.ramps)
@@ -398,7 +402,16 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       // once the meshes are ready, can hold the lists of an earlier frame.)
       const tasks = { shapes, back, front, screen }
       for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: [] }
-      clearLayer.disabled = shapes.disabled = !lists.shapes.length // (no generated ground)
+      // The ground's layer drawn only when what it holds changed (a still or
+      // a new view: its placement), else kept as it is
+      const layered = lists.shapes.flatMap((m) => {
+        const s = m.metadata as Slot
+        return [m.uniqueId, s.drawn, m.alphaIndex, ...s.placed, ...[...s.textures.values()].map((t) => t.uniqueId),
+          ...[...s.uniforms.values()].flatMap((v) => (typeof v === 'number' ? [v] : v.asArray()))]
+      })
+      const same = layered.length === drawnLayer.length && layered.every((v, k) => v === drawnLayer[k])
+      clearLayer.disabled = shapes.disabled = !lists.shapes.length || same
+      drawnLayer = layered
       clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
       glowing?.(lists.front)
       scene.render()
@@ -430,7 +443,7 @@ function art(scene: Scene, data: MeshData, texture: (pixels: Uint8Array, width: 
     },
     vertices: n,
     ramps: texture(data.paints ? data.ramps : new Uint8Array(RAMP * 4), RAMP, Math.max(1, data.paints)),
-    pictures: data.textures.map((t) => texture(t.pixels, t.width, t.height, true)),
+    pictures: data.pictures && texture(data.pictures.pixels, data.pictures.width, data.pictures.height, true),
   }
 }
 

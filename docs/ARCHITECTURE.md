@@ -65,10 +65,10 @@ used):
 | `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large (only the tiles in view drawn), the ground's tiles and mask, a generated ground's shapes or the map's ground mesh; quads batched per texture, art meshes per frame, as instances |
 | `layers.ts`   | the layers: records, names, depth, draw order, effects (looks)         |
 | `atlas.ts`    | the shelf packer                                                       |
-| `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures |
+| `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures packed in one atlas (in a worker, `art-worker.ts`), a map's ground flattened |
 | `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
 | `backend.ts`  | what the GPU side provides: textures, instanced quads and meshes, polygons, the ground's layer and tiles |
-| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen` |
+| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen`; the ground's layer drawn again only when what it holds changed |
 | `shaders.ts`  | the materials' shaders, GLSL and WGSL                                  |
 
 Every quad is one shader: an affine map from source pixels to frame pixels,
@@ -108,9 +108,10 @@ then their textures' tiles, each only where its polygon is the one in front
 has some. The ground shader cuts that layer by the same mask, where the ground is
 empty all around (the polygons' slivers its pixels miss) too.
 A map's ground whose image has vector art (`GROUND_SIZE` names its file) is
-drawn alike, remastered: its mesh (motifs instanced) into that layer once
-loaded, its cells sent again as only what was put there since; until then, and
-without art, the original pixels.
+drawn alike, remastered: its mesh into that layer once loaded (its motifs'
+uses drawn out at load, `flatten`: one draw, not one per use), its
+cells sent again as only what was put there since; until then, and without
+art, the original pixels.
 `scripts/web-smoke.mjs` checks the polygons cover the generated ground's
 pixels (IoU > 0.98).
 

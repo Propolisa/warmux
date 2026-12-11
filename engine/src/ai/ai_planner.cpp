@@ -20,6 +20,7 @@ static const float kKillBonus = 40;        // a kill is worth this much damage o
 static const float kJetpackForce = 1800;    // JetPack's thrust (force units), JETPACK_FORCE
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
+static const float kTrapSure = 0.5f;        // a mine on an enemy's way, as sure as a victim meets it at best
 static const float kMineFling = 20;        // what a mine's fling may add to its blast (fall damage)
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
@@ -866,29 +867,56 @@ void Planner::Placed(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  // Where to drop it: here, or beside an enemy we can walk to and still drop it in
-  // time. A mine beside an enemy sets itself off (its trigger radius): a delayed
-  // blast; away from them it waits for someone to come by.
-  std::vector<std::pair<Vec, int>> spots(1, std::make_pair(me.pos, -1));
+  // Where to drop it, and how sure a victim is to meet it there:
+  //  - beside an enemy we can walk to and still drop it in time (dynamite goes off
+  //    by its fuse; a mine sets itself off by its victim, a dud one time in ten);
+  //  - a mine where an enemy will come: on its way to us, or by a box it will want.
+  struct Spot { Vec at; int victim; float sure; };
+  std::vector<Spot> spots(1, Spot{ me.pos, -1, t == MINE ? 0.f : 1.f });
+  const float walk = world.WalkReach(world.MoveMs());
+  auto walkable = [&](float x, Vec* stand) {
+    float drop = 0;
+    return std::fabs(x - me.pos.x) <= walk && Walkable(world, me, x, stand, &drop) && drop <= 40 &&
+           std::fabs(stand->x - x) <= 8 && Peril(world, me, *stand) + PathPeril(world, me, *stand, drop) <= 10;
+  };
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
-    if (!e.alive || !world.Enemies(me, e) || targets.worth[i] <= 0 || std::fabs(e.pos.y - me.pos.y) > 60)
+    if (!e.alive || !world.Enemies(me, e) || targets.worth[i] <= 0)
       continue;
-    float x = e.pos.x + (e.pos.x > me.pos.x ? -1 : 1) * ((me.w + e.w) / 2 + 2);
+    float dir = e.pos.x > me.pos.x ? 1.f : -1.f;
     Vec stand;
-    float drop = 0;
-    if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) || !Walkable(world, me, x, &stand, &drop) ||
-        drop > 40 || stand.Dist(Vec(x, stand.y)) > 8 || Peril(world, me, stand) + PathPeril(world, me, stand, drop) > 10)
+    if (std::fabs(e.pos.y - me.pos.y) <= 60 && walkable(e.pos.x - dir * ((me.w + e.w) / 2 + 2), &stand))
+      spots.push_back(Spot{ stand, int(i), t == MINE ? 0.9f : 1.f });
+    if (t != MINE)
       continue;
-    spots.push_back(std::make_pair(stand, int(i)));
+    // On its way here: the nearer to it, the surer it comes by.
+    for (float k : { 0.4f, 0.8f }) {
+      float x = me.pos.x + dir * k * std::min(walk, std::fabs(e.pos.x - me.pos.x) - 60);
+      if (std::fabs(x - me.pos.x) > 60 && walkable(x, &stand))
+        spots.push_back(Spot{ stand, int(i), kTrapSure * std::max(0.f, 1 - std::fabs(e.pos.x - stand.x) / 600) });
+    }
   }
+  if (t == MINE && targets.focus >= 0) // a box: whoever wants it walks onto it
+    for (const Thing& b : world.things) {
+      Vec stand;
+      if ((b.kind == Thing::MEDKIT || b.kind == Thing::WEAPON_CRATE) && walkable(b.pos.x, &stand))
+        spots.push_back(Spot{ stand, targets.focus, 0.6f * kTrapSure });
+    }
   // Then away from it in the move after the drop, the farther the better for its blast.
   const float reach = world.WalkReach(world.after_fire_ms);
-  for (const auto& spot : spots) {
+  auto friends_near = [&](Vec at) { // a trap our own may walk onto first
+    for (const Fighter& c : world.fighters)
+      if (c.alive && !world.Enemies(me, c) && !(c.who == me.who) && c.pos.Dist(at) < 150)
+        return true;
+    return false;
+  };
+  for (const Spot& spot : spots) {
+    if (spot.sure <= 0 || (t == MINE && spot.sure < 0.8f && friends_near(spot.at)))
+      continue;
     Fighter there = me;
-    there.pos = spot.first;
+    there.pos = spot.at;
     Launch l;
-    l.from = spot.first;
+    l.from = spot.at;
     l.body = spec.body;
     l.timeout = t == DYNAMITE ? spec.timeout : 2;
     l.max_time = l.timeout;
@@ -896,31 +924,37 @@ void Planner::Placed(int who, Tool t)
     Flight f = Fly(world, l, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
       continue;
-    bool armed = t == MINE && spot.second >= 0; // beside a victim: it goes off by itself
+    bool trap = t == MINE && spot.sure < 0.8f; // set off later, by the victim walking onto it
     for (int side = -1; side <= 1; side += 2)
       for (float k : { 1.f, 0.6f }) {
         Vec fled;
         float drop = 0;
-        if (reach < 20 || !Walkable(world, there, spot.first.x + side * k * reach, &fled, &drop) || drop > 50)
+        if (reach < 20 || !Walkable(world, there, spot.at.x + side * k * reach, &fled, &drop) || drop > 50)
           continue;
         World after = world;
         after.fighters[who].pos = fled;
+        if (trap) // the victim where the mine is, when it comes by
+          after.fighters[spot.victim].pos = f.pos + Vec(0, -after.fighters[spot.victim].h / 2 + 4);
         Outcome o = Explode(after, f.pos, spec.blast, work);
-        if (t == MINE) { // set off by whoever comes by (an expectation), or by its victim, unless a dud
-          float sure = armed ? 0.9f : 0.4f;
-          for (Harm& h : o.harm) { h.damage = int(h.damage * sure); h.killed = h.killed && armed && sure > 0.8f; h.drowned = h.killed && h.drowned; }
-        }
+        if (t == MINE)
+          for (size_t i = 0; i < o.harm.size(); i++) {
+            Harm& h = o.harm[i];
+            if (trap && int(i) != spot.victim && int(i) != who) h = Harm(); // only the one we expect
+            h.damage = int(h.damage * spot.sure);
+            h.killed = h.killed && spot.sure > 0.8f;
+            h.drowned = h.drowned && h.killed;
+          }
         Plan plan;
         plan.actor = who;
         plan.tool = t;
-        plan.victim = spot.second;
+        plan.victim = spot.victim;
         plan.impact = f.pos;
         plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, there, fled) + PathPeril(world, there, fled, drop)) -
-                       (spot.second >= 0 ? 0.002f * std::fabs(spot.first.x - me.pos.x) : 0);
+                       0.002f * std::fabs(spot.at.x - me.pos.x);
         Tally(world, me, o, plan);
-        plan.tactic = t == MINE ? (armed ? "mine-beside" : "mine-trap") : "dynamite-drop";
-        if (spot.second >= 0)
-          plan.Walk(spot.first.x);
+        plan.tactic = t != MINE ? "dynamite-drop" : trap ? "mine-trap" : "mine-beside";
+        if (spot.at.Dist(me.pos) > 6)
+          plan.Walk(spot.at.x);
         plan.Select(t).Face(side < 0).Fire(0).Walk(fled.x);
         Consider(plan);
       }
@@ -1645,7 +1679,7 @@ void Planner::Setups(int who)
         !Walkable(world, me, b.pos.x, &end, &drop) || std::fabs(end.x - b.pos.x) > 10 || drop > 60)
       continue;
     float want = b.kind == Thing::MEDKIT ? 4 + 30 * std::max(0.f, 1 - float(me.energy) / world.start_energy)
-                                         : 6 + 2.f * spent;
+                                         : 6 + std::min(6.f, 2.f * spent);
     Plan p;
     p.actor = who;
     p.utility = want - std::fabs(end.x - me.pos.x) / 200 - 3 * Exposure(world, me, end) -
