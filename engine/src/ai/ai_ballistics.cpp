@@ -456,8 +456,9 @@ static Flight Run(const World& world, Motion& m, Work& work)
   for (int s = 1; s <= steps; s++) {
     const int ms = s * PHYS_DELTA_MS;
     const float t = ms / 1000.f;
+    // (The supertux turns its image as it is steered, sizing the next step.)
     if (turn != Shape::STILL)
-      Turned(m.shape->w, m.shape->h, sized, &body.w, &body.h);
+      Turned(m.shape->w, m.shape->h, m.pilot && s > 1 ? turned : sized, &body.w, &body.h);
     bool skip = false;
     if (!moving) {
       // A stopped object falls again if nothing is under its test rectangle
