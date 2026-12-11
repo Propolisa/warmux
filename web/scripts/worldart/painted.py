@@ -7,6 +7,8 @@ picture itself, or the gradient its pixels follow.
                                                             that many px (a depth cue; the mesh keeps
                                                             the picture lossless, the manifest the blur)
     python3 -m worldart.painted edge map/x/ground.png ...   its alpha outline, traced, painted with it
+    python3 -m worldart.painted soft_edge map/x/fg.png ...  the outline of all it covers, clipping the
+                                                            picture, whose own alpha makes the soft edge
     python3 -m worldart.painted ramp map/x/sky.jpg ...      a rect with the gradient its pixels follow
     python3 -m worldart.painted frames:59 map/x/strip.png   flat frames (of that pitch) whose alpha
                                                             fades: stacked outlines, one per alpha level
@@ -18,6 +20,7 @@ writes ART/overrides/<path>.svg.
 import os, re, sys
 import numpy as np
 from PIL import Image
+from scipy.ndimage import binary_dilation
 
 from .config import ART, DATA
 from .draft import gradient
@@ -48,6 +51,17 @@ def edge(rel, img):
     mask = np.asarray(img.convert('RGBA'))[..., 3] >= 128
     d = _d(mask, turd=1, alphamax=1.0, opttol=0.2, past_border=2)
     return _svg(w, h, _pattern(os.path.basename(rel), w, h), f'<path d="{d}" fill="url(#p)"/>')
+
+
+def soft_edge(rel, img):
+    """A layer whose edges are soft (a wide antialiased or blurred fringe, thin parts
+    only partly opaque): the outline of every pixel it covers at all, a pixel out,
+    clipping the picture itself, its own alpha kept (the fringe is the picture's)."""
+    w, h = img.size
+    mask = binary_dilation(np.asarray(img.convert('RGBA'))[..., 3] > 0)
+    d = _d(mask, turd=1, alphamax=1.0, opttol=0.2, past_border=2)
+    return _svg(w, h, f'<clipPath id="e"><path d="{d}"/></clipPath>',
+                f'<image href="{os.path.basename(rel)}" width="{w}" height="{h}" clip-path="url(#e)"/>')
 
 
 def _d(mask, **kw):
@@ -143,6 +157,6 @@ if __name__ == '__main__':
     for rel in rels:
         out = os.path.join(ART, 'overrides', rel + '.svg')
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        make = (lambda r, im: frames(r, im, pitch)) if kind == 'frames' else (lambda r, im: picture(r, im, blur)) if kind == 'picture_blurred' else {'picture': picture, 'edge': edge, 'ramp': ramp, 'glow': glow}[kind]
+        make = (lambda r, im: frames(r, im, pitch)) if kind == 'frames' else (lambda r, im: picture(r, im, blur)) if kind == 'picture_blurred' else {'picture': picture, 'edge': edge, 'soft_edge': soft_edge, 'ramp': ramp, 'glow': glow}[kind]
         open(out, 'w').write(make(rel, Image.open(os.path.join(DATA, rel))))
         print(out)

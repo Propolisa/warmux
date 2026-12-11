@@ -2473,6 +2473,10 @@
 "svg": "map/hive/fg.svg",
 "mesh": "map/hive/fg.wxm"
 },
+"map/hive/part_effect_strip.png": {
+"svg": "map/hive/part_effect_strip.svg",
+"mesh": "map/hive/part_effect_strip.wxm"
+},
 "map/icebergs/map.png": {
 "svg": "map/icebergs/map.svg",
 "mesh": "map/icebergs/map.wxm"
@@ -2552,6 +2556,10 @@
 "map/monkeybubble/feuille.png": {
 "svg": "map/monkeybubble/feuille.svg",
 "mesh": "map/monkeybubble/feuille.wxm"
+},
+"map/monkeybubble/map.png": {
+"svg": "map/monkeybubble/map.svg",
+"mesh": "map/monkeybubble/map.wxm"
 },
 "map/monkeybubble/one_layer_sky.jpg": {
 "svg": "map/monkeybubble/one_layer_sky.svg",
