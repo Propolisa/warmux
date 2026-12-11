@@ -91,6 +91,7 @@ public:
   const Plan& Reposition() const { return reposition; }
   float Fear() const { return fear; }   // temperament this turn (logs)
   float Dare() const { return dare; }
+  const std::string& SkipWhy() const { return skip_why; } // why Choose() passed (logs)
 
   // Utility of an outcome for `actor` using `tool` (exposed for tests).
   float Utility(const Outcome& o, int actor, Tool tool) const;
@@ -114,6 +115,7 @@ private:
   bool settled = false;
   float fear = 0, dare = 0;
   Plan reposition;            // played first when temperament wants it enough
+  std::string skip_why;
   DistanceField own_field;
   DistanceField* field;
 
@@ -178,8 +180,9 @@ float JetpackMs(const World& world, float px);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);
-// What standing at `at` promises `me` for the next turn: a clear line to an enemy in range, or nearness.
-float Prospect(const World& world, const Fighter& me, Vec at);
+// What standing at `at` promises `me` for the next turn: a clear line to an enemy in range, or nearness
+// (all that counts with only blows at arm's length: a walk next turn gets there).
+float Prospect(const World& world, const Fighter& me, Vec at, bool melee_only = false);
 // Ground clearance (px) a rope swing starts from: climbed to before pumping.
 extern const float kSwingClearance;
 // The tasks a turn's search for a move (Planner::Reach) is cut into.

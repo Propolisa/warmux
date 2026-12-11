@@ -9,7 +9,9 @@
  ******************************************************************************
  * Reach: when no blow is worth playing this turn, a move to a better place for
  * the next one rather than a skip. Every spot the movement tools reach (a walk
- * either way, a teleport anywhere, a jetpack hop, a rope swing let go at the
+ * either way (or as far as it gets), through a wall under the blowtorch, over
+ * a gap on a girder,
+ * down a thin floor under the air hammer, a teleport anywhere, a jetpack hop, a rope swing let go at the
  * right moment) is weighed by its prospect: a clear line to an enemy in range,
  * or at least nearness, against being seen and what may go off there. The best
  * gain over standing still is played.
@@ -25,6 +27,11 @@ static const float kShotWorth = 30;    // a clear shot next turn, in damage
 static const float kMinGain = 2;       // a move must gain this much to beat staying
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
 static const float kCloser = 0.01f;    // per px nearer the target
+static const float kRoomWorth = 8;     // room to walk on toward the target next turn (not boxed in a pit)
+static const float kRoomSpan = 400;    // px of it that count
+static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
+static const float kHammerReach = 60;  // px of floor an air hammer digs down through
+static const float kHammerMsPerPx = 40; // its digging time
 static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
 static const float kPi = 3.14159265f;
@@ -86,22 +93,53 @@ static std::vector<Vec> SwingLandings(const World& world, int who, Vec anchor, f
 }
 
 // What standing at `at` promises for the next turn (0..1.2): a clear line to the
-// nearest enemy in range, or (no line) how close the nearest one is.
-float Prospect(const World& world, const Fighter& me, Vec at)
+// nearest enemy in range, or (no line, or only melee) how close the nearest one is.
+float Prospect(const World& world, const Fighter& me, Vec at, bool melee_only)
 {
   float best = 0;
   for (const Fighter& e : world.fighters) {
     if (!e.alive || !world.Enemies(me, e))
       continue;
     float d = e.pos.Dist(at);
-    float v = world.ClearLine(at + Vec(0, -8), e.pos + Vec(0, -8)) ? 1.2f - d / 1000 : 0.4f * (1 - d / 2000);
+    float v = melee_only ? 1.2f - d / 1000
+            : world.ClearLine(at + Vec(0, -8), e.pos + Vec(0, -8)) ? 1.2f - d / 1000 : 0.4f * (1 - d / 2000);
     best = std::max(best, v);
   }
   return best;
 }
 
-// The tasks: walks, a jetpack flight, a rope swing, then teleports strip by strip.
-enum { WALKS, JETPACK_FLIGHT, ROPE_SWING, TELEPORTS };
+// A girder laid flat beyond the edge at `stop` (its centre kGirderAt ahead, its top
+// at the feet, at *girder): where a walk over it gets to, past its far end.
+static const float kGirderW = 125, kGirderH = 37; // the construct sprite (all of it solid)
+static const float kGirderAt = 82;                // its centre ahead of a stop: a 20 px gap, the feet's
+static bool Bridge(const World& world, const Fighter& me, Vec stop, float dir, Vec* girder, Vec* out, Work& work)
+{
+  Vec& c = *girder;
+  c = stop + Vec(dir * kGirderAt, me.h / 2 + 1 + kGirderH / 2);
+  // The game lays it only in the open (its box clear of ground and characters).
+  for (float x = -kGirderW / 2; x <= kGirderW / 2; x += 4)
+    for (float y = -kGirderH / 2; y <= kGirderH / 2; y += 4)
+      if (!world.Free(c + Vec(x, y)))
+        return false;
+  for (const Fighter& f : world.fighters)
+    if (f.alive && std::fabs(f.pos.x - c.x) < (kGirderW + f.w) / 2 && std::fabs(f.pos.y - c.y) < (kGirderH + f.h) / 2)
+      return false;
+  work.Spend(200);
+  Overlay laid(world.terrain);
+  laid.slabs.push_back({ c - Vec(dir * (kGirderW - kGirderH) / 2, 0), c + Vec(dir * (kGirderW - kGirderH) / 2, 0), kGirderH / 2 });
+  const Terrain* saved = world.terrain;
+  world.terrain = &laid;
+  Fighter there = me;
+  there.pos = stop;
+  float drop;
+  bool over = Walkable(world, there, c.x + dir * (kGirderW / 2 + 60), out, &drop) ||
+              (out->x - c.x) * dir > kGirderW / 2 + 10;
+  world.terrain = saved;
+  return over;
+}
+
+// The tasks: walks, jumps, a jetpack flight, a rope swing, then teleports strip by strip.
+enum { WALKS, JUMPS, JETPACK_FLIGHT, ROPE_SWING, TELEPORTS };
 int ReachParts(const World& world) { return TELEPORTS + world.width / kTeleportStrip + 1; }
 
 void Planner::Reach(int who, int part)
@@ -112,9 +150,26 @@ void Planner::Reach(int who, int part)
   const Fighter& me = world.fighters[who];
   // A place's worth, in damage: the prospect, nearness to the target, less being seen and what may go off.
   int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
+  bool melee_only = true;
+  for (int t = 0; t < TOOL_COUNT; t++)
+    if (IsAttack(Tool(t)) && Usable(Tool(t)) && t != BASEBALL && t != SLAP && t != FLAMETHROWER && t != SYRINGE)
+      melee_only = false;
+  // How far a walk from `at` toward the target gets: boxed in a pit, none.
+  auto room = [&](Vec at) {
+    if (goal < 0)
+      return 0.f;
+    Fighter there = me;
+    there.pos = at;
+    float dir = world.fighters[goal].pos.x > at.x ? 1.f : -1.f, drop;
+    Vec end;
+    work.Spend(int(kRoomSpan / 4));
+    Walkable(world, there, at.x + dir * kRoomSpan, &end, &drop);
+    return std::fabs(end.x - at.x);
+  };
   auto worth = [&](Vec at, float peril) {
     float closer = goal >= 0 ? kCloser * world.fighters[goal].pos.Dist(at) : 0;
-    return kShotWorth * Prospect(world, me, at) - 8 * (0.5f + fear) * Exposure(world, me, at) - peril - closer;
+    return kShotWorth * Prospect(world, me, at, melee_only) - 8 * (0.5f + fear) * Exposure(world, me, at) - peril -
+           closer + kRoomWorth * room(at) / kRoomSpan;
   };
   const float here = worth(me.pos, Peril(world, me, me.pos));
   auto offer = [&](Plan p, Vec at, float gain) {
@@ -134,7 +189,9 @@ void Planner::Reach(int who, int part)
         Vec end;
         float drop;
         work.Spend(60);
-        if (!Walkable(world, me, me.pos.x + dir * dx, &end, &drop) || !dry(end) || (drop > 60 && !Usable(PARACHUTE)))
+        bool whole = Walkable(world, me, me.pos.x + dir * dx, &end, &drop); // else as far as it gets
+        if (std::fabs(end.x - me.pos.x) < 20 || (!whole && std::fabs(end.x - me.pos.x) < dx - 40) || !dry(end) ||
+            (drop > 60 && !Usable(PARACHUTE)))
           continue;
         Plan p;
         p.tactic = "reach-walk";
@@ -143,6 +200,89 @@ void Planner::Reach(int who, int part)
         p.Walk(end.x);
         offer(p, end, worth(end, Peril(world, me, end) + PathPeril(world, me, end, drop)) - here - dx / 100);
       }
+    // Where a walk stops either way: a wall to torch through, or a gap to bridge with a girder.
+    for (float dir : { -1.f, 1.f }) {
+      Vec stop, out;
+      float drop;
+      bool through = Walkable(world, me, dir > 0 ? world.width - 1.f : 1.f, &stop, &drop);
+      work.Spend(int(std::fabs(stop.x - me.pos.x) / 4));
+      if (through || std::fabs(stop.x - me.pos.x) > world.WalkReach(world.MoveMs()) - kTorchReach)
+        continue;
+      Plan p;
+      p.ends_turn = false;
+      if (std::fabs(stop.x - me.pos.x) > 6)
+        p.Walk(stop.x);
+      float x = stop.x;
+      while (Usable(BLOWTORCH) && std::fabs(x - stop.x) < kTorchReach && !world.Fits(Vec(x + dir * 4, stop.y), me.w, me.h))
+        x += dir * 4;
+      if (Usable(BLOWTORCH) && std::fabs(x - stop.x) < kTorchReach && StandAt(world, x + dir * me.w, stop.y, me.h, &out) &&
+          dry(out)) {
+        Plan torch = p;
+        torch.tool = BLOWTORCH;
+        torch.tactic = "reach-torch";
+        torch.Select(BLOWTORCH).Face(dir > 0).Aim(0).Fire(0).Walk(out.x).Fire(0); // lit, walked through, off
+        offer(torch, out, worth(out, Peril(world, me, out) + PathPeril(world, me, stop, drop)) - here -
+                          std::fabs(out.x - me.pos.x) / 100 - AmmoCost(BLOWTORCH));
+      }
+      Vec girder;
+      if (Usable(CONSTRUCT) && Bridge(world, me, stop, dir, &girder, &out, work) && dry(out)) {
+        Plan bridge = p;
+        bridge.tool = CONSTRUCT;
+        bridge.tactic = "reach-girder";
+        bridge.Select(CONSTRUCT).GirderAngle(0).Click(girder).Walk(out.x);
+        offer(bridge, out, worth(out, Peril(world, me, out) + PathPeril(world, me, stop, drop)) - here -
+                           std::fabs(out.x - me.pos.x) / 100 - AmmoCost(CONSTRUCT));
+      }
+    }
+    // Down through a thin floor, under the air hammer.
+    if (Usable(AIR_HAMMER)) {
+      float feet = me.pos.y + me.h / 2, y = feet;
+      while (y - feet < kHammerReach && world.Solid(int(me.pos.x), int(y)))
+        y += 2;
+      Vec below;
+      if (y - feet > 4 && y - feet < kHammerReach && StandAt(world, me.pos.x, y, me.h, &below) && dry(below)) {
+        Plan p;
+        p.tool = AIR_HAMMER;
+        p.tactic = "reach-hammer";
+        p.ends_turn = false;
+        p.Select(AIR_HAMMER).Hold(kHammerMsPerPx * (y - feet) + 500);
+        offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER));
+      }
+    }
+    return;
+  }
+
+  // A jump (any of the three, either way), from here or where a walk stops: out of a pit, up a ledge.
+  if (part == JUMPS) {
+    std::vector<Vec> froms(1, me.pos);
+    for (float dir : { -1.f, 1.f }) {
+      Vec stop;
+      float drop;
+      work.Spend(60);
+      if (!Walkable(world, me, me.pos.x + dir * std::min(600.f, world.WalkReach(world.MoveMs())), &stop, &drop) &&
+          std::fabs(stop.x - me.pos.x) > 6 && drop <= 60)
+        froms.push_back(stop);
+    }
+    static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
+    for (Vec from : froms)
+      for (int j = 0; j < 3; j++)
+        for (bool right : { true, false }) {
+          const World::JumpSpec& js = world.jumps[j];
+          float wa = right ? js.angle : kPi - js.angle;
+          Flight f = Knock(world, who, from, LaunchSpeed(wa, js.strength), work);
+          // Unhurt with a margin, and well out of the water: a jump is only as sure as its take-off.
+          float ms = f.time * 1000 + 1500 + std::fabs(from.x - me.pos.x) / world.walk_speed * 1000;
+          if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || ms > world.MoveMs() || !dry(f.pos) ||
+              f.pos.Dist(from) < 20)
+            continue;
+          Plan p;
+          p.tactic = "reach-jump";
+          p.ends_turn = false;
+          if (from.Dist(me.pos) > 6)
+            p.Walk(from.x);
+          p.Face(right).Jump(kJumps[j]);
+          offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos)) - here - std::fabs(from.x - me.pos.x) / 100);
+        }
     return;
   }
 

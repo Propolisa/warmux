@@ -252,8 +252,14 @@ void Capture(World& w, const Team& team)
     w.things.push_back(t);
   }
 
-  for (Weapon* weapon : Game::GetInstance()->GetWeaponsList()->GetList())
+  // Mid-use of a weapon that holds the hand (a jetpack's fuel spent, say), a player
+  // cannot change weapons: nor can the AI.
+  bool locked = &team == &ActiveTeam() && !team.GetWeapon().CanChangeWeapon();
+  for (Weapon* weapon : Game::GetInstance()->GetWeaponsList()->GetList()) {
     CaptureTool(w.tools[weapon->GetType()], *weapon, team);
+    if (locked && weapon->GetType() != team.GetWeapon().GetType())
+      w.tools[weapon->GetType()].usable = false;
+  }
 }
 
 } // namespace ai
