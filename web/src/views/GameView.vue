@@ -57,6 +57,8 @@ function leaveLobby() { play('cancel'); game.leaving = true; done() }
 // The engine pauses (Esc, the clock of its control bar, F1, the options key)
 // and waits in one of our menus until we resume or quit.
 watch(() => game.phase === 'paused' && game.menu, (menu) => { if (menu) sub.value = menu === 'pause' ? '' : menu })
+// The pause menu's title, drawn apart from its scene (public/hd/menu/quit.webp) to sit over any crop of it.
+const quitTitle = new URL('hd/menu/quit_title.webp', document.baseURI).href
 function pause() { play('clic'); command({ type: 'pause' }) }
 function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
 function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
@@ -173,13 +175,17 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <div v-if="game.phase === 'paused'" class="overlay">
       <OptionsMenu v-if="sub === 'options'" :back="back" />
       <HelpMenu v-else-if="sub === 'help'" :back="back" />
-      <div v-else class="pause" :style="{ backgroundImage: `url(${art('menu/quit.png')})` }">
-        <nav class="wx-box grid">
-          <WxButtonPic icon="menu/i_backtobattle.png" :label="t('Back to battle')" data-pad-back @click="resume" />
-          <WxButtonPic icon="menu/i_options.png" :label="t('Options menu')" @click="sub = 'options'" />
-          <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
-          <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
-        </nav>
+      <div v-else class="pause">
+        <div class="card">
+          <img class="scene" :src="art('menu/quit.png')" alt="" aria-hidden="true">
+          <h2><img :src="quitTitle" :alt="t('Quit')"></h2>
+          <nav class="wx-box grid">
+            <WxButtonPic icon="menu/i_backtobattle.png" :label="t('Back to battle')" data-pad-back @click="resume" />
+            <WxButtonPic icon="menu/i_options.png" :label="t('Options menu')" @click="sub = 'options'" />
+            <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
+            <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
+          </nav>
+        </div>
       </div>
     </div>
 
@@ -231,10 +237,23 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: 1px solid var(--c-touch-edge); border-radius: 50%;
   background: var(--c-touch); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
 }
-.pause { position: absolute; inset: 0; display: grid; place-items: center; background: center / 100% 100% no-repeat; }
+.pause { position: absolute; inset: 0; display: grid; place-items: center; filter: drop-shadow(0 0.5em 1.5em rgb(0 0 0 / 0.5)); }
+/* The scene (quit.png; its HD copy without the title) is a card's backdrop at
+   any aspect, cropped like `cover`; the title over it, the buttons below. */
+.pause .card {
+  position: relative; isolation: isolate; display: grid; place-items: center; align-content: space-evenly; gap: var(--margin);
+  width: min(94vw, 120dvh, 1024px); aspect-ratio: 4 / 3; /* grows taller when the buttons need it */
+  padding: calc(var(--margin) * 2);
+  --radius: calc(var(--margin) * 2); border-radius: var(--radius);
+  clip-path: inset(0 round var(--radius)); /* not overflow, which would stop it growing */
+}
+.pause .card::after { content: ''; position: absolute; inset: 0; border: var(--border) solid var(--c-box-border); border-radius: inherit; pointer-events: none; }
+.pause .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pause h2 { margin: 0; line-height: 0; }
+.pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 /* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
-@media (max-height: 500px) { .pause { padding-top: 8vh; } .pause .grid { grid-template-columns: repeat(4, auto); } }
+@media (max-height: 500px) { .pause .card { width: auto; aspect-ratio: auto; } .pause .grid { grid-template-columns: repeat(4, auto); } }
 .podium { display: grid; justify-items: center; gap: var(--margin); }
 .big { font-size: var(--f-big); }
 .flag { width: calc(64 * var(--px)); }
