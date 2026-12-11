@@ -156,6 +156,7 @@ static void FitVideoToCanvas()
 // --- engine hooks -------------------------------------------------------------
 static bool game_requested = false;
 static std::string replay_requested; // a replay file of the personal data dir, to play instead of a game
+static uint32_t seed_requested = 0; // the game's random seed (a test's, for the same map), else 0: a random one
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
 // Online game requested by wx_start_game; role is empty for a local game.
@@ -404,6 +405,7 @@ bool web::WaitForGame()
   return WaitForGame();
 }
 
+uint32_t web::StartSeed() { return seed_requested; }
 void web::GameStarted() { web::HudReset(); web::OverlayReset(); emit("game-started", NULL); }
 
 // The game just played, as ResultsMenu's "Save replay?" tab would save it
@@ -798,7 +800,7 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 }
 
 // {map, mode, rules?: GameRules, teams: [{id, name, group, characters,
-//  player: human|ai|ai_dumb|ai_strong}], network?}
+//  player: human|ai|ai_dumb|ai_strong}], network?, seed?}
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   PageCall call;
@@ -809,6 +811,7 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
     else game_requested = true;
     return;
   }
+  seed_requested = uint32_t(json_num(json, "seed", 0));
   Config* cfg = Config::GetInstance();
   cfg->SetMapName(Str(json, "map"));
   MapsList::GetInstance()->SelectMapByName(cfg->GetMapName()); // the game menu shows the active map

@@ -85,8 +85,7 @@ or one whose mesh is still loading, is drawn as the original, so nothing is
 ever missing. The mesh shader paints each triangle from its vertex's paint:
 flat (the first stop), linear or radial (`t` in the paint's space, its row of
 a 256-texel ramp texture, the stops premultiplied), or a picture (texels of a
-mipmapped texture, times the first stop); each shader keeps its attributes in
-a vertex array object of its own. Remastered off, the original draws the
+mipmapped texture, times the first stop). Remastered off, the original draws the
 original images, in software.
 
 **Ground.** The page keeps the ground's pixels as first sent (its reference;
@@ -423,10 +422,12 @@ touching rectangles touching), so a frame costs its size at any zoom; the
 GPU renderer gets the zoom in the display list's `FRAME` record. The sky's
 layers (`map/sky.cpp`) stand between infinity (the first, which keeps frame
 pixels) and the ground, layer i of n at nearness i / n: their scale blends
-the ground's and infinity's under the zoom (`Surface::BlitStretched`), and
-each keeps its zoom-1 scroll speed in its own pixels about the frame's
-centre, so nearer layers follow the ground more closely, stopping at their
-edges. `wx_command` `zoom` {zoom, x, y} keeps the
+the ground's and infinity's under the zoom (`Surface::BlitStretched`). At
+zoom 1 each scrolls as in the original (its image's range over the world's,
+quirks included: some outrun the ground); zoomed by 4/3 or more (eased
+between) each moves at its nearness's share of the ground's motion on screen
+(the farthest still), never more than at zoom 1, about the frame's centre and
+never past its edges. `wx_command` `zoom` {zoom, x, y} keeps the
 world point under frame pixel (x, y) where it is (the view moves at once,
 not interpolated); `ReportFrame` sends the zoom, its range and the labels'
 zoomed frame positions (their size does not change).

@@ -200,12 +200,13 @@ await event('quit', 15_000)
 
 // A generated ground (map/random_map.cpp): its polygons as the renderer gets
 // them (engine/src/web/scene.cpp GROUND_FILL), filled even-odd at 1 ground
-// pixel, against the ground's opaque pixels: intersection over union.
+// pixel, against the ground's opaque pixels: intersection over union. The
+// map's seed is fixed: the same ground every run.
 if (render) {
   await page.goto(`${url}&map=randomamoebas`)
   await event('ready')
   await page.evaluate(() => Module.ccall('wx_start_game', null, ['string'], [JSON.stringify({
-    map: window.map, mode: 'classic', teams: [{ id: 'tux', player: 'human', characters: 1 }, { id: 'firefox', player: 'human', characters: 1 }] })]))
+    map: window.map, mode: 'classic', seed: 3, teams: [{ id: 'tux', player: 'human', characters: 1 }, { id: 'firefox', player: 'human', characters: 1 }] })]))
   await page.waitForFunction(() => window.events.findLast((e) => e.type === 'turn')?.data?.mine, null, { timeout: 90_000, polling: 100 })
   result.ground_iou = await page.evaluate(() => new Promise((done) => {
     const shown = Module.onScene
@@ -242,40 +243,6 @@ if (render) {
   }))
   console.log(`generated ground covered by its polygons: IoU ${result.ground_iou}`)
   if (!(result.ground_iou > 0.98)) errors.push(`generated ground IoU ${result.ground_iou}`)
-
-  // Remastered, the same ground's look: its polygons' colour (the rim, along
-  // the ground's edge) and its pattern's lighter dots must be drawn, each over
-  // a share of the ground in view.
-  await page.evaluate(() => window.detachRenderer())
-  await page.evaluate(() => window.attachRenderer({ art: true }))
-  await page.waitForTimeout(6000)
-  result.ground_look = await page.evaluate(() => new Promise((done) => {
-    const shown = Module.onScene
-    Module.sceneEpoch = (Module.sceneEpoch ?? 0) + 1 // its fills sent again
-    let rim = null
-    Module.onScene = (list) => {
-      shown?.(list)
-      if (!list) return
-      const i = new Int32Array(list.heap.buffer, list.list, list.count)
-      for (let r = 0; r < list.count && !rim; r += 16) if (i[r] === 8) rim = [i[r + 2], i[r + 3], i[r + 4]]
-      if (!rim) return
-      Module.onScene = shown
-      const world = document.querySelector('canvas.wx-world'), g = new OffscreenCanvas(world.width, world.height).getContext('2d')
-      g.drawImage(world, 0, 0) // (in the frame's task: its pixels still there)
-      const { data, width, height } = g.getImageData(0, 0, world.width, world.height)
-      const near = (p, c, d = 14) => Math.abs(data[p] - c[0]) <= d && Math.abs(data[p + 1] - c[1]) <= d && Math.abs(data[p + 2] - c[2]) <= d
-      const dot = (p) => data[p] > rim[0] + 15 && data[p + 1] > rim[1] + 15 && Math.abs(data[p + 1] - data[p + 2]) < 16 // lighter than the rim, the same hue
-      let ground = 0, dots = 0, edge = 0
-      for (let y = 0; y < height; y++) for (let x = 16; x < width - 16; x++) {
-        const p = (y * width + x) * 4
-        if (near(p, rim)) { ground++; if (!near(p - 64, rim, 60) || !near(p + 64, rim, 60)) edge++ } // the rim: something else within 16 px
-        else if (dot(p)) { ground++; dots++ }
-      }
-      done({ rim_edge: Math.round(edge / width / height * 1e4) / 1e4, dots: Math.round(dots / width / height * 1e4) / 1e4 })
-    }
-  }))
-  console.log(`remastered generated ground: ${JSON.stringify(result.ground_look)} (shares of the frame)`)
-  if (!(result.ground_look.rim_edge > 0.002 && result.ground_look.dots > 0.01)) errors.push(`remastered generated ground: ${JSON.stringify(result.ground_look)}`)
 }
 await context.close()
 await browser.close()

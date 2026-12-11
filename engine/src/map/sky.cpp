@@ -124,25 +124,35 @@ float Sky::GetSkyScale(uint layer) const
 }
 
 // Where the frame's top left is in the layer's image, at that scale. At zoom
-// 1, as far across its image as the camera is across the world (rest * pos /
-// room; half way on an axis where the frame is wider than the world). At any
-// zoom the layer keeps that speed in its own pixels, about the frame's
-// centre: it moves on screen by its scale, the ground by the zoom, so the
-// nearer a layer, the closer to the ground's motion. It stops at its edges.
+// 1, as the original: as far across its image as the camera is across the
+// world (rest * pos / room; centred on an axis where the frame is wider than
+// the world), so it moves on screen at (image - frame) / (world - frame) of
+// the ground's speed, whatever that is. Zoomed in or out (by 4/3 or more,
+// eased between), it moves at its depth's share instead (its nearness, as in
+// GetSkyScale: the farthest still, none faster than the ground), never more
+// than zoom 1's; about the centres, and never past its edges.
 Vector2<double> Sky::GetSkyPos(uint layer, float scale) const
 {
   ASSERT(layer < images.size());
 
   const Camera* camera = Camera::GetConstInstance();
+  float zoom = camera->GetZoom(), nearness = float(layer) / images.size();
+  double t = std::min(1.0, std::fabs(std::log(zoom)) / std::log(4 / 3.0));
+  t = t * t * (3 - 2 * t);
   Point2i world = GetWorld().GetSize(), pos = camera->GetPosition(), view = camera->GetSize();
   Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
-  auto axis = [scale](int world, int pos, int view, int frame, int image) {
+  auto axis = [=](int world, int pos, int view, int frame, int image) {
     double seen = frame / scale; // the layer's pixels across the frame
-    double at = world > frame
-      ? double(image - frame) * (2 * pos + view - frame) / (2 * (world - frame)) // pos at zoom 1, same centre
-      : (image - frame) / 2.0;
-    at += (frame - seen) / 2;
-    return image >= seen ? std::max(0.0, std::min(at, image - seen)) : (image - seen) / 2;
+    if (image < seen || world <= view)
+      return (image - seen) / 2;
+    // its share of the ground's motion on screen, then in its pixels per world pixel
+    double original = world > frame ? std::max(0.0, double(image - frame) / (world - frame)) : nearness;
+    double share = original + t * (std::min<double>(original, nearness) - original);
+    double travel = (image - seen) / (world - view), rate = share * zoom / scale;
+    double at = travel <= rate // edge to edge as the camera crosses the world
+      ? (image - seen) * pos / (world - view)
+      : (image - seen) / 2 + rate * (pos + (view - world) / 2.0);
+    return std::max(0.0, std::min(at, image - seen));
   };
 
   return Vector2<double>(axis(world.x, pos.x, view.x, frame.x, image.x),

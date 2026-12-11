@@ -169,6 +169,10 @@ void Game::InitEverything()
       InitGameData_NetGameMaster();
     } else if (Network::GetInstance()->IsLocal()) {
       AppWarmux::GetInstance()->video->SetWindowCaption(std::string("WarMUX ") + Constants::WARMUX_VERSION);
+#ifdef __EMSCRIPTEN__
+      if (web::StartSeed()) RandomSync().SetSeed(web::StartSeed());
+      else
+#endif
       RandomSync().InitRandom();
     }
 
