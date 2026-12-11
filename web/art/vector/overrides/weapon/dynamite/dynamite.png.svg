@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="13" viewBox="0 0 15 13">
+<!-- drawn after the dynamite's icon (dynamite_ico.png) at this sprite's place: the red stick (a dark outline, a light and a bright band along it), the brown fuse with two orange sparks -->
+<rect x="10" y="5" width="4.2" height="3" rx="0.8" fill="#6c421b"/>
+<rect x="13.6" y="6" width="1.4" height="1" rx="0.3" fill="#6c421b"/>
+<circle cx="11.5" cy="6.5" r="0.5" fill="#cc7e19"/><circle cx="13.5" cy="6.5" r="0.5" fill="#cc7e19"/>
+<rect x="0.5" y="4.5" width="10" height="4" rx="0.4" fill="#a1040e" stroke="#68090f"/>
+<rect x="1" y="5" width="9" height="1" fill="#ac1a22"/>
+<rect x="1" y="6" width="7" height="1" rx="0.3" fill="#cf212c"/>
+</svg>

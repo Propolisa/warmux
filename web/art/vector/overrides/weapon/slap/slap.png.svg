@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="14" viewBox="0 0 24 14">
+<!-- slap glove, drawn from slap_ico.png: white glove with a navy outline, the fingers parted by grey creases, thumb tucked underneath -->
+<defs>
+<linearGradient id="glove" x1="3" y1="0" x2="20" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#bfc0c6"/><stop offset=".15" stop-color="#d2d2d2"/><stop offset=".7" stop-color="#e6e6e6"/><stop offset="1" stop-color="#fbfbfa"/></linearGradient>
+</defs>
+<path d="M3.4,3.7 L6.6,4.9 Q7.6,3.5 9.4,3.3 Q13,2.8 17,3 Q19.6,3.2 20.8,4.3 Q22.2,5.4 22.3,7 Q22.3,8.4 21.2,9.2 Q21.2,10.4 20,10.4 L15.6,10.4 L15.2,11.6 Q14.6,12.6 12.5,12.6 L9.3,12.6 Q8.1,12.2 8,11 L7.4,10.4 Q5.5,10.6 4,10.5 Q3,10.4 3,9.2 Q2.8,6.5 3,4.7 Q3,3.8 3.4,3.7 Z" fill="url(#glove)" stroke="#2a346b" stroke-width="0.85" stroke-linejoin="round"/>
+<path d="M15.8,11.4 H21.3" stroke="#000" stroke-opacity=".45" stroke-width="0.9"/>
+<path d="M3.6,9.4 Q5.5,9.2 8,9.4" stroke="#7d829f" stroke-width="0.8" fill="none"/>
+<path d="M15.3,5.5 Q17.5,5.2 19.6,5.6 M15.3,7.5 Q17.5,7.3 19.8,7.7" stroke="#9fa3bb" stroke-width="0.75" fill="none"/>
+<path d="M11.2,9.6 Q13,9.4 15.2,9.7" stroke="#b9bccb" stroke-width="0.8" fill="none"/>
+</svg>

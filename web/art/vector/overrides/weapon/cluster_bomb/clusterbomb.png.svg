@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15">
+<!-- drawn from the bomb's 48 px icon (clusterbomb_ico.png), fitted to this sprite: a round red body with a dark red outline, a short neck and a ring pin with a hole at the top left, a seam across the body, lit from the top left (a radial gradient, as the icon's shading ramps) -->
+<defs><radialGradient id="body" cx="5.6" cy="6.6" r="7.6" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d24c2a"/><stop offset="0.3" stop-color="#b23923"/><stop offset="0.65" stop-color="#85240f"/><stop offset="1" stop-color="#651a0d"/></radialGradient></defs>
+<path d="M2.5,1 a1.65,1.65 0 1 0 0.01,0 Z M2.5,2.0 a0.65,0.65 0 1 1 -0.01,0 Z" fill="#761e0f" fill-rule="evenodd" stroke="#5a1004" stroke-width="0.4"/>
+<path d="M3.7,2.2 L6.4,0.9 L8.4,2.8 L5.4,4.9 Z" fill="#761e0f" stroke="#5a1004" stroke-width="0.5" stroke-linejoin="round"/>
+<circle cx="8.55" cy="8.45" r="5.95" fill="url(#body)" stroke="#5a1004" stroke-width="0.7"/>
+<path d="M3.2,9.3 Q8.5,10.7 13.9,8.7" fill="none" stroke="#7a1f12" stroke-width="0.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+<!-- blowtorch, drawn from blowtorch_ico.png (turned to face the sprite): brass tank shaded across, wooden handle, grey neck and burner tube -->
+<defs>
+<linearGradient id="tank" x1="6.5" y1="0" x2="17.5" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#d8c25e"/><stop offset=".14" stop-color="#ead774"/><stop offset=".3" stop-color="#f7f0cb"/><stop offset=".9" stop-color="#dfc854"/><stop offset="1" stop-color="#a8932f"/></linearGradient>
+<linearGradient id="wood" x1="0.6" y1="0" x2="4" y2="0" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#7c4a19"/><stop offset=".55" stop-color="#57340f"/><stop offset="1" stop-color="#2c1a08"/></linearGradient>
+</defs>
+<path d="M3.5,7 H7 M3.5,17 H6.5" stroke="#646464" stroke-width="1.2"/>
+<rect x="0.6" y="6.6" width="3.3" height="11" rx="0.6" fill="url(#wood)" stroke="#2a1806" stroke-width="0.35"/>
+<path d="M11.2,4 H15.6 V6.4 H11.2 Z" fill="#6b6b6b" stroke="#2c2c2c" stroke-width="0.4"/>
+<path d="M9.2,4.9 L11.4,4.9 L11.4,6.5 L8.7,6.5 Z" fill="#958c5d"/>
+<path d="M6.6,7.3 Q6.6,6.4 7.6,6.4 H16.2 Q17.4,6.4 17.4,7.6 V15.3 Q18.6,16 18.6,17.3 Q18.2,19 16.6,19.2 Q12,19.6 7.6,19.2 Q6.3,18.5 6.3,17 Q6.3,16 6.9,15.6 Z" fill="url(#tank)" stroke="#3d3510" stroke-width="0.45"/>
+<path d="M4.2,0.7 Q4.2,0.2 4.7,0.2 H5.9 Q6.6,0.2 6.8,0.9 H7.8 Q8,0.2 8.7,0.2 H19 Q19.5,0.2 19.5,0.7 V2.6 Q19.5,3.1 19,3.1 H4.7 Q4.2,3.1 4.2,2.6 Z" fill="#777" stroke="#2c2c2c" stroke-width="0.5"/>
+<path d="M8.6,2 H19.2" stroke="#6f6f6f" stroke-width="1"/>
+<rect x="4.5" y="0.6" width="1.6" height="2.5" fill="#909090"/>
+</svg>

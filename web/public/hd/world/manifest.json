@@ -2343,9 +2343,33 @@
 "svg": "weapon/baseball/baseball_hit.svg",
 "mesh": "weapon/baseball/baseball_hit.wxm"
 },
+"weapon/bazooka/baz_cible.png": {
+"svg": "weapon/bazooka/baz_cible.svg",
+"mesh": "weapon/bazooka/baz_cible.wxm"
+},
+"weapon/bazooka/brown_bazooka.png": {
+"svg": "weapon/bazooka/brown_bazooka.svg",
+"mesh": "weapon/bazooka/brown_bazooka.wxm"
+},
+"weapon/bazooka/green_bazooka.png": {
+"svg": "weapon/bazooka/green_bazooka.svg",
+"mesh": "weapon/bazooka/green_bazooka.wxm"
+},
 "weapon/bazooka/missile.png": {
 "svg": "weapon/bazooka/missile.svg",
 "mesh": "weapon/bazooka/missile.wxm"
+},
+"weapon/bazooka/yellow_bazooka.png": {
+"svg": "weapon/bazooka/yellow_bazooka.svg",
+"mesh": "weapon/bazooka/yellow_bazooka.wxm"
+},
+"weapon/blowtorch/blowtorch.png": {
+"svg": "weapon/blowtorch/blowtorch.svg",
+"mesh": "weapon/blowtorch/blowtorch.wxm"
+},
+"weapon/blowtorch/fire.png": {
+"svg": "weapon/blowtorch/fire.svg",
+"mesh": "weapon/blowtorch/fire.wxm"
 },
 "weapon/bounce_ball/bounce_ball.png": {
 "svg": "weapon/bounce_ball/bounce_ball.svg",
@@ -2355,9 +2379,17 @@
 "svg": "weapon/cluster_bomb/cluster.svg",
 "mesh": "weapon/cluster_bomb/cluster.wxm"
 },
+"weapon/cluster_bomb/clusterbomb.png": {
+"svg": "weapon/cluster_bomb/clusterbomb.svg",
+"mesh": "weapon/cluster_bomb/clusterbomb.wxm"
+},
 "weapon/cluzooka/cluster.png": {
 "svg": "weapon/cluzooka/cluster.svg",
 "mesh": "weapon/cluzooka/cluster.wxm"
+},
+"weapon/cluzooka/dark_bazooka.png": {
+"svg": "weapon/cluzooka/dark_bazooka.svg",
+"mesh": "weapon/cluzooka/dark_bazooka.wxm"
 },
 "weapon/cluzooka/missile.png": {
 "svg": "weapon/cluzooka/missile.svg",
@@ -2375,9 +2407,29 @@
 "svg": "weapon/construct/construct_spr.svg",
 "mesh": "weapon/construct/construct_spr.wxm"
 },
+"weapon/disco_grenade/disco_grenade.png": {
+"svg": "weapon/disco_grenade/disco_grenade.svg",
+"mesh": "weapon/disco_grenade/disco_grenade.wxm"
+},
+"weapon/dynamite/dynamite.png": {
+"svg": "weapon/dynamite/dynamite.svg",
+"mesh": "weapon/dynamite/dynamite.wxm"
+},
+"weapon/dynamite/dynamite_ani.png": {
+"svg": "weapon/dynamite/dynamite_ani.svg",
+"mesh": "weapon/dynamite/dynamite_ani.wxm"
+},
+"weapon/flamethrower/flame.png": {
+"svg": "weapon/flamethrower/flame.svg",
+"mesh": "weapon/flamethrower/flame.wxm"
+},
 "weapon/flamethrower/flame_bullet.png": {
 "svg": "weapon/flamethrower/flame_bullet.svg",
 "mesh": "weapon/flamethrower/flame_bullet.wxm"
+},
+"weapon/footbomb/bilson.png": {
+"svg": "weapon/footbomb/bilson.svg",
+"mesh": "weapon/footbomb/bilson.wxm"
 },
 "weapon/gnu/gnu.png": {
 "svg": "weapon/gnu/gnu.svg",
@@ -2391,9 +2443,17 @@
 "svg": "weapon/grapple/grapple.svg",
 "mesh": "weapon/grapple/grapple.wxm"
 },
+"weapon/grapple/grapple_hook.png": {
+"svg": "weapon/grapple/grapple_hook.svg",
+"mesh": "weapon/grapple/grapple_hook.wxm"
+},
 "weapon/grapple/grapple_node.png": {
 "svg": "weapon/grapple/grapple_node.svg",
 "mesh": "weapon/grapple/grapple_node.wxm"
+},
+"weapon/grenade/grenade.png": {
+"svg": "weapon/grenade/grenade.svg",
+"mesh": "weapon/grenade/grenade.wxm"
 },
 "weapon/gun/gun.png": {
 "svg": "weapon/gun/gun.svg",
@@ -2403,9 +2463,21 @@
 "svg": "weapon/gun/gun_bullet.svg",
 "mesh": "weapon/gun/gun_bullet.wxm"
 },
+"weapon/gun/gun_fire.png": {
+"svg": "weapon/gun/gun_fire.svg",
+"mesh": "weapon/gun/gun_fire.wxm"
+},
 "weapon/m16/m16.png": {
 "svg": "weapon/m16/m16.svg",
 "mesh": "weapon/m16/m16.wxm"
+},
+"weapon/mine/mine.png": {
+"svg": "weapon/mine/mine.svg",
+"mesh": "weapon/mine/mine.wxm"
+},
+"weapon/mine/mine_anim.png": {
+"svg": "weapon/mine/mine_anim.svg",
+"mesh": "weapon/mine/mine_anim.wxm"
 },
 "weapon/mine/mine_impact.png": {
 "svg": "weapon/mine/mine_impact.svg",
@@ -2419,9 +2491,17 @@
 "svg": "weapon/polecat/polecat.svg",
 "mesh": "weapon/polecat/polecat.wxm"
 },
+"weapon/polecat/polecat_fart.png": {
+"svg": "weapon/polecat/polecat_fart.svg",
+"mesh": "weapon/polecat/polecat_fart.wxm"
+},
 "weapon/polecat/polecatlauncher.png": {
 "svg": "weapon/polecat/polecatlauncher.svg",
 "mesh": "weapon/polecat/polecatlauncher.wxm"
+},
+"weapon/rail_gun/gun_fire.png": {
+"svg": "weapon/rail_gun/gun_fire.svg",
+"mesh": "weapon/rail_gun/gun_fire.wxm"
 },
 "weapon/rail_gun/rail_bullet.png": {
 "svg": "weapon/rail_gun/rail_bullet.svg",
@@ -2435,6 +2515,10 @@
 "svg": "weapon/rail_gun/rail_gun_laser.svg",
 "mesh": "weapon/rail_gun/rail_gun_laser.wxm"
 },
+"weapon/riot_bomb/missile.png": {
+"svg": "weapon/riot_bomb/missile.svg",
+"mesh": "weapon/riot_bomb/missile.wxm"
+},
 "weapon/shotgun/buckshot.png": {
 "svg": "weapon/shotgun/buckshot.svg",
 "mesh": "weapon/shotgun/buckshot.wxm"
@@ -2446,6 +2530,14 @@
 "weapon/skip_turn/skipturn.png": {
 "svg": "weapon/skip_turn/skipturn.svg",
 "mesh": "weapon/skip_turn/skipturn.wxm"
+},
+"weapon/slap/slap.png": {
+"svg": "weapon/slap/slap.svg",
+"mesh": "weapon/slap/slap.wxm"
+},
+"weapon/snipe_rifle/gun_fire.png": {
+"svg": "weapon/snipe_rifle/gun_fire.svg",
+"mesh": "weapon/snipe_rifle/gun_fire.wxm"
 },
 "weapon/snipe_rifle/snipe_rifle.png": {
 "svg": "weapon/snipe_rifle/snipe_rifle.svg",

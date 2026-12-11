@@ -56,6 +56,14 @@ would have drawn (circle, ellipse, capsule, rounded rectangle, dome) over a
 literal fit of pixel corners; the 1x check chooses between such shapes, it
 does not invent odd ones.
 
+**Rule: draw from the clearest depiction, not the small sprite.** Before
+drawing a small sprite, look for a larger or clearer picture of the same thing:
+its `*_ico.png` weapon icon, interface icons and menu art, a data-src drawing,
+other frames or sizes of it, the upstream repository. Draw the design from
+that (its parts, outline colour, seams, pins and highlights, light direction),
+then fit it to the sprite's silhouette, position and colours. Trace the
+sprite's pixels only when no better depiction exists.
+
 ## Overrides
 
 | Images | Why | How |
@@ -73,13 +81,18 @@ does not invent odd ones.
 | `object/smoke3.png` | no drawing | One sphere with the fitted radial gradient, the same in every frame, blurred 0, 2.5, 7 and 14 px as the frames are (fitted per frame). |
 | `object/smokea.png`, `object/kaboom.png`, `object/kaboomk.png`, `object/fire.png` | no drawing; many shapes per frame | Traced (potrace) per tone: smokea five tones under one soft blur; the bursts and flames per frame, their colour clusters nested from the outside in, translucent layers compensated so the stack gives the frame's colour and alpha. |
 | `weapon/rail_gun/rail_gun_laser.png`, `weapon/snipe_rifle/snipe_rifle_laser.png` | no drawing | A plus of flat bands: core colour inside, the lighter tint at the ends. |
-| `weapon/cluster_bomb/cluster.png`, `weapon/cluzooka/cluster.png` | no drawing | cluster_bomb: a four-point shuriken (user decision), its points at the alpha's extremes, the sides concave and curved like a pinwheel, a thin dark outline, toon-shaded (a flat green body, a dark band along the bottom right, a light highlight at the top left). cluzooka: a black circle (its alpha is a pixel circle) with one light highlight. |
+| `weapon/cluster_bomb/cluster.png`, `weapon/cluzooka/cluster.png` | no drawing | cluster_bomb: the pellet traced from the pixels (a dark green silhouette, the body its fitted linear gradient from the light top left). cluzooka: a black circle (its alpha is a pixel circle) with one light highlight. |
 | `weapon/airhammer/airhammer_impact.png`, `weapon/mine/mine_impact.png` | crater masks without a drawing | One flat shape each: a rectangle with an elliptic bottom, a circle. |
 | `weapon/rail_gun/rail_bullet.png`, `weapon/grapple/grapple_node.png` | no drawing | A flat rectangle; a ring. |
 | `weapon/gnu/gnulauncher.png`, `weapon/polecat/polecatlauncher.png` | the shipped images are the sourced gnu (its first frame) and polecat turned upside down | The cut drawing (`source/weapon/gnu`, `source/weapon/polecat`) in a group rotated 180°. |
 | `weapon/grapple/grapple.png` | drawn in `data-src/armes01.svgz` beside other weapons, not stamped | The drawing cut at the export area found by matching, the neighbouring weapons' shapes left out. |
 | `weapon/air_attack/air_attack.png` | the plane is the small one in `data-src/weapons/air_attack.svgz`; the arrow has no drawing | The drawing's plane at the matched export area, its bombs left out; the arrow a flat arrow with a dark outline after the pixels. Accepted: the export is darker. |
 | `weapon/snipe_rifle/snipe_rifle.png`, `weapon/rail_gun/rail_gun.png` (identical pixels) | the drawing in `data-src/weapons/snipe_rifle.svgz` is another version (laser, strut, shorter scope) | Traced from the pixels and simplified: flat dark body, a stock frame, slanted grip and magazine, a fore grip rod; the scope its fitted vertical gradient (it ramps over 3 px). |
+| `weapon/cluster_bomb/clusterbomb.png`, `weapon/disco_grenade/disco_grenade.png`, `weapon/grenade/grenade.png`, `weapon/mine/mine.png`, `weapon/mine/mine_anim.png`, `weapon/blowtorch/blowtorch.png`, `weapon/footbomb/bilson.png`, `weapon/slap/slap.png`, `weapon/flamethrower/flame.png` | no drawing; each weapon's `*_ico.png` icon shows the same design larger | Drawn from the icon (pin, ring and neck, seams, skull, lettering, creases, tank bands) and fitted to the sprite's silhouette and colours: flat toon bands where the pixels step, a fitted gradient where they ramp (the bombs' radial light from the top left, the brass tank and leather ball across). mine_anim: its two frames, grey and red. |
+| `weapon/bazooka/{brown,green,yellow}_bazooka.png`, `weapon/cluzooka/dark_bazooka.png` | no drawing; the icons show the tube's sections | The tube as its sections (muzzle, body, sight, grip, rear cone) with a fitted vertical gradient each; the yellow one its ladder antenna and red lights. |
+| `weapon/dynamite/dynamite.png`, `weapon/dynamite/dynamite_ani.png` | no drawing | Rounded-rectangle stick and fuse; each frame of the burning sheet its fuse length and a spark star at the shipped spark's position and size. |
+| `weapon/bazooka/baz_cible.png`, `weapon/grapple/grapple_hook.png`, `weapon/riot_bomb/missile.png` | no drawing and no larger depiction (the riot icon shows the launcher) | Traced from the pixels (worldart.draft), simplified; the target's eye translucent white with its pink shaded rims. |
+| `weapon/blowtorch/fire.png`, `weapon/gun/gun_fire.png`, `weapon/polecat/polecat_fart.png`, `weapon/rail_gun/gun_fire.png`, `weapon/snipe_rifle/gun_fire.png` | soft effects without a drawing | A fitted elliptical radial gradient (colour and opacity stops, premultiplied fit) clipped to the traced outline; the muzzle flashes a glow and a tapered streak. Accepted: the rail and sniper flashes fade in blotchy steps a smooth gradient only approximates. |
 | `map/*/…jpg`, `map/randomamoebas/sky.png` (skies) | painted, photographic or rendered full-bleed layers without a drawing | Plain gradients as a fitted linear gradient (randomamoebas, crystal); paradis also its soft clouds as fading ellipses. Painted or soft ones (hell, leafs, catacombes, towers, pillars, tic-tac-toe, apocalypse, desert, hive) a rectangle painted with the shipped picture. |
 | `map/*/…png` (catacombes background1, vulcano background, hive fg, moon-4m map, towers map, pillars fg, urbanheights radar_fg, apocalypse, tic-tac-toe fg) | painted or rendered layers without a drawing | The outline traced from the image's alpha (smooth curves, potrace), filled with the shipped picture: the edge is geometry, crisp at any zoom; the paint inside is the original pixels. |
 

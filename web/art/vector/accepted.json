@@ -3,6 +3,8 @@
 "body/android/black_eyes.png": "the shipped image was exported softened (edge ramps 2 px wide); drawn crisp, as decided",
 "body/android/pupil.png": "the shipped image is fully transparent (the android has no pupils): an empty drawing",
 "weapon/air_attack/air_attack.png": "the artists' own plane (data-src/weapons/air_attack.svgz) at its export area, the source of truth; the shipped export is darker in its greys and outline (1x colour off by about 2.5 %), same geometry",
+"weapon/rail_gun/gun_fire.png": "soft muzzle flash drawn as a fitted radial glow and a tapered streak clipped to the traced outline; the shipped glow fades in uneven blotchy steps, which a smooth gradient only approximates (1x shape 0.91, colour 2.2 %)",
+"weapon/snipe_rifle/gun_fire.png": "soft muzzle flash drawn as a fitted radial glow and a tapered streak clipped to the traced outline; the shipped glow fades in uneven blotchy steps, which a smooth gradient only approximates (1x shape 0.91, colour 1.8 %)",
 "object/star.png": "a soft sparkle with noisy speckles: drawn as its fitted radial glow, a cross of two soft rays and five soft specks; the speckle noise is not reproduced (1x shape 0.94)",
 "object/smoke2.png": "a cloud with a noisy, photo-like texture: drawn as its form, a sphere with the fitted linear gradient, translucent and blurred to its soft edge; the texture is not reproduced (1x shape 0.91)",
 "object/smokea.png": "soft balls traced in five tones under one blur; a few balls' edges are sharper in the PNG than the shared blur (16 coherent 2x2 spots of 112500 pixels)",

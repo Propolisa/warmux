@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="43" height="43" viewBox="0 0 43 43">
+<!-- drawn after the bazooka's icon at this sprite's place: grey end caps and a middle ring (rounded rectangles with a dark outline, a light and a shadow band down them, shaded at the bottom), the coloured tube between them (a light and a shadow band along it), and the grip below -->
+<rect x="6.5" y="12.5" width="5" height="14" rx="0.6" fill="#666666" stroke="#2d2d2d"/>
+<rect x="8" y="13" width="1" height="13" fill="#747474"/>
+<rect x="10" y="13" width="1" height="13" fill="#4a4a4a"/>
+<rect x="7" y="22" width="4" height="4" fill="#4a4a4a" fill-opacity="0.85"/>
+<rect x="11.5" y="13.5" width="10" height="12" rx="0.2" fill="#516125" stroke="#2a341f"/>
+<rect x="12" y="16" width="9" height="5" fill="#677b34"/>
+<rect x="12" y="14" width="9" height="1" fill="#334517"/>
+<rect x="12" y="24" width="9" height="1" fill="#334517"/>
+<rect x="29.5" y="13.5" width="8" height="12" rx="0.2" fill="#516125" stroke="#2a341f"/>
+<rect x="30" y="16" width="7" height="5" fill="#677b34"/>
+<rect x="30" y="14" width="7" height="1" fill="#334517"/>
+<rect x="30" y="24" width="7" height="1" fill="#334517"/>
+<rect x="21.5" y="12.5" width="8" height="14" rx="0.6" fill="#747474" stroke="#2d2d2d"/>
+<rect x="23" y="13" width="2" height="13" fill="#828282"/>
+<rect x="22" y="13" width="1" height="13" fill="#5b5b5b"/>
+<rect x="27" y="13" width="2" height="13" fill="#5b5b5b"/>
+<rect x="22" y="21" width="7" height="5" fill="#515151" fill-opacity="0.85"/>
+<rect x="23.5" y="26.5" width="4" height="5" rx="0.3" fill="#5a6f2d" stroke="#2a341f"/>
+<rect x="24" y="30" width="3" height="1" fill="#7a8d3f"/>
+<rect x="24" y="27" width="3" height="2" fill="#4c5d23"/>
+<rect x="37.5" y="11.5" width="5" height="16" rx="0.6" fill="#646464" stroke="#2d2d2d"/>
+<rect x="39" y="12" width="1" height="15" fill="#737373"/>
+<rect x="41" y="12" width="1" height="15" fill="#494949"/>
+<rect x="38" y="22" width="4" height="5" fill="#494949" fill-opacity="0.85"/>
+</svg>

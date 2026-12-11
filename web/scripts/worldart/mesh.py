@@ -120,7 +120,9 @@ def stroke_region(subpaths, width, cap, join, miter, tol):
 
 def _miters(p, closed, r, limit):
     """The miter tips (beyond the bevel) of a polyline's joins, where SVG draws them."""
-    p = p[np.r_[True, np.any(np.diff(p, axis=0) != 0, axis=1)]]  # no zero-length segments
+    # no zero-length segments, nor near-zero ones: a ring whose last point is its first
+    # but for rounding gets a 1e-14 closing segment, whose noise direction loses the corner
+    p = p[np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-9]]
     if closed and len(p) > 2:
         p = np.vstack([p[-2], p]) if np.allclose(p[0], p[-1]) else np.vstack([p[-1], p, p[0]])
     out = []
