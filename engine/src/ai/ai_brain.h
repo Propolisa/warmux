@@ -33,6 +33,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <WARMUX_point.h>
 #include "ai/ai_gags.h"
 #include "ai/ai_player.h"
 #include "ai/ai_planner.h"
@@ -103,6 +104,8 @@ class AIBrain : public AIPlayer
   ai::Plan plan;
   std::unique_ptr<AICommand> command;
   int moves;                   // plans played this turn
+  int stalls;                  // of them, moves that got nowhere
+  Point2i last_at;             // where the last plan started
   uint32_t since;                // game time the phase began
   ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)
   int actor;

@@ -36,7 +36,8 @@
 // the same decisions.
 static const long kSlice = 2500;
 static const uint kMaxThinkMs = 6000;   // game time a turn may be thought about
-static const int kMaxMoves = 3;         // plans per turn (setups that leave the turn going)
+static const int kMaxStalls = 2;        // moves that got nowhere before the turn gives up moving
+static const int kMaxMoves = 12;        // plans per turn, against loops (the turn's time bounds the moves)
 static const int kMaxReplans = 2;       // plans cut short and made again, per turn
 static const int kVowCooldown = 5;      // turns between two vows of one character
 
@@ -269,6 +270,7 @@ AIBrain::AIBrain(Team& team, const std::string& ai_name)
   , skill(ai::SkillFor(ai_name))
   , phase(FINISHED)
   , moves(0)
+  , stalls(0)
   , since(0)
   , actor(-1)
 {
@@ -280,6 +282,7 @@ void AIBrain::PrepareTurn()
 {
   phase = WAITING;
   moves = 0;
+  stalls = 0;
   replans = 0;
   intent = ai::NO_TOOL;
   planner.reset();
@@ -313,6 +316,10 @@ void AIBrain::SayLine(ai::Plan& p, const ai::Director::Choice& c) const
 void AIBrain::Begin()
 {
   since = GameTime::GetInstance()->Read();
+  Point2i at = ActiveCharacter().GetCenter();
+  if (moves > 0 && at.Distance(last_at) < 10)
+    stalls++;
+  last_at = at;
   moves++;
   AIMind& mind = AIMind::Get();
   ai::Capture(world, team);
@@ -634,7 +641,7 @@ void AIBrain::Refresh()
     deviation.clear();
     command.reset();
     since = now;
-    phase = (!plan.ends_turn && moves < kMaxMoves && game->ReadState() == Game::PLAYING) ? WAITING : FINISHED;
+    phase = (!plan.ends_turn && moves < kMaxMoves && stalls < kMaxStalls && game->ReadState() == Game::PLAYING) ? WAITING : FINISHED;
     break;
   case FINISHED:
     // Nothing ended the turn (a walk, a failed shot): end it rather than make everyone wait.
