@@ -146,15 +146,17 @@ bool StandAt(const World& world, float x, float y_hint, float h, Vec* out);
 bool LandingAt(const World& world, float x, float h, Vec* out);
 // Moves a standing spot so that f's whole box fits there, as teleportation wants.
 bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
-// Can `f` walk from its place to x? Gives the place reached and the largest drop on the way.
+// Can `f` walk from its place to x? Gives the place reached (as far as it got,
+// when it cannot) and the largest drop on the way.
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
 
 // What ending up at `at` may cost `me`, in expected damage: barrels and mines
 // that may go off by it, an edge over the water or the void a blast would put
 // it over, a pit a lob would stay in.
 float Peril(const World& world, const Fighter& me, Vec at);
-// Walking from where `me` is to `to`: the mines it would walk over (their damage).
-float PathPeril(const World& world, const Fighter& me, Vec to);
+// Walking from where `me` is to `to`: the mines it would walk over (their damage),
+// and the fall off the largest `drop` (px) on the way.
+float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);
 // How exposed a spot is: for each enemy, a clear line (closer: worse), plus open
 // sky above (airstrikes, lobs). 0: hidden.
 float Exposure(const World& world, const Fighter& me, Vec at);

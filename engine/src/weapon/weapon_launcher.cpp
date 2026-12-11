@@ -42,6 +42,7 @@
 #include "weapon/explosion.h"
 #include "weapon/weapon_cfg.h"
 #include "weapon/weapon_launcher.h"
+#include "ai/ai_brain.h"
 
 #ifdef DEBUG
 //#define DEBUG_EXPLOSION_CONFIG
@@ -157,6 +158,11 @@ WeaponProjectile::WeaponProjectile(const std::string &name,
   m_unique_id = name + Game::GetUniqueId();
 }
 
+Point2i WeaponProjectile::GetImageSize() const
+{
+  return image->GetSize();
+}
+
 WeaponProjectile::~WeaponProjectile()
 {
   delete image;
@@ -183,6 +189,8 @@ void WeaponProjectile::Shoot(Double strength)
 
   Point2i hand_position;
   ActiveCharacter().GetHandPosition(hand_position);
+  if (launcher)
+    AIMind::Get().Fired(ActiveCharacter(), int(launcher->GetType()), hand_position.x, hand_position.y);
   MSG_DEBUG("weapon.projectile", "shoot from position %d,%d (size %d, %d) - hand position:%d,%d",
             ActiveCharacter().GetX(), ActiveCharacter().GetY(),
             ActiveCharacter().GetWidth(), ActiveCharacter().GetHeight(),
@@ -369,6 +377,7 @@ void WeaponProjectile::SignalOutOfMap()
 void WeaponProjectile::Explosion()
 {
   MSG_DEBUG("weapon.projectile", "Explosion \"%s\": %d, %d", m_name.c_str(), GetX(), GetY());
+  AIMind::Get().Exploded(GetCenter().x, GetCenter().y); // the AI checks its prediction of the shot
   DoExplosion();
   SignalExplosion();
   Ghost();

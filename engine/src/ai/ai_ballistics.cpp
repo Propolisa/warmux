@@ -11,6 +11,8 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <cmath>
+#include <WARMUX_point.h>
 #include "ai/ai_ballistics.h"
 
 namespace ai {
@@ -208,27 +210,447 @@ Flight Fly(const World& world, const Launch& l, Work& work)
   return f;
 }
 
+// ---------------------------------------------------------------------------
+// The engine's projectile, mirrored: its own fixed point numbers (Double), in
+// its own order of operations, so a flight bounces where the engine's does.
+
+
+static const int kPPM = 40;                      // kPPM
+static const int PHYS_DELTA_MS = 20;             // PHYS_DELTA_T_MS
+static const Double AIR_RESISTANCE = 40.0;       // AIR_RESISTANCE_FACTOR
+static const Double STOP_REBOUND = 0.5;          // STOP_REBOUND_LIMIT
+
+// Ground::IsEmpty as the engine reads it (outside the map: empty).
+static bool Empty(const World& w, int x, int y)
+{
+  if (x < 0 || x >= w.width || y < 0 || y >= w.height)
+    return true;
+  return !w.Solid(x, y);
+}
+
+static bool OutsideMap(const World& w, int x, int y) { return x < 0 || x >= w.width || y < 0 || y >= w.height; }
+
+// Ground::AdjacentPoint: a ground pixel next to (x,y) on the edge with the air, not (bx,by).
+static bool Adjacent(const World& w, int x, int y, int* px, int* py, int bx, int by)
+{
+  if (OutsideMap(w, x - 1, y) || OutsideMap(w, x + 1, y) || OutsideMap(w, x, y - 1) || OutsideMap(w, x, y + 1))
+    return false;
+  auto E = [&](int a, int b) { return Empty(w, a, b); };
+  struct C { int dx, dy, ax, ay, bx2, by2; };
+  // (candidate) and the two pixels one of which must be empty, in the engine's order.
+  static const C order[] = {
+    { -1, -1, -1, 0, 0, -1 }, { 0, -1, -1, -1, 1, -1 }, { 1, -1, 0, -1, 1, 0 }, { 1, 0, 1, -1, 0, 1 },
+    { 1, 1, 1, 0, 0, 1 }, { 0, 1, -1, 1, 1, 1 }, { -1, 1, -1, 0, 0, 1 },
+  };
+  for (const C& c : order)
+    if ((x + c.dx != bx || y + c.dy != by) && !E(x + c.dx, y + c.dy) &&
+        (E(x + c.ax, y + c.ay) || E(x + c.bx2, y + c.by2))) {
+      *px = x + c.dx; *py = y + c.dy;
+      return true;
+    }
+  if (x - 1 == bx && y == by && !E(x - 1, y) && (E(x - 1, y - 1) || E(x - 1, y + 1))) {
+    *px = x - 1; *py = y;
+    return true;
+  }
+  return false;
+}
+
+// Ground::Tangent: the chord through two edge pixels about (x,y). With none the
+// engine's NaN is a fixed point zero.
+static Double Tangent(const World& w, int x, int y)
+{
+  int p1x, p1y, p2x, p2y;
+  if (!Adjacent(w, x, y, &p1x, &p1y, -1, -1))
+    return ZERO;
+  if (!Adjacent(w, x, y, &p2x, &p2y, p1x, p1y)) { p2x = x; p2y = y; }
+  static const Double table[5][5] = {
+    { QUARTER_PI, .46364, PI, -.46364 + M_PI, PI - QUARTER_PI },
+    { 1.1071, QUARTER_PI, PI, PI - QUARTER_PI, 1.1071 + M_PI },
+    { HALF_PI, HALF_PI, HALF_PI, HALF_PI, HALF_PI },
+    { -1.1071 + M_PI, PI - QUARTER_PI, PI, QUARTER_PI, 1.1071 },
+    { PI - QUARTER_PI, -.46364 + M_PI, PI, .46364, QUARTER_PI } };
+  int a = p2y - p1y + 2, b = p2x - p1x + 2;
+  if (a < 0 || a > 4 || b < 0 || b > 4)
+    return ZERO;
+  return table[a][b];
+}
+
+// The object: its size and its test rectangle's margins (GetTestRect). A
+// projectile keeps those of its unturned image (SetTestRect(w/2-1, w/2-1, h/2-1, h/2-1)).
+struct Body2 {
+  int w, h, l, r, t, b;   // size; left, right, top, bottom margins
+  int TW() const { return std::max(1, w - l - r); }
+  int TH() const { return std::max(1, h - t - b); }
+};
+
+// Map::RectIsInVacuum on the test rectangle at corner (x,y): its border, clipped to the map.
+static bool RectFree(const World& w, int x, int y, int tw, int th)
+{
+  int x0 = std::max(0, x), y0 = std::max(0, y), x1 = std::min(w.width, x + tw), y1 = std::min(w.height, y + th);
+  if (x1 <= x0 || y1 <= y0)
+    return true;
+  for (int i = x0; i < x1; i++)
+    if (w.Solid(i, y0) || w.Solid(i, y1 - 1)) return false;
+  for (int j = y0; j < y1; j++)
+    if (w.Solid(x0, j) || w.Solid(x1 - 1, j)) return false;
+  return true;
+}
+
+// PhysicalObj::ContactPoint at corner (x,y): a ground pixel touching the rectangle.
+static bool Contact(const World& w, int x, int y, const Body2& b, int* cx, int* cy)
+{
+  int left = x + b.l, right = x + b.w - b.r, top = y + b.t, bottom = y + b.h - b.b;
+  auto in = [&](int a, int c) { return !OutsideMap(w, a, c); };
+  for (int i = left; i <= right; i++)
+    if (in(i, bottom) && in(i, bottom - 1) && Empty(w, i, bottom - 1) && !Empty(w, i, bottom)) { *cx = i; *cy = bottom; return true; }
+  for (int j = top; j <= bottom; j++)
+    if (in(left, j) && in(left - 1, j) && Empty(w, left, j) && !Empty(w, left - 1, j)) { *cx = left; *cy = j; return true; }
+  for (int j = top; j <= bottom; j++)
+    if (in(right, j) && in(right - 1, j) && !Empty(w, right, j) && Empty(w, right - 1, j)) { *cx = right; *cy = j; return true; }
+  for (int i = left; i <= right; i++)
+    if (in(i, top) && in(i, top - 1) && Empty(w, i, top) && !Empty(w, i, top - 1)) { *cx = i; *cy = top; return true; }
+  return false;
+}
+
+// The size of an image of w x h turned by `a` (Sprite::RefreshSurface: SDL_gfx's
+// rotozoom of -a, whole half sizes, an even box; not turned, as it is).
+static void Turned(int w, int h, Double a, int* tw, int* th)
+{
+  if (a <= EPSILON && -a <= EPSILON) { *tw = w; *th = h; return; } // RotoZoom: EqualsZero, as it is
+  static const Double kDegrees = 180 / PI;
+  double r = (-a * kDegrees).toDouble() * (M_PI / 180.0);
+  double c = std::fabs(std::cos(r)), s = std::fabs(std::sin(r));
+  double hx = double(w / 2), hy = double(h / 2);
+  *tw = 2 * std::max(1, int(std::ceil(c * hx + s * hy)));
+  *th = 2 * std::max(1, int(std::ceil(s * hx + c * hy)));
+}
+
+static int Round(float v) { return int(std::floor(v + 0.5f)); }
+
+static const Double kDelta = PHYS_DELTA_MS / 1000.0; // PHYS_DELTA_T
+static const Double kMaxLoading = 3500;              // MAX_TIME_LOADING (ms)
+
+// Weapon::UpdateStrength: the charge grows as the square of the time held, read
+// each 20 ms step; the shot leaves at the first step that reaches the aim.
+static Double ChargedD(float max_strength, float strength)
+{
+  if (max_strength <= 0)
+    return Double(strength);
+  Double max = max_strength;
+  for (uint time = 0;; time += PHYS_DELTA_MS) {
+    Double val = (max * time * time) / (kMaxLoading * kMaxLoading);
+    if (val >= max)
+      return max;
+    if (val >= Double(strength))
+      return val;
+  }
+}
+
+float Charged(float max_strength, float strength) { return ChargedD(max_strength, strength).tofloat(); }
+
+// Character::GetFiringAngle: facing left, the aim is mirrored.
+static Double WorldAngle(bool right, Double a)
+{
+  if (right) return a;
+  return a < 0 ? -PI - a : PI - a;
+}
+
+static Double SpeedAngle(Double x, Double y) { return Point2d(x, y).ComputeAngle(); }
+static bool NearZero(Double x) { return x <= EPSILON && -x <= EPSILON; } // EqualsZero
+
+// What moves, from where, and what ends it: a projectile (Shot) or a blown fighter (Knock).
+struct Motion {
+  Body2 body;
+  Double x0, y0, vx, vy;            // corner (m) and speed (m/s)
+  const Ballistics* b = nullptr;
+  const Shape* shape = nullptr;     // turns as it flies (sized from the image); none: still
+  int self = -1;                    // a fighter it never meets (the one blown)
+  int shooter = -1;                 // a fighter it meets only after 100 ms
+  bool objects = true;              // meets barrels and boxes
+  bool on_ground = false, on_object = false; // goes off when it meets them
+  float fuse = 0;                   // s; 0: none
+  float max_time = 8;               // s
+  bool fighter = false;             // hurt by each hard landing (Character::Collision); ends at rest
+};
+
+// PhysicalObj's motion, step by step (Physics, NotifyMove, Collide, Rebound,
+// CheckRebound, FootsInVacuum), in the engine's numbers and order.
+static Flight Run(const World& world, Motion& m, Work& work)
+{
+  Flight f;
+  if (m.fighter) f.fall = 0;
+  Body2& body = m.body;
+  Double& x0 = m.x0; Double& y0 = m.y0; Double& vx = m.vx; Double& vy = m.vy;
+  const Ballistics& b = *m.b;
+  const Double mass = b.mass, resist = AIR_RESISTANCE * Double(b.air_resist);
+  const Double wind = Double(world.wind) * Double(b.wind_factor);
+  const Double weight = Double(world.gravity) * Double(b.gravity_factor) * mass;
+  const Double rebound = b.rebound_factor;
+  if (!mass.IsNotZero())
+    return f; // no such body
+  const Double safe_fall = world.safe_fall, per_fall = world.fall_damage;
+  // Character::Collision: the speed across the ground beyond the safe fall hurts.
+  auto landing = [&](Double norm, Double across) {
+    Double n = norm * abs(sin(across));
+    f.impact_speed = std::max(f.impact_speed, n.tofloat());
+    if (m.fighter && n > safe_fall)
+      f.fall += int((n - safe_fall) * per_fall);
+  };
+  bool moving = true;
+  Point2i last_rebound(-1, -1);
+  // Each Refresh sizes the object from the image as turned at the Refresh
+  // before, then turns it again: a step's size follows the motion two steps late.
+  const Shape::Turn turn = m.shape ? m.shape->turn : Shape::STILL;
+  auto rotation = [&](int ms, Double last) {
+    switch (turn) {
+    case Shape::ALONG: return SpeedAngle(vx, vy);
+    case Shape::SPIN: return moving ? Double(m.shape->spin) * 2 * Double(ms) * PI / 1000 : last;
+    case Shape::WHIRL: {
+      Double sa = SpeedAngle(vx, vy);
+      if (ms >= 500) return sa;
+      Double u = ONE - Double(ms) / 500;
+      u *= u;
+      return sa + TWO_PI * Double(m.shape->spin) * u * u;
+    }
+    default: return ZERO;
+    }
+  };
+  Double sized = 0, turned = rotation(0, 0);
+  auto px = [&](Double v) { return uround(v * kPPM); };
+  auto center = [&]() {
+    return Vec(float(px(x0) + body.l + body.TW() / 2), float(px(y0) + body.t + body.TH() / 2));
+  };
+  // A fighter's rectangle is big: its pixel steps near the ground count too.
+  const int rect_cost = m.fighter ? 1 + (body.TW() + body.TH()) / 16 : 0;
+  const int steps = int((m.fuse > 0 ? m.fuse + 0.1f : m.max_time) / kStep);
+  for (int s = 1; s <= steps; s++) {
+    const int ms = s * PHYS_DELTA_MS;
+    const float t = ms / 1000.f;
+    if (turn != Shape::STILL)
+      Turned(m.shape->w, m.shape->h, sized, &body.w, &body.h);
+    bool skip = false;
+    if (!moving) {
+      // A stopped object falls again if nothing is under its test rectangle
+      // (FootsInVacuum), from the next step (StartMoving resets the clock).
+      if (RectFree(world, px(x0) + body.l, px(y0) + body.h - body.b, body.TW(), 1))
+        moving = true, skip = true;
+      else if (m.fighter) {
+        f.end = Flight::GROUND; f.pos = center(); f.time = t;
+        return f;
+      }
+    }
+    work.Spend(1);
+    if (moving && !skip) {
+      Point2d old(x0, y0);
+      Double ax = (wind - resist * vx) / mass;
+      vx = vx + ax * kDelta;
+      x0 = x0 + vx * kDelta;
+      Double ay = (weight - resist * vy) / mass;
+      vy = vy + ay * kDelta;
+      y0 = y0 + vy * kDelta;
+      // PhysicalObj::NotifyMove: pixel by pixel from the old place to the new.
+      Point2d from = old * kPPM, to = Point2d(x0, y0) * kPPM;
+      Double lg = from.SquareDistance(to);
+      // RunPhysicalEngine moves it only if it moved (Vector2's !=, with its
+      // tolerance), and NotifyMove only a non-zero distance.
+      if (Point2d(x0, y0) != old && lg.IsNotZero()) {
+        lg = sqrt(lg);
+        Point2d off = (to - from) / lg;
+        Point2d p = from + off;
+        int hit = 0; // 1 ground, 2 fighter, 3 barrel or box
+        int who = -1, thing = -1;
+        bool shooter_clear = t > 0.1f; // SetOverlappingObject(shooter, 100 ms)
+        // Far from any ground: only people and things to test (the distance field says so).
+        float reach = lg.tofloat() + std::max(body.w, body.h) + 3;
+        bool far = world.field && world.field->At(from.x.tofloat() + body.w / 2.f, from.y.tofloat() + body.h / 2.f) > reach;
+        if (!far && rect_cost)
+          work.Spend(rect_cost * (1 + lg.tofloat()) / 4);
+        do {
+          int x = uround(p.x), y = uround(p.y);
+          int tx = x + body.l, ty = y + body.t, tw = body.TW(), th = body.TH();
+          if (tx + tw <= 0 || tx >= world.width || ty >= world.height) { // left the map (open): gone
+            f.end = Flight::OUTSIDE; f.pos = Vec(float(x), float(y)); f.time = t;
+            return f;
+          }
+          for (size_t k = 0; k < world.fighters.size() && !hit; k++) {
+            const Fighter& c = world.fighters[k];
+            if (!c.alive || int(k) == m.self || (int(k) == m.shooter && !shooter_clear)) continue;
+            Vec lo = c.pos + c.hit_lo, hi = c.pos + c.hit_hi;
+            if (tx < hi.x && tx + tw > lo.x && ty < hi.y && ty + th > lo.y) { hit = 2; who = int(k); }
+          }
+          for (size_t k = 0; k < world.things.size() && !hit && m.objects; k++) {
+            const Thing& c = world.things[k];
+            if (!c.Blocks()) continue;
+            Vec lo = c.pos + c.lo, hi = c.pos + c.hi;
+            if (tx < hi.x && tx + tw > lo.x && ty < hi.y && ty + th > lo.y) { hit = 3; thing = int(k); }
+          }
+          if (!hit && !far && !RectFree(world, tx, ty, tw, th))
+            hit = 1;
+          if (hit) {
+            p = p - off;
+            break;
+          }
+          p = p + off;
+          lg -= ONE;
+        } while (ZERO < lg);
+        if (hit) {
+          // SetXY(pos - offset).
+          x0 = p.x / kPPM;
+          y0 = p.y / kPPM;
+          if ((hit == 1 && m.on_ground) || (hit >= 2 && m.on_object)) {
+            f.end = hit == 2 ? Flight::FIGHTER : Flight::GROUND;
+            f.fighter = who;
+            f.thing = thing;
+            f.pos = center();
+            f.time = t;
+            return f;
+          }
+          int x = px(x0), y = px(y0);
+          Double norm = Point2d(vx, vy).Norm(), sa = SpeedAngle(vx, vy);
+          if (hit == 1) {
+            // Rebound on the chord at the contact point (or straight back without one).
+            int cx, cy;
+            Double ca = Contact(world, x, y, body, &cx, &cy) ? Tangent(world, cx, cy) : -sa;
+            landing(norm, sa + HALF_PI - ca);
+            if (b.rebounds) {
+              Double na = PI - sa - 2 * ca;
+              norm = norm * rebound;
+              vx = norm * cos(na), vy = norm * sin(na);
+              if (NearZero(vx)) vx = 0;
+              if (NearZero(vy)) vy = 0;
+              if (norm < STOP_REBOUND) moving = false, vx = vy = 0;
+            } else {
+              moving = false, vx = vy = 0;
+            }
+          } else {
+            // An elastic collision with a body at rest (Collide), scaled twice by the rebound factor.
+            landing(norm, HALF_PI); // a fighter takes it in full (SignalObjectCollision)
+            Double m2 = hit == 2 ? Double(world.fighter_body.mass) : Double(world.things[thing].mass);
+            if (b.rebounds) {
+              vx = ((mass - m2) * vx) / (mass + m2);
+              vy = ((mass - m2) * vy) / (mass + m2);
+            }
+            vx = vx * rebound * rebound;
+            vy = vy * rebound * rebound;
+            if (NearZero(vx)) vx = 0;
+            if (NearZero(vy)) vy = 0;
+          }
+          // CheckRebound: twice at the same place, it is stuck.
+          if (x == last_rebound.x && y == last_rebound.y) moving = false, vx = vy = 0, last_rebound = Point2i(-1, -1);
+          else last_rebound = Point2i(x, y);
+        }
+      }
+    }
+    // Refresh: the image as turned at the last Refresh sizes the object; it turns again.
+    sized = turned;
+    turned = rotation(ms, turned);
+    if (world.InWater(center())) {
+      f.end = Flight::WATER; f.pos = center(); f.time = t;
+      return f;
+    }
+    // The fuse (Refresh: more than the timeout's milliseconds since the shot).
+    if (m.fuse > 0 && ms > int(m.fuse * 1000)) {
+      f.end = moving ? Flight::TIMEOUT : Flight::RESTING;
+      f.pos = center();
+      f.time = t;
+      return f;
+    }
+  }
+  f.end = Flight::TIMEOUT;
+  f.pos = center();
+  f.time = m.max_time;
+  return f;
+}
+
+Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+            float fuse, Work& work)
+{
+  const Shape& sh = spec.shape;
+  const Fighter& me = world.fighters[shooter];
+  Double aim = angle, wa = WorldAngle(right, aim);
+  // Weapon::GetGunHolePosition: the hole's offset from the hand, turned by the aim.
+  Vec hf = me.Hand(me.pos, right, sh, angle);
+  Point2i hand(Round(hf.x), Round(hf.y));
+  Point2i hole = hand + Point2i(int(sh.hole.x), int(sh.hole.y)) * Point2i(right ? 1 : -1, 1);
+  Double dst = hand.Distance(hole);
+  Double ha = hand.ComputeAngle(hole) + (right ? wa : wa - PI);
+  hole = hand + Point2i(dst * cos(ha), dst * sin(ha));
+  Motion m;
+  m.body = Body2{ sh.w, sh.h, sh.w / 2 - 1, sh.w / 2 - 1, sh.h / 2 - 1, sh.h / 2 - 1 };
+  const Body2& body = m.body;
+  // Shoot: the corner at hole - size / 2, out of the ground along the aim (PutOutOfGround).
+  Point2i corner = hole - Point2i(sh.w, sh.h) / 2;
+  if (!RectFree(world, corner.x + body.l, corner.y + body.t, body.TW(), body.TH())) {
+    Double dx = cos(wa), dy = sin(wa), step = 1;
+    while (step < 30 && !RectFree(world, int(dx * step) + corner.x + body.l, int(dy * step) + corner.y + body.t,
+                                  body.TW(), body.TH()))
+      step += ONE;
+    if (step < 30)
+      corner = Point2i(dx * step + corner.x, dy * step + corner.y);
+  }
+  // Physics: the corner in meters, Euler steps of 20 ms (Physics::ComputeFallNextXY).
+  m.x0 = Double(corner.x) / kPPM, m.y0 = Double(corner.y) / kPPM;
+  Double charge = ChargedD(spec.max_strength, strength);
+  m.vx = charge * cos(wa), m.vy = charge * sin(wa);
+  if (NearZero(m.vx)) m.vx = 0;
+  if (NearZero(m.vy)) m.vy = 0;
+  m.b = &spec.body;
+  m.shape = &sh;
+  m.shooter = shooter;
+  m.objects = sh.hits_objects;
+  m.on_ground = sh.on_ground;
+  m.on_object = sh.on_object;
+  m.fuse = fuse;
+  return Run(world, m, work);
+}
+
+// A fighter blown off its feet: its test rectangle from where it stands, bouncing
+// (SignalExplosion: SetRebounding) and skidding until it rests, hurt by each
+// hard landing.
 Flight Knock(const World& world, int i, Vec speed, Work& work)
 {
+  return Knock(world, i, world.fighters[i].pos, speed, work);
+}
+
+Flight Knock(const World& world, int i, Vec from, Vec speed, Work& work)
+{
   const Fighter& c = world.fighters[i];
-  Launch l;
-  l.from = c.pos;
-  l.speed = speed;
-  l.body = world.fighter_body;
-  l.max_time = 4;
-  l.hits_fighters = false;
-  l.box_lo = c.hit_lo; // the engine moves the body's test rectangle, not a point
-  l.box_hi = c.hit_hi;
-  // A body bounces and skids along the ground (Rebound) until it stops: where it rests counts.
-  l.timeout = l.max_time;
-  Flight f = Fly(world, l, work);
+  Motion m;
+  // GetX, GetY: the corner, from the test rectangle about the centre.
+  int w = int(c.w), h = int(c.h);
+  Point2i corner(int(std::floor(from.x + c.corner.x + 0.5f)), int(std::floor(from.y + c.corner.y + 0.5f)));
+  int l = std::max(0, Round(c.hit_lo.x - c.corner.x)), t = std::max(0, Round(c.hit_lo.y - c.corner.y));
+  int r = std::max(0, w - l - Round(c.hit_hi.x - c.hit_lo.x)), b = std::max(0, h - t - Round(c.hit_hi.y - c.hit_lo.y));
+  m.body = Body2{ w, h, l, r, t, b };
+  // Standing there: on the ground, not in it (a spot found by its body's centre).
+  for (int up = 0; up < 12 && !RectFree(world, corner.x + l, corner.y + t, m.body.TW(), m.body.TH()); up++)
+    corner.y--;
+  m.x0 = Double(corner.x) / kPPM, m.y0 = Double(corner.y) / kPPM;
+  m.vx = speed.x, m.vy = speed.y;
+  if (NearZero(m.vx)) m.vx = 0;
+  if (NearZero(m.vy)) m.vy = 0;
+  Ballistics blown = world.fighter_body;
+  blown.rebounds = true;
+  m.b = &blown;
+  m.self = i;
+  m.max_time = 4;
+  m.fighter = true;
+  Flight f = Run(world, m, work);
   if (f.end == Flight::RESTING || f.end == Flight::TIMEOUT)
     f.end = Flight::GROUND;
   return f;
 }
 
+int FallHurt(const World& world, float height)
+{
+  float v = std::sqrt(std::max(0.f, 2 * world.gravity * world.fighter_body.gravity_factor * height / kPixelPerMeter));
+  return v > world.safe_fall ? int((v - world.safe_fall) * world.fall_damage) : 0;
+}
+
 int FallDamage(const World& world, const Flight& f)
 {
+  if (f.fall >= 0)
+    return f.end == Flight::GROUND ? f.fall : 0;
   if (f.end != Flight::GROUND || f.impact_speed <= world.safe_fall)
     return 0;
   return int((f.impact_speed - world.safe_fall) * world.fall_damage);
@@ -259,8 +681,9 @@ static void Fling(const World& world, int i, Vec speed, Outcome& out, Work& work
   const Fighter& c = world.fighters[i];
   Flight f = Knock(world, i, speed, work);
   bool lost = f.end == Flight::WATER || f.end == Flight::OUTSIDE;
-  // A long flight lands where small errors put it (slopes, ledges): trust it less.
-  float sure = std::min(1.f, std::max(0.25f, 1.6f - f.time));
+  // A long flight lands where small errors put it (slopes, ledges): trust it less,
+  // but never for the one thinking: its own fall it takes in full.
+  float sure = c.active ? 1.f : std::min(1.f, std::max(0.25f, 1.6f - f.time));
   if (lost && sure < 0.75f)
     out.Add(world, i, int(c.energy * sure), false);
   else

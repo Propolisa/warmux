@@ -33,6 +33,7 @@ struct Flight {
   int fighter = -1;        // index in World::fighters when end == FIGHTER
   int thing = -1;          // index in World::things when it struck a barrel
   float impact_speed = 0;  // m/s, normal to the ground, when end == GROUND
+  int fall = -1;           // a fighter's damage from its landings (Knock); -1: not counted
 };
 
 struct Launch {
@@ -53,6 +54,17 @@ struct Work {
 };
 
 Flight Fly(const World& world, const Launch& launch, Work& work);
+
+// The strength a weapon charged up to `strength` really leaves with.
+float Charged(float max_strength, float strength);
+
+// A weapon's projectile fired by fighter `shooter` facing right or left, at
+// `angle` (relative to the facing) and `strength` (m/s), with its fuse (s; 0:
+// none): the engine's own motion (WeaponProjectile::Shoot, Physics, NotifyMove,
+// Rebound, ContactPoint, Ground::Tangent) step by step. Ends where it goes off
+// (GROUND, FIGHTER, RESTING/TIMEOUT for a fuse), or WATER / OUTSIDE.
+Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+            float fuse, Work& work);
 
 // Speed (m/s) a launch angle and strength give: world angle from the facing.
 Vec LaunchSpeed(float world_angle, float strength);
@@ -82,6 +94,10 @@ Outcome Push(const World& world, int fighter, float world_angle, float speed, in
 
 // Where a blasted or batted fighter lands, and how it hurts.
 Flight Knock(const World& world, int fighter, Vec speed, Work& work);
+// The same from another spot (where it will stand): a jump from there.
+Flight Knock(const World& world, int fighter, Vec from, Vec speed, Work& work);
+// Damage a fighter takes falling `height` px from rest.
+int FallHurt(const World& world, float height);
 int FallDamage(const World& world, const Flight& f);
 // Barrels take this much damage before they go off (PetrolBarrel's energy).
 const int kBarrelEnergy = 25;

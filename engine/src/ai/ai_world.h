@@ -76,6 +76,32 @@ struct Ballistics {
   float radius = 0;        // px: half the object's size (it hits what it brushes)
 };
 
+// A launched projectile as the engine moves it (WeaponProjectile, PhysicalObj):
+// its image's size (the test rectangle is a few pixels around its middle, and
+// grows as the image turns), where the gun's hole is, and what sets it off.
+// Where the hand holding a weapon is when it fires at an aim (the arms follow
+// the aim): from the body's corner, facing right (facing left mirrors it).
+struct HandSample {
+  float angle;             // the aim, from the facing (engine's sign)
+  Vec at;
+};
+// What the hands were seen doing (AIMind::Fired) over what the skins usually do.
+std::vector<HandSample> HandsFor(Tool t, const std::vector<HandSample>& seen);
+
+struct Shape {
+  bool known = false;
+  int w = 0, h = 0;        // the image, unturned
+  Vec hole;                // gun hole from the hand, facing right, unaimed
+  // The image follows the speed, spins while moving, or follows the speed after
+  // a whirl that slows down over its first half second.
+  enum Turn { STILL, ALONG, SPIN, WHIRL } turn = STILL;
+  float spin = 0;          // turns per second (SPIN); turns at the start (WHIRL)
+  bool on_ground = true;   // explodes on touching the ground
+  bool on_object = false;  // explodes on touching a character or an object
+  bool hits_objects = true;
+  std::vector<HandSample> hands; // by aim (HandsFor)
+};
+
 // What a weapon can do this turn, read from the game mode's settings.
 struct ToolSpec {
   bool usable = false;     // ammo, unlocked (available_after_turn), allowed on this map
@@ -85,6 +111,7 @@ struct ToolSpec {
   float max_strength = 0;  // m/s at full charge; 0: fires at once
   Blast blast;
   Ballistics body;
+  Shape shape;
   float timeout = 0;       // fuse in seconds (0: explodes on contact)
   bool timer_settable = false;
   float range = 0;         // melee reach (px)
@@ -107,8 +134,12 @@ struct Fighter {
   // The box blows and swings must touch (the engine's test rectangle, narrower
   // than the body), from its centre.
   Vec hit_lo{-10, -15}, hit_hi{10, 15};
+  Vec corner{-10, -15};    // its body's top left corner (GetX, GetY), from its centre
 
   Vec Hand(Vec at, bool right) const { return at + (right ? hand_right : hand_left); }
+  // The hand holding a weapon of that shape at that aim: as seen when it fired
+  // (interpolated), else as the body has it now.
+  Vec Hand(Vec at, bool right, const Shape& shape, float angle) const;
 };
 
 struct TeamInfo {
@@ -122,6 +153,11 @@ struct Thing {
   enum Kind { MINE, BARREL, WEAPON_CRATE, MEDKIT, PROJECTILE } kind;
   Vec pos;
   Blast blast;
+  // Its test rectangle from its centre, and its mass: what a projectile meets
+  // (mines let them through).
+  Vec lo{-8, -8}, hi{8, 8};
+  float mass = 100;
+  bool Blocks() const { return kind == BARREL || kind == WEAPON_CRATE || kind == MEDKIT; }
 };
 
 // Solid ground and the world's edges, by pixel.
@@ -174,6 +210,8 @@ struct World {
   float wind = 0;          // engine's wind strength (force units)
   float safe_fall = 15, fall_damage = 2;
   Ballistics fighter_body; // how a character flies when blasted
+  // The jumps (Character::Jump, HighJump, BackJump): strength (m/s) and angle (rad, facing right).
+  struct JumpSpec { float strength, angle; } jumps[3] = { { 8, -1.0472f }, { 11, -1.3963f }, { 9, -1.7453f } };
   int turn = 0;
   int max_energy = 200;
   // The ground. Mutable so a what-if (a crater, a girder) can be laid over it

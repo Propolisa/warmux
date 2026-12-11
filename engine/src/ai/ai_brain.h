@@ -30,6 +30,7 @@
 #define AI_BRAIN_H
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include "ai/ai_gags.h"
@@ -56,6 +57,8 @@ class AIMind
   ai::Who paid_digger;         // a grave that paid off, to be gloated over
   std::string paid_victim;
   std::string expected_what;
+  // Hands seen firing, per weapon type, by aim (see ai::HandSample).
+  std::map<int, std::vector<ai::HandSample>> hands;
 
   void React();
   bool Vow(const ai::World& world, int fighter);
@@ -71,6 +74,9 @@ public:
   void TurnStarted(const Team& team);
   void Hurt(const Character& victim, const Character* dealer, int amount, bool fatal);
   void Used(int weapon_type);
+  // A projectile leaves `who`'s hand (WeaponProjectile::Shoot): where the hand is at that aim.
+  void Fired(const Character& who, int weapon_type, int hand_x, int hand_y);
+  const std::vector<ai::HandSample>& Hands(int weapon_type) { return hands[weapon_type]; }
   // An explosion (ApplyExplosion), on every peer: checks the last shot's prediction.
   void Exploded(int x, int y);
   // The local AI's shot is expected to go off here (calibration log).
@@ -97,7 +103,7 @@ class AIBrain : public AIPlayer
   ai::Plan plan;
   std::unique_ptr<AICommand> command;
   int moves;                   // plans played this turn
-  uint since;                  // game time the phase began
+  uint32_t since;                // game time the phase began
   ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)
   int actor;
   std::string deviation;       // set by a checkpoint: the plan went wrong mid-move
@@ -107,6 +113,7 @@ class AIBrain : public AIPlayer
   void Begin();
   void Checkpoints(CommandList* list, const ai::Plan& p, const ai::Step& s, bool acts_later);
   void Replan();
+  float Retune(const ai::Plan& p, float strength);
   void Decide();
   void Play(ai::Plan p);
   AICommand* Compile(const ai::Plan& p);

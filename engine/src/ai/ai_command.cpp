@@ -338,8 +338,16 @@ bool WalkToCommand::Execute()
 
 bool JumpCommand::Execute()
 {
+  uint now = GameTime::GetInstance()->Read();
+  if (sent)
+    return !ActiveCharacter().CanJump() || now > sent + 500;
+  if (!deadline)
+    deadline = now + 1500;
+  if (!ActiveCharacter().CanJump() && now < deadline)
+    return false;
   Send(new Action(Action::Action_t(action)));
-  return true;
+  sent = now;
+  return false;
 }
 
 bool ClickCommand::Execute()

@@ -172,6 +172,7 @@ class WaitForStrengthCommand : public AICommand
   uint deadline = 0;       // game time: give up waiting for the charge to begin
 public:
   WaitForStrengthCommand(float target_strength);
+  void Retarget(float strength) { target_strength = strength; }
   virtual bool Execute();
 };
 
@@ -197,12 +198,15 @@ public:
   virtual bool Execute();
 };
 
-// A jump (Action::ACTION_CHARACTER_JUMP, HIGH_JUMP or BACK_JUMP).
+// A jump (Action::ACTION_CHARACTER_JUMP, HIGH_JUMP or BACK_JUMP), once standing
+// still (the engine ignores a jump on the move: Character::CanJump), done when
+// it is off the ground (the action takes a frame or so).
 class JumpCommand : public AICommand
 {
   int action;
+  uint deadline, sent;
 public:
-  JumpCommand(int action) : action(action) { }
+  JumpCommand(int action) : action(action), deadline(0), sent(0) { }
   virtual bool Execute();
 };
 

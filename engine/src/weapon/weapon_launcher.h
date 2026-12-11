@@ -47,6 +47,11 @@ public:
   WeaponLauncher * launcher;
   int m_timeout_modifier;
 
+  // What the AI's model of the projectile needs (ai_engine.cpp).
+  bool ExplodesOnGround() const { return explode_with_collision; }
+  bool ExplodesOnObject() const { return explode_colliding_character; }
+  Point2i GetImageSize() const;
+
   WeaponProjectile(const std::string &nom,
                    ExplosiveWeaponConfig& cfg,
                    WeaponLauncher * p_launcher);

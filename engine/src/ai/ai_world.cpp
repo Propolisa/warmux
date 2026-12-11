@@ -171,4 +171,65 @@ const Fighter* World::Active() const
   return nullptr;
 }
 
+Vec Fighter::Hand(Vec at, bool right, const Shape& shape, float angle) const
+{
+  const std::vector<HandSample>& seen = shape.hands;
+  if (seen.empty())
+    return Hand(at, right);
+  // Sorted by aim: between the two around it, or the nearest at the ends.
+  size_t k = 0;
+  while (k < seen.size() && seen[k].angle < angle)
+    k++;
+  Vec d = k == 0 ? seen.front().at : k == seen.size() ? seen.back().at
+        : seen[k - 1].at + (seen[k].at - seen[k - 1].at) *
+            ((angle - seen[k - 1].angle) / std::max(1e-4f, seen[k].angle - seen[k - 1].angle));
+  // The corner as the engine has it (centre = corner + size / 2, in whole pixels).
+  float cx = at.x - float(int(w) / 2), cy = at.y - float(int(h) / 2);
+  return Vec(right ? cx + d.x : cx + w - d.x, cy + d.y);
+}
+
+// The hands of the stock skins in each weapon's firing movement (the skins share
+// the movements, and differ by a pixel or so), by aim.
+static const HandSample kRocketHands[] = {
+  { -1.55f, { 11, 27 } }, { -1.47f, { 12, 28 } }, { -1.40f, { 12, 26 } }, { -1.10f, { 12, 26 } },
+  { -0.90f, { 13, 25 } }, { -0.60f, { 13, 26 } }, { -0.37f, { 14, 26 } }, { -0.15f, { 15, 26 } },
+  { 0.09f, { 16, 26 } }, { 0.45f, { 18, 27 } }, { 0.85f, { 19, 28 } }, { 1.00f, { 20, 28 } },
+};
+static const HandSample kThrowHands[] = {
+  { -1.47f, { 11, 20 } }, { -1.44f, { 11, 21 } }, { -1.22f, { 12, 21 } }, { -1.12f, { 13, 21 } },
+  { -0.98f, { 13, 22 } }, { -0.60f, { 14, 23 } }, { -0.48f, { 15, 24 } }, { -0.35f, { 15, 25 } },
+  { -0.13f, { 16, 26 } }, { 0.10f, { 16, 27 } }, { 0.60f, { 16, 30 } }, { 1.00f, { 16, 31 } },
+  { 1.29f, { 16, 33 } }, { 1.44f, { 15, 33 } },
+};
+static const HandSample kKickHands[] = {
+  { -1.46f, { 15, 35 } }, { -1.32f, { 15, 36 } }, { -1.04f, { 12, 36 } }, { -0.76f, { 12, 37 } },
+  { -0.48f, { 10, 36 } }, { -0.12f, { 11, 37 } }, { 0.60f, { 8, 36 } },
+};
+
+std::vector<HandSample> HandsFor(Tool t, const std::vector<HandSample>& seen)
+{
+  const HandSample* stock = nullptr;
+  size_t n = 0;
+  switch (t) {
+  case BAZOOKA: case AUTO_BAZOOKA: case CLUZOOKA: case RIOT_BOMB:
+    stock = kRocketHands; n = sizeof(kRocketHands) / sizeof(*kRocketHands); break;
+  case GRENADE: case DISCO_GRENADE: case CLUSTER_BOMB:
+    stock = kThrowHands; n = sizeof(kThrowHands) / sizeof(*kThrowHands); break;
+  case FOOTBOMB:
+    stock = kKickHands; n = sizeof(kKickHands) / sizeof(*kKickHands); break;
+  default: break;
+  }
+  // What was seen wins near its aim.
+  std::vector<HandSample> all = seen;
+  for (size_t i = 0; i < n; i++) {
+    bool near = false;
+    for (const HandSample& s : seen)
+      near = near || std::fabs(s.angle - stock[i].angle) < 0.1f;
+    if (!near)
+      all.push_back(stock[i]);
+  }
+  std::sort(all.begin(), all.end(), [](const HandSample& a, const HandSample& b) { return a.angle < b.angle; });
+  return all;
+}
+
 } // namespace ai

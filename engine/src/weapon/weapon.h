@@ -48,6 +48,8 @@ extern const uint WEAPON_ICO_HEIGHT;
 class Weapon
 {
 public:
+  // The gun hole's offset from the hand (facing right, before the aim's rotation).
+  const Point2i& GetHoleDelta() const { return hole_delta; }
   typedef enum
   {
     FIRST,

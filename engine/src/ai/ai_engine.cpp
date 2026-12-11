@@ -11,6 +11,7 @@
  *****************************************************************************/
 
 #include "ai/ai_engine.h"
+#include "ai/ai_brain.h"
 #include "character/body.h"
 #include "character/character.h"
 #include "game/game.h"
@@ -119,8 +120,23 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     spec.blast = BlastOf(launcher->cfg());
     spec.timeout = float(launcher->cfg().timeout);
     spec.timer_settable = launcher->cfg().allow_change_timeout;
-    if (launcher->GetProjectile())
-      spec.body = BodyOf(*launcher->GetProjectile());
+    if (WeaponProjectile* pr = launcher->GetProjectile()) {
+      spec.body = BodyOf(*pr);
+      Shape& sh = spec.shape;
+      sh.known = true;
+      sh.w = pr->GetImageSize().x;
+      sh.h = pr->GetImageSize().y;
+      sh.hole = Vec(float(weapon.GetHoleDelta().x), float(weapon.GetHoleDelta().y));
+      sh.on_ground = pr->ExplodesOnGround();
+      sh.on_object = pr->ExplodesOnObject();
+      sh.hands = HandsFor(Tool(type), AIMind::Get().Hands(int(type)));
+      // As each projectile's Refresh turns its image.
+      switch (type) {
+      case Weapon::WEAPON_FOOTBOMB: sh.turn = Shape::SPIN; sh.spin = 4; break;
+      case Weapon::WEAPON_CLUZOOKA: sh.turn = Shape::WHIRL; sh.spin = 4; break;
+      default: sh.turn = Shape::ALONG; break;
+      }
+    }
   } else if (type == Weapon::WEAPON_SUICIDE) {
     spec.blast.damage = Setting(settings, "damage");
     spec.blast.range = Setting(settings, "explosion_range");
@@ -145,6 +161,11 @@ void Capture(World& w, const Team& team)
   w.wind = Wind::GetRef().GetStrength().tofloat();
   w.safe_fall = float(mode->safe_fall);
   w.fall_damage = float(mode->damage_per_fall_unit);
+  // Read from the mode file in radians; GameMode's own defaults are in degrees.
+  auto rad = [](Double a) { float r = a.tofloat(); return std::fabs(r) > 7 ? r * 3.14159265f / 180 : r; };
+  w.jumps[0] = { float(mode->character.jump_strength), rad(mode->character.jump_angle) };
+  w.jumps[1] = { float(mode->character.super_jump_strength), rad(mode->character.super_jump_angle) };
+  w.jumps[2] = { float(mode->character.back_jump_strength), rad(mode->character.back_jump_angle) };
   w.max_energy = int(mode->character.max_energy);
   w.can_choose_character = mode->AllowCharacterSelection() && Game::GetInstance()->ReadState() == Game::PLAYING &&
                            !Game::GetInstance()->IsCharacterAlreadyChosen();
@@ -176,11 +197,13 @@ void Capture(World& w, const Team& team)
       c->GetRelativeHandPosition(rel);
       float body_w = float(Body::GetSize().x);
       float rx = c->GetDirection() == DIRECTION_RIGHT ? float(rel.x) : body_w - float(rel.x);
-      f.hand_right = Vec(rx - f.w / 2, float(rel.y) - f.h / 2);
-      f.hand_left = Vec(body_w - rx - f.w / 2, f.hand_right.y);
+      // From the centre the AI uses (the test rectangle's), as GetHandPosition adds it to the corner.
+      f.hand_right = Vec(float(c->GetX()) + rx - f.pos.x, float(c->GetY() + rel.y) - f.pos.y);
+      f.hand_left = Vec(float(c->GetX()) + body_w - rx - f.pos.x, f.hand_right.y);
       Rectanglei box = c->GetTestRect();
       f.hit_lo = Vec(float(box.GetPositionX()), float(box.GetPositionY())) - f.pos;
       f.hit_hi = f.hit_lo + Vec(float(box.GetSizeX()), float(box.GetSizeY()));
+      f.corner = Vec(float(c->GetX()), float(c->GetY())) - f.pos;
       if (f.alive) {
         info.alive++;
         info.energy += f.energy;
@@ -198,6 +221,10 @@ void Capture(World& w, const Team& team)
       continue;
     Thing t;
     t.pos = Vec(float(o->GetCenterX()), float(o->GetCenterY()));
+    Rectanglei box = o->GetTestRect();
+    t.lo = Vec(float(box.GetPositionX()), float(box.GetPositionY())) - t.pos;
+    t.hi = t.lo + Vec(float(box.GetSizeX()), float(box.GetSizeY()));
+    t.mass = o->GetMass().tofloat();
     const std::string& name = o->GetName();
     if (name == "mine") {
       t.kind = Thing::MINE;
