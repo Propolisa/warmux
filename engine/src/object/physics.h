@@ -109,6 +109,7 @@ public:
 
   void SetAirResistFactor(Double factor) { m_air_resist_factor = factor; };
   Double GetAirResistFactor() const{ return m_air_resist_factor; }
+  Double GetWaterResistFactor() const { return m_cfg.m_water_resist_factor; }
 
   void SetGravityFactor(Double factor) { m_gravity_factor = factor; };
   Double GetGravityFactor() const { return m_gravity_factor; }

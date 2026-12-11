@@ -206,6 +206,9 @@ static const HandSample kKickHands[] = {
   { -0.48f, { 10, 36 } }, { -0.12f, { 11, 37 } }, { 0.60f, { 8, 36 } },
 };
 
+// The supertux is held still, whatever the aim.
+static const HandSample kTuxHands[] = { { -1.55f, { 20, 20 } }, { 1.55f, { 20, 20 } } };
+
 std::vector<HandSample> HandsFor(Tool t, const std::vector<HandSample>& seen)
 {
   const HandSample* stock = nullptr;
@@ -217,6 +220,8 @@ std::vector<HandSample> HandsFor(Tool t, const std::vector<HandSample>& seen)
     stock = kThrowHands; n = sizeof(kThrowHands) / sizeof(*kThrowHands); break;
   case FOOTBOMB:
     stock = kKickHands; n = sizeof(kKickHands) / sizeof(*kKickHands); break;
+  case SUPERTUX:
+    stock = kTuxHands; n = sizeof(kTuxHands) / sizeof(*kTuxHands); break;
   default: break;
   }
   // What was seen wins near its aim.

@@ -129,7 +129,7 @@ struct TestGame {
     }
     world.tools[BASEBALL].range = 60; world.tools[BASEBALL].strength = 2500;
     world.tools[SLAP].range = 30; world.tools[SLAP].strength = 1000; world.tools[SLAP].damage = 10;
-    world.tools[SYRINGE].range = 30; world.tools[SYRINGE].damage = 10;
+    world.tools[SYRINGE].range = 30; world.tools[SYRINGE].damage = 10; world.tools[SYRINGE].turns = 10;
     world.tools[FLAMETHROWER].range = 60;
     world.tools[FLAMETHROWER].blast.damage = 3; world.tools[FLAMETHROWER].blast.range = 20;
     world.tools[ANVIL].blast.damage = 200;
@@ -490,6 +490,54 @@ static void TestPlanner() {
     std::printf("  %s: %d slices, %ld work units; slowest slice %ld units, %.2f ms here; %.1f ms in all\n",
                 s, slices, planner.WorkUsed(), worst, worst_ms, total_ms);
   }
+}
+
+// The supertux, as the classic mode has it (weapon/supertux.cpp, default_objects.xml).
+static void SuperTux(TestGame& g) {
+  ToolSpec& s = g.world.tools[SUPERTUX];
+  s.min_angle = -1.553f; s.max_angle = 1.553f;
+  s.speed = 600; s.timeout = 20;
+  s.body.mass = 20; s.body.air_resist = 1; s.body.water_resist = 4; s.body.gravity_factor = 0;
+  s.blast.damage = 120; s.blast.range = 90; s.blast.blast_range = 130; s.blast.blast_force = 1000;
+  s.shape.known = true; s.shape.w = 23; s.shape.h = 38; s.shape.turn = Shape::ALONG;
+  s.shape.on_ground = s.shape.on_object = s.shape.whole = true;
+  s.shape.hands = HandsFor(SUPERTUX, {});
+  // Bodies as the engine's are (Body::GetSize), its hand held where the skins hold it.
+  for (Fighter& f : g.world.fighters) {
+    f.w = 30; f.h = 45;
+    f.corner = Vec(-15, -22); f.hit_lo = Vec(-10, -22); f.hit_hi = Vec(10, 22);
+    f.pos.y = float(g.terrain.ground[int(f.pos.x)]) - 23;
+  }
+}
+
+static void TestSuperTux() {
+  // In the open: flown straight into the enemy.
+  TestGame a;
+  Only(a, { SUPERTUX });
+  SuperTux(a);
+  Plan p = Think(a, 0);
+  std::string why;
+  CHECK(p.tool == SUPERTUX && p.tactic == "tux", "flies at them: %s", p.tactic.c_str());
+  CHECK(p.damage > 50 && p.self_harm == 0, "hits: %.0f (self %d)", p.damage, p.self_harm);
+  CHECK(Validate(a.world, p, &why), "valid: %s", why.c_str());
+
+  // Bea sealed in a bunker whose floor is just above the water: no way through
+  // the air, but underwater it swims through the ground, from the pit, beneath her.
+  TestGame b;
+  Only(b, { SUPERTUX });
+  SuperTux(b);
+  for (int x = 1040; x < 1160; x++) b.terrain.ground[x] = 880;
+  b.terrain.boxes.push_back({ 1000, 600, 1200, 620 });
+  b.terrain.boxes.push_back({ 1000, 600, 1040, 880 });
+  b.terrain.boxes.push_back({ 1160, 600, 1200, 880 });
+  b.world.fighters[2].pos = Vec(1100, 880 - 23);
+  b.world.fighters[3].alive = false;
+  p = Think(b, 0);
+  CHECK(p.tool == SUPERTUX && p.tactic == "tux-swim", "swims under the bunker: %s", p.tactic.c_str());
+  CHECK(p.victim == 2 && p.damage > 40, "and blows up under Bea: %.0f at %.0f,%.0f", p.damage, p.impact.x, p.impact.y);
+  bool under = false;
+  for (const Vec& w : p.route) under |= w.x > 1000 && w.x < 1200 && b.world.InWater(w);
+  CHECK(under, "the route passes beneath the bunker");
 }
 
 // ---------------------------------------------------------------------------
@@ -881,6 +929,7 @@ int main() {
   TestTiers();
   TestGraves();
   TestPlanner();
+  TestSuperTux();
   TestTemperament();
   TestGags();
   TestObserve();

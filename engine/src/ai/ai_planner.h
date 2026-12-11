@@ -128,6 +128,9 @@ private:
   void Placed(int who, Tool t);
   void Strike(int who, Tool t);
   void Walker(int who, Tool t);
+  void Penguin(int who, int target);
+  TuxMap tux_map;             // the supertux's ways from the actor
+  float TuxSeconds() const;
   void Kamikaze(int who);
   void Setups(int who);
   void Reach(int who, int part); // ai_reach.cpp: part of ReachParts()

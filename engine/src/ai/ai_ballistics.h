@@ -71,6 +71,51 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
 Flight Homing(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
               Vec target, Work& work);
 
+// SuperTux (weapon/supertux.cpp): pushed along its heading by spec.speed, turned
+// 15° by left or right (at most once per 40 ms); underwater it swims through the
+// ground and people alike (PhysicalObj::NotifyMove), slowed by the water. It goes
+// off on what it touches in the air, at its timeout, or when told to.
+struct TuxRoute {
+  std::vector<Vec> path;   // waypoints (px), from the shooter; set off at the last
+  bool swims = false;      // part of it underwater
+};
+// What the pilot remembers between frames.
+struct TuxPilot {
+  size_t leg = 0;          // the route's leg it is on
+  float closest = 1e9f;    // the nearest it came to the end (px)
+  int wait = 0;            // frames left to see a single turn done
+  float turned_from = 0;   // the heading that turn started from
+};
+// The key held for the penguin at `pos` pushed along `heading` (rad): -1 left, 1 right, 0 none.
+int TuxSteer(const TuxRoute& route, Vec pos, float heading, TuxPilot* pilot);
+// Whether to set it off now: at the route's end, or as it starts to pass it.
+bool TuxDetonate(const TuxRoute& route, Vec pos, TuxPilot* pilot);
+// Its flight, shot at `angle` and piloted along `route` for `max_time` s at most:
+// where it goes off (GROUND, FIGHTER, or TIMEOUT when set off or at its timeout).
+Flight Tux(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, const TuxRoute& route,
+           float max_time, Work& work);
+
+// The penguin's fastest ways from a place (Dijkstra over 8 px cells, in slices):
+// through the air where it fits, anywhere underwater, within a flight time.
+class TuxMap {
+public:
+  void Start(const World& world, const ToolSpec& spec, Vec from, float max_time);
+  bool Step(long cells, Work& work);   // true when done
+  // The way to `target`, or to as near as it gets.
+  bool Route(Vec target, TuxRoute* route) const;
+private:
+  const World* world = nullptr;
+  Vec from;
+  float max_time = 0, air_speed = 0, water_speed = 0; // s; px/s
+  int cw = 0, ch = 0;
+  std::vector<float> time;             // per cell: s to get there (1e9: not yet)
+  std::vector<int> parent;
+  std::vector<std::pair<float, int>> heap;
+  Vec Center(int c) const;
+  bool Open(Vec p) const;
+  bool Clear(Vec a, Vec b) const;
+};
+
 // Speed (m/s) a launch angle and strength give: world angle from the facing.
 Vec LaunchSpeed(float world_angle, float strength);
 
@@ -100,7 +145,7 @@ Outcome Push(const World& world, int fighter, float world_angle, float speed, in
 // Where a blasted or batted fighter lands, and how it hurts.
 Flight Knock(const World& world, int fighter, Vec speed, Work& work);
 // The same from another spot (where it will stand): a jump from there.
-Flight Knock(const World& world, int fighter, Vec from, Vec speed, Work& work);
+Flight Knock(const World& world, int fighter, Vec from, Vec speed, Work& work, float gravity = 1);
 // Damage a fighter takes falling `height` px from rest.
 int FallHurt(const World& world, float height);
 int FallDamage(const World& world, const Flight& f);

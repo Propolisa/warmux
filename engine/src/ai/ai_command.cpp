@@ -32,6 +32,7 @@
 #include "object/objects_list.h"
 #include "team/team.h"
 #include "team/teams_list.h"
+#include "weapon/weapon_launcher.h"
 
 // Aiming never waits longer than this (a weapon's limit can stop the crosshair short).
 static const uint ANGLE_TIMEOUT_MS = 3000;
@@ -384,24 +385,87 @@ HoldFireCommand::HoldFireCommand(uint ms)
   Add(new StopShootingCommand());
 }
 
+const PhysicalObj* ShotWatch::Find()
+{
+  const Weapon* weapon = &ActiveTeam().GetWeapon();
+  const PhysicalObj* shot = NULL;
+  FOR_EACH_OBJECT(it) {
+    const WeaponProjectile* p = dynamic_cast<const WeaponProjectile*>(*it);
+    if (p && !p->IsDead() && p->launcher == weapon)
+      shot = p;
+  }
+  if (shot)
+    seen = true, gone = 0;
+  return shot;
+}
+
+bool ShotWatch::Spent(uint now, uint start)
+{
+  if (!seen)
+    return now - start > 1000;
+  if (!gone)
+    gone = now;
+  return now - gone > 2100 || Game::GetInstance()->ReadState() != Game::PLAYING;
+}
+
+// A second press sets the projectile off.
+static void SetOff()
+{
+  Send(new Action(Action::ACTION_WEAPON_START_SHOOTING));
+  Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+}
+
 bool DetonateNearCommand::Execute()
 {
   uint now = GameTime::GetInstance()->Read();
   if (!start)
     start = now;
-  const std::string& name = ActiveTeam().GetWeapon().GetID();
-  const PhysicalObj* walker = NULL;
-  FOR_EACH_OBJECT(it)
-    if (!(*it)->IsDead() && (*it)->GetName() == name)
-      walker = *it;
-  bool near = walker && !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < 40;
-  if (walker && !near && now - start < duration)
-    return false;
-  if (walker) { // a second press sets it off
-    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING));
-    Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+  const PhysicalObj* walker = watch.Find();
+  if (!walker)
+    return watch.Spent(now, start);
+  bool near = !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < 40;
+  if (!set_off && (near || now - start >= duration)) {
+    SetOff();
+    set_off = true;
   }
-  return true;
+  return false;
+}
+
+void SteerTuxCommand::Hold(int new_side)
+{
+  if (new_side == side)
+    return;
+  if (side)
+    StopMovingCommand(side < 0 ? DIRECTION_LEFT : DIRECTION_RIGHT, true).Execute();
+  if (new_side)
+    StartMovingCommand(new_side < 0 ? DIRECTION_LEFT : DIRECTION_RIGHT, true).Execute();
+  side = new_side;
+}
+
+bool SteerTuxCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  if (!start)
+    start = now;
+  const PhysicalObj* tux = watch.Find();
+  if (!tux) { // not shot yet, or gone off
+    Hold(0);
+    return watch.Spent(now, start);
+  }
+  if (set_off)
+    return false;
+  ai::Vec at(float(tux->GetCenterX()), float(tux->GetCenterY()));
+  if (ai::TuxDetonate(route, at, &pilot) || now - start > duration) {
+    Hold(0);
+    SetOff();
+    set_off = true;
+    return false;
+  }
+  // Its heading as its push shows it (SuperTux::Refresh), or its speed before the first push.
+  Point2d push = tux->GetExternForce();
+  Point2d along = push.x.IsNotZero() || push.y.IsNotZero() ? push : tux->GetSpeedXY();
+  Hold(ai::TuxSteer(route, at, along.ComputeAngle().tofloat(), &pilot));
+  return false;
 }
 
 void FlyToCommand::Hold(int new_up, int new_side)

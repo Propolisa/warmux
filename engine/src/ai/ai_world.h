@@ -74,6 +74,7 @@ struct Ballistics {
   float mass = 1, wind_factor = 0, air_resist = 0, gravity_factor = 1;
   bool rebounds = false;
   float rebound_factor = 0;
+  float water_resist = 0;  // air_resist once in the water
   float radius = 0;        // px: half the object's size (it hits what it brushes)
 };
 
@@ -100,6 +101,7 @@ struct Shape {
   bool on_ground = true;   // explodes on touching the ground
   bool on_object = false;  // explodes on touching a character or an object
   bool hits_objects = true;
+  bool whole = false;      // its test rectangle is its whole image, less 1 px across and 2 down (the supertux)
   std::vector<HandSample> hands; // by aim (HandsFor)
 };
 
@@ -118,8 +120,9 @@ struct ToolSpec {
   float range = 0;         // melee reach, rope length (px)
   float strength = 0;      // melee push (force units, divided by the victim's mass), rope's swing push
   int damage = 0;          // per bullet / hit
-  float speed = 0;         // air attack: the plane's (m/s)
+  float speed = 0;         // air attack: the plane's (m/s); supertux: its push (force units)
   int count = 1;           // air attack: bombs dropped
+  int turns = 0;           // syringe: turns its poison lasts
 };
 
 struct Fighter {

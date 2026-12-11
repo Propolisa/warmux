@@ -377,6 +377,12 @@ struct Motion {
     Double fuel = 10, force = 2500, turn = 4 * PI; // AutomaticBazookaConfig
   };
   const Rocket* rocket = nullptr;
+  struct Pilot {                    // SuperTux: pushed along its heading, steered by a route
+    const TuxRoute* route;
+    Double force, water_resist;
+    Double heading;                 // at the shot: the firing angle
+  };
+  const Pilot* pilot = nullptr;
 };
 
 // PhysicalObj's motion, step by step (Physics, NotifyMove, Collide, Rebound,
@@ -388,12 +394,18 @@ static Flight Run(const World& world, Motion& m, Work& work)
   Body2& body = m.body;
   Double& x0 = m.x0; Double& y0 = m.y0; Double& vx = m.vx; Double& vy = m.vy;
   const Ballistics& b = *m.b;
-  const Double mass = b.mass, resist = AIR_RESISTANCE * Double(b.air_resist);
+  const Double mass = b.mass;
+  Double resist = AIR_RESISTANCE * Double(b.air_resist);
   Double wind = Double(world.wind) * Double(b.wind_factor);
   Double weight = Double(world.gravity) * Double(b.gravity_factor) * mass;
   Point2d push;                     // the rocket's own force (SetExternForce)
   bool locked = false;
-  Double heading = 0;
+  Double heading = m.pilot ? m.pilot->heading : Double(0);
+  // SuperTux: in the water, when its push was last set (ms), the earliest next turn, the key held.
+  bool swimming = false;
+  int pushed = 0, next_turn = 0, key = 0;
+  TuxPilot pilot;
+  bool shooter_clear = false;
   const Double rebound = b.rebound_factor;
   if (!mass.IsNotZero())
     return f; // no such body
@@ -411,6 +423,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
   // before, then turns it again: a step's size follows the motion two steps late.
   const Shape::Turn turn = m.shape ? m.shape->turn : Shape::STILL;
   auto rotation = [&](int ms, Double last) {
+    if (m.pilot) return heading + HALF_PI; // SuperTux::Refresh
     switch (turn) {
     case Shape::ALONG: return SpeedAngle(vx, vy);
     case Shape::SPIN: return moving ? Double(m.shape->spin) * 2 * Double(ms) * PI / 1000 : last;
@@ -462,13 +475,12 @@ static Flight Run(const World& world, Motion& m, Work& work)
       Double lg = from.SquareDistance(to);
       // RunPhysicalEngine moves it only if it moved (Vector2's !=, with its
       // tolerance), and NotifyMove only a non-zero distance.
-      if (Point2d(x0, y0) != old && lg.IsNotZero()) {
+      if (Point2d(x0, y0) != old && lg.IsNotZero() && !swimming) {
         lg = sqrt(lg);
         Point2d off = (to - from) / lg;
         Point2d p = from + off;
         int hit = 0; // 1 ground, 2 fighter, 3 barrel or box
         int who = -1, thing = -1;
-        bool shooter_clear = t > 0.1f; // SetOverlappingObject(shooter, 100 ms)
         // Far from any ground: only people and things to test (the distance field says so).
         float reach = lg.tofloat() + std::max(body.w, body.h) + 3;
         bool far = world.field && world.field->At(from.x.tofloat() + body.w / 2.f, from.y.tofloat() + body.h / 2.f) > reach;
@@ -502,6 +514,13 @@ static Flight Run(const World& world, Motion& m, Work& work)
           p = p + off;
           lg -= ONE;
         } while (ZERO < lg);
+        // SetXY's CheckOverlapping, once moved: the shooter is ignored for 100 ms, then until left behind.
+        if (!shooter_clear && t > 0.1f && m.shooter >= 0) {
+          const Fighter& c = world.fighters[m.shooter];
+          Vec lo = c.pos + c.hit_lo, hi = c.pos + c.hit_hi;
+          int tx = uround(p.x) + body.l, ty = uround(p.y) + body.t;
+          shooter_clear = !(tx < hi.x && tx + body.TW() > lo.x && ty < hi.y && ty + body.TH() > lo.y);
+        }
         if (hit) {
           // SetXY(pos - offset).
           x0 = p.x / kPPM;
@@ -551,6 +570,34 @@ static Flight Run(const World& world, Motion& m, Work& work)
       }
     }
     // Refresh: the image as turned at the last Refresh sizes the object; it turns again.
+    if (m.pilot) {
+      // UpdatePosition: into the water (Drown: stopped, slowed, a little gravity) or out of it.
+      if (world.InWater(center()) != swimming) {
+        swimming = !swimming;
+        Double g = b.gravity_factor;
+        if (swimming && NearZero(g)) g = 0.1;
+        resist = AIR_RESISTANCE * (swimming ? m.pilot->water_resist : Double(b.air_resist));
+        weight = Double(world.gravity) * g * mass;
+        if (swimming) vx = vy = 0;
+      }
+      // Refresh: pushed along its heading every 50 ms or so; the key held turns it.
+      if (pushed + 50 < ms) {
+        push = Point2d(m.pilot->force * cos(heading), m.pilot->force * sin(heading));
+        pushed = ms;
+      }
+      if (key && next_turn < ms) {
+        next_turn = ms + 40;
+        heading += key * PI / 12;
+      }
+      // The pilot sees where it is and where it is pushed, and acts on the next step.
+      Vec at = center();
+      if (TuxDetonate(*m.pilot->route, at, &pilot)) {
+        f.end = Flight::TIMEOUT; f.pos = at; f.time = t;
+        return f;
+      }
+      Double seen = pushed ? SpeedAngle(push.x, push.y) : SpeedAngle(vx, vy);
+      key = TuxSteer(*m.pilot->route, at, seen.tofloat(), &pilot);
+    }
     sized = turned;
     turned = rotation(ms, turned);
     if (m.rocket) { // RPG::Refresh, its sums as they are (milliseconds less seconds)
@@ -580,7 +627,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
         if (force.IsNotZero() || factor < ONE) wind = Double(world.wind) * factor;
       }
     }
-    if (world.InWater(center())) {
+    if (!m.pilot && world.InWater(center())) {
       f.end = Flight::WATER; f.pos = center(); f.time = t;
       return f;
     }
@@ -613,7 +660,7 @@ static Motion Launched(const World& world, const ToolSpec& spec, int shooter, bo
   Double ha = hand.ComputeAngle(hole) + (right ? wa : wa - PI);
   hole = hand + Point2i(dst * cos(ha), dst * sin(ha));
   Motion m;
-  m.body = Body2{ sh.w, sh.h, sh.w / 2 - 1, sh.w / 2 - 1, sh.h / 2 - 1, sh.h / 2 - 1 };
+  m.body = sh.whole ? Body2{ sh.w, sh.h, 1, 1, 2, 2 } : Body2{ sh.w, sh.h, sh.w / 2 - 1, sh.w / 2 - 1, sh.h / 2 - 1, sh.h / 2 - 1 };
   const Body2& body = m.body;
   // Shoot: the corner at hole - size / 2, out of the ground along the aim (PutOutOfGround).
   Point2i corner = hole - Point2i(sh.w, sh.h) / 2;
@@ -661,6 +708,226 @@ Flight Homing(const World& world, const ToolSpec& spec, int shooter, bool right,
   return Run(world, m, work);
 }
 
+// ---------------------------------------------------------------------------
+// SuperTux
+
+static const float kNotch = 3.14159265f / 12; // a turn (SuperTux::turn_left, turn_right)
+static const float kLookAhead = 40;           // px along the route the pilot heads for
+static const float kTuxClearance = 20;        // px of air around it (its turned test rectangle)
+static const float kTuxDepth = 16;            // px under the surface it keeps to, off the ground above
+
+static float Wrap(float a)
+{
+  while (a > 3.14159265f) a -= 2 * 3.14159265f;
+  while (a < -3.14159265f) a += 2 * 3.14159265f;
+  return a;
+}
+
+static float Dot(Vec a, Vec b) { return a.x * b.x + a.y * b.y; }
+
+int TuxSteer(const TuxRoute& route, Vec pos, float heading, TuxPilot* pilot)
+{
+  const std::vector<Vec>& p = route.path;
+  if (p.size() < 2)
+    return 0;
+  // On to the next leg once past this one's end, or close to it.
+  auto along = [&](size_t k) {
+    Vec leg = p[k + 1] - p[k];
+    float len2 = std::max(1e-3f, Dot(leg, leg));
+    return Dot(pos - p[k], leg) / len2;
+  };
+  while (pilot->leg + 2 < p.size() && (along(pilot->leg) >= 1 || pos.Dist(p[pilot->leg + 1]) < kLookAhead / 2))
+    pilot->leg++;
+  // Head for a point a little further along the route than where it is.
+  size_t k = pilot->leg;
+  Vec aim = p[k] + (p[k + 1] - p[k]) * std::min(1.f, std::max(0.f, along(k)));
+  for (float left = kLookAhead; left > 0 && k + 1 < p.size();) {
+    float d = aim.Dist(p[k + 1]);
+    if (d >= left) { aim = aim + (p[k + 1] - aim) * (left / d); break; }
+    left -= d;
+    aim = p[++k];
+  }
+  float err = Wrap(std::atan2(aim.y - pos.y, aim.x - pos.x) - heading);
+  int key = err > 0 ? 1 : -1;
+  if (std::fabs(err) < kNotch / 2) {
+    pilot->wait = 0;
+    return 0;
+  }
+  if (std::fabs(err) > 1.5f * kNotch) // a sharp turn: held
+    return key;
+  // A single notch: pressed once, then seen done (the push follows the heading
+  // some 60 ms late) before another.
+  if (pilot->wait > 0 && std::fabs(heading - pilot->turned_from) < 1e-3f) {
+    pilot->wait--;
+    return 0;
+  }
+  pilot->wait = 3;
+  pilot->turned_from = heading;
+  return key;
+}
+
+bool TuxDetonate(const TuxRoute& route, Vec pos, TuxPilot* pilot)
+{
+  if (route.path.empty() || pilot->leg + 2 < route.path.size())
+    return false;
+  float d = pos.Dist(route.path.back());
+  if (d < 6 || (pilot->closest < 40 && d > pilot->closest + 3))
+    return true;
+  pilot->closest = std::min(pilot->closest, d);
+  return false;
+}
+
+Flight Tux(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, const TuxRoute& route,
+           float max_time, Work& work)
+{
+  Motion m = Launched(world, spec, shooter, right, angle, 1); // Shoot: a strength of 1 at least
+  Motion::Pilot pilot{ &route, spec.speed, spec.body.water_resist, WorldAngle(right, Double(angle)) };
+  m.pilot = &pilot;
+  bool timeout_first = spec.timeout > 0 && spec.timeout <= max_time;
+  m.max_time = timeout_first ? spec.timeout : max_time;
+  Flight f = Run(world, m, work);
+  if (f.end == Flight::TIMEOUT && f.time >= m.max_time && !timeout_first)
+    f.end = Flight::OUTSIDE; // still flying when the turn ends: nobody steers it any more
+  return f;
+}
+
+void TuxMap::Start(const World& w, const ToolSpec& spec, Vec start, float seconds)
+{
+  world = &w;
+  from = start;
+  max_time = seconds;
+  // Its top speed: the push against the air (or the water) holding it back.
+  air_speed = spec.speed / std::max(0.05f, spec.body.air_resist);
+  water_speed = spec.speed / std::max(0.05f, spec.body.water_resist);
+  cw = w.width / DistanceField::kCell + 1;
+  ch = w.height / DistanceField::kCell + 1;
+  time.assign(size_t(cw) * ch, 1e9f);
+  parent.assign(time.size(), -1);
+  heap.clear();
+  int c = int(from.y) / DistanceField::kCell * cw + int(from.x) / DistanceField::kCell;
+  if (c < 0 || c >= int(time.size()))
+    return;
+  time[c] = 0;
+  heap.push_back({ 0.f, c });
+}
+
+Vec TuxMap::Center(int c) const
+{
+  const float k = DistanceField::kCell;
+  return Vec((c % cw) * k + k / 2, (c / cw) * k + k / 2);
+}
+
+// Room for it there: anywhere well underwater; in open water; in the air, clear
+// of the ground (but by the shooter, who stands on it).
+bool TuxMap::Open(Vec p) const
+{
+  const World& w = *world;
+  if (p.x < 0 || p.y < 0 || p.x >= w.width || p.y >= w.height)
+    return false;
+  if (w.InWater(p - Vec(0, kTuxDepth)))
+    return true;
+  if (!w.Free(p))
+    return false;
+  // Clear of people and crates too (the shooter aside): one met sets it off there.
+  auto near = [&](Vec lo, Vec hi) {
+    auto in = [&](Vec q) {
+      return q.x > lo.x - kTuxClearance && q.x < hi.x + kTuxClearance && q.y > lo.y - kTuxClearance && q.y < hi.y + kTuxClearance;
+    };
+    return in(p) && !in(from);
+  };
+  for (const Fighter& c : w.fighters)
+    if (c.alive && near(c.pos + c.hit_lo, c.pos + c.hit_hi))
+      return false;
+  for (const Thing& c : w.things)
+    if (c.Blocks() && near(c.pos + c.lo, c.pos + c.hi))
+      return false;
+  if (w.InWater(p) || p.Dist(from) < 2 * kTuxClearance)
+    return true;
+  if (w.field && w.field->Ready())
+    return w.field->At(p.x, p.y) >= kTuxClearance;
+  for (int k = 0; k < 8; k++) {
+    float a = k * 3.14159265f / 4;
+    if (!w.Free(p + Vec(std::cos(a), std::sin(a)) * kTuxClearance))
+      return false;
+  }
+  return true;
+}
+
+bool TuxMap::Clear(Vec a, Vec b) const
+{
+  int n = std::max(1, int(a.Dist(b) / 4));
+  for (int i = 1; i <= n; i++)
+    if (!Open(a + (b - a) * (float(i) / n)))
+      return false;
+  return true;
+}
+
+bool TuxMap::Step(long cells, Work& work)
+{
+  auto later = [](const std::pair<float, int>& x, const std::pair<float, int>& y) { return x.first > y.first; };
+  for (long n = 0; n < cells && !heap.empty(); n++) {
+    std::pop_heap(heap.begin(), heap.end(), later);
+    std::pair<float, int> top = heap.back();
+    heap.pop_back();
+    int c = top.second;
+    if (top.first > time[c])
+      continue;
+    work.Spend(1);
+    Vec at = Center(c);
+    int cx = c % cw, cy = c / cw;
+    for (int dy = -1; dy <= 1; dy++)
+      for (int dx = -1; dx <= 1; dx++) {
+        int nx = cx + dx, ny = cy + dy;
+        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= cw || ny >= ch)
+          continue;
+        int nc = ny * cw + nx;
+        Vec p = Center(nc);
+        float t = time[c] + at.Dist(p) / (world->InWater(p) ? water_speed : air_speed);
+        if (t >= time[nc] || t > max_time || !Open(p))
+          continue;
+        time[nc] = t;
+        parent[nc] = c;
+        heap.push_back({ t, nc });
+        std::push_heap(heap.begin(), heap.end(), later);
+      }
+  }
+  return heap.empty();
+}
+
+bool TuxMap::Route(Vec target, TuxRoute* route) const
+{
+  int best = -1;
+  float nearest = 1e9f;
+  for (size_t c = 0; c < time.size(); c++)
+    if (time[c] < 1e9f) {
+      float d = Center(int(c)).Dist(target);
+      if (d < nearest - 1e-3f || (d < nearest + 1e-3f && time[c] < time[best])) { nearest = d; best = int(c); }
+    }
+  if (best < 0)
+    return false;
+  std::vector<Vec> cells;
+  for (int c = best; c >= 0; c = parent[c])
+    cells.push_back(Center(c));
+  cells.back() = from;
+  std::reverse(cells.begin(), cells.end());
+  // Straightened: from each waypoint, on to the furthest it reaches in a clear line.
+  route->path.assign(1, from);
+  for (size_t i = 0; i + 1 < cells.size();) {
+    size_t j = i + 1;
+    while (j + 1 < cells.size() && Clear(cells[i], cells[j + 1]))
+      j++;
+    route->path.push_back(cells[j]);
+    i = j;
+  }
+  // It ends on the target when it gets there.
+  if (nearest < DistanceField::kCell && Clear(route->path.back(), target))
+    route->path.back() = target;
+  route->swims = false;
+  for (const Vec& p : cells)
+    route->swims |= world->InWater(p);
+  return route->path.size() >= 2;
+}
+
 // A fighter blown off its feet: its test rectangle from where it stands, bouncing
 // (SignalExplosion: SetRebounding) and skidding until it rests, hurt by each
 // hard landing.
@@ -669,7 +936,7 @@ Flight Knock(const World& world, int i, Vec speed, Work& work)
   return Knock(world, i, world.fighters[i].pos, speed, work);
 }
 
-Flight Knock(const World& world, int i, Vec from, Vec speed, Work& work)
+Flight Knock(const World& world, int i, Vec from, Vec speed, Work& work, float gravity)
 {
   const Fighter& c = world.fighters[i];
   Motion m;
@@ -688,6 +955,7 @@ Flight Knock(const World& world, int i, Vec from, Vec speed, Work& work)
   if (NearZero(m.vy)) m.vy = 0;
   Ballistics blown = world.fighter_body;
   blown.rebounds = true;
+  blown.gravity_factor *= gravity;
   m.b = &blown;
   m.self = i;
   m.max_time = 4;

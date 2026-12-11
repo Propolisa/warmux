@@ -35,7 +35,8 @@ struct Step {
     CLICK,         // p: a target on the map (airstrike, teleport, girder, anvil...)
     GIRDER_ANGLE,  // a: the girder's angle
     HOLD_FIRE,     // a: ms holding the trigger (flamethrower, blowtorch, airhammer)
-    DETONATE_NEAR, // i: blow the walking weapon (gnu, polecat, supertux) up near this fighter; a: ms at most
+    DETONATE_NEAR, // i: blow the walking weapon (gnu, polecat) up near this fighter; a: ms at most
+    STEER,         // the supertux along Plan::route, set off at its end; a: ms at most
     FLY_TO,        // p: jetpack flight there; a: ms at most
     SWING_TO,      // p: rope (hooked along the aim) swing, let go to land there; i: first push (1 right, -1 left); a: ms at most
     WAIT,          // a: ms
@@ -59,6 +60,7 @@ struct Plan {
   Vec impact{-1, -1};        // where the blow is expected to land (logs, tests)
   bool ends_turn = true;     // false: the plan leaves the turn going (it skips at the end)
   std::string tactic;        // for logs and tests: "bazooka", "bat-into-water", "gag:..."
+  std::vector<Vec> route;    // the supertux's waypoints (STEER)
   std::vector<Step> steps;
 
   bool Empty() const { return steps.empty(); }
@@ -75,6 +77,7 @@ struct Plan {
   Plan& DetonateNear(int fighter, float ms) { Step s; s.kind = Step::DETONATE_NEAR; s.i = fighter; s.a = ms; steps.push_back(s); return *this; }
   Plan& FlyTo(Vec p, float ms) { Step s; s.kind = Step::FLY_TO; s.p = p; s.a = ms; steps.push_back(s); return *this; }
   Plan& SwingTo(Vec p, int push, float ms) { Step s; s.kind = Step::SWING_TO; s.p = p; s.i = push; s.a = ms; steps.push_back(s); return *this; }
+  Plan& Steer(float ms) { return Add(Step::STEER, ms); }
   Plan& Wait(float ms) { return Add(Step::WAIT, ms); }
   Plan& Bark(int line, const std::string& name = "") { Step s; s.kind = Step::BARK; s.i = line; s.text = name; steps.push_back(s); return *this; }
   // The usual shot: pick, face, aim, fuse, charge and release.

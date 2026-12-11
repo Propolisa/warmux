@@ -141,7 +141,7 @@ void Planner::Reach(int who, int part)
         p.ends_turn = false; // there, think again
         if (drop > 60) { p.tool = PARACHUTE; p.Select(PARACHUTE); }
         p.Walk(end.x);
-        offer(p, end, worth(end, Peril(world, me, end) + PathPeril(world, me, end, drop)) - here - dx / 100);
+        offer(p, end, worth(end, Peril(world, me, end) + PathPeril(world, me, end, drop > 60 ? 0 : drop)) - here - dx / 100); // unhurt under the parachute
       }
     return;
   }
