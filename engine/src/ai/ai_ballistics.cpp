@@ -666,6 +666,20 @@ static Flight Run(const World& world, Motion& m, Work& work)
   return f;
 }
 
+// A weapon's projectile body and what sets it off, before it starts.
+static Motion Thrown(const ToolSpec& spec)
+{
+  const Shape& sh = spec.shape;
+  Motion m;
+  m.body = sh.whole ? Body2{ sh.w, sh.h, 1, 1, 2, 2 } : Body2{ sh.w, sh.h, sh.w / 2 - 1, sh.w / 2 - 1, sh.h / 2 - 1, sh.h / 2 - 1 };
+  m.b = &spec.body;
+  m.shape = &sh;
+  m.objects = sh.hits_objects;
+  m.on_ground = sh.on_ground;
+  m.on_object = sh.on_object;
+  return m;
+}
+
 // WeaponProjectile::Shoot: where and how fast a weapon's projectile starts.
 static Motion Launched(const World& world, const ToolSpec& spec, int shooter, bool right, float angle,
                        float strength)
@@ -680,8 +694,7 @@ static Motion Launched(const World& world, const ToolSpec& spec, int shooter, bo
   Double dst = hand.Distance(hole);
   Double ha = hand.ComputeAngle(hole) + (right ? wa : wa - PI);
   hole = hand + Point2i(dst * cos(ha), dst * sin(ha));
-  Motion m;
-  m.body = sh.whole ? Body2{ sh.w, sh.h, 1, 1, 2, 2 } : Body2{ sh.w, sh.h, sh.w / 2 - 1, sh.w / 2 - 1, sh.h / 2 - 1, sh.h / 2 - 1 };
+  Motion m = Thrown(spec);
   const Body2& body = m.body;
   // Shoot: the corner at hole - size / 2, out of the ground along the aim (PutOutOfGround).
   Point2i corner = hole - Point2i(sh.w, sh.h) / 2;
@@ -699,12 +712,7 @@ static Motion Launched(const World& world, const ToolSpec& spec, int shooter, bo
   m.vx = charge * cos(wa), m.vy = charge * sin(wa);
   if (NearZero(m.vx)) m.vx = 0;
   if (NearZero(m.vy)) m.vy = 0;
-  m.b = &spec.body;
-  m.shape = &sh;
   m.shooter = shooter;
-  m.objects = sh.hits_objects;
-  m.on_ground = sh.on_ground;
-  m.on_object = sh.on_object;
   return m;
 }
 
@@ -712,6 +720,21 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
             float fuse, Work& work)
 {
   Motion m = Launched(world, spec, shooter, right, angle, strength);
+  m.fuse = fuse;
+  return Run(world, m, work);
+}
+
+Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
+                Work& work)
+{
+  Motion m = Thrown(spec);
+  m.objects = false; // SetCollisionModel(true, true, false): spawned together, they would meet each other
+  m.x0 = Double(Round(center.x - spec.shape.w / 2.f)) / kPPM;
+  m.y0 = Double(Round(center.y - spec.shape.h / 2.f)) / kPPM;
+  Double a = world_angle, v = speed;
+  m.vx = v * cos(a), m.vy = v * sin(a);
+  if (NearZero(m.vx)) m.vx = 0;
+  if (NearZero(m.vy)) m.vy = 0;
   m.fuse = fuse;
   return Run(world, m, work);
 }
@@ -1067,15 +1090,20 @@ static void Blow(const World& world, Vec at, const Blast& blast, int i, Outcome&
   Fling(world, i, LaunchSpeed(angle, force / world.fighter_body.mass), out, work);
 }
 
-static void ExplodeOnce(const World& world, Vec at, const Blast& blast, Outcome& out, Work& work, bool dig = true)
+// `moved`: a later blast (a mine the first set off) finds the fighters where
+// the first left them; one blown away already only takes its damage there.
+static void ExplodeOnce(const World& world, Vec at, const Blast& blast, Outcome& out, Work& work, bool dig = true,
+                        bool moved = false)
 {
   Dug crater(world, at, dig ? blast.range : 0);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& c = world.fighters[i];
     if (!c.alive)
       continue;
-    out.Add(world, int(i), blast.DamageAt(at.Dist(c.pos)), false);
-    Blow(world, at, blast, int(i), out, work);
+    bool away = moved && !out.rest.empty() && out.rest[i].Dist(c.pos) > 8;
+    out.Add(world, int(i), blast.DamageAt(at.Dist(away ? out.rest[i] : c.pos)), false);
+    if (!away)
+      Blow(world, at, blast, int(i), out, work);
   }
 }
 
@@ -1096,7 +1124,7 @@ Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work, bool
   // Chain reactions: what goes off sets off what is near it, each thing once.
   std::vector<char> gone(world.things.size(), 0);
   std::vector<std::pair<Vec, const Blast*>> queue(1, std::make_pair(at, &blast));
-  for (size_t q = 0; q < queue.size(); q++)
+  for (size_t q = 0; q < queue.size(); q++) {
     for (size_t k = 0; k < world.things.size(); k++) {
       const Thing& t = world.things[k];
       if (!gone[k] && SetsOff(*queue[q].second, queue[q].first, t)) {
@@ -1105,6 +1133,21 @@ Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work, bool
         queue.push_back(std::make_pair(t.pos, &t.blast));
       }
     }
+    // A fighter blown to rest by a mine sets it off (ObjMine::Detection): shoved onto a minefield.
+    for (size_t k = 0; k < world.things.size() && q + 1 == queue.size(); k++) {
+      const Thing& t = world.things[k];
+      if (gone[k] || t.kind != Thing::MINE || out.rest.empty())
+        continue;
+      for (size_t i = 0; i < out.rest.size(); i++)
+        if (world.fighters[i].alive && !out.harm[i].killed && out.rest[i].Dist(world.fighters[i].pos) > 8 &&
+            out.rest[i].Dist(t.pos) < t.trigger) {
+          gone[k] = 1;
+          ExplodeOnce(world, t.pos, t.blast, out, work, dig, true);
+          queue.push_back(std::make_pair(t.pos, &t.blast));
+          break;
+        }
+    }
+  }
   return out;
 }
 

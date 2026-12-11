@@ -761,6 +761,23 @@ static void TestTemperament() {
     Outcome boom = Explode(hb.world, barrel.pos + Vec(4, 0), hb.world.tools[BAZOOKA].blast, w);
     CHECK(boom.harm[0].killed && planner.Utility(boom, 0, BAZOOKA) < -1e8f, "a shot that kills the shooter is vetoed");
   }
+  {
+    // A minefield: a fighter blown to rest by a mine beyond the blast sets it off.
+    TestGame mf;
+    Work w;
+    const Blast& b = mf.world.tools[BAZOOKA].blast;
+    Vec at = mf.world.fighters[2].pos + Vec(-30, 4);
+    Outcome bare = Explode(mf.world, at, b, w);
+    Vec rest = bare.rest.empty() ? mf.world.fighters[2].pos : bare.rest[2];
+    Thing mine;
+    mine.kind = Thing::MINE;
+    mine.pos = rest + Vec(6, 0);
+    mine.blast = b;
+    mf.world.things.push_back(mine);
+    Outcome mined = Explode(mf.world, at, b, w);
+    CHECK(rest.Dist(at) > std::max(b.range, b.blast_range) + 6 && mined.harm[2].damage > bare.harm[2].damage,
+          "shoved onto a mine: %d then %d (rest %.0f px off)", bare.harm[2].damage, mined.harm[2].damage, rest.Dist(at));
+  }
 }
 
 // Graves: the ground used against a victim, chosen by the search (not scripted).
