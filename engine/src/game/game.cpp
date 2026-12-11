@@ -436,7 +436,12 @@ uint Game::Start(bool bench)
   UnloadDatas(game_finished);
 
   Mouse::GetInstance()->SetPointer(Mouse::POINTER_STANDARD);
-#ifndef __EMSCRIPTEN__ // on the web, the page plays the menu music (web/src/sound.ts)
+#ifdef __EMSCRIPTEN__
+  // On the web the page plays the menu music (web/src/sound.ts): the level's
+  // stops here, the one way out of every game (quit, game over, a network
+  // game left), also a track still on its way (JukeBox::MusicArrived).
+  JukeBox::GetInstance()->StopMusic();
+#else
   JukeBox::GetInstance()->PlayMusic("menu");
 #endif
 

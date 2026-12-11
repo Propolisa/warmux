@@ -10,6 +10,8 @@ namespace web {
 
 // Yields to the browser once a frame is presented (Asyncify).
 void WaitFrame();
+// The page is hidden (another tab, another app): nothing to draw there.
+bool PageHidden();
 // Idles until the UI calls wx_start_game. Returns false when the page asked
 // for the engine's own menus instead (Module.engineMenu).
 bool WaitForGame();

@@ -9,6 +9,7 @@ import { sink } from '../hud/frame'
 import { AUTO, LEVELS, quality, refreshRate, type Level, type Quality } from '../render/quality'
 import type { Jump, JumpAction } from '../touch/jumps'
 import { capsOf, NO_CAPS, type RendererCaps } from '../render/layer3d/caps'
+import { onLifecycle, page } from '../lifecycle'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
@@ -184,7 +185,7 @@ export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
 
 export type Command =
-  | { type: 'pause' | 'resume' | 'quit' | 'resize' } | { type: 'weapon'; id: string }
+  | { type: 'pause' | 'resume' | 'quit' | 'resize' | 'gl-restored' } | { type: 'weapon'; id: string }
   | ({ type: 'save-team'; previous?: string } & CustomTeam) | { type: 'delete-team'; name: string }
   | { type: 'save-mode'; name: string; mode: string; rules: GameSetup['rules'] }
   | { type: 'set-keys'; keys: KeyBinding[] }
@@ -232,6 +233,9 @@ export interface Engine {
   /** Mounts a map's pack (a network game's map, chosen by its master). */
   mountMap(map: string): Promise<void>
 }
+
+/** Device pixels under which a canvas size is a page going away, not a screen. */
+const MIN_PIXELS = 64
 
 const wantMock = () => new URLSearchParams(location.search).has('mock')
 
@@ -322,14 +326,23 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
 
   // The canvas' size in device pixels, exactly (web/bridge.cpp FitVideoToCanvas
   // makes its backing store that size, so nothing is scaled by the browser).
-  let device = [0, 0]
+  // Not while the page is away: a phone may shrink it to almost nothing then
+  // (the engine would lay itself out for that); the size it has on return counts.
+  // The engine lays itself out again once the size settles (a rotation).
+  let device = [0, 0], seen = [0, 0], resized = () => {}
   const fit = () => { if (device[0] && device[1]) module.canvasPixels = device.map((v) => Math.floor(v / economy)) }
+  const take = () => {
+    if (page.hidden || Math.min(seen[0], seen[1]) < MIN_PIXELS || `${seen}` === `${device}`) return false
+    device = seen
+    fit()
+    return true
+  }
   const pixels = new ResizeObserver(([e]) => {
     const box = e.devicePixelContentBoxSize?.[0]
     const css = [e.contentRect.width * devicePixelRatio, e.contentRect.height * devicePixelRatio]
     // Exact device pixels where reported (and plausible: emulated ratios report CSS pixels).
-    device = box && Math.abs(box.inlineSize - css[0]) <= 1 ? [box.inlineSize, box.blockSize] : css.map(Math.round)
-    fit()
+    seen = box && Math.abs(box.inlineSize - css[0]) <= 1 ? [box.inlineSize, box.blockSize] : css.map(Math.round)
+    if (take()) resized()
   })
   try { pixels.observe(canvas, { box: 'device-pixel-content-box' }) } catch { pixels.observe(canvas) } // Safari: CSS pixels × devicePixelRatio
 
@@ -365,6 +378,26 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     for (let c; (c = queue.shift()); ) call(...c)
   }
   const send = (name: string, arg: unknown) => { queue.push([name, arg]); if (queue.length === 1) drain() }
+  let resizing = 0
+  resized = () => { clearTimeout(resizing); resizing = setTimeout(() => send('wx_command', { type: 'resize' }), 250) }
+  // Away, the engine's sound (SDL's audio context) is suspended: nothing
+  // plays from a hidden page. Back, it goes on, and the canvas takes its size again.
+  let suspended = false
+  onLifecycle({
+    hide() {
+      const audio: AudioContext | undefined = module.SDL2?.audioContext
+      if (audio?.state === 'running') { suspended = true; audio.suspend() }
+    },
+    show() {
+      if (suspended) module.SDL2?.audioContext?.resume()
+      suspended = false
+      if (take()) resized()
+    },
+  })
+  // A lost WebGL context of the engine's canvas (phones drop them in the
+  // background) comes back if the loss is prevented; then SDL's renderer starts afresh.
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault())
+  canvas.addEventListener('webglcontextrestored', () => send('wx_command', { type: 'gl-restored' }))
   const top: Level = typeof WebGL2RenderingContext === 'undefined' ? 1 : 2
   let caps = ''
   const report = (c: RendererCaps) => { if (JSON.stringify(c) !== caps) emit('renderer', c); caps = JSON.stringify(c) }

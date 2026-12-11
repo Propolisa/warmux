@@ -40,13 +40,20 @@ export async function attachWorldRenderer(module: SceneModule, { antialias = fal
   }
   const made = (api === 'webgpu' && (await create(true))) || (await create(false))
   if (!made) throw new Error('no WebGL2')
-  let detach: (() => void) | null = attach(module, made.canvas, made.backend, art, debug)
-  made.backend.lost.then(async () => {
-    if (!detach) return // (detached: its context released)
-    detach()
-    const again = await create(false)
-    detach = again ? attach(module, again.canvas, again.backend, art, debug) : () => {}
-  })
+  let detach: (() => void) | null = null
+  // A new WebGL2 renderer in place of one whose device is lost (WebGPU) or
+  // whose context came back from a loss (phones drop them in the background).
+  const restart = async (made: Awaited<ReturnType<typeof create>>) => {
+    detach?.()
+    detach = made ? attach(module, made.canvas, made.backend, art, debug) : () => {}
+    if (!made) return
+    let done = false // whichever comes first; detached, its context is released
+    const again = async () => { if (!done && detach) { done = true; restart(await create(false)) } }
+    made.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()) // else it never comes back
+    made.canvas.addEventListener('webglcontextrestored', again)
+    made.backend.lost.then(again)
+  }
+  await restart(made)
   // supports3dLayers: its scene can take 3D layers (meshes at depth among the 2D ones)
   return Object.assign(() => { detach?.(); detach = null }, { supports3dLayers: true })
 }
