@@ -139,6 +139,10 @@ private:
   void Consider(Plan p);
   bool Usable(Tool t) const { return world.tools[t].usable; }
   float AmmoCost(Tool t) const;
+  // A box's worth to `me` (a medkit to the hurt, a crate the more our arsenal is spent),
+  // and the boxes picked up on the way: walking from `from` to `to`, or landing at `to` (from == to).
+  float BoxWant(const Thing& b, const Fighter& me) const;
+  float BoxesOn(const Fighter& me, Vec from, Vec to) const;
   std::vector<int> Actors() const;
 
   void Ballistic(int who, Tool t, bool right, int angle_index);
@@ -203,7 +207,18 @@ float Peril(const World& world, const Fighter& me, Vec at);
 float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);
 // A jetpack flight's time (ms) over `px` on its fuel; 1e9 out of its reach.
 float JetpackMs(const World& world, float px);
+// The tanks (each an ammo) it burns: 0 out of its reach.
+const int kMaxTanks = 3;
+int JetpackTanks(const World& world, float px);
 // A jetpack flight's way (FlyToCommand flies it): up to the cruise height, across, down.
+// The blowtorch's aim that keeps a tunnel level: its hole (half the bearer's diagonal
+// across, `range` ahead of the centre) no lower than the feet, else each step sinks.
+inline float TorchLevelAim(const Fighter& me, float range)
+{
+  float r = std::sqrt(me.w * me.w + me.h * me.h) / 2;
+  float s = (me.h / 2 - r - 2) / std::max(1.f, range);
+  return std::asin(std::max(-0.7f, std::min(0.f, s)));
+}
 inline float JetpackCruise(Vec from, Vec to) { return std::min(from.y, to.y) - 20; }
 // The body clears that way (its sides and head), through open air.
 bool JetpackClear(const World& world, const Fighter& me, Vec to);

@@ -1020,6 +1020,34 @@ static void TestGagBudget() {
   CHECK(most <= turns / kGagSpacing + 1, "never more than one per %d turns: %d", kGagSpacing, most);
 }
 
+static void TestRearm() {
+  // A long flight burns more than a tank: switched off and on in the air, an ammo each.
+  TestGame g;
+  ToolSpec& jet = g.world.tools[JETPACK];
+  jet.units = 30; jet.left = 30;
+  jet.ammo = 3;
+  CHECK(JetpackTanks(g.world, 300) == 1, "a short flight, a tank: %d", JetpackTanks(g.world, 300));
+  CHECK(JetpackTanks(g.world, 800) == 2, "a long one, two: %d", JetpackTanks(g.world, 800));
+  jet.ammo = 1;
+  CHECK(JetpackTanks(g.world, 800) == 0 && JetpackMs(g.world, 800) > 1e8f, "one ammo left: out of reach");
+  jet.ammo = -1;
+  CHECK(JetpackTanks(g.world, 800) == 2, "unlimited: as needed");
+  // A level tunnel: the torch's hole no lower than the feet.
+  const Fighter& me = g.world.fighters[0];
+  float a = TorchLevelAim(me, 20), r = std::sqrt(me.w * me.w + me.h * me.h) / 2;
+  CHECK(a < 0 && 20 * std::sin(a) + r <= me.h / 2, "torch aimed up a little: %f", a);
+  // Walking into a barrel stops at it.
+  Thing barrel;
+  barrel.kind = Thing::BARREL;
+  barrel.pos = Vec(400, 700 - 15);
+  barrel.lo = Vec(-10, -15); barrel.hi = Vec(10, 15);
+  g.world.things.push_back(barrel);
+  Vec end;
+  float drop;
+  bool through = Walkable(g.world, me, 450, &end, &drop);
+  CHECK(!through && end.x < 400 - 10, "stopped by the barrel at %f", end.x);
+}
+
 int main() {
   TestPersonality();
   TestDispositions();
@@ -1038,6 +1066,7 @@ int main() {
   TestGags();
   TestObserve();
   TestGagBudget();
+  TestRearm();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures ? 1 : 0;
 }

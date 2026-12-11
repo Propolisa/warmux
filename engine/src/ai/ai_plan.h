@@ -37,7 +37,7 @@ struct Step {
     HOLD_FIRE,     // a: ms holding the trigger (flamethrower, blowtorch, airhammer)
     DETONATE_NEAR, // i: blow the walking weapon (gnu, polecat) up near this fighter; a: ms at most
     STEER,         // the supertux along Plan::route, set off at its end; a: ms at most
-    FLY_TO,        // p: jetpack flight there; a: ms at most
+    FLY_TO,        // p: jetpack flight there; a: ms at most; i: tanks it may burn (a refill in the air each)
     SWING_TO,      // p: rope (hooked along the aim) swing, let go to land there; i: first push (1 right, -1 left); a: ms at most
     WAIT,          // a: ms
     BARK,          // i: line (ai_gags.h kLines), text: the %s
@@ -75,7 +75,7 @@ struct Plan {
   Plan& GirderAngle(float a) { return Add(Step::GIRDER_ANGLE, a); }
   Plan& Hold(float ms) { return Add(Step::HOLD_FIRE, ms); }
   Plan& DetonateNear(int fighter, float ms) { Step s; s.kind = Step::DETONATE_NEAR; s.i = fighter; s.a = ms; steps.push_back(s); return *this; }
-  Plan& FlyTo(Vec p, float ms) { Step s; s.kind = Step::FLY_TO; s.p = p; s.a = ms; steps.push_back(s); return *this; }
+  Plan& FlyTo(Vec p, float ms, int tanks = 1) { Step s; s.kind = Step::FLY_TO; s.p = p; s.a = ms; s.i = tanks; steps.push_back(s); return *this; }
   Plan& SwingTo(Vec p, int push, float ms) { Step s; s.kind = Step::SWING_TO; s.p = p; s.i = push; s.a = ms; steps.push_back(s); return *this; }
   Plan& Steer(float ms) { return Add(Step::STEER, ms); }
   Plan& Wait(float ms) { return Add(Step::WAIT, ms); }

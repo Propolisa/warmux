@@ -108,6 +108,10 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   Weapon::Weapon_type type = weapon.GetType();
   spec.ammo = team.ReadNbAmmos(type);
   spec.units = std::max(1, int(weapon.ReadInitialNbUnit()));
+  // The weapon in hand, mid-use, has what is left of its ammo (read live); any
+  // other is picked afresh, full.
+  bool in_hand = &team == &ActiveTeam() && &team.GetWeapon() == &weapon;
+  spec.left = in_hand ? std::max(0, std::min(spec.units, team.ReadNbUnits(type))) : spec.units;
   spec.usable = spec.ammo != 0 && (GetWorld().IsOpen() || weapon.CanBeUsedOnClosedMap());
   spec.min_angle = weapon.GetMinAngle().tofloat();
   spec.max_angle = weapon.GetMaxAngle().tofloat();

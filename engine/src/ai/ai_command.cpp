@@ -32,6 +32,7 @@
 #include "object/objects_list.h"
 #include "team/team.h"
 #include "team/teams_list.h"
+#include "weapon/jetpack.h"
 #include "weapon/weapon_launcher.h"
 
 // Aiming never waits longer than this (a weapon's limit can stop the crosshair short).
@@ -252,9 +253,20 @@ SelectWeaponCommand::SelectWeaponCommand(Weapon::Weapon_type weapon):
   // do nothing
 }
 
+// The weapon in hand, picked again from the menu as a player may, to re-arm it:
+// a spent one (its last unit used, the turn still going), or a jetpack's part-used
+// tank, switched off (switching it on costs an ammo however full the tank is).
+static bool Rearm(const Weapon& w)
+{
+  const JetPack* jet = dynamic_cast<const JetPack*>(&w);
+  int units = ActiveTeam().ReadNbUnits();
+  return w.EnoughAmmo() && units < int(w.ReadInitialNbUnit()) && (units == 0 || (jet && !jet->IsActive()));
+}
+
 bool SelectWeaponCommand::Execute()
 {
-  if (weapon == ActiveTeam().GetWeapon().GetType() || !ActiveTeam().GetWeapon().CanChangeWeapon())
+  const Weapon& hand = ActiveTeam().GetWeapon();
+  if ((weapon == hand.GetType() && !Rearm(hand)) || !hand.CanChangeWeapon())
     return true; // as for a player: no change while the weapon in hand holds it
   Action * a = new Action(Action::ACTION_PLAYER_CHANGE_WEAPON, weapon);
   ActionHandler::GetInstance()->NewAction(a);
@@ -505,11 +517,30 @@ bool FlyToCommand::Execute()
   }
   Point2i d = target - pos;
   bool grounded = !ActiveCharacter().FootsInVacuum();
-  bool fuel = ActiveTeam().GetWeapon().EnoughAmmoUnit();
+  const Weapon& hand = ActiveTeam().GetWeapon();
+  const JetPack* jet = dynamic_cast<const JetPack*>(&hand);
+  bool on = jet && jet->IsActive();
+  // The fire key's click (the plan's) reaches the jetpack a frame or so later.
+  if (!on && !lit) {
+    if (now - start < 1000)
+      return false;
+    landing = true; // it never lit
+  }
+  lit = lit || on;
+  // Nearly dry in the air with tanks to spare: off (a full tank, as picking it again
+  // gives) and on again (an ammo), as a player does.
+  if (on && !landing && tanks > 1 && now >= refilled + 500 && ActiveTeam().ReadNbUnits() <= 3 && hand.EnoughAmmo()) {
+    tanks--;
+    refilled = now;
+    Click();
+    Click();
+    return false;
+  }
+  bool fuel = on && (now < refilled + 500 || hand.EnoughAmmoUnit()); // a dry tank switches itself off
   if (landing && (grounded || !fuel)) {
     Hold(0, 0);
-    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // switch the jetpack off
-    Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+    if (on)
+      Click(); // switch the jetpack off (refilled for later, while there is ammo); a dry one is off already
     return true;
   }
   if (landing) { // straight down, gently
@@ -529,6 +560,12 @@ bool FlyToCommand::Execute()
   else
     Steer(float(d.x), float(d.y));
   return false;
+}
+
+void FlyToCommand::Click()
+{
+  Send(new Action(Action::ACTION_WEAPON_START_SHOOTING));
+  Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
 }
 
 void FlyToCommand::Steer(float dx, float dy)
