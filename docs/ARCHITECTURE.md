@@ -140,7 +140,9 @@ software path at device pixels. A level the player picks is kept as it is: no me
 fallback. Auto runs the highest level this device was not measured to fail
 (High where WebGL2 exists, so MSAA goes first), judges each `JUDGE_MS` (10 s) of gameplay against
 `TARGET_FPS` (60) or the display's refresh rate if lower (a window fails when
-more than one frame in ten lasts over 1.5 frame budgets), and on failure
+more than one frame in ten lasts over 1.5 frame budgets; a frame is the time
+between the engine's frames, the GPU's included, however slow, but over 2 s or
+while the page is hidden), and on failure
 steps down one level, without a hitch, for good. The only state is the
 lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
 refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke

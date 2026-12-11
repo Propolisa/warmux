@@ -20,8 +20,8 @@ export const TARGET_FPS = 60
 /** A window fails when more than one frame in ten took longer than this many frame budgets (a missed refresh). */
 export const MISS = 1.5
 export const MISS_SHARE = 0.1
-/** Longer gaps (a pause, a hidden page) are not frames. */
-const GAP_MS = 250
+/** Longer gaps (a load, a sleeping device) are not frames; shorter, however slow, are (a GPU that slow fails). */
+const GAP_MS = 2000
 
 const KEY = 'warmux-quality'
 

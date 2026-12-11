@@ -300,7 +300,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   const tick = (d: Float32Array) => {
     const now = performance.now()
     frameSize = [d[0], d[1]]
-    const next = policy?.frame(now - last)
+    const next = page.hidden ? null : policy?.frame(now - last) // (a hidden page's frames are its timers', not its renderer's)
     last = now
     if (next != null) apply(next)
     else if (policy?.level === 0 && economy === 1) apply(0) // the frame's size is known now
@@ -396,6 +396,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       if (audio?.state === 'running') { suspended = true; audio.suspend() }
     },
     show() {
+      last = performance.now() // (the time away: no frame)
       if (suspended) module.SDL2?.audioContext?.resume()
       suspended = false
       if (take()) resized()
