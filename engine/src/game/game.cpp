@@ -18,6 +18,7 @@
  ******************************************************************************
  * Init the game, handle drawing and states of the game.
  *****************************************************************************/
+#include <climits>
 #include <iostream>
 #include "web/scene.h"
 #include "character/body.h"
@@ -1018,6 +1019,8 @@ void Game::MainLoop()
     if (!Step())
       break; // waiting for the network: try again next frame
   }
+  if (Network::IsConnected() && !replay->IsPlaying())
+    SpectatorStepped(!Network::GetInstance()->IsTurnMaster());
   // Too slow to keep up: slow the game down rather than fall further behind
   if (!time->IsWaiting() && time->CanBeIncreased())
     time->Resynch();
@@ -1042,11 +1045,10 @@ void Game::MainLoop()
 uint Game::PaceSpectator(bool spectating)
 {
   uint queued = spectating ? ActionHandler::GetInstance()->GetQueuedFrames() : 0;
-  spectator_min_queued = std::min(spectator_min_queued, queued);
   uint now = SDL_GetTicks();
   if (now - spectator_window_start >= 1000) {
     spectator_calm_seconds = (spectator_min_queued > SPECTATOR_SPARE_FRAMES) ? spectator_calm_seconds + 1 : 0;
-    spectator_min_queued = queued;
+    spectator_min_queued = UINT_MAX;
     spectator_window_start = now;
   }
   bool drain = spectator_calm_seconds >= 3 && queued > SPECTATOR_SPARE_FRAMES;
@@ -1058,17 +1060,25 @@ uint Game::PaceSpectator(bool spectating)
     catch_up_start = now;
     catch_up_frames = queued - SPECTATOR_SPARE_FRAMES;
   }
-  if (queued <= SPECTATOR_SPARE_FRAMES) { // caught up (or its own turn came)
-    EndCatchUp();
-    return 0;
-  }
-  if (!catch_up_frames)
+  if (queued <= SPECTATOR_SPARE_FRAMES || !catch_up_frames)
     return 0;
   float left = 1 - std::min((now - catch_up_start) / float(CATCH_UP_MS), 1.f);
   uint lag = catch_up_frames * left * left;
   // Effects only at under twice the normal speed (2 x lag / time left > 1)
   JukeBox::GetInstance()->SetQuiet(2 * catch_up_frames * GameTime::GetInstance()->GetDelta() * left > CATCH_UP_MS);
   return queued > SPECTATOR_SPARE_FRAMES + lag ? queued - SPECTATOR_SPARE_FRAMES - lag : 0;
+}
+
+// After a frame's steps. Frames keep arriving between two drawn frames, the
+// more the slower the page draws (5 to 15 at 100 to 300 ms a frame), so what
+// is left now, not what was queued before the steps, says how far behind the
+// spectator stays: whether it caught up, and whether it stays calm.
+void Game::SpectatorStepped(bool spectating)
+{
+  uint left = spectating ? ActionHandler::GetInstance()->GetQueuedFrames() : 0;
+  spectator_min_queued = std::min(spectator_min_queued, left);
+  if (left <= SPECTATOR_SPARE_FRAMES) // caught up (or its own turn came)
+    EndCatchUp();
 }
 
 void Game::EndCatchUp()

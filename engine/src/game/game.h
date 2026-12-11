@@ -63,6 +63,7 @@ protected:
   void MainLoop();
   bool Step();
   uint PaceSpectator(bool spectating);
+  void SpectatorStepped(bool spectating);
   void EndCatchUp();
   void ApplyDiseaseDamage() const;
   uint RemainingGroups() const;

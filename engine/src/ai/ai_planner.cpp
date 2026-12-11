@@ -142,19 +142,29 @@ bool TeleportSpot(const World& world, const Fighter& f, Vec* spot)
 
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop)
 {
+  const float kClimb = 30; // the game's MAX_CLIMBING_HEIGHT: a step it walks up
   Vec pos = f.pos;
   float worst = 0;
   float dir = x > pos.x ? 1.f : -1.f;
   while ((x - pos.x) * dir > 0) {
     Vec next;
     float nx = pos.x + 4 * dir;
+    // Down a slope too steep to find ground under the middle: as the game does, the
+    // box steps on in the air and drops until it rests.
+    bool stands = StandAt(world, nx, pos.y, f.h, &next);
+    if (!stands && world.Fits(Vec(nx, pos.y), 10, f.h - 4)) {
+      next = Vec(nx, pos.y);
+      while (next.y - pos.y < 40 && world.Fits(next + Vec(0, 2), 10, f.h - 4))
+        next.y += 2;
+      stands = next.y - pos.y < 40 && !world.InWater(next);
+    }
     // Blocked: how far it got.
     bool body = false; // characters do not walk through each other
     float bx = dir > 0 ? std::min(nx, x) : std::max(nx, x);
     for (const Fighter& c : world.fighters)
       body = body || (c.alive && !(c.who == f.who) && std::fabs(c.pos.x - bx) < (c.w + f.w) / 2 &&
                       std::fabs(c.pos.y - pos.y) < f.h && std::fabs(c.pos.x - bx) < std::fabs(c.pos.x - pos.x));
-    if (body || !StandAt(world, nx, pos.y, f.h, &next) || next.y < pos.y - 8) { // no ground, a step too high, someone
+    if (body || !stands || next.y < pos.y - kClimb) { // no ground, a step too high (a wall), someone
       *end = pos;
       *drop = worst;
       return false;
@@ -775,7 +785,7 @@ void Planner::Melee(int who, Tool t)
   float reach = MeleeReach(world, t);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
-    if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 40)
+    if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 400)
       continue;
     if (t == SYRINGE && e.poisoned)
       continue;
@@ -788,7 +798,7 @@ void Planner::Melee(int who, Tool t)
     if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) + 6 ||
         (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop)))
       continue; // too far to walk before the swing, in the time left
-    if (drop > 60 || std::fabs(stand.x - x) > 8)
+    if (drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) // level with it, after the walk
       continue;
     work.Spend(20);
     Fighter moved = me;
@@ -1627,8 +1637,13 @@ Plan Planner::Choose()
     return reposition;
   if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() && pressure_distance < kPressureReach)
     return pressure;
-  if (best.empty() || best.front().utility <= 0)
+  if (best.empty() || best.front().utility <= 0) {
+    skip_why = best.empty() ? "nothing planned"
+                            : "best " + best.front().tactic + " at " + std::to_string(int(best.front().utility));
+    if (!pressure.Empty())
+      skip_why += ", pressure " + std::to_string(int(pressure_distance)) + " px off";
     return Usable(SKIP_TURN) ? skip : Plan();
+  }
   // A blunder: one of the next best (still a sensible plan).
   size_t pick = 0;
   if (best.size() > 1 && roll() < skill.blunder)
