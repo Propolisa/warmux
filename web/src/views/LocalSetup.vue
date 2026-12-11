@@ -65,6 +65,7 @@ function start() {
 .team-grid { flex: 1; display: grid; gap: calc(10 * var(--px)); align-content: start; }
 @media (max-width: 640px) {
   .teams { flex-direction: column; align-items: stretch; }
-  .count { align-self: center; border-right: 0; }
+  /* The team count in one row, the dial beside its label: the teams stay in view. */
+  .teams .count { align-self: center; border-right: 0; flex-direction: row; width: auto; height: auto; min-height: 0; gap: var(--gap); }
 }
 </style>

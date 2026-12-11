@@ -220,7 +220,8 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 @media (max-width: 640px) {
   .bottom { height: clamp(calc(110 * var(--px)), 18vh, calc(160 * var(--px))); } /* portrait: the tabs first */
   .teams { flex-direction: column; align-items: stretch; }
-  .count { align-self: center; border-right: 0; }
+  /* The team count in one row, the dial beside its label: the teams stay in view. */
+  .teams .count { align-self: center; border-right: 0; flex-direction: row; width: auto; height: auto; min-height: 0; gap: var(--gap); }
   .team-grid { grid-template-columns: 1fr; }
 }
 </style>
