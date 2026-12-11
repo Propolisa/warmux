@@ -202,6 +202,9 @@ msgstr "پیوند دعوت"
 msgid "Join my Warmux game"
 msgstr "به بازی Warmux من بپیوند"
 
+msgid "Join the match"
+msgstr "پیوستن به مسابقه"
+
 msgid "Jump, high jump and back jump"
 msgstr "پرش، پرش بلند و پرش به عقب"
 
@@ -448,6 +451,9 @@ msgstr "بله"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "با رأی بیرون شدی. به دل نگیر!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "تیم‌های شما میانگین شخصیت‌ها و سلامتی تیم‌های در بازی را بین خود تقسیم می‌کنند."
 
 msgid "characters"
 msgstr "کاراکترها"

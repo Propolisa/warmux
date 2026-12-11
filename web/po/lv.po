@@ -202,6 +202,9 @@ msgstr "Uzaicinājuma saite"
 msgid "Join my Warmux game"
 msgstr "Pievienojies manai Warmux spēlei"
 
+msgid "Join the match"
+msgstr "Pievienoties spēlei"
+
 msgid "Jump, high jump and back jump"
 msgstr "Lēciens, augstlēciens un lēciens atpakaļ"
 
@@ -448,6 +451,9 @@ msgstr "Jā"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Tevi izbalsoja. Bez ļaunuma!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Tavas komandas dala spēlē esošo komandu vidējo tēlu skaitu un veselību."
 
 msgid "characters"
 msgstr "varoņi"

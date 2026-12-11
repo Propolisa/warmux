@@ -202,6 +202,8 @@ public:
   virtual uint GetRemainingTime() const = 0;
   virtual bool IsGameFinished() const = 0;
   virtual void EndOfGame() = 0;
+  // A new alliance joined the running game (network/join.h).
+  virtual void GroupJoined(uint /*group*/) { }
 
   // Read/Set State
   game_loop_state_t ReadState() const { return state; }

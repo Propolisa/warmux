@@ -202,6 +202,9 @@ msgstr "招待リンク"
 msgid "Join my Warmux game"
 msgstr "Warmux で一緒に遊ぼう"
 
+msgid "Join the match"
+msgstr "対戦に参加"
+
 msgid "Jump, high jump and back jump"
 msgstr "ジャンプ、ハイジャンプ、バックジャンプ"
 
@@ -448,6 +451,9 @@ msgstr "はい"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "投票で退出になりました。恨みっこなし!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "あなたのチームは、対戦中のチームの平均キャラクター数と体力を分け合います。"
 
 msgid "characters"
 msgstr "キャラクター"

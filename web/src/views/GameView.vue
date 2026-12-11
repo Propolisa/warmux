@@ -18,6 +18,7 @@ import WorldOverlay from '../hud/WorldOverlay.vue'
 import AwayBanner from '../components/AwayBanner.vue'
 import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
+import JoinPanel from '../components/JoinPanel.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
@@ -162,6 +163,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
         <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
       </div>
       <VotePrompt v-if="game.network" />
+      <JoinPanel v-if="game.network && game.phase === 'playing'" />
     </div>
     <PlayersMenu v-if="game.network && game.phase === 'playing'" />
 

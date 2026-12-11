@@ -124,6 +124,8 @@ export interface EngineEvents {
   'peer-left': { name: string }
   /** The match's players, on change (they leave and come back). */
   players: { players: LobbyPlayer[] }
+  /** How many teams this newcomer may join the running match with, on change (0: none). */
+  join: { max: number }
   /** Who is away from the network game, on change (an empty list once nobody is). */
   away: Away
   /** A ballot of a vote to kick a player out, ours included. */
@@ -222,6 +224,7 @@ export type Command =
   | { type: 'lobby-map'; id: string } | { type: 'lobby-rules'; mode: string; rules: GameSetup['rules']; room?: RoomOptions } | { type: 'map-ready'; id: string }
   // A vote to kick a player out (any time online): start one, vote, or (the host) tell its result.
   | { type: 'vote'; kind: Ballot['kind']; target: number }
+  | { type: 'join'; count: number }
   // Our own choice: the AI plays for us while we are away from a network game (unless the room's `ai` decides).
   | { type: 'stand-in'; on: boolean }
 

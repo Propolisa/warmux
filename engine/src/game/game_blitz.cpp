@@ -52,6 +52,15 @@ void GameBlitz::EndOfGame()
     MainLoop();
 }
 
+// Its clock: the mean of the others' left (as its teams' share of the rest).
+void GameBlitz::GroupJoined(uint group)
+{
+  uint sum = 0, n = 0;
+  for (std::map<uint, uint>::const_iterator it = times.begin(); it != times.end(); ++it, ++n)
+    sum += it->second;
+  times[group] = n ? (2 * sum + n) / (2 * n) : GameMode::GetInstance()->duration_turn;
+}
+
 GameBlitz::time_iterator GameBlitz::GetCurrentTeam()
 {
   time_iterator cur = times.find(ActiveTeam().GetGroup());

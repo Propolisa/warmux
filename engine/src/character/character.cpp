@@ -473,6 +473,12 @@ void Character::SetEnergy(int new_energy, Character* dealer)
   if (GetEnergy() <= 0) Die(dealer);
 }
 
+void Character::EnterWith(int energy)
+{
+  m_energy = InRange_Long(energy, 1, GameMode::GetInstance()->character.max_energy);
+  energy_bar->Actu(m_energy);
+}
+
 void Character::Die(Character* killer)
 {
   ASSERT (m_alive == ALIVE || m_alive == DROWNED);

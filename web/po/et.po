@@ -202,6 +202,9 @@ msgstr "Kutse link"
 msgid "Join my Warmux game"
 msgstr "Tule minu Warmuxi mängu"
 
+msgid "Join the match"
+msgstr "Liitu matšiga"
+
 msgid "Jump, high jump and back jump"
 msgstr "Hüpe, kõrgushüpe ja tagurpidi hüpe"
 
@@ -448,6 +451,9 @@ msgstr "Jah"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Sind hääletati välja. Ära pahanda!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "Sinu meeskonnad jagavad mängus olevate meeskondade keskmist tegelaste arvu ja tervist."
 
 msgid "characters"
 msgstr "tegelaskujud"

@@ -127,6 +127,9 @@ public:
   void PrepareTurn();
   // A new turn of this team began, its character chosen: its AI may play (ai/ai_brain.h).
   void StartTurn();
+  uint TurnsPlayed() const { return current_turn; }
+  // It joins a running game (network/join.h): the weapons released by these turns are its too.
+  void CatchUp(uint turns);
 
   // Access to the character.
   Character& ActiveCharacter() const { return (*active_character); }

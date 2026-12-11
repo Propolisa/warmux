@@ -202,6 +202,9 @@ msgstr "Meghívó hivatkozás"
 msgid "Join my Warmux game"
 msgstr "Játssz velem Warmuxot"
 
+msgid "Join the match"
+msgstr "Csatlakozás a meccshez"
+
 msgid "Jump, high jump and back jump"
 msgstr "Ugrás, magasugrás és hátraugrás"
 
@@ -448,6 +451,9 @@ msgstr "Igen"
 
 msgid "You were voted out. No hard feelings!"
 msgstr "Kiszavaztak. Semmi harag!"
+
+msgid "Your teams share the average characters and health of the teams in play."
+msgstr "A csapataid megosztják a játékban lévő csapatok átlagos szereplőszámát és életerejét."
 
 msgid "characters"
 msgstr "karakterek"
