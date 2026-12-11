@@ -108,7 +108,8 @@ then their textures' tiles, each only where its polygon is the one in front
 has some. The ground shader cuts that layer by the same mask, where the ground is
 empty all around (the polygons' slivers its pixels miss) too.
 A map's ground whose image has vector art (`GROUND_SIZE` names its file) is
-drawn alike, remastered: its mesh into that layer once loaded (its motifs'
+drawn alike, remastered, where shown over a device pixel an image pixel (under,
+its pixels are as sharp; 5 % either way before it changes): its mesh into that layer once loaded (its motifs'
 uses drawn out at load, `flatten`: one draw, not one per use), its
 cells sent again as only what was put there since; until then, and without
 art, the original pixels.
