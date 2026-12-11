@@ -2199,17 +2199,65 @@
 "svg": "object/barrel.svg",
 "mesh": "object/barrel.wxm"
 },
+"object/blue_star.png": {
+"svg": "object/blue_star.svg",
+"mesh": "object/blue_star.wxm"
+},
 "object/bonus_box.png": {
 "svg": "object/bonus_box.svg",
 "mesh": "object/bonus_box.wxm"
+},
+"object/dark_smoke.png": {
+"svg": "object/dark_smoke.svg",
+"mesh": "object/dark_smoke.wxm"
+},
+"object/fire.png": {
+"svg": "object/fire.svg",
+"mesh": "object/fire.wxm"
 },
 "object/ill_bubble.png": {
 "svg": "object/ill_bubble.svg",
 "mesh": "object/ill_bubble.wxm"
 },
+"object/kaboom.png": {
+"svg": "object/kaboom.svg",
+"mesh": "object/kaboom.wxm"
+},
+"object/kaboomk.png": {
+"svg": "object/kaboomk.svg",
+"mesh": "object/kaboomk.wxm"
+},
 "object/medkit.png": {
 "svg": "object/medkit.svg",
 "mesh": "object/medkit.wxm"
+},
+"object/pink_star.png": {
+"svg": "object/pink_star.svg",
+"mesh": "object/pink_star.wxm"
+},
+"object/smoke.png": {
+"svg": "object/smoke.svg",
+"mesh": "object/smoke.wxm"
+},
+"object/smoke2.png": {
+"svg": "object/smoke2.svg",
+"mesh": "object/smoke2.wxm"
+},
+"object/smoke3.png": {
+"svg": "object/smoke3.svg",
+"mesh": "object/smoke3.wxm"
+},
+"object/smokea.png": {
+"svg": "object/smokea.svg",
+"mesh": "object/smokea.wxm"
+},
+"object/star.png": {
+"svg": "object/star.svg",
+"mesh": "object/star.wxm"
+},
+"object/yellow_star.png": {
+"svg": "object/yellow_star.svg",
+"mesh": "object/yellow_star.wxm"
 },
 "water/chocolate/chocolate.png": {
 "svg": "water/chocolate/chocolate.svg",
