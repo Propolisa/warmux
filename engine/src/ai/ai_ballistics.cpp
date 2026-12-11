@@ -713,7 +713,7 @@ Flight Homing(const World& world, const ToolSpec& spec, int shooter, bool right,
 
 static const float kNotch = 3.14159265f / 12; // a turn (SuperTux::turn_left, turn_right)
 static const float kLookAhead = 40;           // px along the route the pilot heads for
-static const float kTuxClearance = 20;        // px of air around it (its turned test rectangle)
+static const float kTuxSlip = 8;              // px the flight strays from the simulated one, nose to ground
 static const float kTuxDepth = 16;            // px under the surface it keeps to, off the ground above
 
 static float Wrap(float a)
@@ -796,6 +796,8 @@ void TuxMap::Start(const World& w, const ToolSpec& spec, Vec start, float second
   world = &w;
   from = start;
   max_time = seconds;
+  // Air around it: half its length (its nose, whichever way it turns) and the slip.
+  clearance = std::max(spec.shape.w, spec.shape.h) / 2.f + kTuxSlip;
   // Its top speed: the push against the air (or the water) holding it back.
   air_speed = spec.speed / std::max(0.05f, spec.body.air_resist);
   water_speed = spec.speed / std::max(0.05f, spec.body.water_resist);
@@ -831,7 +833,7 @@ bool TuxMap::Open(Vec p) const
   // Clear of people and crates too (the shooter aside): one met sets it off there.
   auto near = [&](Vec lo, Vec hi) {
     auto in = [&](Vec q) {
-      return q.x > lo.x - kTuxClearance && q.x < hi.x + kTuxClearance && q.y > lo.y - kTuxClearance && q.y < hi.y + kTuxClearance;
+      return q.x > lo.x - clearance && q.x < hi.x + clearance && q.y > lo.y - clearance && q.y < hi.y + clearance;
     };
     return in(p) && !in(from);
   };
@@ -841,13 +843,13 @@ bool TuxMap::Open(Vec p) const
   for (const Thing& c : w.things)
     if (c.Blocks() && near(c.pos + c.lo, c.pos + c.hi))
       return false;
-  if (w.InWater(p) || p.Dist(from) < 2 * kTuxClearance)
+  if (w.InWater(p) || p.Dist(from) < 2 * clearance)
     return true;
   if (w.field && w.field->Ready())
-    return w.field->At(p.x, p.y) >= kTuxClearance;
+    return w.field->At(p.x, p.y) >= clearance;
   for (int k = 0; k < 8; k++) {
     float a = k * 3.14159265f / 4;
-    if (!w.Free(p + Vec(std::cos(a), std::sin(a)) * kTuxClearance))
+    if (!w.Free(p + Vec(std::cos(a), std::sin(a)) * clearance))
       return false;
   }
   return true;

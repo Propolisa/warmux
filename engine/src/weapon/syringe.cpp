@@ -34,7 +34,6 @@ class SyringeConfig : public WeaponConfig
 {
 public:
   Double range;
-  uint damage;
   uint turns;
   SyringeConfig()
   {

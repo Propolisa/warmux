@@ -215,7 +215,7 @@ export class WorldScene {
   // again as what is to be drawn over it.
   private paint() {
     if (!this.art || !this.memory.pristine || !this.groundImage || this.shapes.length) return
-    const mesh = this.meshOf(this.groundImage)
+    const mesh = this.meshOf(this.groundImage, true)
     if (!mesh?.frames.length) return
     this.marking = 'test'
     this.batch = { mesh, frame: 0 }
@@ -295,11 +295,11 @@ export class WorldScene {
     return true
   }
 
-  // The mesh of the image at `path`, once its art is ready.
-  private meshOf(path: string) {
+  // The mesh of the image at `path`, once its art is ready (`flat`: its motifs' uses drawn out: art.ts flatten).
+  private meshOf(path: string, flat = false) {
     let mesh = this.meshes.get(path)
     if (!mesh) {
-      const data = this.art?.mesh(path)
+      const data = this.art?.mesh(path, flat)
       if (!data) return null
       this.meshes.set(path, (mesh = this.backend.mesh(data)))
     }

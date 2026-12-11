@@ -510,6 +510,21 @@ static void SuperTux(TestGame& g) {
   }
 }
 
+static void TestLowGrav() {
+  // A pit too wide to jump over, its far side toward the enemy: lit first, the jump
+  // carries across.
+  TestGame g;
+  Only(g, { LOWGRAV });
+  g.world.fighters[1].alive = false;
+  for (int x = 340; x < 500; x++) g.terrain.ground[x] = 860;
+  g.world.fighters[0].pos.x = 342; // at its edge
+  Plan p = Think(g, 0);
+  bool jumps = false;
+  for (const Step& s : p.steps) jumps |= s.kind == Step::JUMP;
+  CHECK(p.tactic == "hop-lowgrav" && p.tool == LOWGRAV && jumps, "low gravity over the pit: %s", p.tactic.c_str());
+  CHECK(p.impact.x > 500, "lands beyond it: %.0f", p.impact.x);
+}
+
 static void TestSuperTux() {
   // In the open: flown straight into the enemy.
   TestGame a;
@@ -930,6 +945,7 @@ int main() {
   TestGraves();
   TestPlanner();
   TestSuperTux();
+  TestLowGrav();
   TestTemperament();
   TestGags();
   TestObserve();
