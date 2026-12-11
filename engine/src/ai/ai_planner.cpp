@@ -19,6 +19,7 @@ static const float kPi = 3.14159265f;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kJetpackForce = 1800;    // JetPack's thrust (force units), JETPACK_FORCE
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
+static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
 static const float kMineFling = 20;        // what a mine's fling may add to its blast (fall damage)
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
 static const int kGraveSims = 4;           // grave setups simulated per turn
@@ -159,7 +160,12 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
       stands = next.y - pos.y < 40 && !world.InWater(next);
     }
     // Blocked: how far it got.
-    if (!stands || next.y < pos.y - kClimb) { // no ground, or a step too high: a wall
+    bool body = false; // characters do not walk through each other
+    float bx = dir > 0 ? std::min(nx, x) : std::max(nx, x);
+    for (const Fighter& c : world.fighters)
+      body = body || (c.alive && !(c.who == f.who) && std::fabs(c.pos.x - bx) < (c.w + f.w) / 2 &&
+                      std::fabs(c.pos.y - pos.y) < f.h && std::fabs(c.pos.x - bx) < std::fabs(c.pos.x - pos.x));
+    if (body || !stands || next.y < pos.y - kClimb) { // no ground, a step too high (a wall), someone
       *end = pos;
       *drop = worst;
       return false;
@@ -256,7 +262,7 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
         continue;
       switch (tool) {
       case BAZOOKA: case CLUZOOKA: case GRENADE: case DISCO_GRENADE:
-      case CLUSTER_BOMB: case FOOTBOMB: case BOUNCE_BALL:
+      case CLUSTER_BOMB: case FOOTBOMB: case BOUNCE_BALL: case RIOT_BOMB:
         for (int a = 0; a < skill.angles; a++) { // small tasks: Think() slices evenly
           tasks.push_back([=] { Ballistic(who, tool, true, a); });
           tasks.push_back([=] { Ballistic(who, tool, false, a); });
@@ -290,7 +296,7 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       case SUICIDE:
         tasks.push_back([=] { Kamikaze(who); });
         break;
-      default: // the setups below, or not an attack (riot bomb: digs; skip turn)
+      default: // the setups below, or not an attack (skip turn)
         break;
       }
     }
@@ -359,10 +365,24 @@ bool Planner::Think(long slice)
   return Done();
 }
 
+// What a weapon's next use is worth at best: its blast (all its bombs,
+// fragments), or its bullets; 0 for a tool that hurts no one itself.
+static float ToolWorth(const ToolSpec& spec, Tool t)
+{
+  float blast = spec.blast.damage * std::max(1, spec.count) * (t == CLUSTER_BOMB || t == FOOTBOMB ? 1.4f : 1.f);
+  return std::min(150.f, std::max(blast, float(spec.damage * std::max(1, spec.units))));
+}
+
+// Spending a shot of a scarce tool: a flat price (the ammo is gone), plus a share of
+// what it could do later, the larger the fewer are left: the last air strike waits
+// for a crowd, the unlimited bazooka costs nothing. A box may bring more.
 float Planner::AmmoCost(Tool t) const
 {
-  int ammo = world.tools[t].ammo;
-  return ammo < 0 ? 0.f : 4.f + 8.f / std::max(1, ammo);
+  const ToolSpec& spec = world.tools[t];
+  if (spec.ammo < 0)
+    return 0.f;
+  int left = std::max(1, spec.ammo);
+  return 4.f + 8.f / left + kSaveShare * ToolWorth(spec, t) / left;
 }
 
 // Tools a trait has a taste for: a pyromaniac's dynamite, a show-off's bat.
@@ -616,6 +636,8 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   if (blast.DamageAt(near) >= me.energy ||
       (blast.ForceAt(near) > 0 && Peril(world, me, me.pos) >= 0.35f * me.energy))
     return plan;
+  if (blast.damage == 0 && near < blast.range + me.h) // a digger (riot bomb): never the ground under us
+    return plan;
   Outcome o = Explode(world, f.pos, blast, work);
   plan.actor = who;
   plan.tool = t;
@@ -844,17 +866,29 @@ void Planner::Placed(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  // Dropped from where we stand (or beside an enemy): it falls, then waits for
-  // its fuse (dynamite) or a victim (mine) while we walk away.
-  for (int side = -1; side <= 1; side += 2) {
-    Vec drop_at = me.pos;
-    float flee_x = me.pos.x - side * 90;
-    Vec fled;
-    float drop = 0;
-    if (!Walkable(world, me, flee_x, &fled, &drop) || drop > 50)
+  // Where to drop it: here, or beside an enemy we can walk to and still drop it in
+  // time. A mine beside an enemy sets itself off (its trigger radius): a delayed
+  // blast; away from them it waits for someone to come by.
+  std::vector<std::pair<Vec, int>> spots(1, std::make_pair(me.pos, -1));
+  for (size_t i = 0; i < world.fighters.size(); i++) {
+    const Fighter& e = world.fighters[i];
+    if (!e.alive || !world.Enemies(me, e) || targets.worth[i] <= 0 || std::fabs(e.pos.y - me.pos.y) > 60)
       continue;
+    float x = e.pos.x + (e.pos.x > me.pos.x ? -1 : 1) * ((me.w + e.w) / 2 + 2);
+    Vec stand;
+    float drop = 0;
+    if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) || !Walkable(world, me, x, &stand, &drop) ||
+        drop > 40 || stand.Dist(Vec(x, stand.y)) > 8 || Peril(world, me, stand) + PathPeril(world, me, stand, drop) > 10)
+      continue;
+    spots.push_back(std::make_pair(stand, int(i)));
+  }
+  // Then away from it in the move after the drop, the farther the better for its blast.
+  const float reach = world.WalkReach(world.after_fire_ms);
+  for (const auto& spot : spots) {
+    Fighter there = me;
+    there.pos = spot.first;
     Launch l;
-    l.from = drop_at;
+    l.from = spot.first;
     l.body = spec.body;
     l.timeout = t == DYNAMITE ? spec.timeout : 2;
     l.max_time = l.timeout;
@@ -862,19 +896,34 @@ void Planner::Placed(int who, Tool t)
     Flight f = Fly(world, l, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
       continue;
-    World after = world;
-    after.fighters[who].pos = fled;
-    Outcome o = Explode(after, f.pos, spec.blast, work);
-    if (t == MINE) // only if someone walks or is blown onto it: an expectation
-      for (Harm& h : o.harm) { h.damage = int(h.damage * 0.4f); h.killed = false; h.drowned = false; }
-    Plan plan;
-    plan.actor = who;
-    plan.tool = t;
-    plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, me, fled) + PathPeril(world, me, fled, drop));
-    Tally(world, me, o, plan);
-    plan.tactic = t == MINE ? "mine-trap" : "dynamite-drop";
-    plan.Select(t).Face(side > 0).Fire(0).Walk(fled.x);
-    Consider(plan);
+    bool armed = t == MINE && spot.second >= 0; // beside a victim: it goes off by itself
+    for (int side = -1; side <= 1; side += 2)
+      for (float k : { 1.f, 0.6f }) {
+        Vec fled;
+        float drop = 0;
+        if (reach < 20 || !Walkable(world, there, spot.first.x + side * k * reach, &fled, &drop) || drop > 50)
+          continue;
+        World after = world;
+        after.fighters[who].pos = fled;
+        Outcome o = Explode(after, f.pos, spec.blast, work);
+        if (t == MINE) { // set off by whoever comes by (an expectation), or by its victim, unless a dud
+          float sure = armed ? 0.9f : 0.4f;
+          for (Harm& h : o.harm) { h.damage = int(h.damage * sure); h.killed = h.killed && armed && sure > 0.8f; h.drowned = h.killed && h.drowned; }
+        }
+        Plan plan;
+        plan.actor = who;
+        plan.tool = t;
+        plan.victim = spot.second;
+        plan.impact = f.pos;
+        plan.utility = Utility(o, who, t) - 0.5f * (Peril(after, there, fled) + PathPeril(world, there, fled, drop)) -
+                       (spot.second >= 0 ? 0.002f * std::fabs(spot.first.x - me.pos.x) : 0);
+        Tally(world, me, o, plan);
+        plan.tactic = t == MINE ? (armed ? "mine-beside" : "mine-trap") : "dynamite-drop";
+        if (spot.second >= 0)
+          plan.Walk(spot.first.x);
+        plan.Select(t).Face(side < 0).Fire(0).Walk(fled.x);
+        Consider(plan);
+      }
   }
 }
 
@@ -1570,6 +1619,30 @@ void Planner::Setups(int who)
     for (size_t k = 0; k < others.size() && k < 2; k++)
       if (approach(others[k].second))
         break;
+  }
+  // A box in walking reach: a medkit for the hurt, a crate for more ammo (what it
+  // holds is a lottery, worth more the scarcer our arsenal), then think again.
+  int spent = 0; // strong weapons used up
+  for (int k = 0; k < TOOL_COUNT; k++)
+    spent += world.tools[k].ammo == 0 && ToolWorth(world.tools[k], Tool(k)) > 40;
+  for (const Thing& b : world.things) {
+    if (b.kind != Thing::MEDKIT && b.kind != Thing::WEAPON_CRATE)
+      continue;
+    Vec end;
+    float drop = 0;
+    if (std::fabs(b.pos.x - me.pos.x) > world.WalkReach(world.LastMoveMs()) || std::fabs(b.pos.y - me.pos.y) > 120 ||
+        !Walkable(world, me, b.pos.x, &end, &drop) || std::fabs(end.x - b.pos.x) > 10 || drop > 60)
+      continue;
+    float want = b.kind == Thing::MEDKIT ? 4 + 30 * std::max(0.f, 1 - float(me.energy) / world.start_energy)
+                                         : 6 + 2.f * spent;
+    Plan p;
+    p.actor = who;
+    p.utility = want - std::fabs(end.x - me.pos.x) / 200 - 3 * Exposure(world, me, end) -
+                Peril(world, me, end) - PathPeril(world, me, end, drop);
+    p.tactic = b.kind == Thing::MEDKIT ? "medkit-run" : "crate-run";
+    p.ends_turn = false;
+    p.Walk(end.x);
+    Consider(p);
   }
   // Under fire with nothing to do: dig in, or put a girder in the way.
   bool exposed = false;
