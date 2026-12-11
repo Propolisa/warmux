@@ -587,6 +587,10 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
       list->Add(new FlyToCommand(Point2i(int(s.p.x), int(s.p.y)), uint(s.a)));
       Checkpoints(list, p, s, ActsAfter(p, &s));
       break;
+    case ai::Step::SWING_TO:
+      list->Add(new SwingToCommand(world, p.actor, Point2i(int(s.p.x), int(s.p.y)), s.i, uint(s.a)));
+      Checkpoints(list, p, s, ActsAfter(p, &s));
+      break;
     case ai::Step::WAIT:      list->Add(new DoNothingCommand(uint(s.a))); break;
     case ai::Step::BARK:      list->Add(new SayCommand(who, s.i, s.text)); break;
     }

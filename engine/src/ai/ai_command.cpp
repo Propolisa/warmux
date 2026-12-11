@@ -20,7 +20,9 @@
  *****************************************************************************/
 
 #include <WARMUX_action.h>
+#include "ai/ai_ballistics.h"
 #include "ai/ai_brain.h"
+#include "ai/ai_planner.h"
 #include "ai/ai_command.h"
 #include "character/character.h"
 #include "game/game.h"
@@ -431,6 +433,66 @@ bool FlyToCommand::Execute()
   }
   // Climb to the target's height (a little above), then drift across.
   Hold(d.y < 8 ? 1 : 0, std::abs(d.x) > 8 ? (d.x < 0 ? -1 : 1) : 0);
+  return false;
+}
+
+void SwingToCommand::Hold(int new_up, int new_side)
+{
+  if (new_up != up)
+    Send(new Action(new_up ? Action::ACTION_WEAPON_START_MOVING_UP : Action::ACTION_WEAPON_STOP_MOVING_UP));
+  if (new_side != side) {
+    if (side)
+      Send(new Action(side < 0 ? Action::ACTION_WEAPON_STOP_MOVING_LEFT : Action::ACTION_WEAPON_STOP_MOVING_RIGHT));
+    if (new_side)
+      Send(new Action(new_side < 0 ? Action::ACTION_WEAPON_START_MOVING_LEFT : Action::ACTION_WEAPON_START_MOVING_RIGHT));
+  }
+  up = new_up;
+  side = new_side;
+}
+
+bool SwingToCommand::Release()
+{
+  Hold(0, 0);
+  Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // another click lets go of it
+  Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+  return true;
+}
+
+bool SwingToCommand::Execute()
+{
+  uint now = GameTime::GetInstance()->Read();
+  Character& me = ActiveCharacter();
+  Point2i pos = me.GetCenter();
+  if (!start) {
+    start = now;
+    Send(new Action(Action::ACTION_WEAPON_START_SHOOTING)); // a click hooks the rope
+    Send(new Action(Action::ACTION_WEAPON_STOP_SHOOTING));
+    return false;
+  }
+  bool hooked = me.GetMotionType() == Pendulum;
+  if (!hooked)
+    return now - start > 500; // missed, or let go
+  // The swing's speed (m/s): what letting go now leaves with (Physics::UnsetPhysFixationPoint).
+  float a = me.GetRopeAngle().tofloat(), v = (me.GetRopeLength() * me.GetAngularSpeed()).tofloat();
+  ai::Vec speed(v * std::cos(a), -v * std::sin(a));
+  ai::Work work;
+  ai::Flight f = ai::Knock(world, actor, ai::Vec(float(pos.x), float(pos.y)), speed, work);
+  bool lands = f.end == ai::Flight::GROUND && f.impact_speed < world.safe_fall && f.pos.y < world.water_y - 30;
+  float miss = lands ? std::hypot(f.pos.x - target.x, f.pos.y - target.y) : 1e9f;
+  // Let go on the mark, or (the swing settled) at the nearest it comes.
+  bool settled = now - start > duration / 2;
+  if (miss < 30 || (settled && miss <= closest + 8))
+    return Release();
+  closest = std::min(closest, miss);
+  if (now - start > duration + 4000 && lands) // nowhere good: anywhere dry
+    return Release();
+  // Climb off the ground, then pump: push along the swing (the planned way when nearly still).
+  float feet = pos.y + world.fighters[actor].h / 2;
+  if (world.GroundBelow(ai::Vec(float(pos.x), feet - 2)) - feet < ai::kSwingClearance && !side) {
+    Hold(1, 0);
+    return false;
+  }
+  Hold(0, std::fabs(speed.x) < 0.5f ? push : (speed.x > 0 ? 1 : -1));
   return false;
 }
 

@@ -260,11 +260,33 @@ public:
 class FlyToCommand : public AICommand
 {
   Point2i target;
+  int push;            // the first push: 1 right, -1 left
   uint duration, start;
   int up, side; // keys held: up 0/1, side -1/0/1
   void Hold(int new_up, int new_side);
 public:
   FlyToCommand(const Point2i& target, uint ms) : target(target), duration(ms), start(0), up(0), side(0) { }
+  virtual bool Execute();
+};
+
+namespace ai { struct World; }
+
+// Swings on the ninja rope: hooks it along the aim, pumps the swing, and lets
+// go once the flight from there is predicted to land, unhurt, by `target`.
+class SwingToCommand : public AICommand
+{
+  const ai::World& world;
+  int actor;           // index in the world's fighters
+  Point2i target;
+  int push;            // the first push: 1 right, -1 left
+  uint duration, start;
+  float closest;       // the nearest a predicted landing came to the target (px)
+  int up, side;        // keys held: up (shorter rope) 0/1, side -1/0/1
+  void Hold(int new_up, int new_side);
+  bool Release();
+public:
+  SwingToCommand(const ai::World& world, int actor, const Point2i& target, int push, uint ms)
+    : world(world), actor(actor), target(target), push(push), duration(ms), start(0), closest(1e9f), up(0), side(0) { }
   virtual bool Execute();
 };
 

@@ -454,3 +454,6 @@ msgstr "Toto zařízení neumí tuto mapu vykreslit ve 3D: hraje se zde plochá.
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — potřebuje 3D vykreslování: v %s → %s zaškrtněte „%s“ a nastavte „%s“ nad „%s“ (v prohlížeči s WebGL 2)."
+
+msgid "Keep the screen awake?"
+msgstr "Nechat obrazovku zapnutou?"

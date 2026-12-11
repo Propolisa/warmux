@@ -112,8 +112,8 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   spec.max_angle = weapon.GetMaxAngle().tofloat();
   spec.max_strength = weapon.GetMaxStrength().tofloat();
   const ConfigElementList* settings = weapon.GetConfig();
-  spec.range = Setting(settings, "range");
-  spec.strength = Setting(settings, "strength");
+  spec.range = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "max_rope_length" : "range");
+  spec.strength = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "push_force" : "strength");
   spec.damage = int(Setting(settings, "damage"));
   WeaponLauncher* launcher = dynamic_cast<WeaponLauncher*>(&weapon);
   if (launcher) {

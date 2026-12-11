@@ -454,3 +454,6 @@ msgstr "Tämä laite ei osaa piirtää karttaa 3D:nä: täällä sitä pelataan 
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — vaatii 3D-piirron: kohdassa %s → %s rastita ”%s” ja aseta ”%s” tasoa ”%s” korkeammaksi (selaimella, jossa on WebGL 2)."
+
+msgid "Keep the screen awake?"
+msgstr "Pidä näyttö päällä?"

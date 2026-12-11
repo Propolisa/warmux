@@ -4,6 +4,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import App from './App.vue'
 import './pwa'
+import './wake'
 import { useEngine } from './engine/session'
 
 createApp(App).mount('#app')

@@ -454,3 +454,6 @@ msgstr "מכשיר זה אינו יכול לצייר מפה זו בתלת־ממ�
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — דורשת תצוגת תלת־ממד: ב%s ← %s, סמנו „%s” וקבעו „%s” מעל „%s” (בדפדפן עם WebGL 2)."
+
+msgid "Keep the screen awake?"
+msgstr "להשאיר את המסך דלוק?"

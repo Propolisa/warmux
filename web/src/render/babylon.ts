@@ -9,7 +9,7 @@
 //           meshes first, writing depth, then the rest in order (`alphaIndex`),
 //           testing it
 //   front   the scene in front of it (objects, labels, water), alike, its depth
-//           cleared first: over all of the ground, its 3D parts too (but for
+//           cleared first if the ground has 3D parts: over them too (but for
 //           those wholly in front of the play plane: drawn here, hiding what
 //           is behind them; layer3d/)
 //   [glow]
@@ -51,8 +51,8 @@ import type { Layer3d, Layer3dModule } from './layer3d'
 
 type BTexture = Texture & { raw: RawTexture }
 type BArt = ArtMesh & { make: () => Mesh; vertices: number; ramps: RawTexture; rows: number; pictures: RawTexture[] }
-/** A pooled draw: its mesh and material, what it last drew (to upload only what changed). */
-type Slot = { mesh: Mesh; material: ShaderMaterial; data: Float32Array | null; key: unknown; placed: number[]; opaque: boolean; shapes: string; vectors: Map<string, Vector2 | Vector4> }
+/** A pooled draw: its mesh, what it last drew (to upload only what changed), its uniforms and textures (bound with it). */
+type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; key: unknown; placed: number[]; uniforms: Map<string, Vector2 | Vector4 | number>; textures: Map<string, BaseTexture> }
 
 /** World units (view pixels) from the scene's back (depth 1) to its middle. */
 export const DEPTH = 1024
@@ -121,6 +121,29 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     m.checkReadyOnlyOnce = true // (its shader, compiled once ready)
     m.alphaMode = Constants.ALPHA_PREMULTIPLIED
     for (const name of SAMPLERS[program]) m.setTexture(name, none)
+    // each mesh's own values, as it is drawn (the material's: bound once a pass)
+    m.onBindObservable.add((mesh) => {
+      const s = mesh.metadata as Slot, effect = m.getEffect()!
+      for (const [name, t] of s.textures) effect.setTexture(name, t)
+      for (const [name, v] of s.uniforms) {
+        if (typeof v === 'number') effect.setFloat(name, v)
+        else if (v instanceof Vector2) effect.setVector2(name, v)
+        else effect.setVector4(name, v)
+      }
+    })
+    return m
+  }
+  // One material per program and way of drawing (blending, depth): shared by the meshes drawn that way.
+  const materials = new Map<string, ShaderMaterial>()
+  const material = (program: ProgramName, opaque: boolean, shapes: Placement['shapes']) => {
+    const key = `${program} ${opaque} ${shapes ?? ''}`
+    let m = materials.get(key)
+    if (!m) {
+      materials.set(key, (m = materialFor(program)))
+      m.needAlphaBlending = () => !opaque
+      m.depthFunction = shapes === 'equal' ? Constants.EQUAL : Constants.LEQUAL
+      m.disableDepthWrite = !!shapes && shapes !== 'write'
+    }
     return m
   }
   // The meshes' shapes: a unit quad (scaled per instance), and the art's (by mesh).
@@ -142,13 +165,14 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     if (!s) {
       const mesh = make()
       Object.assign(mesh, { alwaysSelectAsActiveMesh: true, isPickable: false, doNotSyncBoundingInfo: true })
-      const material = (mesh.material = materialFor(program)) as ShaderMaterial
-      s = { mesh, material, data: null, key: null, placed: [], opaque: false, shapes: '', vectors: new Map() }
-      material.needAlphaBlending = () => !s!.opaque
+      s = { mesh, program, data: null, key: null, placed: [], uniforms: new Map(), textures: new Map() }
+      mesh.metadata = s
       pool.push(s)
     }
-    const { mesh, material: m } = s
+    const { mesh } = s
     mesh.setEnabled(true)
+    const m = material(program, p.opaque, p.shapes)
+    if (mesh.material !== m) mesh.material = m
     const z = (p.screen ? 0 : 2 * p.depth - 1) * DEPTH // the back at DEPTH, the front at -DEPTH
     const placed = [...p.m, z]
     if (!equal(placed, s.placed, 7)) {
@@ -156,26 +180,15 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       mesh.freezeWorldMatrix(Matrix.FromValues(p.m[0], p.m[1], 0, 0, p.m[2], p.m[3], 0, 0, 0, 0, 1, 0, p.m[4], p.m[5], z, 1))
     }
     mesh.alphaIndex = p.order
-    s.opaque = p.opaque
     uniform(s, 'tint', p.look.tint)
     uniform(s, 'fog', p.look.fog)
-    if ((p.shapes ?? '') !== s.shapes) {
-      s.shapes = p.shapes ?? ''
-      m.depthFunction = p.shapes === 'equal' ? Constants.EQUAL : Constants.LEQUAL
-      m.disableDepthWrite = !!p.shapes && p.shapes !== 'write'
-    }
     lists[p.shapes ? 'shapes' : p.screen ? 'screen' : p.front ? 'front' : 'back'].push(mesh)
     return s
   }
-  // A vector uniform of the slot's material (2 or 4 numbers), kept by the
-  // material: changed in place.
+  // A vector uniform of the slot (2 or 4 numbers): changed in place.
   const uniform = (s: Slot, name: string, a: ArrayLike<number>) => {
-    let v = s.vectors.get(name)
-    if (!v) {
-      s.vectors.set(name, (v = a.length === 2 ? new Vector2() : new Vector4()))
-      if (v instanceof Vector2) s.material.setVector2(name, v)
-      else s.material.setVector4(name, v)
-    }
+    let v = s.uniforms.get(name) as Vector2 | Vector4 | undefined
+    if (!v) s.uniforms.set(name, (v = a.length === 2 ? new Vector2() : new Vector4()))
     if (v instanceof Vector2) v.set(a[0], a[1])
     else v.set(a[0], a[1], a[2], a[3])
   }
@@ -238,7 +251,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   const shapes = renderTask('shapes', clearLayer, true)
   const back = renderTask('back', clearTask('clear', backbufferColorTextureHandle, backbufferDepthStencilTextureHandle, new Color4(0, 0, 0, 1)), true)
   back.dependencies = new Set([shapes.outputTexture]) // the ground samples the shapes' layer
-  const front = renderTask('front', clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null), true)
+  const clearDepth = clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null)
+  const front = renderTask('front', clearDepth, true)
   // ?debug=glow: Babylon's glow layer over the scene (its meshes glowing in their own colours)
   let glowing: ((meshes: Mesh[]) => void) | null = null, beforeScreen = front.outputTexture
   if (debug === 'glow') {
@@ -266,7 +280,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   // The map's 3D parts: the layer3d module loaded with the first map that has
   // some; the ground's, drawn in place of its 2D ground once made (behind the
   // play plane and across it with the ground, in front of it with the objects).
-  let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN
+  let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN, drawn3d = false
   const layer3d = module && {
     ground(ground: number, width: number, height: number, x: number, y: number) {
       if (ground === serial) return // (sent again: the same ground)
@@ -281,6 +295,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     draw(m: number[], depth: number) {
       if (!parts?.meshes.plane.length) return false
       parts.place({ name: 'ground', m }, (2 * depth - 1) * DEPTH)
+      drawn3d = true
       lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
       return true
@@ -314,23 +329,24 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       const [w, h] = [Math.round(frame[0] * zoom), Math.round(frame[1] * zoom)]
       camera.viewport = new Viewport(Math.floor((size[0] - w) / 2) / size[0], Math.floor((size[1] - h) / 2) / size[1], w / size[0], h / size[1])
       used.clear()
+      drawn3d = false
       for (const k of Object.keys(lists) as (keyof typeof lists)[]) lists[k] = [] // (fresh: Babylon watches the arrays it renders)
       return true
     },
     draw(p, t, data, count) {
       const s = slot('image', quadMesh, 'image', p)
-      s.material.setTexture('image', (t as BTexture).raw)
+      s.textures.set('image', (t as BTexture).raw)
       uniform(s, 'size', [t.width, t.height])
       instances(s, data, count)
     },
     drawGround(p, t, mask, quad, layered) {
       const s = slot('ground', quadMesh, 'ground', p)
-      s.material.setTexture('image', (t as BTexture).raw)
-      s.material.setTexture('mask', (mask as BTexture).raw)
-      s.material.setTexture('layer', (layered ? layer : none) as unknown as BaseTexture)
+      s.textures.set('image', (t as BTexture).raw)
+      s.textures.set('mask', (mask as BTexture).raw)
+      s.textures.set('layer', (layered ? layer : none) as unknown as BaseTexture)
       uniform(s, 'size', [t.width, t.height])
       uniform(s, 'target', size)
-      s.material.setFloat('layered', layered ? 1 : 0)
+      s.uniforms.set('layered', layered ? 1 : 0)
       instances(s, quad, 1)
     },
     mesh(data) { return art(scene, data, texture) },
@@ -347,8 +363,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         const picture = art.pictures[run.texture]
         if (!s.key) {
           s.key = run
-          s.material.setTexture('ramps', art.ramps)
-          s.material.setTexture('picture', picture ?? none)
+          s.textures.set('ramps', art.ramps)
+          s.textures.set('picture', picture ?? none)
         }
         uniform(s, 'rows', [RAMP, art.rows])
         uniform(s, 'pictureSize', [picture?.getSize().width ?? 1, picture?.getSize().height ?? 1])
@@ -372,7 +388,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         for (let n = used.get(kind) ?? 0; n < pool.length; n++) pool[n].mesh.setEnabled(false)
         // a polygon's or an art run's, long out of view (or gone): away
         if (typeof kind !== 'string' && frames - lastUsed.get(kind)! > 600) {
-          for (const s of pool) { s.material.dispose(); s.mesh.dispose() }
+          for (const s of pool) s.mesh.dispose()
           pools.delete(kind)
         }
       }
@@ -390,6 +406,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       if (changed && scene._activeMeshesFrozen) scene.unfreezeActiveMeshes()
       else if (!changed && !scene._activeMeshesFrozen) scene.freezeActiveMeshes()
       clearLayer.disabled = shapes.disabled = !lists.shapes.length // (no generated ground)
+      clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
       glowing?.(lists.front)
       scene.render()
     },

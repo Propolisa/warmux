@@ -454,3 +454,6 @@ msgstr "این دستگاه نمی‌تواند این نقشه را سه‌بع
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — به نمایش سه‌بعدی نیاز دارد: در %s ← %s، «%s» را تیک بزنید و «%s» را بالاتر از «%s» بگذارید (با مرورگری که WebGL 2 دارد)."
+
+msgid "Keep the screen awake?"
+msgstr "صفحه روشن بماند؟"

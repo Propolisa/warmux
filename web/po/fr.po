@@ -454,3 +454,6 @@ msgstr "Cet appareil ne peut pas dessiner cette carte en 3D : elle est jouée à
 
 msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
 msgstr "%s — demande le rendu 3D : dans %s → %s, cochez « %s » et réglez « %s » au-dessus de « %s » (avec un navigateur qui a WebGL 2)."
+
+msgid "Keep the screen awake?"
+msgstr "Garder l’écran allumé ?"

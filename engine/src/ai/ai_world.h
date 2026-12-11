@@ -114,8 +114,8 @@ struct ToolSpec {
   Shape shape;
   float timeout = 0;       // fuse in seconds (0: explodes on contact)
   bool timer_settable = false;
-  float range = 0;         // melee reach (px)
-  float strength = 0;      // melee push (force units, divided by the victim's mass)
+  float range = 0;         // melee reach, rope length (px)
+  float strength = 0;      // melee push (force units, divided by the victim's mass), rope's swing push
   int damage = 0;          // per bullet / hit
 };
 
