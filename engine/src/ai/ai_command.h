@@ -210,7 +210,8 @@ public:
   bool Stalled(uint now, float distance);
 };
 
-// Walks until x is reached, or the walk stalls (a wall, a fighter, anything).
+// Walks until x is reached, or the walk stalls (a wall, a fighter, anything),
+// steering any parachute drop on the way over x.
 class WalkToCommand : public AICommand
 {
   const float target_x;

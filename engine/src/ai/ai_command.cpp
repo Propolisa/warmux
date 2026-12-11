@@ -334,6 +334,18 @@ bool WalkToCommand::Execute()
     StartMovingCommand(direction, false).Execute();
     started = true;
   }
+  // Off an edge under the parachute: steered over x until it lands, against the
+  // wind (the side force stays as the last key held set it: Parachute::Refresh).
+  if (ActiveCharacter().FootsInVacuum() && ActiveTeam().GetWeapon().GetType() == Weapon::WEAPON_PARACHUTE) {
+    LRDirection want = target_x > x ? DIRECTION_RIGHT : DIRECTION_LEFT;
+    if (want != direction) {
+      StopMovingCommand(direction, false).Execute();
+      StartMovingCommand(want, false).Execute();
+      direction = want;
+    }
+    progress = Progress(); // walking on from where it lands
+    return false;
+  }
   bool there = (direction == DIRECTION_RIGHT) ? x >= target_x - 2 : x <= target_x + 2;
   bool stuck = progress.Stalled(now, std::fabs(target_x - x));
   if (!there && !stuck)
@@ -389,9 +401,10 @@ const PhysicalObj* ShotWatch::Find()
 {
   const Weapon* weapon = &ActiveTeam().GetWeapon();
   const PhysicalObj* shot = NULL;
+  bool swims = weapon->GetType() == Weapon::WEAPON_SUPERTUX; // drowned, a tux swims on
   FOR_EACH_OBJECT(it) {
     const WeaponProjectile* p = dynamic_cast<const WeaponProjectile*>(*it);
-    if (p && !p->IsDead() && p->launcher == weapon)
+    if (p && p->launcher == weapon && (!p->IsDead() || (swims && p->IsDrowned())))
       shot = p;
   }
   if (shot)

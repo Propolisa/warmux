@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The players of a network match, from a button under the pause button: the
-// game goes on meanwhile. A thumb starts a vote to kick one out (VotePrompt).
+// game goes on meanwhile. A worded thumb starts a vote to kick one out
+// (VotePrompt; a bare thumb read as a verdict on the AI playing for them).
 import { computed, ref } from 'vue'
 import VoteIcon from './VoteIcon.vue'
 import { command, me, players } from '../engine/session'
@@ -20,16 +21,14 @@ function kick(id: number) {
 </script>
 
 <template>
-  <button type="button" class="players-btn" data-label-avoid :aria-label="t('Players')" :title="t('Players')" :aria-expanded="open" @click="play('clic'); open = !open">
-    <VoteIcon />
-  </button>
+  <button type="button" class="players-btn" data-label-avoid :aria-expanded="open" @click="play('clic'); open = !open">{{ t('Players') }}</button>
   <div v-if="open" class="players wx-box" role="dialog" :aria-label="t('Players')" @keydown.esc.stop.prevent="open = false">
     <p class="title">{{ t('Players') }}</p>
     <ul>
       <li v-for="p in others" :key="p.id">
         <img v-for="id in p.teams" :key="id" :src="flag(id)" alt="" />
         <span class="bold">{{ p.name }}</span>
-        <button type="button" class="kick" :disabled="!!vote.current" :aria-label="t('Vote to kick %s', p.name)" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /></button>
+        <button type="button" class="kick" :disabled="!!vote.current" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /><span>{{ t('Kick %s?', p.name) }}</span></button>
       </li>
     </ul>
     <button type="button" class="close" data-pad-back :aria-label="t('Close')" @click="open = false">×</button>
@@ -39,10 +38,11 @@ function kick(id: number) {
 <style scoped>
 .players-btn {
   position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 16px + max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
-  width: max(36px, var(--hit)); height: max(36px, var(--hit)); padding: 4px; border: var(--border) solid var(--c-box-border); background: var(--c-box);
+  min-height: max(36px, var(--hit)); padding: 0 var(--gap); border: var(--border) solid var(--c-box-border); background: var(--c-box);
+  color: var(--c-text); font: inherit; font-weight: var(--bold);
 }
 .players {
-  position: fixed; z-index: calc(var(--z-touch) + 1); top: calc(var(--safe-t) + 16px + max(36px, var(--hit))); left: calc(var(--safe-l) + 16px + max(36px, var(--hit)));
+  position: fixed; z-index: calc(var(--z-touch) + 1); top: calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
   min-width: 14rem; max-width: min(90vw, 24rem); max-height: calc(100% - 100px); overflow: auto; display: grid; gap: var(--margin);
 }
 .title { margin: 0; font-size: var(--f-medium); color: var(--c-title); }
@@ -50,8 +50,11 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 li { display: flex; align-items: center; gap: var(--margin); }
 li img { width: calc(22 * var(--px)); height: calc(22 * var(--px)); object-fit: contain; }
 li .bold { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kick { flex: none; padding: 0; border: 0; background: none; width: max(var(--hit), 32px); height: max(var(--hit), 32px); }
-.kick svg { width: 75%; }
+.kick {
+  flex: none; display: flex; align-items: center; gap: calc(var(--gap) / 2); min-height: var(--hit); padding: 0 var(--gap) 0 0;
+  border: 1px solid var(--c-text-light); background: none; color: inherit; font: inherit;
+}
+.kick svg { width: calc(30 * var(--px)); }
 .kick:hover:not(:disabled), .kick:focus-visible { scale: 1.12; outline: none; }
 .kick:disabled { opacity: 0.35; }
 .close { position: absolute; top: 0; right: 0; min-width: var(--hit); min-height: var(--hit); border: 0; background: none; font-weight: var(--bold); color: var(--c-text-light); }

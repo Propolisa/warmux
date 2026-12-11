@@ -60,13 +60,13 @@ void main() { gl_FragColor = look(sharp() * color); }` },
   ground: { vertex: glslQuadVertex, fragment: `precision highp float;
 ${glslSharp}
 uniform sampler2D mask, layer;
-uniform vec2 target;
+uniform vec4 layerAt;
 uniform float layered;
 float edge(float v) { return clamp((v - 0.5) / max(fwidth(v), 1e-4) + 0.5, 0.0, 1.0); }
 vec4 at(vec2 d) { return texture2D(mask, (texel + d) / size); }
 void main() {
   vec4 c = sharp();
-  if (layered > 0.5) c += texture2D(layer, gl_FragCoord.xy / target) * (1.0 - c.a);
+  if (layered > 0.5) c += texture2D(layer, (gl_FragCoord.xy + layerAt.xy) / layerAt.zw) * (1.0 - c.a);
   vec3 m = at(vec2(0.0)).rgb;
   float empty = min(min(at(vec2(-0.5, -0.5)).b, at(vec2(0.5, -0.5)).b), min(at(vec2(-0.5, 0.5)).b, at(vec2(0.5, 0.5)).b));
   float halved = m.g * 255.0 / 32.0, times = 0.0;
@@ -189,7 +189,7 @@ var maskSampler: sampler;
 var mask: texture_2d<f32>;
 var layerSampler: sampler;
 var layer: texture_2d<f32>;
-uniform target: vec2f;
+uniform layerAt: vec4f;
 uniform layered: f32;
 fn edge(v: f32, width: f32) -> f32 { return clamp((v - 0.5) / max(width, 1e-4) + 0.5, 0.0, 1.0); }
 fn at(texel: vec2f) -> vec4f { return textureSampleLevel(mask, maskSampler, texel / uniforms.size, 0.0); }
@@ -200,7 +200,7 @@ fn at(texel: vec2f) -> vec4f { return textureSampleLevel(mask, maskSampler, texe
   let halved = m.g * 255.0 / 32.0;
   let w = fwidth(halved);
   let dug = edge(m.r, fwidth(m.r));
-  let under = textureSampleLevel(layer, layerSampler, fragmentInputs.position.xy / uniforms.target, 0.0);
+  let under = textureSampleLevel(layer, layerSampler, (fragmentInputs.position.xy + uniforms.layerAt.xy) / uniforms.layerAt.zw, 0.0);
   if (uniforms.layered > 0.5) { c += under * (1.0 - c.a); }
   let empty = min(min(at(texel + vec2f(-0.5, -0.5)).b, at(texel + vec2f(0.5, -0.5)).b), min(at(texel + vec2f(-0.5, 0.5)).b, at(texel + vec2f(0.5, 0.5)).b));
   var times = 0.0;

@@ -142,6 +142,31 @@ bool TeleportSpot(const World& world, const Fighter& f, Vec* spot)
   return false;
 }
 
+// A step to `from` with the parachute taken (Parachute::Refresh): off an edge, it
+// drops until falling fast enough to open it, stops, then sinks, blown by the wind
+// and pushed over x by the keys (WalkToCommand) until it lands.
+static bool Parachuted(const World& world, const Fighter& f, Vec from, float x, Vec* out)
+{
+  const ToolSpec& chute = world.tools[PARACHUTE];
+  const Ballistics& b = world.fighter_body;
+  const float g = world.gravity * b.gravity_factor, k = kAirResistance * chute.body.air_resist, dt = 0.02f;
+  Vec pos(from.x, from.y + world.safe_fall * world.safe_fall / (2 * g) * kPixelPerMeter), v;
+  if (StandAt(world, from.x, from.y, f.h, out, world.height) && out->y <= pos.y)
+    return true; // down before it opens, unhurt
+  for (float t = 0; t < world.MoveMs() / 1000.f; t += dt) {
+    float side = x > pos.x ? chute.strength : -chute.strength;
+    v.x += (world.wind * chute.body.wind_factor + side - k * v.x) / b.mass * dt;
+    v.y += (g * b.mass - k * v.y) / b.mass * dt;
+    Vec next = pos + v * (dt * kPixelPerMeter);
+    if (world.Outside(next) || world.InWater(next))
+      return false;
+    if (!world.Fits(next, 10, f.h - 4))
+      return StandAt(world, pos.x, pos.y, f.h, out, world.height);
+    pos = next;
+  }
+  return false;
+}
+
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop, bool parachute)
 {
   const float kClimb = 30; // the game's MAX_CLIMBING_HEIGHT: a step it walks up
@@ -153,7 +178,7 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
     float nx = pos.x + 4 * dir;
     // Down a slope too steep to find ground under the middle: as the game does, the
     // box steps on in the air and drops until it rests.
-    bool stands = StandAt(world, nx, pos.y, f.h, &next, parachute ? world.height : 120);
+    bool stands = parachute ? Parachuted(world, f, Vec(nx, pos.y), x, &next) : StandAt(world, nx, pos.y, f.h, &next, 120);
     if (!stands && world.Fits(Vec(nx, pos.y), 10, f.h - 4)) {
       next = Vec(nx, pos.y);
       while (next.y - pos.y < 40 && world.Fits(next + Vec(0, 2), 10, f.h - 4))
@@ -161,11 +186,14 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
       stands = next.y - pos.y < 40 && !world.InWater(next);
     }
     // Blocked: how far it got.
-    bool body = false; // characters do not walk through each other
+    bool body = false; // characters do not walk through each other, nor through barrels
     float bx = dir > 0 ? std::min(nx, x) : std::max(nx, x);
     for (const Fighter& c : world.fighters)
       body = body || (c.alive && !(c.who == f.who) && std::fabs(c.pos.x - bx) < (c.w + f.w) / 2 &&
                       std::fabs(c.pos.y - pos.y) < f.h && std::fabs(c.pos.x - bx) < std::fabs(c.pos.x - pos.x));
+    for (const Thing& t : world.things)
+      body = body || (t.kind == Thing::BARREL && bx + f.w / 2 > t.pos.x + t.lo.x && bx - f.w / 2 < t.pos.x + t.hi.x &&
+                      std::fabs(t.pos.y - pos.y) < f.h && std::fabs(t.pos.x - bx) < std::fabs(t.pos.x - pos.x));
     if (body || !stands || next.y < pos.y - kClimb) { // no ground, a step too high (a wall), someone
       *end = pos;
       *drop = worst;
@@ -1677,7 +1705,7 @@ void Planner::Setups(int who)
       p.utility = advance;
       p.tactic = "advance";
       p.ends_turn = false;
-      if (drop > 60) { p.tool = PARACHUTE; p.Select(PARACHUTE); }
+      if (drop > 60) { p.tool = PARACHUTE; p.Select(PARACHUTE); p.impact = end; } // where it lands (the log checks it)
       p.Walk(end.x);
       Consider(p);
       found = true;
@@ -1687,13 +1715,13 @@ void Planner::Setups(int who)
       float before = std::fabs(e.pos.x - from.x);
       static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
       // No jump gets on: low gravity (LowGrav::p_Shoot, the jumper's alone) carries
-      // one further.
-      static const float kLowGravity = 0.4f;
-      std::vector<float> gravities(1, 1.f);
-      if (Usable(LOWGRAV))
+      // one further. Lit already (earlier this turn), every jump has it.
+      std::vector<float> gravities(1, 0.f); // as it is
+      bool lit = me.gravity < world.fighter_body.gravity_factor;
+      if (Usable(LOWGRAV) && !lit)
         gravities.push_back(kLowGravity);
       for (float gravity : gravities)
-      for (int j = 0; j < 3 && !(gravity < 1 && found); j++)
+      for (int j = 0; j < 3 && !(gravity > 0 && found); j++)
         for (bool right : { true, false }) {
           const World::JumpSpec& js = world.jumps[j];
           Flight f = Knock(world, who, from, LaunchSpeed(WorldAngle(right, js.angle), js.strength), work, gravity);
@@ -1706,7 +1734,7 @@ void Planner::Setups(int who)
           Plan p;
           p.actor = who; p.victim = goal;
           p.utility = advance - 0.5f + 0.005f * gain;
-          p.tactic = gravity < 1 ? "hop-lowgrav" : "hop";
+          p.tactic = gravity > 0 || lit ? "hop-lowgrav" : "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
           // From the end of a walk: walk there first (no worse off there either),
@@ -1716,7 +1744,7 @@ void Planner::Setups(int who)
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;
           else {
-            if (gravity < 1) { p.tool = LOWGRAV; p.Select(LOWGRAV).Fire(0); }
+            if (gravity > 0) { p.tool = LOWGRAV; p.Select(LOWGRAV).Fire(0); }
             p.Face(right).Jump(kJumps[j]);
           }
           Consider(p);
@@ -1944,12 +1972,14 @@ void Planner::Retreat(Plan& plan)
       float c = cost(end, drop, std::fabs(end.x - me.pos.x));
       if (c < best) best = c, to = end, jump = -1;
     }
-  // A jump from where it stands (the engine's own, unhurt).
+  // A jump from where it stands (the engine's own, unhurt), any low gravity gone
+  // with the weapon taken.
+  float gravity = plan.tool == LOWGRAV ? 0 : world.fighter_body.gravity_factor;
   static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
   for (int j = 0; j < 3; j++)
     for (bool right : { true, false }) {
       const World::JumpSpec& js = world.jumps[j];
-      Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch);
+      Flight f = Knock(world, plan.actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch, gravity);
       if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || f.pos.y > world.water_y - 40 ||
           f.time * 1000 > world.after_fire_ms)
         continue;

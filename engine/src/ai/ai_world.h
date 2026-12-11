@@ -28,6 +28,7 @@
 namespace ai {
 
 const float kPixelPerMeter = 40.f;
+const float kAirResistance = 40.f; // AIR_RESISTANCE_FACTOR
 
 struct Vec {
   float x = 0, y = 0;
@@ -54,6 +55,9 @@ enum Tool {
   CONSTRUCT, SNIPE_RIFLE, RAIL_GUN, BLOWTORCH, SYRINGE,
   TOOL_COUNT, NO_TOOL = -1
 };
+
+// The gravity factor low gravity lights (LOW_GRAVITY_FACTOR), until another weapon is taken.
+const float kLowGravity = 0.4f;
 
 // Weapons that hurt (the rest move, build, dig or wait).
 inline bool IsAttack(Tool t)
@@ -139,6 +143,7 @@ struct Fighter {
   bool alive = false;
   bool active = false;
   int poisoned = 0;        // damage per turn from disease
+  float gravity = 1;       // its gravity factor now (low gravity lit: less)
   Traits traits = Traits();
   // Where its hand (weapons, melee swings) is from its centre, facing right and left.
   Vec hand_right{6, -4}, hand_left{-6, -4};

@@ -168,12 +168,9 @@ void NetworkMenu::WebCommand(const std::string& json)
   }
 }
 
-// {master, server, waiting (validated, waits for the master), mode, rules (its
-// values and weapons, as wx_game_mode), room {wait, timeout} (network/away.h), maxTeams (per player),
-// teams: [{id, name, player, group, characters, ai, local}],
-// choices: team ids one may pick, map, maps: ids the master may pick,
-// players: [{id, name, ready, master, me, teams: [ids]}], chat: [{text, color}]}
-void NetworkMenu::WebReport()
+// The players: [{id, name, ready, master, me, teams: [ids]}] (in the lobby,
+// and in a match, whose players change as they leave and come back).
+std::string web::PlayersJson()
 {
   Network* net = Network::GetInstance();
   bool master = net->IsGameMaster();
@@ -201,6 +198,18 @@ void NetworkMenu::WebReport()
           + ",\"teams\":[" + teams + "]}";
   }
   net->UnlockRemoteHosts();
+  return "[" + list + "]";
+}
+
+// {master, server, waiting (validated, waits for the master), mode, rules (its
+// values and weapons, as wx_game_mode), room {wait, timeout} (network/away.h), maxTeams (per player),
+// teams: [{id, name, player, group, characters, ai, local}],
+// choices: team ids one may pick, map, maps: ids the master may pick,
+// players (web::PlayersJson), chat: [{text, color}]}
+void NetworkMenu::WebReport()
+{
+  Network* net = Network::GetInstance();
+  bool master = net->IsGameMaster();
 
   std::string lines;
   for (const std::string& line : chat) lines += (lines.empty() ? "" : ",") + line;
@@ -215,5 +224,5 @@ void NetworkMenu::WebReport()
                    + ",\"teams\":" + team_box->WebTeams() + ",\"choices\":" + team_box->WebChoices()
                    + ",\"map\":" + web::JsonQuote(maps->IsRandom() ? "random" : maps->ActiveMap()->GetRawName())
                    + ",\"maps\":" + map_box->WebMaps()
-                   + ",\"players\":[" + list + "],\"chat\":[" + lines + "]}");
+                   + ",\"players\":" + web::PlayersJson() + ",\"chat\":[" + lines + "]}");
 }
