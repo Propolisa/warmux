@@ -1765,13 +1765,17 @@ void Planner::Setups(int who)
     if (o.alive && world.Enemies(me, o) && o.pos.Dist(me.pos) < 500 && world.ClearLine(o.pos, me.pos))
       exposed = true;
   if (exposed && Usable(CONSTRUCT)) {
-    Vec at = me.pos + Vec(e.pos.x > me.pos.x ? 40.f : -40.f, -10.f);
-    if (world.Fits(at, 8, 60)) {
+    // Upright beside us, standing on the ground there.
+    float x = me.pos.x + (e.pos.x > me.pos.x ? 1 : -1) * (me.w / 2 + kGirderH / 2 + 6);
+    Vec at(x, world.GroundBelow(Vec(x, me.pos.y - me.h / 2)) - kGirderW / 2 - 2);
+    for (int lift = 0; lift < 3 && !GirderRoom(world, at, kGirderH, kGirderW); lift++)
+      at.y -= 8; // over a slope: a little higher
+    if (at.y < me.pos.y + me.h && GirderRoom(world, at, kGirderH, kGirderW)) {
       Plan p;
       p.actor = who; p.tool = CONSTRUCT;
       p.utility = 2 + 6 * me.traits[CAUTION] - AmmoCost(CONSTRUCT);
       p.tactic = "girder-cover";
-      p.Select(CONSTRUCT).GirderAngle(kPi / 2).Click(at);
+      p.Select(CONSTRUCT).GirderAngle(kPi / 2 + 0.01f).Click(at); // the game floors the angle to its twelve turns
       Consider(p);
     }
   }

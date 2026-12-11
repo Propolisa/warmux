@@ -232,12 +232,12 @@ function ramps(paint: Float32Array, paints: number, stops: { offset: number; rgb
 // The pictures in one texture (each with a border of its edge's pixels, for
 // filtering), their vertices told where: texture and focal point (unused by
 // a picture) become x; y, width, height in it. Packed tallest first in rows,
-// of the width (from the widest picture's, or the square's of their area) least in all.
+// of the width (a few, from the widest picture's and their area's square's) least in all.
 const BORDER = 4
 function atlas(pictures: { width: number; height: number; pixels: Uint8Array }[], vertices: Float32Array) {
   if (!pictures.length) return null
   const boxes = pictures.map(({ width, height }) => [width + 2 * BORDER, height + 2 * BORDER])
-  const widest = Math.max(...boxes.map(([w]) => w), Math.ceil(Math.sqrt(boxes.reduce((a, [w, h]) => a + w * h, 0))))
+  const widest = Math.max(...boxes.map(([w]) => w)), square = Math.sqrt(boxes.reduce((a, [w, h]) => a + w * h, 0))
   const order = boxes.map((_, k) => k).sort((a, b) => boxes[b][1] - boxes[a][1])
   const pack = (stride: number) => {
     const places: [number, number][] = []
@@ -249,7 +249,7 @@ function atlas(pictures: { width: number; height: number; pixels: Uint8Array }[]
     }
     return { stride, rows: y + shelf, places }
   }
-  const { stride, rows, places } = [1, 1.25, 1.5, 2].map((f) => pack(Math.ceil(widest * f)))
+  const { stride, rows, places } = [1, 1.25, 1.5, 2].flatMap((f) => [widest, square].map((w) => pack(Math.max(widest, Math.ceil(w * f)))))
     .reduce((a, b) => (b.stride * b.rows < a.stride * a.rows ? b : a))
   const pixels = new Uint8Array(stride * rows * 4), words = new Uint32Array(pixels.buffer)
   pictures.forEach(({ width, height, pixels: own }, k) => {

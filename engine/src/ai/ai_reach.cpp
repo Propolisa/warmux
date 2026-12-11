@@ -119,20 +119,30 @@ static bool Tunnel(const World& world, const Fighter& me, Vec stop, float dir, V
 
 // A girder laid flat beyond the edge at `stop` (its centre kGirderAt ahead, its top
 // at the feet, at *girder): where a walk over it gets to, past its far end.
-static const float kGirderW = 125, kGirderH = 37; // the construct sprite (all of it solid)
+const float kGirderW = 126, kGirderH = 38; // the construct sprite's box as the game measures it (all solid)
+bool GirderRoom(const World& world, Vec c, float w, float h)
+{
+  for (float x = -w / 2; x <= w / 2; x += 4)
+    for (float y = -h / 2; y <= h / 2; y += 4)
+      if (!world.Free(c + Vec(x, y)))
+        return false;
+  for (const Fighter& f : world.fighters)
+    if (f.alive && std::fabs(f.pos.x - c.x) < (w + f.w) / 2 && std::fabs(f.pos.y - c.y) < (h + f.h) / 2)
+      return false;
+  for (const Thing& t : world.things) // crates, barrels, mines: any object refuses it
+    if (t.pos.x + t.hi.x > c.x - w / 2 && t.pos.x + t.lo.x < c.x + w / 2 && t.pos.y + t.hi.y > c.y - h / 2 &&
+        t.pos.y + t.lo.y < c.y + h / 2)
+      return false;
+  return true;
+}
 static const float kGirderAt = 82;                // its centre ahead of a stop: a 20 px gap, the feet's
 static bool Bridge(const World& world, const Fighter& me, Vec stop, float dir, Vec* girder, Vec* out, Work& work)
 {
   Vec& c = *girder;
   c = stop + Vec(dir * kGirderAt, me.h / 2 + 1 + kGirderH / 2);
   // The game lays it only in the open (its box clear of ground and characters).
-  for (float x = -kGirderW / 2; x <= kGirderW / 2; x += 4)
-    for (float y = -kGirderH / 2; y <= kGirderH / 2; y += 4)
-      if (!world.Free(c + Vec(x, y)))
-        return false;
-  for (const Fighter& f : world.fighters)
-    if (f.alive && std::fabs(f.pos.x - c.x) < (kGirderW + f.w) / 2 && std::fabs(f.pos.y - c.y) < (kGirderH + f.h) / 2)
-      return false;
+  if (!GirderRoom(world, c, kGirderW, kGirderH))
+    return false;
   work.Spend(200);
   Overlay laid(world.terrain);
   laid.slabs.push_back({ c - Vec(dir * (kGirderW - kGirderH) / 2, 0), c + Vec(dir * (kGirderW - kGirderH) / 2, 0), kGirderH / 2 });
