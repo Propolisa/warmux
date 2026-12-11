@@ -19,7 +19,9 @@
  * Sky: background of the map
  *****************************************************************************/
 
+#include <algorithm>
 #include <climits>
+#include <cmath>
 #include "web/scene.h"
 #include "include/app.h"
 #include "graphic/surface.h"
@@ -67,38 +69,74 @@ void Sky::Draw(bool redraw_all)
 
 void Sky::RedrawParticleList(const std::list<Rectanglei>& list) const
 {
-  std::vector<Point2i> sky_pos;
+  std::vector<float> scale;
+  std::vector<Vector2<double> > sky_pos;
 
-  for (uint layer = 0; layer < images.size(); ++layer)
-    sky_pos.push_back(GetSkyPos(layer));
+  for (uint layer = 0; layer < images.size(); ++layer) {
+    scale.push_back(GetSkyScale(layer));
+    sky_pos.push_back(GetSkyPos(layer, scale.back()));
+  }
 
   for (std::list<Rectanglei>::const_iterator it = list.begin() ; it != list.end(); ++it)
-    RedrawParticle(*it, sky_pos);
+    RedrawParticle(*it, scale, sky_pos);
 }
 
-// The sky is far away: the camera's zoom does not scale it, its pixels are
-// the frame's (and it covers the frame at any zoom).
-void Sky::RedrawParticle(const Rectanglei& particle, const std::vector<Point2i>& sky_pos) const
+// Each frame pixel shows 1 / scale of a layer's pixels, from the layer's
+// position (GetSkyPos), whatever the camera's zoom does to the world.
+void Sky::RedrawParticle(const Rectanglei& particle, const std::vector<float>& scale,
+                         const std::vector<Vector2<double> >& sky_pos) const
 {
   const Camera* camera = Camera::GetConstInstance();
   Rectanglei view(particle.GetPosition() - camera->GetPosition(), particle.GetSize());
   Rectanglei frame = camera->ViewToFrame(view);
 
-  for (uint layer = 0; layer < images.size(); ++layer)
-    GetMainWindow().BlitStretched(*(images[layer]), Rectanglei(frame.GetPosition() + sky_pos[layer], frame.GetSize()), view);
+  for (uint layer = 0; layer < images.size(); ++layer) {
+    Point2i from(floor(sky_pos[layer].x + frame.GetPositionX() / scale[layer]),
+                 floor(sky_pos[layer].y + frame.GetPositionY() / scale[layer]));
+    Point2i to(floor(sky_pos[layer].x + (frame.GetPositionX() + frame.GetSizeX()) / scale[layer]),
+               floor(sky_pos[layer].y + (frame.GetPositionY() + frame.GetSizeY()) / scale[layer]));
+    // as Camera::ViewToFrame, so that touching particles touch; at least a pixel
+    GetMainWindow().BlitStretched(*(images[layer]), Rectanglei(from, (to - from).max(Point2i(1, 1))), view);
+  }
 }
 
-Point2i Sky::GetSkyPos(uint layer) const
+// The layers stand between infinity and the ground, layer i of n at nearness
+// i / n (layer 0, the farthest, at infinity). As if the camera's zoom z moved
+// it toward the ground, a layer's pixels per frame pixel blend the ground's
+// (1 / z) and infinity's (1): the farthest keeps the frame's pixels, the
+// nearer scale more, toward the ground's z. Never smaller than the frame.
+float Sky::GetSkyScale(uint layer) const
+{
+  float z = Camera::GetConstInstance()->GetZoom();
+  float nearness = float(layer) / images.size();
+  float scale = 1 + nearness * (z - 1) / (z - nearness * (z - 1)); // z / (nearness + (1 - nearness) z), 1 at z = 1
+  Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
+  float cover = std::max(frame.x / float(image.x), frame.y / float(image.y));
+  return std::max(scale, std::min(cover, 1.0f));
+}
+
+// Where the frame's top left is in the layer's image, at that scale. At zoom
+// 1, as far across its image as the camera is across the world (rest * pos /
+// room; half way on an axis where the frame is wider than the world). At any
+// zoom the layer keeps that speed in its own pixels, about the frame's
+// centre: it moves on screen by its scale, the ground by the zoom, so the
+// nearer a layer, the closer to the ground's motion. It stops at its edges.
+Vector2<double> Sky::GetSkyPos(uint layer, float scale) const
 {
   ASSERT(layer < images.size());
 
-  // As far across the sky as the camera is across the world (half way on an
-  // axis where the view is wider than the world)
   const Camera* camera = Camera::GetConstInstance();
-  Point2i room = GetWorld().GetSize() - camera->GetSize();
-  Point2i pos  = camera->GetPosition();
-  Point2i rest = images[layer]->GetSize() - GetMainWindow().GetSize();
+  Point2i world = GetWorld().GetSize(), pos = camera->GetPosition(), view = camera->GetSize();
+  Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
+  auto axis = [scale](int world, int pos, int view, int frame, int image) {
+    double seen = frame / scale; // the layer's pixels across the frame
+    double at = world > frame
+      ? double(image - frame) * (2 * pos + view - frame) / (2 * (world - frame)) // pos at zoom 1, same centre
+      : (image - frame) / 2.0;
+    at += (frame - seen) / 2;
+    return image >= seen ? std::max(0.0, std::min(at, image - seen)) : (image - seen) / 2;
+  };
 
-  return Point2i(room.x > 0 ? rest.x * pos.x / room.x : rest.x / 2,
-                 room.y > 0 ? rest.y * pos.y / room.y : rest.y / 2);
+  return Vector2<double>(axis(world.x, pos.x, view.x, frame.x, image.x),
+                         axis(world.y, pos.y, view.y, frame.y, image.y));
 }

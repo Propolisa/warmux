@@ -315,9 +315,13 @@ its water). The world is still drawn in view pixels (world pixels from the
 camera): in software the main window's blits and primitives scale them to
 frame pixels (`SDL_BlitScaled`, nearest; `Camera::ViewToFrame` keeps
 touching rectangles touching), so a frame costs its size at any zoom; the
-GPU renderer gets the zoom in the display list's `FRAME` record. The sky is
-far away: it keeps frame pixels (`Surface::BlitStretched`), its parallax
-spanning the camera's travel. `wx_command` `zoom` {zoom, x, y} keeps the
+GPU renderer gets the zoom in the display list's `FRAME` record. The sky's
+layers (`map/sky.cpp`) stand between infinity (the first, which keeps frame
+pixels) and the ground, layer i of n at nearness i / n: their scale blends
+the ground's and infinity's under the zoom (`Surface::BlitStretched`), and
+each keeps its zoom-1 scroll speed in its own pixels about the frame's
+centre, so nearer layers follow the ground more closely, stopping at their
+edges. `wx_command` `zoom` {zoom, x, y} keeps the
 world point under frame pixel (x, y) where it is (the view moves at once,
 not interpolated); `ReportFrame` sends the zoom, its range and the labels'
 zoomed frame positions (their size does not change).
