@@ -161,15 +161,16 @@ private:
   float Gauss(float sigma);
 };
 
-// Where a character standing near x would be (its centre), from a height hint.
-bool StandAt(const World& world, float x, float y_hint, float h, Vec* out);
+// Where a character standing near x would be (its centre), from a height hint,
+// on ground at most `depth` px below it.
+bool StandAt(const World& world, float x, float y_hint, float h, Vec* out, float depth = 120);
 // The highest place at x where a character of height h can stand, above the water.
 bool LandingAt(const World& world, float x, float h, Vec* out);
 // Moves a standing spot so that f's whole box fits there, as teleportation wants.
 bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
 // Can `f` walk from its place to x? Gives the place reached (as far as it got,
-// when it cannot) and the largest drop on the way.
-bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop);
+// when it cannot) and the largest drop on the way: any, under a parachute.
+bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop, bool parachute = false);
 
 // What ending up at `at` may cost `me`, in expected damage: barrels and mines
 // that may go off by it, an edge over the water or the void a blast would put

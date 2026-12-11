@@ -107,6 +107,7 @@ private:
   const World* world = nullptr;
   Vec from;
   float max_time = 0, air_speed = 0, water_speed = 0; // s; px/s
+  float clearance = 0;                 // px of air it keeps around its centre
   int cw = 0, ch = 0;
   std::vector<float> time;             // per cell: s to get there (1e9: not yet)
   std::vector<int> parent;

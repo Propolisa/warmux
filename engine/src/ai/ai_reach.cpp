@@ -189,7 +189,7 @@ void Planner::Reach(int who, int part)
         Vec end;
         float drop;
         work.Spend(60);
-        bool whole = Walkable(world, me, me.pos.x + dir * dx, &end, &drop); // else as far as it gets
+        bool whole = Walkable(world, me, me.pos.x + dir * dx, &end, &drop, Usable(PARACHUTE)); // else as far as it gets
         if (std::fabs(end.x - me.pos.x) < 20 || (!whole && std::fabs(end.x - me.pos.x) < dx - 40) || !dry(end) ||
             (drop > 60 && !Usable(PARACHUTE)))
           continue;

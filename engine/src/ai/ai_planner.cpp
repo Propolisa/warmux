@@ -104,11 +104,11 @@ Targets Assess(const World& world, const Memory& memory, int actor)
 // ---------------------------------------------------------------------------
 // Terrain helpers
 
-bool StandAt(const World& world, float x, float y_hint, float h, Vec* out)
+bool StandAt(const World& world, float x, float y_hint, float h, Vec* out, float depth)
 {
   int top = std::max(0, int(y_hint) - 40);
   int ground = -1;
-  for (int y = top; y < std::min(world.height, int(y_hint) + 120); y++) {
+  for (int y = top; y < std::min(float(world.height), y_hint + depth); y++) {
     if (float(y) >= world.water_y)
       return false;
     if (world.Solid(int(x), y) && (y == top || !world.Solid(int(x), y - 1))) { ground = y; break; }
@@ -141,7 +141,7 @@ bool TeleportSpot(const World& world, const Fighter& f, Vec* spot)
   return false;
 }
 
-bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop)
+bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop, bool parachute)
 {
   const float kClimb = 30; // the game's MAX_CLIMBING_HEIGHT: a step it walks up
   Vec pos = f.pos;
@@ -152,7 +152,7 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
     float nx = pos.x + 4 * dir;
     // Down a slope too steep to find ground under the middle: as the game does, the
     // box steps on in the air and drops until it rests.
-    bool stands = StandAt(world, nx, pos.y, f.h, &next);
+    bool stands = StandAt(world, nx, pos.y, f.h, &next, parachute ? world.height : 120);
     if (!stands && world.Fits(Vec(nx, pos.y), 10, f.h - 4)) {
       next = Vec(nx, pos.y);
       while (next.y - pos.y < 40 && world.Fits(next + Vec(0, 2), 10, f.h - 4))
@@ -1493,6 +1493,7 @@ void Planner::Setups(int who)
     return;
   const Fighter& me = world.fighters[who];
   int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
+
   if (goal < 0)
     return;
   const Fighter& e = world.fighters[goal];
@@ -1554,7 +1555,7 @@ void Planner::Setups(int who)
     float advance = 3 + 2 * me.traits[AGGRESSION] - me.traits[COWARDICE];
     // No worse off than standing here (an edge is an edge, wherever it is met).
     const float risk = Peril(world, me, me.pos) + 4;
-    bool walks = std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop);
+    bool walks = std::fabs(x - me.pos.x) > 20 && Walkable(world, me, x, &end, &drop, Usable(PARACHUTE));
     // Under the parachute taken for a big drop, it lands unhurt.
     if (walks && !(drop > 60 && !Usable(PARACHUTE)) && Peril(world, me, end) + PathPeril(world, me, end, drop > 60 ? 0 : drop) < risk) {
       Plan p;
@@ -1572,10 +1573,10 @@ void Planner::Setups(int who)
       float before = std::fabs(e.pos.x - from.x);
       static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
       // No jump gets on: low gravity (LowGrav::p_Shoot, the jumper's alone) carries
-      // one further, lit here for a jump from here.
+      // one further.
       static const float kLowGravity = 0.4f;
       std::vector<float> gravities(1, 1.f);
-      if (Usable(LOWGRAV) && from.Dist(me.pos) <= 6)
+      if (Usable(LOWGRAV))
         gravities.push_back(kLowGravity);
       for (float gravity : gravities)
       for (int j = 0; j < 3 && !(gravity < 1 && found); j++)
