@@ -50,6 +50,8 @@ public:
   void NewRequestTeamAction(const ConfigTeam & team);
 
   void ExecFrameLessActions();
+  // A game starts: frames of the last one that came after it ended go.
+  void DropFrames();
   bool ExecActionsForOneFrame();
   uint GetQueuedFrames(); // complete frames ready to run
   void AddActionsFrames(uint nb, DistantComputer* cpu);
