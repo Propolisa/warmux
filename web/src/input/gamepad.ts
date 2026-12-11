@@ -10,8 +10,9 @@
 //   Y            weapons menu;  LB / RB  previous / next weapon
 //   D-pad        up/down: the weapon's timer or angle; left/right: careful steps
 //   L3 / R3      center the camera
+//   LT (hold)    zoom out toward the whole map, by how far it is pressed; back once released
 //   Start        pause (resume in the pause menu);  View  the "more" sheet
-//   LT           to the vote to kick running, if any (VotePrompt): A votes, B back to the game
+//   LT           while a vote to kick runs (VotePrompt): to the vote, A votes, B back to the game
 // The touch controls hide while a controller is in use (pad.inUse), until the
 // screen is touched again.
 import { reactive, ref, watch } from 'vue'
@@ -22,6 +23,7 @@ import { vote } from '../engine/vote'
 import { hud } from '../hud/hud'
 import { settings, view } from '../store'
 import { coach, did, input, nextStep } from '../touch/coach'
+import { peek } from '../camera/controller'
 import { t } from '../i18n'
 
 export const pad = reactive({ inUse: false, toast: '' })
@@ -69,6 +71,7 @@ function releaseAll() {
   held.forEach((action) => key(action, false))
   held.clear()
   charging = 0
+  peek(0)
 }
 
 function toast(text: string) {
@@ -149,6 +152,7 @@ function play(gp: Gamepad, down: boolean[], pressed: (b: number) => boolean, rel
   if (pressed(BUTTON.START)) command({ type: 'pause' })
   if (pressed(BUTTON.VIEW)) moreSheet.value = true
   if (pressed(BUTTON.LT) && vote.current) vote.focused = true
+  peek(vote.current ? 0 : gp.buttons[BUTTON.LT]?.value ?? 0)
 }
 
 function poll(now: number) {

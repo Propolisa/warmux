@@ -122,10 +122,26 @@ const rates = async (prefix, level) => {
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 }
+// The zoom (map/camera.h), view only: the whole map in view, then a sweep
+// between it and the closest, a new zoom every frame (redrawn in full).
+const zoom = (z) => page.evaluate((z) => Module.ccall('wx_command', null, ['string'], [JSON.stringify({ type: 'zoom', zoom: z, x: 480, y: 270 })]), z)
+const zoomRates = async (prefix) => {
+  await zoom(0) // the least there is: the whole map
+  await rates(`${prefix}zoom_fit_`)
+  await page.screenshot({ path: `${out}/game-${prefix}zoom-fit.png` })
+  await page.evaluate(() => requestAnimationFrame(window.sweep = (t) => {
+    Module.ccall('wx_command', null, ['string'], [JSON.stringify({ type: 'zoom', zoom: 0.25 * 8 ** ((1 - Math.cos(t / 1000 * Math.PI)) / 2), x: 480, y: 270 })])
+    if (window.sweep) requestAnimationFrame(window.sweep)
+  }))
+  await rates(`${prefix}zoom_sweep_`)
+  await page.evaluate(() => { window.sweep = null })
+  await zoom(1)
+}
 if (render) {
   result.gpu = await page.evaluate(() => Module.sceneStats) // quads and draw calls of a frame
   await rates('gpu_', 'high')
   await page.screenshot({ path: `${out}/game-gpu.png` })
+  await zoomRates('gpu_')
   await page.evaluate(() => window.detachRenderer())
   await page.waitForTimeout(500)
 }
@@ -139,6 +155,7 @@ if (render) {
     result[`auto${rate > 1 ? `_cpu_x${rate}` : ''}`] = level
   })
 }
+await zoomRates('')
 await page.screenshot({ path: `${out}/game-later.png` })
 
 // Keys typed into a page's text field are the field's (SDL would prevent their

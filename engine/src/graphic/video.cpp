@@ -247,7 +247,7 @@ bool Video::SetConfig(const int width, const int height, const bool _fullscreen)
     }
   }
 
-  Camera::GetInstance()->SetSize(width, height);
+  Camera::GetInstance()->SetFrameSize(Point2i(width, height));
 
   // refresh all the map when switching to higher resolution
   if (!window_was_null)

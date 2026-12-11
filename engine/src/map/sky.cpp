@@ -56,7 +56,7 @@ void Sky::Draw(bool redraw_all)
   if (last_pos != cur_pos || redraw_all || web::Scene(GetMainWindow())) {
     last_pos = cur_pos;
     std::list<Rectanglei> screen;
-    screen.push_back(Rectanglei(cur_pos, GetMainWindow().GetSize()));
+    screen.push_back(Rectanglei(cur_pos, Camera::GetInstance()->GetSize()));
     RedrawParticleList(screen);
     return;
   }
@@ -76,24 +76,29 @@ void Sky::RedrawParticleList(const std::list<Rectanglei>& list) const
     RedrawParticle(*it, sky_pos);
 }
 
+// The sky is far away: the camera's zoom does not scale it, its pixels are
+// the frame's (and it covers the frame at any zoom).
 void Sky::RedrawParticle(const Rectanglei& particle, const std::vector<Point2i>& sky_pos) const
 {
-  Point2i tmpPos =  particle.GetPosition() - Camera::GetInstance()->GetPosition();
-  Rectanglei ds;
-  ds.SetSize(particle.GetSize());
+  const Camera* camera = Camera::GetConstInstance();
+  Rectanglei view(particle.GetPosition() - camera->GetPosition(), particle.GetSize());
+  Rectanglei frame = camera->ViewToFrame(view);
 
-  for (uint layer = 0; layer < images.size(); ++layer) {
-    ds.SetPosition(tmpPos + sky_pos[layer]);
-    GetMainWindow().Blit(*(images[layer]), ds, tmpPos);
-  }
+  for (uint layer = 0; layer < images.size(); ++layer)
+    GetMainWindow().BlitStretched(*(images[layer]), Rectanglei(frame.GetPosition() + sky_pos[layer], frame.GetSize()), view);
 }
 
 Point2i Sky::GetSkyPos(uint layer) const
 {
   ASSERT(layer < images.size());
 
-  Point2i tmp  = Camera::GetInstance()->GetPosition();
-  Point2i size = GetMainWindow().GetSize();
+  // As far across the sky as the camera is across the world (half way on an
+  // axis where the view is wider than the world)
+  const Camera* camera = Camera::GetConstInstance();
+  Point2i room = GetWorld().GetSize() - camera->GetSize();
+  Point2i pos  = camera->GetPosition();
+  Point2i rest = images[layer]->GetSize() - GetMainWindow().GetSize();
 
-  return ((images[layer]->GetSize() - size) * tmp) / (GetWorld().GetSize() - size);
+  return Point2i(room.x > 0 ? rest.x * pos.x / room.x : rest.x / 2,
+                 room.y > 0 ? rest.y * pos.y / room.y : rest.y / 2);
 }

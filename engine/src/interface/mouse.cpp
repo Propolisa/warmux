@@ -209,6 +209,12 @@ bool Mouse::LongClick()
   return Interface::GetInstance()->ActionLongClick(pos, click_pos);
 }
 
+void Mouse::CancelPress()
+{
+  EndLongClickTimer();
+  was_long_click = true; // its release is no click
+}
+
 static Uint32 HandleLongClick(Uint32 /*interval*/, void *param)
 {
   ((Mouse*)param)->SetLongClick();
@@ -240,6 +246,8 @@ bool Mouse::HandleEvent(const SDL_Event& evnt)
   }
 
   if (evnt.type==SDL_MOUSEBUTTONDOWN && evnt.button.button==BUTTON_LEFT()) {
+    if (was_long_click) // cancelled before it came (CancelPress)
+      return true;
     click_pos = pos;
     touch = evnt.button.which == SDL_TOUCH_MOUSEID;
     if (Interface::GetInstance()->ActionClickDown(pos))
@@ -344,7 +352,8 @@ Point2i Mouse::GetPosition() const
 
 Point2i Mouse::GetWorldPosition() const
 {
-  return GetPosition() + Camera::GetConstInstance()->GetPosition();
+  const Camera* camera = Camera::GetConstInstance();
+  return camera->FrameToView(GetPosition()) + camera->GetPosition();
 }
 
 MouseCursor& Mouse::GetCursor(pointer_t pointer) const

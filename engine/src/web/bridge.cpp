@@ -22,7 +22,9 @@
 #include "include/action_handler.h"
 #include "interface/interface.h"
 #include "interface/keyboard.h"
+#include "interface/mouse.h"
 #include "character/character.h"
+#include "map/camera.h"
 #include "map/map.h"
 #include "map/maps_list.h"
 #include "map/wind.h"
@@ -834,7 +836,7 @@ static void SaveCustomTeam(const char* json)
   web::SyncConfig();
 }
 
-// {type: pause|resume|quit|resize}, {type: weapon, id}, {type: key|wheel|weapons-menu|cycle-weapon|chat}
+// {type: pause|resume|quit|resize}, {type: weapon, id}, {type: zoom|cancel-press|key|wheel|weapons-menu|cycle-weapon|chat}
 // (the touch controls, below) in game;
 // {type: save-team, ...}, {type: delete-team, name} or {type: save-mode, ...} in the menus.
 EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
@@ -869,6 +871,9 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
   if (type == "quit" && !GameIsRunning()) return;
   if (!GameIsRunning()) return;
+  // The view (web/src/camera): {zoom, x, y} zooms about frame pixel x, y; a pinch takes the press over
+  if (type == "zoom") return Camera::GetInstance()->SetZoom(json_num(json, "zoom", 1), Point2f(json_num(json, "x", 0), json_num(json, "y", 0)));
+  if (type == "cancel-press") return Mouse::GetInstance()->CancelPress();
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)

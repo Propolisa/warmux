@@ -131,5 +131,8 @@ public:
   visibility_t GetVisibility() const { return visible; }
 
   void SetLongClick() { is_long_click = true; long_click_timer = 0; }
+  // The page took the current (or coming) press over, e.g. for a pinch:
+  // no long click, and its release is no click
+  void CancelPress();
 };
 #endif

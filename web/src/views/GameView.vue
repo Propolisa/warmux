@@ -18,6 +18,7 @@ import AwayBanner from '../components/AwayBanner.vue'
 import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
+import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
 import { art, catalog, go, network, replayToWatch, setup } from '../store'
@@ -31,8 +32,10 @@ const resultsTab = ref('podium')
 // A replay to watch (ReplayMenu), else a game of the setup.
 const watching = replayToWatch.value
 replayToWatch.value = undefined
+let detachZoom = () => {}
 onMounted(() => {
   canvas().focus()
+  detachZoom = attachZoom(canvas())
   startGame(watching ? { ...setup, map: watching.map, replay: watching.file, network: undefined } : { ...setup, network: network.value })
 })
 // After a replay (its end, its stop button, Quit): back to the replays;
@@ -42,6 +45,7 @@ const done = () => go(watching ? 'replay' : game.network ? 'online' : 'main')
 // Leaving the view ends the game; a network game also leaves its lobby (back
 // in it after a game's results), or gives up connecting.
 onBeforeUnmount(() => {
+  detachZoom()
   if (game.network && game.net !== 'closed') {
     game.leaving = true
     command({ type: 'lobby-leave' })

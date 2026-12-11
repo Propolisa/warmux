@@ -29,6 +29,8 @@ void SceneEnd();
 bool ScenePresented();
 // A blit of `src` (its `src_rect`, its whole surface if NULL) at `dst`, in frame pixels.
 void SceneBlit(const Surface& src, const Rectanglei* src_rect, const Point2i& dst);
+// `src_rect` of `src` stretched over `dst`.
+void SceneBlit(const Surface& src, const Rectanglei& src_rect, const Rectanglei& dst);
 // `src` drawn by an affine map from its pixels to frame pixels:
 // x' = a x + c y + tx, y' = b x + d y + ty.
 void SceneQuad(const Surface& src, const Rectanglei& src_rect, const float m[6], float alpha);
@@ -50,6 +52,7 @@ inline void SceneBegin() {}
 inline void SceneEnd() {}
 inline bool ScenePresented() { return false; }
 inline void SceneBlit(const Surface&, const Rectanglei*, const Point2i&) {}
+inline void SceneBlit(const Surface&, const Rectanglei&, const Rectanglei&) {}
 inline void SceneQuad(const Surface&, const Rectanglei&, const float[6], float) {}
 inline void SceneBox(const Rectanglei&, const Color&) {}
 inline void SceneLine(const Point2i&, const Point2i&, const Color&) {}

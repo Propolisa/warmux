@@ -27,7 +27,6 @@
 #include "game/config.h"
 #include "game/game.h"
 #include "game/game_time.h"
-#include "graphic/video.h"
 #include "include/app.h"
 #include "interface/cursor.h"
 #include "interface/interface.h"
@@ -52,6 +51,9 @@ static const Point2f MAX_CAMERA_ACCELERATION(1.5,1.5);
 #define SCROLL_KEYBOARD            20 // pixel
 #define REALTIME_FOLLOW_LIMIT      25
 
+const float Camera::MIN_ZOOM = 0.5f;
+const float Camera::MAX_ZOOM = 2.0f;
+
 Camera::Camera()
   : m_started_shaking(0)
   , m_shake_duration(0)
@@ -70,6 +72,7 @@ Camera::Camera()
   , auto_crop(true)
   , followed_object(NULL)
   , draw_from_step(0)
+  , zoom(1)
 {
   pointer_used_before_scroll = Mouse::POINTER_SELECT;
 }
@@ -81,6 +84,8 @@ void Camera::Reset()
   followed_object = NULL;
   m_begin_controlled_move_time = 0;
   m_control_mode = NO_CAMERA_CONTROL;
+  zoom = 1;
+  SetSize(frame_size);
   SetXYabs(GetWorld().GetSize() / 2);
   draw_from = position; // no interpolation from the previous game
 }
@@ -95,9 +100,43 @@ bool Camera::HasFixedY() const
   return GetWorld().GetHeight() <= GetSizeY();
 }
 
+void Camera::SetFrameSize(const Point2i& size)
+{
+  frame_size = size;
+  SetSize(ceilf(size.x / zoom), ceilf(size.y / zoom));
+}
+
+float Camera::GetMinZoom() const
+{
+  Point2i world = GetWorld().GetSize();
+  return std::min(MIN_ZOOM, std::min(frame_size.x / float(world.x), frame_size.y / float(world.y)));
+}
+
+void Camera::SetZoom(float new_zoom, const Point2f& anchor)
+{
+  Point2f world = Point2f(position.x, position.y) + anchor / zoom;
+  zoom = std::max(GetMinZoom(), std::min(new_zoom, MAX_ZOOM));
+  SetFrameSize(frame_size);
+  Point2i before = position;
+  SetXYabs(lroundf(world.x - anchor.x / zoom), lroundf(world.y - anchor.y / zoom));
+  draw_from += position - before; // the view moves at once, not over the step (render interpolation)
+  GetWorld().ToRedrawOnMap(*this); // a new frame: the software path draws all of it again
+}
+
+Point2i Camera::FrameToView(const Point2i& frame) const
+{
+  return Point2i(lroundf(frame.x / zoom), lroundf(frame.y / zoom));
+}
+
+Rectanglei Camera::ViewToFrame(const Rectanglei& view) const
+{
+  Point2i from(floorf(view.GetPositionX() * zoom), floorf(view.GetPositionY() * zoom));
+  Point2i to(floorf((view.GetPositionX() + view.GetSizeX()) * zoom), floorf((view.GetPositionY() + view.GetSizeY()) * zoom));
+  return Rectanglei(from, to - from);
+}
+
 void Camera::SetXYabs(int x, int y)
 {
-  Surface &window = GetMainWindow();
   uint step = GameTime::GetInstance()->Read();
   if (draw_from_step != step) {
     draw_from = position;
@@ -107,12 +146,12 @@ void Camera::SetXYabs(int x, int y)
   if (!HasFixedX())
     position.x = InRange_Long(x, 0, GetWorld().GetWidth() - GetSizeX());
   else
-    position.x = (GetWorld().GetWidth() - window.GetWidth())/2;
+    position.x = (GetWorld().GetWidth() - GetSizeX())/2;
 
   if (!HasFixedY())
     position.y = InRange_Long(y, 0, GetWorld().GetHeight() - GetSizeY());
   else
-    position.y = (GetWorld().GetHeight() - window.GetHeight())/2;
+    position.y = (GetWorld().GetHeight() - GetSizeY())/2;
 }
 
 void Camera::SetXY(Point2i pos)
@@ -256,8 +295,9 @@ void Camera::ScrollCamera()
   if (!Mouse::GetInstance()->HasFocus()) // The application has not the focus, don't move the camera!!
     return;
 
-  Point2i mousePos = Mouse::GetInstance()->GetPosition();
-  bool over_interface = Interface::GetInstance()->Intersect(mousePos);
+  Point2i framePos = Mouse::GetInstance()->GetPosition();
+  bool over_interface = Interface::GetInstance()->Intersect(framePos);
+  Point2i mousePos = FrameToView(framePos);
 
   if (!Config::GetInstance()->GetScrollOnBorder()) {
     /* Kinetic scrolling */
@@ -309,7 +349,7 @@ void Camera::ScrollCamera()
   } else {
 
     uint zone_size = Config::GetInstance()->GetScrollBorderSize();
-    Point2i sensitZone(zone_size, zone_size);
+    Point2i sensitZone = FrameToView(Point2i(zone_size, zone_size));
 
     /* tstVector represents the vector of how deep the cursor is in a sensit
      * zone; negative value means that the camera has to reduce its coordinates,
@@ -354,7 +394,7 @@ void Camera::HandleMouseMovement()
 {
   static Point2i first_mouse_pos(-1, -1);
   static Point2i last_mouse_pos(0, 0);
-  Point2i curr_pos = Mouse::GetInstance()->GetPosition();
+  Point2i curr_pos = FrameToView(Mouse::GetInstance()->GetPosition());
 
   //Move camera with mouse holding Ctrl key down or with middle button of mouse
   if (SDL_GetMouseState(NULL, NULL) & SDL_BUTTON(SDL_BUTTON_MIDDLE)
@@ -362,7 +402,7 @@ void Camera::HandleMouseMovement()
 
     // Begin to move the camera...
     if (Mouse::GetInstance()->GetPointer() != Mouse::POINTER_MOVE) {
-      first_mouse_pos = Mouse::GetInstance()->GetPosition();
+      first_mouse_pos = curr_pos;
       SaveMouseCursor();
       Mouse::GetInstance()->SetPointer(Mouse::POINTER_MOVE);
     }

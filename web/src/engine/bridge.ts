@@ -195,6 +195,8 @@ export type Command =
   | { type: 'pick-weapon'; id: string } | { type: 'close-weapons-menu' }
   // The minimap: centre the camera on this point (minimap pixels).
   | { type: 'minimap'; x: number; y: number }
+  // The view (camera/controller.ts): zoom about frame pixel x, y; a pinch took the touch's press over.
+  | { type: 'zoom'; zoom: number; x: number; y: number } | { type: 'cancel-press' }
   // The replay toolbar's buttons (Interface::ReplayClick); `bar` switches to the normal bar and back.
   | { type: 'replay'; action: 'play' | 'stop' | 'skip' | 'skip-long' | 'slower' | 'faster' | 'bar' }
   // The answer to the engine's question (default: its default choice).

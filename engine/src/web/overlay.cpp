@@ -173,6 +173,7 @@ void web::ReportOverlay()
 //  0 frame width, 1 height, 2 strength (0-1, -1: no bar), 3 last strength
 //  (0-1, -1: none), 4 water's top in minimap pixels (-1: none),
 //  5-8 the camera in minimap pixels (x, y, w, h), 9 characters, 10 boxes,
+//  11-13 the camera's zoom, its least and its most (map/camera.h),
 //  then per character: x, y (frame pixels, the head's centre and top),
 //  energy, lost energy, flags (1 name, 2 energy bar, 4 loss, 8 dead,
 //  16 active, 32 on the minimap), minimap x, y;
@@ -182,8 +183,10 @@ void web::ReportFrame()
   if (!Interface::GetInstance()->WebHud()) return;
   Surface& window = GetMainWindow();
   Ground& ground = GetWorld().ground;
-  const Point2i cam = Camera::GetInstance()->GetPosition();
-  frame.assign(11, -1.0f);
+  const Camera* camera = Camera::GetConstInstance();
+  const Point2i cam = camera->GetPosition();
+  const float zoom = camera->GetZoom();
+  frame.assign(14, -1.0f);
   frame[0] = window.GetWidth();
   frame[1] = window.GetHeight();
 
@@ -200,7 +203,7 @@ void web::ReportFrame()
   const Water& water = GetWorld().water;
   if (water.IsActive())
     frame[4] = ground.PreviewCoordinates(Point2i(0, GetWorld().GetSize().GetY() - water.GetSelfHeight())).GetY();
-  Point2i c0 = ground.PreviewCoordinates(cam), c1 = ground.PreviewCoordinates(cam + window.GetSize());
+  Point2i c0 = ground.PreviewCoordinates(cam), c1 = ground.PreviewCoordinates(cam + camera->GetSize());
   frame[5] = c0.x; frame[6] = c0.y; frame[7] = c1.x - c0.x; frame[8] = c1.y - c0.y;
 
   int characters = 0;
@@ -213,7 +216,7 @@ void web::ReportFrame()
       else flags |= 32;
       if (c->IsActiveCharacter()) flags |= 16;
       Point2i p = ground.PreviewCoordinates(c->GetPosition());
-      float v[] = { label[0] - cam.x, label[1] - cam.y, label[2], label[3], float(flags), float(p.x), float(p.y) };
+      float v[] = { (label[0] - cam.x) * zoom, (label[1] - cam.y) * zoom, label[2], label[3], float(flags), float(p.x), float(p.y) };
       frame.insert(frame.end(), v, v + 7);
       characters++;
     }
@@ -229,5 +232,8 @@ void web::ReportFrame()
   }
   frame[9] = characters;
   frame[10] = boxes;
+  frame[11] = zoom;
+  frame[12] = camera->GetMinZoom();
+  frame[13] = Camera::MAX_ZOOM;
   overlay_frame(frame.data(), frame.size());
 }

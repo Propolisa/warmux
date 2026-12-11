@@ -5,8 +5,8 @@
 // minimap's terrain image when the ground redraws it.
 
 /** Header fields of the frame array; see overlay.cpp for the layout. */
-export const F = { width: 0, height: 1, strength: 2, lastStrength: 3, water: 4, camX: 5, camY: 6, camW: 7, camH: 8, characters: 9, boxes: 10 } as const
-const HEADER = 11, CHARACTER = 7, BOX = 4
+export const F = { width: 0, height: 1, strength: 2, lastStrength: 3, water: 4, camX: 5, camY: 6, camW: 7, camH: 8, characters: 9, boxes: 10, zoom: 11, zoomMin: 12, zoomMax: 13 } as const
+const HEADER = 14, CHARACTER = 7, BOX = 4
 
 export interface CharacterFrame { x: number; y: number; energy: number; lost: number; flags: number; mx: number; my: number }
 export interface BoxFrame { mx: number; my: number; kind: number; frame: number }

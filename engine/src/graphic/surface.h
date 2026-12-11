@@ -124,6 +124,8 @@ public:
   int Blit(const Surface& src) { return Blit(src, NULL, NULL); };
   int Blit(const Surface& src, const Point2i& dst);
   int Blit(const Surface& src, const Rectanglei& srcRect, const Point2i &dstPoint);
+  // A part (srcRect) of src stretched over dstRect
+  int BlitStretched(const Surface& src, const Rectanglei& srcRect, const Rectanglei& dstRect);
 
   void MergeSurface(Surface &spr, const Point2i &position);
 

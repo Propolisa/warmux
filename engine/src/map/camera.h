@@ -81,13 +81,35 @@ private:
   uint draw_from_step;      // that step
   Point2i step_position;    // position at the current step, while a frame is drawn
 
+  // The view's zoom (frame pixels per world pixel): the camera is the frame's
+  // size divided by it. View only: the simulation never reads it.
+  float zoom;
+  Point2i frame_size;
+
 protected:
   friend class Singleton<Camera>;
   Camera();
 
 public:
+  // The zoom's range: from the whole map in view (or MIN_ZOOM if the map
+  // already fits at it) to MAX_ZOOM. 1 is the original's view.
+  static const float MIN_ZOOM, MAX_ZOOM;
+
   // before beginning a game
   void Reset();
+
+  // The frame's size in pixels (Video::SetConfig)
+  void SetFrameSize(const Point2i& size);
+  float GetZoom() const { return zoom; }
+  float GetMinZoom() const;
+  // Zoom (clamped to the range) keeping the world point under `anchor`
+  // (frame pixels) where it is
+  void SetZoom(float zoom, const Point2f& anchor);
+  // A point of the frame, in view pixels (world pixels from the camera's position)
+  Point2i FrameToView(const Point2i& frame) const;
+  // Where a rectangle of view pixels is drawn in the frame: rectangles that
+  // touch still touch
+  Rectanglei ViewToFrame(const Rectanglei& view) const;
 
   bool HasFixedX() const;
   bool HasFixedY() const;

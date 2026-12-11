@@ -27,6 +27,7 @@
 
 #include "graphic/surface.h"
 #include "graphic/video.h"
+#include "map/camera.h"
 #include "tool/math_tools.h"
 #include "web/bridge.h"
 #include "web/scene.h"
@@ -158,6 +159,23 @@ void Surface::SwapClipRect(Rectanglei& rect)
 }
 
 
+// The world is drawn onto the main window in view pixels (world pixels from
+// the camera), which the camera's zoom scales to frame pixels: the frame's
+// cost stays its size, whatever the zoom (map/camera.h). Natively, and out of
+// games, the zoom is 1.
+static bool Zoomed(const SDL_Surface* s)
+{
+  return s == GetMainWindow().GetSurface() && Camera::GetConstInstance()->GetZoom() != 1;
+}
+static float Zoom(const SDL_Surface* s)
+{
+  return Zoomed(s) ? Camera::GetConstInstance()->GetZoom() : 1;
+}
+static Rectanglei ToFrame(const SDL_Surface* s, const Rectanglei& view)
+{
+  return Zoomed(s) ? Camera::GetConstInstance()->ViewToFrame(view) : view;
+}
+
 int Surface::Blit(const Surface& src, SDL_Rect *srcRect, SDL_Rect *dstRect)
 {
   if (web::Scene(*this)) {
@@ -167,11 +185,25 @@ int Surface::Blit(const Surface& src, SDL_Rect *srcRect, SDL_Rect *dstRect)
     web::SceneBlit(src, srcRect ? &rect : NULL, dstRect ? Point2i(dstRect->x, dstRect->y) : Point2i());
     return 0;
   }
+  if (Zoomed(surface)) {
+    Rectanglei part = srcRect ? Rectanglei(srcRect->x, srcRect->y, srcRect->w, srcRect->h) : Rectanglei(Point2i(), src.GetSize());
+    return BlitStretched(src, part, Rectanglei(dstRect ? Point2i(dstRect->x, dstRect->y) : Point2i(), part.GetSize()));
+  }
   int ret = SDL_BlitSurface(src.surface, srcRect, surface, dstRect);
   if (ret < 0) {
     printf("Blit failed (code=%i): %s\n", ret, SDL_GetError());
   }
   return ret;
+}
+
+int Surface::BlitStretched(const Surface& src, const Rectanglei& srcRect, const Rectanglei& dstRect)
+{
+  if (web::Scene(*this)) {
+    web::SceneBlit(src, srcRect, dstRect);
+    return 0;
+  }
+  SDL_Rect part = GetSDLRect(srcRect), frame = GetSDLRect(ToFrame(surface, dstRect));
+  return SDL_BlitScaled(src.surface, &part, surface, &frame);
 }
 
 /**
@@ -354,19 +386,23 @@ Uint32 Surface::MapColor(const Color& color) const
 }
 
 // SDL2_gfx only draws through an SDL_Renderer: wrap the surface in a software
-// renderer for the duration of one primitive, honouring its clip rectangle.
+// renderer for the duration of one primitive, honouring its clip rectangle
+// and drawing in view pixels when zoomed (Zoom).
 class SurfaceRenderer
 {
   SDL_Surface *surface;
   SDL_Rect clip;
   SDL_Renderer *renderer;
 public:
-  explicit SurfaceRenderer(SDL_Surface *s) : surface(s)
+  explicit SurfaceRenderer(SDL_Surface *s, float zoom) : surface(s)
   {
     SDL_GetClipRect(surface, &clip);
     renderer = SDL_CreateSoftwareRenderer(surface);
-    SDL_RenderSetClipRect(renderer, &clip);
+    SDL_RenderSetScale(renderer, zoom, zoom);
+    SDL_Rect view = { int(clip.x / zoom), int(clip.y / zoom), int(ceilf(clip.w / zoom)), int(ceilf(clip.h / zoom)) };
+    SDL_RenderSetClipRect(renderer, &view);
   }
+  explicit SurfaceRenderer(SDL_Surface *s) : SurfaceRenderer(s, Zoom(s)) {}
   ~SurfaceRenderer()
   {
     SDL_DestroyRenderer(renderer);
@@ -384,9 +420,12 @@ int Surface::BoxColor(const Rectanglei &rect, const Color &color)
     return 0;
   }
 
-  Point2i ptBR = rect.GetBottomRightPoint();
-
-  return boxRGBA(SurfaceRenderer(surface), rect.GetPositionX(), rect.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
+  // In frame pixels, exactly where blits of the same rectangle land
+  Rectanglei r = ToFrame(surface, rect);
+  if (r.IsSizeZero())
+    return 0;
+  Point2i ptBR = r.GetBottomRightPoint();
+  return boxRGBA(SurfaceRenderer(surface, 1), r.GetPositionX(), r.GetPositionY(), ptBR.GetX(), ptBR.GetY(), color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::RectangleColor(const Rectanglei &rect, const Color &color,

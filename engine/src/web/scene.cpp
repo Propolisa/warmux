@@ -235,13 +235,19 @@ void web::SceneQuad(const Surface& src, const Rectanglei& rect, const float m[6]
 void web::SceneBlit(const Surface& src, const Rectanglei* src_rect, const Point2i& dst)
 {
   Rectanglei rect = src_rect ? *src_rect : Rectanglei(Point2i(), src.GetSize());
+  SceneBlit(src, rect, Rectanglei(dst, rect.GetSize()));
+}
+
+void web::SceneBlit(const Surface& src, const Rectanglei& rect, const Rectanglei& dst)
+{
   SDL_Surface* s = const_cast<SDL_Surface*>(src.GetSurface());
   SDL_BlendMode mode;
   Uint8 alpha = 255;
   SDL_GetSurfaceBlendMode(s, &mode);
   if (mode != SDL_BLENDMODE_NONE)
     SDL_GetSurfaceAlphaMod(s, &alpha);
-  const float m[6] = { 1, 0, 0, 1, float(dst.x), float(dst.y) };
+  const float m[6] = { dst.GetSizeX() / float(rect.GetSizeX()), 0, 0, dst.GetSizeY() / float(rect.GetSizeY()),
+                       float(dst.GetPositionX()), float(dst.GetPositionY()) };
   SceneQuad(src, rect, m, alpha / 255.0f);
 }
 

@@ -257,8 +257,8 @@ over the characters, so the canvas shows only the world. On change it sends
 characters: team, name, color); when the ground redraws its preview,
 `Module.onMinimap(w, h, rgba)`; and once per drawn frame (from `Game::Draw`)
 `Module.onFrame(Float32Array)` with what moves: the frame size, strength and
-last strength, the water line and camera in minimap pixels, then per
-character its head's frame position, energy, loss, flags and minimap
+last strength, the water line and camera in minimap pixels, the zoom and
+its range, then per character its head's frame position, energy, loss, flags and minimap
 position, then the boxes (layout in `hud/frame.ts`). The page applies frames
 to the DOM directly, without reactivity. Labels and the minimap are sized
 in frame pixels (`--fp`: CSS px per frame pixel), the rest like the HUD
@@ -299,6 +299,42 @@ integer, nearest-neighbour: crisp pixels, the world at its usual apparent
 size, the CPU cost of the frame. The "Quality" option's Low level gives the
 canvas the frame's own size instead, scaled by the browser
 (`image-rendering: pixelated`).
+
+**Zoom** (`map/camera.{h,cpp}`, `web/src/camera`). View only: the
+simulation never reads it, and each player's is their own. The camera's
+zoom (frame pixels per world pixel: 1 is the original's view, up to
+`Camera::MAX_ZOOM` 2, down to the whole map in view, or `MIN_ZOOM` 0.5 if
+it already fits) makes the camera the frame's size divided by it, so all
+that follows, scrolls or clamps the camera (auto-follow, scroll on border,
+dragging, the minimap) works in the zoomed view; where the map is smaller
+than the view, the camera centres it with the original's black margins (and
+its water). The world is still drawn in view pixels (world pixels from the
+camera): in software the main window's blits and primitives scale them to
+frame pixels (`SDL_BlitScaled`, nearest; `Camera::ViewToFrame` keeps
+touching rectangles touching), so a frame costs its size at any zoom; the
+GPU renderer gets the zoom in the display list's `FRAME` record. The sky is
+far away: it keeps frame pixels (`Surface::BlitStretched`), its parallax
+spanning the camera's travel. `wx_command` `zoom` {zoom, x, y} keeps the
+world point under frame pixel (x, y) where it is (the view moves at once,
+not interpolated); `ReportFrame` sends the zoom, its range and the labels'
+zoomed frame positions (their size does not change).
+
+The page (`camera/zoom.ts`, pure and tested; `camera/controller.ts`, the
+events) multiplies a target, clamped to the range, and eases the zoom it
+sends toward it, exponentially in log scale (`SMOOTHING_MS`): frame-rate
+independent and never past the target, so a gesture comes to rest at the
+whole map without bouncing. Gestures, each anchored where it happens: a
+two-finger pinch on the canvas (at the midpoint; once the second finger
+lands, the touches stay away from SDL and `cancel-press`, `Mouse::CancelPress`,
+makes the first finger's press no click and no long press); the mouse wheel
+(×1.25 a notch) and a trackpad's pinch (ctrl + wheel, the browser's page
+zoom prevented) at the cursor, shift + wheel being the original's wheel
+(timer, girder angle; PageUp/PageDown and the arrows too); the + and − keys,
+free in the original, at the centre; a controller's LT, held, zooms out by
+its pressure toward the whole map and back once released. The smoke
+(`zoom_fit_`, `zoom_sweep_`) measured the software renderer at 960×540
+holding 60/30/23 fps (1×/4×/6× CPU) with the whole map in view and
+60/31/21 sweeping, against 60/33/30 at zoom 1.
 
 **Touch controls** (`web/src/touch`) replace the engine's touch control
 bar on the web: HTML buttons press the engine's actions by name
