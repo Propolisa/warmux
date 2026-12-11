@@ -76,6 +76,7 @@ public:
     // bug #16834 and some others probably: set last runtime
     // to a realistic value
     obj->ResetLastRunTime();
+    obj->SkipDrawInterpolation(); // drawn where it enters the world, not moving from where it was made
     push_back(obj);
   }
 

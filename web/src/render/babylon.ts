@@ -187,11 +187,12 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       s.data = new Float32Array(Math.max(n, 64))
       s.data.set(data.subarray(0, n))
       s.mesh.thinInstanceSetBuffer('matrix', s.data, QUAD_FLOATS, false)
+      s.mesh.thinInstanceCount = count
     } else {
       s.data.set(data.subarray(0, n))
+      s.mesh.thinInstanceCount = count // (first: Babylon uploads as many instances as the count)
       s.mesh.thinInstanceBufferUpdated('matrix')
     }
-    s.mesh.thinInstanceCount = count
   }
   const quadMesh = () => { const m = new Mesh('quads', scene); unit.applyToMesh(m, true); return m }
 

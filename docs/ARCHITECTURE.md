@@ -253,8 +253,10 @@ slows down), then draws one frame and presents it: natively on vsync (or at
 While a frame is drawn (`GameTime::IsDrawing`), physical objects
 (`Physics::GetPos`) and the camera read as where they are between the
 previous and the current step; the simulation only ever sees step values
-(checked by `engine/scripts/determinism-native.sh`). Spawns and teleports call
-`SkipDrawInterpolation()`. Online spectators pause their clock whenever the
+(checked by `engine/scripts/determinism-native.sh`). Spawns, teleports and
+objects entering the world (`ObjectsList::AddObject`) call
+`SkipDrawInterpolation()`; a step's move over half the view on an axis (a
+wrap, a respawn) is drawn at its end too, never streaked across. Online spectators pause their clock whenever the
 next frame has not arrived (that delay becomes their jitter buffer) and run
 10% fast to shed it once frames stayed queued for a few seconds
 (`Game::PaceSpectator`). A spectator over a second behind (its page was
