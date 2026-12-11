@@ -294,6 +294,9 @@ msgstr "Бутни лоста нагоре или надолу, за да се �
 msgid "Refresh"
 msgstr "Обнови"
 
+msgid "Remastered?"
+msgstr "Ремастериран?"
+
 msgid "Right click"
 msgstr "Дясно щракване"
 
@@ -305,6 +308,12 @@ msgstr "Изпрати"
 
 msgid "Share"
 msgstr "Сподели"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Остро на целия екран, ръбовете не са изгладени."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Остро на целия екран, ръбовете са изгладени."
 
 msgid "Show the walkthrough in game"
 msgstr "Покажи обучението в играта"
@@ -323,9 +332,6 @@ msgstr "По-бавно"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Софтуерно, в собствената резолюция на играта, увеличено: най-лекото."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Софтуерно, остри пиксели на целия екран."
 
 msgid "Starting engine"
 msgstr "Стартиране на двигателя"
@@ -372,9 +378,6 @@ msgstr "Обучението ще се покаже в играта"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймерът или ъгълът на оръжието"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Светът, нарисуван от видеокартата: остър при всякакъв размер."
 
 msgid "They are voting on you!"
 msgstr "Гласуват за теб!"
@@ -444,3 +447,10 @@ msgstr "не е готов"
 
 msgid "ready"
 msgstr "готов"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Това устройство не може да покаже картата в 3D: тук се играе плоска."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — изисква 3D рендериране: в %s → %s отметнете „%s“ и задайте „%s“ над „%s“ (с браузър с WebGL 2)."

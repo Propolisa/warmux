@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="4450" height="2400" viewBox="0 0 4450 2400">
+<defs>
+<filter id="filter23312">
+<feGaussianBlur stdDeviation="8.1425559"/>
+</filter>
+<filter id="filter23676">
+<feGaussianBlur stdDeviation="5.3500552"/>
+</filter>
+</defs>
+<g transform="matrix(1 0 0 1 0 0)">
+<g style="display:inline">
+<rect style="opacity:1;fill:#bed6e2;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:3;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="4450" height="2400" x="4.1630188e-05" y="-2400.6953" transform="scale(1,-1)"/>
+<g style="display:inline" transform="matrix(0.9938933,0,0,-1.0068725,208.7195,2020.2308)">
+<path style="opacity:0.12000002;fill:#fff0af;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:1.0373174px;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;filter:url(#filter23312);enable-background:accumulate" d="M 1.0432815e-22,61.149403 L 2264.9365,2394.7204 L 2819.2917,2394.7204 L 1.0432815e-22,414.88076 L 1.0432815e-22,599.6658 L 3389.4855,2394.7204 L 4451.6253,2394.7204 L 4451.6253,2257.4516 L 1.0432815e-22,831.96698 L 1.0432815e-22,990.35413 L 4451.6253,1777.0104 L 4451.6253,1217.3758 L 1.0432815e-22,1148.7414 L 1.0432815e-22,1338.8059 L 4451.6253,694.6981 L 4451.6253,124.50428 L 1.0432815e-22,1528.8705 L 1.0432815e-22,1835.0857 L 3083.2703,3.0741113 L 2386.3667,3.0741113 L 1.0432815e-22,2172.9784 L 1.0432815e-22,2394.7204 L 216.46247,2394.7204 L 1921.7644,3.0741113 L 1430.7641,3.0741113 L 744.41972,2394.7204 L 1156.2264,2394.7204 L 1029.5166,3.0741113 L 601.11284,3.0741113 L 1567.2746,2394.7204 L 1964.0009,2394.7204 L 227.02162,3.0741113 L 1.0432815e-22,3.0741113 L 1.0432815e-22,61.149403 z" transform="matrix(1.0061442,0,0,-0.9931744,-210.00192,2006.4415)"/>
+<g style="filter:url(#filter23676)" transform="matrix(1.245072,0,0,-1.245072,438.61954,1234.695)">
+<path d="m 468,320 c 0,57.43761 -46.56239,104 -104,104 -57.43761,0 -104,-46.56239 -104,-104 0,-57.43761 46.56239,-104 104,-104 57.43761,0 104,46.56239 104,104 z" style="opacity:1;fill:#ffe680;fill-opacity:1;fill-rule:evenodd;stroke:#ebbe00;stroke-width:4.81725645;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path d="m 468,320 c 0,57.43761 -46.56239,104 -104,104 -57.43761,0 -104,-46.56239 -104,-104 0,-57.43761 46.56239,-104 104,-104 57.43761,0 104,46.56239 104,104 z" style="opacity:1;fill:#ffe680;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path d="M 426.84375,237.15625 C 440.1161,254.6187 448,276.39017 448,300 C 448,357.408 401.408,404 344,404 C 320.39017,404 298.6187,396.1161 281.15625,382.84375 C 300.15602,407.84177 330.20183,424 364,424 C 421.408,424 468,377.408 468,320 C 468,286.20183 451.84177,256.15602 426.84375,237.15625 z" style="opacity:1;fill:#f8e181;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path transform="matrix(0.1868651,0,0,0.1868651,251.98113,217.20319)" d="m 468,320 c 0,57.43761 -46.56239,104 -104,104 -57.43761,0 -104,-46.56239 -104,-104 0,-57.43761 46.56239,-104 104,-104 57.43761,0 104,46.56239 104,104 z" style="opacity:1;fill:#fff0af;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:4;stroke-linecap:butt;stroke-linejoin:miter;marker:none;marker-start:none;marker-mid:none;marker-end:none;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

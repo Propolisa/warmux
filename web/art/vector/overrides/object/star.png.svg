@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<defs>
+<radialGradient id="glow" cx="8.1" cy="7.7" r="7" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fdfdfd" stop-opacity="0.96"/><stop offset="0.14" stop-color="#f5f5fc" stop-opacity="0.77"/><stop offset="0.29" stop-color="#e5e3fd" stop-opacity="0.57"/><stop offset="0.43" stop-color="#bdb4fd" stop-opacity="0.28"/><stop offset="0.57" stop-color="#b0a3fd" stop-opacity="0.2"/><stop offset="0.71" stop-color="#a796fd" stop-opacity="0.13"/><stop offset="0.86" stop-color="#9f8bfd" stop-opacity="0.06"/><stop offset="1" stop-color="#9f8bfd" stop-opacity="0"/></radialGradient>
+<radialGradient id="ray" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f4f3fd" stop-opacity="0.45"/><stop offset="1" stop-color="#d0c8fd" stop-opacity="0"/></radialGradient>
+<radialGradient id="dot" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f7f6fc" stop-opacity="0.55"/><stop offset="1" stop-color="#d6d0fd" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="8.1" cy="7.7" r="7" fill="url(#glow)"/>
+<ellipse cx="8.6" cy="7.4" rx="1.1" ry="7.6" fill="url(#ray)"/>
+<ellipse cx="8.6" cy="7.4" rx="0.7" ry="6" fill="url(#ray)"/>
+<ellipse cx="8" cy="7.9" rx="8" ry="1.1" fill="url(#ray)"/>
+<circle cx="2.6" cy="5.2" r="1.4" fill="url(#dot)"/>
+<circle cx="1.5" cy="10.9" r="1.6" fill="url(#dot)"/>
+<circle cx="12.9" cy="8.6" r="1.4" fill="url(#dot)"/>
+<circle cx="4.1" cy="12.6" r="1.1" fill="url(#dot)"/>
+<circle cx="7.6" cy="14.2" r="1.2" fill="url(#dot)"/>
+</svg>

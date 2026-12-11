@@ -2,7 +2,7 @@
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageFilter
-from .config import BLOCK, COLOUR, MAJOR, SHAPE
+from .config import BLOCK, COLOUR, FILL, FLAT, MAJOR, SHAPE, SOLID, STREAK
 from .node import node_json
 
 
@@ -38,11 +38,37 @@ def compare(orig, mine):
     return float(shape), float(colour), blocks
 
 
+def streaks(orig, mine):
+    """The number of groups of STREAK or more pixels (8-connected), inside areas flat in
+    orig (no edge within a pixel), that are off: a line across a fill (more than FLAT
+    above the error around it) or a fill lost or changed (off by more than FILL).
+    Edges may move a little, and a soft shading shift is the colour check's business."""
+    o, t = _premultiplied(orig), _premultiplied(mine)
+    lo, hi = _window(o, np.min), _window(o, np.max)
+    err = np.maximum(0, np.maximum((o + lo) / 2 - t, t - (o + hi) / 2)).max(2)
+    flat = (hi - lo).max(2) < 0.02
+    n = 0
+    for bad in (err - ndimage.median_filter(err, 9) > FLAT, err > FILL):
+        lab, k = ndimage.label(bad & flat, np.ones((3, 3)))
+        n += int((np.bincount(lab.ravel())[1:] >= STREAK).sum()) if k else 0
+    return n
+
+
 def close(orig, mine, coherent=True):
     """(ok, shape, colour, blocks); coherent: also no 2x2 block of error (at 1x,
     where a pixel is a feature; not for enlarged pictures)."""
     shape, colour, blocks = compare(orig, mine)
     return shape >= SHAPE and colour <= COLOUR and not (coherent and blocks), shape, colour, blocks
+
+
+def solid_errors(orig, mine):
+    """Pixels in solid regions of error (SOLID x SOLID or more, all off by more than
+    BLOCK): a shape lost, a band missing, a flat fill where the original ramps. Edges
+    and specks do not make one; nothing accepted excuses one."""
+    o, t = _premultiplied(orig), _premultiplied(mine)
+    lo, hi = (o + _window(o, np.min)) / 2, (o + _window(o, np.max)) / 2
+    e = np.maximum(0, np.maximum(lo - t, t - hi)).max(2) > BLOCK
+    return int(ndimage.binary_opening(e, np.ones((SOLID, SOLID))).sum())
 
 
 def major_differences(orig, mine):

@@ -294,6 +294,9 @@ msgstr "Σπρώξτε τον μοχλό πάνω ή κάτω για να σημ
 msgid "Refresh"
 msgstr "Ανανέωση"
 
+msgid "Remastered?"
+msgstr "Αναβαθμισμένα γραφικά;"
+
 msgid "Right click"
 msgstr "Δεξί κλικ"
 
@@ -305,6 +308,12 @@ msgstr "Αποστολή"
 
 msgid "Share"
 msgstr "Κοινοποίηση"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Καθαρό σε όλη την οθόνη, άκρες χωρίς εξομάλυνση."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Καθαρό σε όλη την οθόνη, άκρες με εξομάλυνση."
 
 msgid "Show the walkthrough in game"
 msgstr "Εμφάνιση του οδηγού στο παιχνίδι"
@@ -323,9 +332,6 @@ msgstr "Πιο αργά"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Λογισμικό, στην ανάλυση του ίδιου του παιχνιδιού, μεγεθυμένο: το ελαφρύτερο."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Λογισμικό, καθαρά εικονοστοιχεία σε όλη την οθόνη."
 
 msgid "Starting engine"
 msgstr "Εκκίνηση της μηχανής"
@@ -372,9 +378,6 @@ msgstr "Ο οδηγός θα εμφανιστεί στο παιχνίδι"
 
 msgid "The weapon's timer or angle"
 msgstr "Το χρονόμετρο ή η γωνία του όπλου"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Ο κόσμος σχεδιασμένος από την GPU: καθαρός σε κάθε μέγεθος."
 
 msgid "They are voting on you!"
 msgstr "Ψηφίζουν για εσένα!"
@@ -444,3 +447,10 @@ msgstr "όχι έτοιμος"
 
 msgid "ready"
 msgstr "έτοιμος"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Αυτή η συσκευή δεν μπορεί να σχεδιάσει τον χάρτη σε 3D: εδώ παίζεται επίπεδος."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — χρειάζεται τρισδιάστατη απόδοση: στο %s → %s, τσεκάρετε «%s» και ορίστε «%s» πάνω από «%s» (με φυλλομετρητή με WebGL 2)."

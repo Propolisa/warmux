@@ -169,6 +169,10 @@ void Game::InitEverything()
       InitGameData_NetGameMaster();
     } else if (Network::GetInstance()->IsLocal()) {
       AppWarmux::GetInstance()->video->SetWindowCaption(std::string("WarMUX ") + Constants::WARMUX_VERSION);
+#ifdef __EMSCRIPTEN__
+      if (web::StartSeed()) RandomSync().SetSeed(web::StartSeed());
+      else
+#endif
       RandomSync().InitRandom();
     }
 
@@ -436,7 +440,12 @@ uint Game::Start(bool bench)
   UnloadDatas(game_finished);
 
   Mouse::GetInstance()->SetPointer(Mouse::POINTER_STANDARD);
-#ifndef __EMSCRIPTEN__ // on the web, the page plays the menu music (web/src/sound.ts)
+#ifdef __EMSCRIPTEN__
+  // On the web the page plays the menu music (web/src/sound.ts): the level's
+  // stops here, the one way out of every game (quit, game over, a network
+  // game left), also a track still on its way (JukeBox::MusicArrived).
+  JukeBox::GetInstance()->StopMusic();
+#else
   JukeBox::GetInstance()->PlayMusic("menu");
 #endif
 
@@ -631,6 +640,7 @@ void Game::Draw()
 
   // Draw objects
   StatStart("GameDraw:objects");
+  web::SceneLayer(web::LAYER_OBJECTS, web::Z_OBJECTS);
   ObjectsList::GetRef().Draw();
   ParticleEngine::Draw(true);
   StatStart("GameDraw:objects");
@@ -640,9 +650,11 @@ void Game::Draw()
   // 2) draw characters
   // It allows to have characters in front of names
   StatStart("GameDraw:characters");
+  web::SceneLayer(web::LAYER_LABELS, web::Z_OBJECTS);
   FOR_ALL_CHARACTERS(team, character)
     if (!character->IsActiveCharacter())
       character->DrawName();
+  web::SceneLayer(web::LAYER_OBJECTS, web::Z_OBJECTS);
 
   FOR_ALL_CHARACTERS(team, character)
     if (!character->IsActiveCharacter())
@@ -654,7 +666,9 @@ void Game::Draw()
 
   StatStart("GameDraw:active_character");
   ActiveCharacter().Draw();
+  web::SceneLayer(web::LAYER_LABELS, web::Z_OBJECTS);
   ActiveCharacter().DrawName();
+  web::SceneLayer(web::LAYER_OBJECTS, web::Z_OBJECTS);
   StatStop("GameDraw:active_character");
   StatStop("GameDraw:characters");
 
@@ -665,6 +679,7 @@ void Game::Draw()
 
   // Draw waters
   StatStart("GameDraw:water");
+  web::SceneLayer(web::LAYER_WATER, web::Z_WATER);
   GetWorld().DrawWater();
   StatStop("GameDraw:water");
 
@@ -677,6 +692,7 @@ void Game::Draw()
 
   // Draw optionals
   StatStart("GameDraw:fps_and_map_author_name");
+  web::SceneLayer(web::LAYER_INTERFACE, web::Z_INTERFACE);
   if (!page_ui)
     GetWorld().DrawAuthorName();
   StatStop("GameDraw:fps_and_map_author_name");

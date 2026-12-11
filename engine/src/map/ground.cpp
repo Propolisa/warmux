@@ -231,19 +231,8 @@ void Ground::Draw(bool redraw_all)
   Surface& window = GetMainWindow();
 
   Point2i cPos = Camera::GetInstance()->GetPosition();
-  Point2i viewSize = Camera::GetInstance()->GetSize();
-  Point2i margin = (viewSize - GetSize())/2;
-
-  if (Camera::GetInstance()->HasFixedX()) { // ground is less wide than screen !
-    window.BoxColor(Rectanglei(0, 0, margin.x, viewSize.y), black_color);
-    window.BoxColor(Rectanglei(viewSize.x - margin.x, 0, margin.x, viewSize.y), black_color);
-  }
-
-  if (Camera::GetInstance()->HasFixedY()) { // ground is less wide than screen !
-    window.BoxColor(Rectanglei(0, 0, viewSize.x, margin.y), black_color);
-    window.BoxColor(Rectanglei(0, viewSize.y - margin.y, viewSize.x, margin.y), black_color);
-  }
-
+  // Where the map is smaller than the view (zoomed out), the sky shows
+  // around it, not the original's black margins.
   if (web::Scene(window)) { // the page draws its copy of the tiles
     web::SceneGround();
     return;

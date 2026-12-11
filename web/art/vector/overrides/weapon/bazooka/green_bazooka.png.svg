@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="43" height="43" viewBox="0 0 43 43">
+<!-- drawn after the bazooka's icon at this sprite's place: grey end caps and a middle ring or muzzle (rounded rectangles with a dark outline, a light and a shadow band, shaded at the bottom), the coloured tube between them (a light and a shadow band along it), and the grip below -->
+<rect x="11.5" y="14.5" width="9" height="10" rx="0.3" fill="#7b7b7b" stroke="#2d2d2d"/>
+<rect x="12" y="17" width="8" height="3" fill="#909090"/>
+<rect x="12" y="15" width="8" height="1" fill="#555555"/>
+<rect x="12" y="21" width="8" height="3" fill="#555555"/>
+<rect x="20.5" y="13.5" width="17" height="12" rx="0.2" fill="#1b2f5d" stroke="#0f1a33"/>
+<rect x="21" y="16" width="16" height="5" fill="#2e4372"/>
+<rect x="21" y="14" width="16" height="1" fill="#12203f"/>
+<rect x="21" y="24" width="16" height="1" fill="#12203f"/>
+<rect x="23.5" y="26.5" width="4" height="5" rx="0.3" fill="#595959" stroke="#2d2d2d"/>
+<rect x="24" y="30" width="3" height="1" fill="#7b7b7b"/>
+<rect x="24" y="27" width="3" height="2" fill="#393939"/>
+<rect x="37.5" y="11.5" width="5" height="16" rx="0.6" fill="#646464" stroke="#2d2d2d"/>
+<rect x="39" y="12" width="1" height="15" fill="#737373"/>
+<rect x="41" y="12" width="1" height="15" fill="#494949"/>
+<rect x="38" y="22" width="4" height="5" fill="#494949" fill-opacity="0.85"/>
+</svg>

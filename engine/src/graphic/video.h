@@ -74,6 +74,8 @@ public:
   // The canvas' backing store, in device pixels (web/bridge.cpp): the frame
   // set by SetConfig() is scaled up to it by a whole factor, pixel for pixel.
   void SetWebOutput(int width, int height);
+  // After a lost WebGL context came back: what SDL had on the GPU is gone.
+  void RestoreRenderer();
 #endif
   void ToggleFullscreen();
 

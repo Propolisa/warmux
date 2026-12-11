@@ -1,0 +1,190 @@
+// A map's 3D parts in the world renderer's Babylon scene (docs/ARCHITECTURE.md
+// "3D layers"): loaded lazily by the renderer when the engine says the map
+// has some (Module.ground3d, engine/src/web/ground3d.cpp). Each part's model
+// is a glb (the map's file, or its generator's, made from the shapes the
+// engine drew) loaded by Babylon's glTF loader (loaded with it, glTF only),
+// in the ground's pixels (x right, y down, z away from the viewer, as the
+// renderer's world), drawn with the flat material of material.ts (its own
+// light, no scene lights).
+import type { Scene } from '@babylonjs/core/scene.js'
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js'
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js'
+import { Constants } from '@babylonjs/core/Engines/constants.js'
+import { readLook, readParts, sideOf, type Generator, type Part, type Side } from './contract'
+import { DigField } from './digs'
+import { Layer3dPlugin, type Band, type Profile } from './material'
+import type { Job, Made } from './generators'
+
+/** What the layer needs of the engine's Module. */
+export type Layer3dModule = {
+  ground3d?: { dir: string; shapes: string } | null
+  FS: { readFile(path: string, options?: { encoding: 'utf8' }): Uint8Array & string }
+}
+
+/** A renderer's layer, as layers.ts has it: its name and its pixels' map to view pixels (a b c d tx ty). */
+export type PlacedLayer = { name: string; m: ArrayLike<number> }
+
+export type Layer3d = {
+  /** A new ground, `width` × `height`, its image's pixel (0, 0) at (x, y) in it: the map's parts are made (async). */
+  ground(width: number, height: number, x: number, y: number): void
+  /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z. */
+  dig(x: number, y: number, radius: number, border: number): void
+  /** Where `layer` is this frame, its depth in the world at `worldZ`: its parts follow it. */
+  place(layer: PlacedLayer, worldZ: number): void
+  /**
+   * The parts' meshes: behind the play plane, across it (drawn with the ground) and in front (with the objects).
+   * Behind and across never hide the play plane's objects (characters, weapons, particles, the interface): the
+   * renderer clears the depth after them. Only front parts are depth-tested against the objects.
+   */
+  readonly meshes: { behind: AbstractMesh[]; plane: AbstractMesh[]; front: AbstractMesh[] }
+  /** No parts (the map has none). */
+  clear(): void
+  dispose(): void
+}
+
+/** The thing a part's model is placed by: its layer, its offset in it. */
+type Placed = { part: Part; node: TransformNode }
+/** What a glb's material says of its look (glb.ts writes it). */
+type Extras = { band?: Band; profile?: Profile }
+
+export async function createLayer3d(scene: Scene, module: Layer3dModule): Promise<Layer3d> {
+  const meshes = { behind: [] as AbstractMesh[], plane: [] as AbstractMesh[], front: [] as AbstractMesh[] }
+  let placed: Placed[] = [], origin = [0, 0], serial = 0
+  let digs: DigField | null = null, digTexture: RawTexture | null = null, dirty = false
+  const plugins: Layer3dPlugin[] = [], fields: RawTexture[] = []
+
+  const clear = () => {
+    serial++
+    for (const p of placed) p.node.dispose(false, true)
+    placed = []
+    meshes.behind.length = meshes.plane.length = meshes.front.length = 0
+    plugins.length = 0
+    digTexture?.dispose()
+    digs = digTexture = null
+    for (const t of fields.splice(0)) t.dispose()
+  }
+
+  return {
+    meshes,
+    clear,
+    ground(width, height, x, y) {
+      clear()
+      const at = module.ground3d
+      if (!at) return
+      origin = [x, y]
+      digs = new DigField(width, height)
+      digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RG, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+      digTexture.wrapU = digTexture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
+      const mine = serial
+      void (async () => {
+        const xml = module.FS.readFile(`${at.dir}config.xml`, { encoding: 'utf8' })
+        for (const part of readParts(xml).filter((p) => p.kind === '3d')) {
+          const { glb, field: f } = await model(module, at, xml, part)
+          if (mine !== serial) return // another ground came meanwhile
+          const loaded = await load(scene, glb)
+          if (mine !== serial) return loaded.dispose(false, true)
+          const look = loaded.metadata as Extras
+          // A generated solid's profile, for its normals (material.ts).
+          let profile: Layer3dPlugin['profile'] = null
+          if (look.profile && f) {
+            const texture = new RawTexture(f.data, f.width, f.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+            texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
+            fields.push(texture)
+            profile = { profile: look.profile, texture, width: f.width, height: f.height }
+          }
+          for (const mesh of loaded.getChildMeshes().filter((m) => m.getTotalVertices() > 0)) {
+            const plugin = flat(mesh, look)
+            plugin.pattern = part.pattern && { ...part.pattern, seed: look.profile?.seed ?? 0 }
+            plugin.profile = profile
+            plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
+            plugins.push(plugin)
+            meshes[side(part, mesh)].push(mesh)
+          }
+          placed.push({ part, node: loaded })
+        }
+      })().catch((err) => console.warn('[warmux] 3D layer:', err))
+    },
+    dig(x, y, radius, border) {
+      if (!digs) return
+      digs.dig(x - origin[0], y - origin[1], radius, border) // (in the image's pixels, as the parts' models)
+      dirty = true
+    },
+    place(layer, worldZ) {
+      if (dirty && digs && digTexture) { digTexture.update(digs.data); dirty = false }
+      const m = layer.m
+      for (const { part, node } of placed) {
+        if (part.layer !== layer.name) continue
+        // The part's pixels to the layer's (its offset, and the ground's origin), then to the view.
+        const [ox, oy] = part.layer === 'ground' ? [origin[0] + part.x, origin[1] + part.y] : [part.x, part.y]
+        // (z scaled as x: as thick at any zoom)
+        node.freezeWorldMatrix(Matrix.FromValues(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, Math.hypot(m[0], m[1]), 0,
+          m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5], worldZ, 1))
+        for (const mesh of node.getChildMeshes()) mesh.computeWorldMatrix(true)
+      }
+    },
+    dispose: clear,
+  }
+}
+
+/** A part's glb: its file, or its generator's from the engine's shapes (with its profile field), made by a worker. */
+async function model(module: Layer3dModule, at: { dir: string; shapes: string }, xml: string, part: Part): Promise<{ glb: Uint8Array; field: Made['field'] | null }> {
+  if (part.model && 'file' in part.model) return { glb: module.FS.readFile(`${at.dir}${part.model.file}`), field: null }
+  if (part.mask !== 'shapes') throw new Error('a generated part needs the shapes (an image mask is for a file model)')
+  const file = module.FS.readFile(at.shapes).slice() // (its own buffer: handed over)
+  const job: Job = { generator: (part.model as { generator: Generator }).generator, shapes: file, look: readLook(xml), depth: part.depth }
+  if (typeof Worker === 'undefined') return (await import('./generators')).make(job) // (no worker: here)
+  const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+  try {
+    return await new Promise<Made>((resolve, reject) => {
+      worker.onmessage = (e: MessageEvent<Made>) => resolve(e.data)
+      worker.onerror = (e) => reject(new Error(e.message))
+      worker.postMessage(job, [file.buffer])
+    })
+  } finally { worker.terminate() }
+}
+
+/** A glb loaded into the scene under one node, as it is (no glTF axis conversion: its frame is the ground's). */
+async function load(scene: Scene, glb: Uint8Array): Promise<TransformNode> {
+  const [{ LoadAssetContainerAsync }] = await Promise.all([
+    import('@babylonjs/core/Loading/sceneLoader.js'),
+    import('@babylonjs/loaders/glTF/2.0/glTFLoader.js'),
+    import('@babylonjs/loaders/glTF/glTFFileLoader.js'),
+    import('@babylonjs/loaders/glTF/2.0/Extensions/ExtrasAsMetadata.js'), // the materials' extras: the band
+  ])
+  // Colours as the 2D ground's: the texture's bytes as they are (no sRGB decoding), lit in the same space.
+  const container = await LoadAssetContainerAsync(glb, scene, { pluginExtension: '.glb', pluginOptions: { gltf: { useSRGBBuffers: false } } })
+  container.addAllToScene()
+  const node = new TransformNode('layer3d part', scene)
+  for (const root of container.rootNodes) {
+    Object.assign(root, { rotationQuaternion: null, scaling: new Vector3(1, 1, 1), position: Vector3.Zero(), rotation: Vector3.Zero() })
+    root.parent = node
+  }
+  // The band and the profile, from the first material that has them (glTF extras).
+  const extras = container.materials.map((m) => (m.metadata as { gltf?: { extras?: Extras } } | null)?.gltf?.extras ?? {})
+  node.metadata = { band: extras.find((e) => e.band)?.band, profile: extras.find((e) => e.profile)?.profile } satisfies Extras
+  return node
+}
+
+/** A mesh's glTF material as the flat material: its colour and texture kept (a part's pattern may replace them). */
+function flat(mesh: AbstractMesh, look: Extras): Layer3dPlugin {
+  const from = mesh.material as { albedoTexture?: BaseTexture | null; albedoColor?: Color3 } | null
+  const material = new StandardMaterial(`layer3d ${mesh.name}`, mesh.getScene())
+  Object.assign(material, { backFaceCulling: false, disableLighting: true, diffuseColor: from?.albedoColor ?? Color3.White() })
+  if (from?.albedoTexture) material.diffuseTexture = Object.assign(from.albedoTexture, { gammaSpace: true }) // its colours as they are
+  const plugin = new Layer3dPlugin(material)
+  if (look.band) plugin.band = look.band
+  mesh.material?.dispose(false, false)
+  mesh.material = material
+  Object.assign(mesh, { isPickable: false, alwaysSelectAsActiveMesh: true })
+  return plugin
+}
+
+function side(part: Part, mesh: AbstractMesh): Side {
+  const { minimum, maximum } = mesh.getBoundingInfo().boundingBox
+  return sideOf(part, minimum.z, maximum.z)
+}

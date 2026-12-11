@@ -63,6 +63,8 @@ EM_JS(void, emit, (const char* type, const char* json), {
   Module.onEngineEvent?.(UTF8ToString(type), json ? UTF8ToString(json) : undefined);
 });
 EM_JS(int, engine_menu_requested, (), { return !!Module.engineMenu; });
+EM_JS(int, page_hidden, (), { return document.hidden; });
+bool web::PageHidden() { return page_hidden(); }
 // Presents a frame: waits for the browser's next display refresh, the pace at
 // which the game draws (simulation steps catch up with real time in between).
 // Hidden pages get no animation frames: yield with no delay there, so that
@@ -154,6 +156,7 @@ static void FitVideoToCanvas()
 // --- engine hooks -------------------------------------------------------------
 static bool game_requested = false;
 static std::string replay_requested; // a replay file of the personal data dir, to play instead of a game
+static uint32_t seed_requested = 0; // the game's random seed (a test's, for the same map), else 0: a random one
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
 // Online game requested by wx_start_game; role is empty for a local game.
@@ -402,6 +405,7 @@ bool web::WaitForGame()
   return WaitForGame();
 }
 
+uint32_t web::StartSeed() { return seed_requested; }
 void web::GameStarted() { web::HudReset(); web::OverlayReset(); emit("game-started", NULL); }
 
 // The game just played, as ResultsMenu's "Save replay?" tab would save it
@@ -543,6 +547,15 @@ void web::LoadingStep(unsigned step, unsigned steps, const std::string& label)
 
 // wx_command resume/quit. Returns true when the player quits the game.
 static enum { NO_MENU, IN_MENU, RESUMED, QUIT } menu_state = NO_MENU;
+// Behind the menu, the game's frame is drawn again once the page shows it and
+// it was lost meanwhile: the canvas' WebGL context came back from a loss, the
+// page's world renderer is a new one (Module.sceneEpoch), or the size changed.
+static bool redraw = false;
+EM_JS(int, renderer_changed, (), {
+  const epoch = Module.sceneEpoch | 0, changed = epoch !== Module.drawnEpoch;
+  Module.drawnEpoch = epoch;
+  return changed;
+});
 
 bool web::ShowMenu(const char* name)
 {
@@ -554,6 +567,10 @@ bool web::ShowMenu(const char* name)
     ActionHandler::GetInstance()->ExecFrameLessActions(); // the others' news (away, votes)
     SDL_PumpEvents(); // the canvas' input belongs to the menu (e.g. the Esc that closes it)
     SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
+    if (!web::PageHidden() && (renderer_changed() | redraw)) {
+      redraw = false;
+      Game::GetInstance()->Redraw();
+    }
   } while (menu_state == IN_MENU);
   bool quit = menu_state == QUIT;
   menu_state = NO_MENU;
@@ -783,7 +800,7 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 }
 
 // {map, mode, rules?: GameRules, teams: [{id, name, group, characters,
-//  player: human|ai|ai_dumb|ai_strong}], network?}
+//  player: human|ai|ai_dumb|ai_strong}], network?, seed?}
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   PageCall call;
@@ -794,6 +811,7 @@ EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
     else game_requested = true;
     return;
   }
+  seed_requested = uint32_t(json_num(json, "seed", 0));
   Config* cfg = Config::GetInstance();
   cfg->SetMapName(Str(json, "map"));
   MapsList::GetInstance()->SelectMapByName(cfg->GetMapName()); // the game menu shows the active map
@@ -868,6 +886,11 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type.compare(0, 6, "lobby-") == 0) { web::LobbyQueue(json); return; } // the network lobby (web/lobby.cpp)
   if (type == "map-ready") { mounted_maps.insert(Str(json, "id")); return; } // {id}: its pack is mounted
   if (type == "vote") return SendVote(json);
+  // The canvas' WebGL context is back after a loss (bridge.ts): SDL's renderer starts afresh.
+  if (type == "gl-restored") {
+    redraw = true;
+    return AppWarmux::GetInstance()->video->RestoreRenderer();
+  }
   if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
   if (type == "quit" && !GameIsRunning()) return;
   if (!GameIsRunning()) return;
@@ -878,6 +901,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)
     FitVideoToCanvas();
+    redraw = true;
   } else if (type == "pause") {
     if (menu_state == NO_MENU) Game::GetInstance()->UserAsksForMenu(); // as Esc does
   } else if (type == "resume" || type == "quit") {

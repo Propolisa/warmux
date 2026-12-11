@@ -294,6 +294,9 @@ msgstr "Gurni palicu gore ili dolje za nišanjenje"
 msgid "Refresh"
 msgstr "Osvježi"
 
+msgid "Remastered?"
+msgstr "Remasterirano?"
+
 msgid "Right click"
 msgstr "Desni klik"
 
@@ -305,6 +308,12 @@ msgstr "Pošalji"
 
 msgid "Share"
 msgstr "Podijeli"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Oštro na cijelom ekranu, ivice nisu izglađene."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Oštro na cijelom ekranu, ivice izglađene."
 
 msgid "Show the walkthrough in game"
 msgstr "Prikaži vodič u igri"
@@ -323,9 +332,6 @@ msgstr "Sporije"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Softverski, u vlastitoj rezoluciji igre, uvećano: najlakše."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Softverski, oštri pikseli na cijelom ekranu."
 
 msgid "Starting engine"
 msgstr "Pokretanje motora"
@@ -372,9 +378,6 @@ msgstr "Vodič će se prikazati u igri"
 
 msgid "The weapon's timer or angle"
 msgstr "Tajmer ili ugao oružja"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Svijet koji crta grafička kartica: oštar u svakoj veličini."
 
 msgid "They are voting on you!"
 msgstr "Glasaju o tebi!"
@@ -444,3 +447,10 @@ msgstr "nije spreman"
 
 msgid "ready"
 msgstr "spreman"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Ovaj uređaj ne može prikazati ovu mapu u 3D: ovdje se igra ravna."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — treba 3D iscrtavanje: u %s → %s označite „%s“ i postavite „%s“ iznad „%s“ (uz preglednik s WebGL 2)."

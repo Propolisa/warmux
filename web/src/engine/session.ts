@@ -3,13 +3,14 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { computed, reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, randomMaps, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { onBallot } from './vote'
 import { watch as watchDownloads } from './loader'
-import { art, catalog, go, network, settings, view } from '../store'
+import { art, catalog, go, network, renderer, settings, supports3d, view } from '../store'
 import { language, t } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
+import { page } from '../lifecycle'
 
 type Phase = 'loading' | 'lobby' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -62,6 +63,13 @@ export const me = computed(() => game.lobby?.players.find((p) => p.me))
 watch(() => view.value === 'game' && game.phase === 'playing',
   (playing) => { document.documentElement.dataset.keys = playing ? 'game' : 'page' }, { immediate: true })
 
+// Away from the page (lifecycle.ts), a local match pauses, as with the pause
+// button: the player comes back to its pause menu over the world as it was.
+// A network match is everyone's: it goes on without us (the engine says we
+// are away, AppWarmux::CheckInactive, and catches up on return), unheard (bridge.ts).
+watch(() => page.hidden && view.value === 'game' && game.phase === 'playing' && !game.network,
+  (away) => away && command({ type: 'pause' }))
+
 export const hostNotice = computed(() => {
   const m = game.migration
   if (!m) return ''
@@ -99,11 +107,15 @@ function refreshProgress() {
   game.progress = { value: Math.max(game.progress.value, Math.min(value, 1)), label, stalled: bytes.stalled }
 }
 
+// The random map is one this device draws as made.
+randomMaps.avoid = (id) => !supports3d.value && !!catalog.value?.maps.find((m) => m.id === id)?.needs3d
+
 function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   const d = data as never
   switch (type) {
     case 'stage': boot[(d as EngineEvents['stage']).name] = now(); break
     case 'ready': boot.ready = now(); break
+    case 'renderer': renderer.value = d; break
     case 'loading':
       if (game.phase === 'lobby') trackLoading(true) // the master started the network game
       steps = { at: now(), ...(d as EngineEvents['loading']) }

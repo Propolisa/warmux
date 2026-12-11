@@ -77,6 +77,11 @@ button { cursor: pointer; touch-action: manipulation; }
 @media (max-height: 512px), (max-width: 599px) {
   .option-page.wx-grid { grid-template-columns: repeat(auto-fill, minmax(calc(130 * var(--px)), 1fr)); }
 }
+/* Short (landscape phone): smaller dials, rows as tall as they need, so a tab's controls fit in view. */
+@media (max-height: 512px) {
+  .option-page.wx-grid { --torus: calc(72 * var(--px)); grid-auto-rows: auto; }
+  .option-page.wx-grid > :is(.spin, .check) { min-height: 0; }
+}
 @media (max-width: 599px) { .option-page.wx-grid { grid-auto-rows: minmax(calc(150 * var(--px)), auto); } }
 
 /* GridBox: equal cells, wraps on narrow screens. */

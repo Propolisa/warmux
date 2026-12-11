@@ -294,6 +294,9 @@ msgstr "Zatlač páčku hore alebo dole na mierenie"
 msgid "Refresh"
 msgstr "Obnoviť"
 
+msgid "Remastered?"
+msgstr "Remasterované?"
+
 msgid "Right click"
 msgstr "Pravé kliknutie"
 
@@ -305,6 +308,12 @@ msgstr "Odoslať"
 
 msgid "Share"
 msgstr "Zdieľať"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Ostré na celej obrazovke, hrany nevyhladené."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Ostré na celej obrazovke, hrany vyhladené."
 
 msgid "Show the walkthrough in game"
 msgstr "Zobraziť sprievodcu v hre"
@@ -323,9 +332,6 @@ msgstr "Pomalšie"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Softvérovo, vo vlastnom rozlíšení hry, zväčšené: najľahšie."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Softvérovo, ostré pixely na celej obrazovke."
 
 msgid "Starting engine"
 msgstr "Spúšťanie enginu"
@@ -372,9 +378,6 @@ msgstr "Sprievodca sa zobrazí v hre"
 
 msgid "The weapon's timer or angle"
 msgstr "Časovač alebo uhol zbrane"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Svet vykreslený grafickou kartou: ostrý v akejkoľvek veľkosti."
 
 msgid "They are voting on you!"
 msgstr "Hlasuje sa o tebe!"
@@ -444,3 +447,10 @@ msgstr "nepripravený"
 
 msgid "ready"
 msgstr "pripravený"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Toto zariadenie nevie túto mapu vykresliť v 3D: hrá sa tu plochá."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — potrebuje 3D vykresľovanie: v %s → %s zaškrtnite „%s“ a nastavte „%s“ nad „%s“ (v prehliadači s WebGL 2)."

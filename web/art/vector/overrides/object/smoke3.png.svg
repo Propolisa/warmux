@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="150" viewBox="0 0 600 150">
+<defs>
+<radialGradient id="g0" cx="80.37" cy="68.59" r="30.09" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f7f5e6"/><stop offset="0.706" stop-color="#dad5b5"/><stop offset="0.938" stop-color="#969382"/></radialGradient>
+<radialGradient id="g1" cx="230.37" cy="68.59" r="30.09" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f7f5e6"/><stop offset="0.706" stop-color="#dad5b5"/><stop offset="0.938" stop-color="#969382"/></radialGradient>
+<filter id="f1" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.5"/></filter>
+<radialGradient id="g2" cx="380.37" cy="68.59" r="30.09" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f7f5e6"/><stop offset="0.706" stop-color="#dad5b5"/><stop offset="0.938" stop-color="#969382"/></radialGradient>
+<filter id="f2" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="7.0"/></filter>
+<radialGradient id="g3" cx="530.37" cy="68.59" r="30.09" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f7f5e6"/><stop offset="0.706" stop-color="#dad5b5"/><stop offset="0.938" stop-color="#969382"/></radialGradient>
+<filter id="f3" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="14.0"/></filter>
+</defs>
+<circle cx="75" cy="75" r="22.42" fill="url(#g0)"/>
+<circle cx="225" cy="75" r="22.42" fill="url(#g1)" filter="url(#f1)"/>
+<circle cx="375" cy="75" r="22.42" fill="url(#g2)" filter="url(#f2)"/>
+<circle cx="525" cy="75" r="22.42" fill="url(#g3)" filter="url(#f3)"/>
+</svg>

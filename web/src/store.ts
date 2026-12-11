@@ -1,9 +1,10 @@
 // App state: the static catalog, persisted settings and last game setup, and
 // navigation. Navigation is the URL hash, so the phone's back button works
 // and the app runs from any static host (GitHub Pages).
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
 import { readInvite, type Invite } from './invite'
+import { expectedCaps, type RendererCaps } from './render/layer3d/caps'
 
 export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
@@ -17,12 +18,12 @@ export function persisted<T extends object>(key: string, defaults: T): T {
 }
 
 // Defaults of the engine's Config (game/config.cpp), except the "Quality"
-// (graphics: Auto, render/quality.ts).
+// (graphics: Auto) and "Remastered" (render/quality.ts).
 // Web only: the relay, and two joysticks (move, aim) instead of one.
 export const settings = persisted<Config & { relay: string; twoSticks: boolean; nickname: string }>('warmux.settings', {
   music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
   language: '', // (system language)
-  graphics: 'auto', maxFps: 50,
+  graphics: 'auto', remastered: true, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,
   relay: '', twoSticks: false, nickname: '',
@@ -36,6 +37,12 @@ export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
 export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
 
 export const catalog = ref<Catalog | null>(null)
+
+/** What the world renderer attached says it draws (null: none attached yet). */
+export const renderer = ref<RendererCaps | null>(null)
+/** Whether maps with 3D parts are drawn: the renderer's word, else what the settings promise. */
+export const supports3d = computed(() =>
+  (renderer.value ?? expectedCaps(settings.graphics, settings.remastered, typeof WebGL2RenderingContext !== 'undefined')).supports3dLayers)
 // Every picture a menu can switch to (player kind, flag, map preview...) is
 // fetched once while idle, so none is ever missing or late when it changes.
 // The service worker then keeps them.

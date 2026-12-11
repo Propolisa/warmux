@@ -230,6 +230,15 @@ void Sprite::Blit(Surface &dest, int pos_x, int pos_y, int src_x, int src_y, uin
 
   if (alpha == ONE) {
     dest.Blit(current_surface, srcRect, dstRect.GetPosition());
+  } else if (current_surface.GetSurface()->format->Amask && dest.GetSurface() == GetMainWindow().GetSurface()
+             && Camera::GetConstInstance()->GetZoom() != 1) {
+    // Zoomed, the main window holds frame pixels, not dstRect's view pixels
+    // (map/camera.h): no backdrop to copy below. SDL 2 modulates the
+    // per-pixel alpha itself (a few levels from the copy's double rounding,
+    // so zoom 1 keeps the copy)
+    current_surface.SetAlphaMod(alpha * 255);
+    dest.Blit(current_surface, srcRect, dstRect.GetPosition());
+    current_surface.SetAlphaMod(SDL_ALPHA_OPAQUE);
   } else if (current_surface.GetSurface()->format->Amask) {
     CheckScratch(srcRect.GetSize());
     scratch.Blit(dest, dstRect, Point2i(0,0));

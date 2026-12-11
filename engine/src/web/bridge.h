@@ -10,9 +10,14 @@ namespace web {
 
 // Yields to the browser once a frame is presented (Asyncify).
 void WaitFrame();
+// The page is hidden (another tab, another app): nothing to draw there.
+bool PageHidden();
 // Idles until the UI calls wx_start_game. Returns false when the page asked
 // for the engine's own menus instead (Module.engineMenu).
 bool WaitForGame();
+// The seed wx_start_game was given for a local game (a test's: the same
+// random map each time), else 0.
+uint32_t StartSeed();
 // The game loop starts (loading is over).
 void GameStarted();
 // Reports the results of the finished game to the UI.

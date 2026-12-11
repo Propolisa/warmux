@@ -171,6 +171,10 @@ public:
   uint GetCurrentTurn();
   WeaponsList * GetWeaponsList() const { return weapons_list; }
   void UpdateTranslation();
+#ifdef __EMSCRIPTEN__
+  // The frame drawn again while the game waits in a menu of the page (web::ShowMenu).
+  void Redraw() { CallDraw(); }
+#endif
 
   Chat                chatsession;
 

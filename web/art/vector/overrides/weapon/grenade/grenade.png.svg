@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15">
+<!-- drawn from the 48 px icon (grenade_ico.png), fitted to this sprite: a green body, narrow at the top, with a dark green outline, toon bands (a light stripe left of centre, a shadow along the right), the brown lever down its left side and the grey ring pin at the top left -->
+<defs><clipPath id="egg"><path d="M3.8,2.6 Q4.4,0.9 6.6,0.9 Q8.4,0.9 9.3,1.9 L13,8.2 Q14.2,10.8 13.5,12.4 Q12.4,14.6 8.6,14.6 Q5.4,14.6 4.4,12.2 L3.8,11 Z"/></clipPath></defs>
+<path d="M2.2,1.2 a1.4,1.4 0 1 0 0.01,0 Z M2.2,2.1 a0.5,0.5 0 1 1 -0.01,0 Z" fill="#4a4b49" fill-rule="evenodd"/>
+<path d="M3.8,2.6 Q4.4,0.9 6.6,0.9 Q8.4,0.9 9.3,1.9 L13,8.2 Q14.2,10.8 13.5,12.4 Q12.4,14.6 8.6,14.6 Q5.4,14.6 4.4,12.2 L3.8,11 Z" fill="#3e6818"/>
+<g clip-path="url(#egg)">
+<ellipse cx="14" cy="8.5" rx="3.4" ry="7.6" fill="#28500e"/>
+<ellipse cx="6.9" cy="9" rx="1.1" ry="3.5" fill="#77bd2b"/>
+</g>
+<path d="M3.8,2.6 Q4.4,0.9 6.6,0.9 Q8.4,0.9 9.3,1.9 L13,8.2 Q14.2,10.8 13.5,12.4 Q12.4,14.6 8.6,14.6 Q5.4,14.6 4.4,12.2 L3.8,11 Z" fill="none" stroke="#123c03" stroke-width="0.6"/>
+<path d="M1.2,4 Q2.4,3.4 3.6,4 L3.4,11.2 Q2.6,11.6 2,11 Z" fill="#6a340a" stroke="#3a2208" stroke-width="0.5" stroke-linejoin="round"/>
+</svg>

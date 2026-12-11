@@ -69,7 +69,8 @@ def _polygonal(g):
     """The polygons of g, made valid (GEOS can return invalid results)."""
     if not g.is_valid:
         g = shapely.make_valid(g)
-    parts = [p for p in shapely.get_parts(g) if isinstance(p, shapely.Polygon) and not p.is_empty]
+    parts = [q for p in shapely.get_parts(g) for q in shapely.get_parts(p)  # a collection can hold multipolygons
+             if isinstance(q, shapely.Polygon) and not q.is_empty]
     return shapely.MultiPolygon(parts) if parts else shapely.Polygon()
 
 
@@ -104,11 +105,32 @@ def fill_region(subpaths, rule):
     return _polygonal(shapely.union_all([f for f, k in zip(faces, keep) if k]))
 
 
-def stroke_region(subpaths, width, cap, join, miter, tol):
+def _dashes(g, dash, offset):
+    """The dashes of a line (stroke-dasharray, -dashoffset in its units) as lines."""
+    from shapely.ops import substring
+    dash = [d for d in dash if d >= 0] * (2 if len(dash) % 2 else 1)
+    if not dash or sum(dash) <= 0:
+        return [g]
+    period, n = sum(dash), g.length
+    out, t, i = [], -(offset % period), 0
+    while t < n:
+        if i % 2 == 0 and t + dash[i % len(dash)] > 0:
+            out.append(substring(g, max(t, 0), min(t + dash[i % len(dash)], n)))
+        t += dash[i % len(dash)]
+        i += 1
+    return [d for d in out if d.length > 0 or d.geom_type == 'Point']
+
+
+def stroke_region(subpaths, width, cap, join, miter, tol, dash=None, dashoff=0):
     cap = {'butt': 'flat', 'square': 'square'}.get(cap, 'round')
     parts = []
     for p, closed in subpaths:
         g = shapely.LinearRing(p) if closed and len(p) >= 3 else shapely.LineString(p)
+        if dash:
+            r = width / 2
+            parts += [d.buffer(r, cap_style=cap, join_style='round' if join == 'round' else 'mitre' if join == 'miter' else 'bevel',
+                               mitre_limit=max(miter, 1)) for d in _dashes(shapely.LineString(g.coords), dash, dashoff)]
+            continue
         r = width / 2  # round ends and joins: segments per quarter circle for the tolerance
         quad = max(2, math.ceil(math.pi / 2 / math.acos(max(-1.0, 1 - tol / r)))) if r > tol else 2
         parts.append(g.buffer(r, quad_segs=quad, cap_style=cap, join_style='round' if join == 'round' else 'bevel'))
@@ -119,7 +141,9 @@ def stroke_region(subpaths, width, cap, join, miter, tol):
 
 def _miters(p, closed, r, limit):
     """The miter tips (beyond the bevel) of a polyline's joins, where SVG draws them."""
-    p = p[np.r_[True, np.any(np.diff(p, axis=0) != 0, axis=1)]]  # no zero-length segments
+    # no zero-length segments, nor near-zero ones: a ring whose last point is its first
+    # but for rounding gets a 1e-14 closing segment, whose noise direction loses the corner
+    p = p[np.r_[True, np.linalg.norm(np.diff(p, axis=0), axis=1) > 1e-9]]
     if closed and len(p) > 2:
         p = np.vstack([p[-2], p]) if np.allclose(p[0], p[-1]) else np.vstack([p[-1], p, p[0]])
     out = []
@@ -166,7 +190,7 @@ def region_px(d, m, kind, sh, tol):
     if kind == 'fill':
         g = fill_region(subs, sh['rule'] if sh else 'nonzero')
     else:
-        g = stroke_region(subs, sh['sw'], sh['cap'], sh['join'], sh['miter'], tol / _scale(m))
+        g = stroke_region(subs, sh['sw'], sh['cap'], sh['join'], sh['miter'], tol / _scale(m), sh.get('dash'), sh.get('dashoff', 0))
     return _transform(g, m)
 
 
@@ -180,43 +204,52 @@ def _rgba8(c, op):
     return [int(round(c[0])), int(round(c[1])), int(round(c[2])), int(round(min(1, max(0, c[3] * op)) * 255))]
 
 
-def _webp(img):
+def _webp(img, quality=90, lossless=False):
     buf = io.BytesIO()
-    img.save(buf, 'WEBP', quality=90, method=6)
+    img.save(buf, 'WEBP', quality=100 if lossless else quality, method=6, lossless=lossless, exact=lossless)
     return buf.getvalue()
 
 
-def _blurred_texture(sh, kind, area_px, sigma_px):
-    """Renders a blurred shape on its own (resvg) -> (WebP bytes, image px -> texel)."""
+def _blurred_texture(items, area_px, sigma_px):
+    """Blurred shapes [(shape, 'fill'|'stroke')] rendered together (resvg), as they
+    paint over each other -> (WebP bytes, image px -> texel)."""
     import resvg_py
     x0, y0, x1, y1 = area_px.bounds
     # texels: BLUR_SCALE per pixel, fewer where the blur is wide (two per sigma), at most MAX_TEXTURE
     k = min(BLUR_SCALE, max(2 / sigma_px, 0.25), MAX_TEXTURE / max(x1 - x0, y1 - y0, 1))
     w, h = max(1, math.ceil((x1 - x0) * k)), max(1, math.ceil((y1 - y0) * k))
-    p = sh[kind]
-    m = sh['m']
-    if 'c' in p:
-        fill, defs = 'rgb({},{},{})'.format(*p['c'][:3]), ''
-        alpha = p['c'][3]
-    else:
-        g = p
-        tag = 'linearGradient' if g['g'] == 'linear' else 'radialGradient'
-        names = ['x1', 'y1', 'x2', 'y2'] if g['g'] == 'linear' else ['cx', 'cy', 'r', 'fx', 'fy', 'fr']
-        stops = ''.join(f'<stop offset="{s[0]}" stop-color="rgb({s[1]},{s[2]},{s[3]})" stop-opacity="{s[4]}"/>' for s in g['stops'])
-        attrs = ' '.join(f'{n}="{v}"' for n, v in zip(names, g['v']))
-        defs = (f'<{tag} id="g" gradientUnits="userSpaceOnUse" gradientTransform="matrix({" ".join(map(str, g["gm"]))})" '
-                f'spreadMethod="{["pad", "reflect", "repeat"][g["spread"]]}" {attrs}>{stops}</{tag}>')
-        fill, alpha = 'url(#g)', 1
-    paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
-        f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
-    sd = sh['blur']
+    defs, body = [], []
+    for i, (sh, kind) in enumerate(items):
+        p = sh[kind]
+        if 'c' in p:
+            fill, alpha = 'rgb({},{},{})'.format(*p['c'][:3]), p['c'][3]
+        else:
+            g = p
+            tag = 'linearGradient' if g['g'] == 'linear' else 'radialGradient'
+            names = ['x1', 'y1', 'x2', 'y2'] if g['g'] == 'linear' else ['cx', 'cy', 'r', 'fx', 'fy', 'fr']
+            stops = ''.join(f'<stop offset="{s[0]}" stop-color="rgb({s[1]},{s[2]},{s[3]})" stop-opacity="{s[4]}"/>' for s in g['stops'])
+            attrs = ' '.join(f'{n}="{v}"' for n, v in zip(names, g['v']))
+            defs.append(f'<{tag} id="g{i}" gradientUnits="userSpaceOnUse" gradientTransform="matrix({" ".join(map(str, g["gm"]))})" '
+                        f'spreadMethod="{["pad", "reflect", "repeat"][g["spread"]]}" {attrs}>{stops}</{tag}>')
+            fill, alpha = f'url(#g{i})', 1
+        paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
+            f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
+        if sh['blur']:
+            defs.append(f'<filter id="b{i}" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
+                        f'<feGaussianBlur stdDeviation="{sh["blur"]}"/></filter>')
+        g = sh.get('group')
+        if g and (not i or (items[i - 1][0].get('group') or {}).get('id') != g['id']):  # a blurred group opens
+            defs.append(f'<filter id="g{i}b"><feGaussianBlur stdDeviation="{g["blur"]}"/></filter>')
+            body.append(f'<g transform="matrix({" ".join(map(str, g["m"]))})" opacity="{g["op"]}" filter="url(#g{i}b)">')
+        m, op = (_mul(_inverse(g['m']), sh['m']), sh['op'] / max(g['op'], 1e-9)) if g else (sh['m'], sh['op'])
+        body.append(f'<g transform="matrix({" ".join(map(str, m))})" opacity="{op}">'
+                    f'<path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint}{f' filter="url(#b{i})"' if sh['blur'] else ''}/></g>')
+        if g and (i == len(items) - 1 or (items[i + 1][0].get('group') or {}).get('id') != g['id']):
+            body.append('</g>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w / k} {h / k}">'
-           f'<defs>{defs}<filter id="b" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
-           f'<feGaussianBlur stdDeviation="{sd}"/></filter></defs>'
-           f'<g transform="matrix({" ".join(map(str, m))})"><path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b)"/></g></svg>')
+           f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>')
     img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
-    # resvg gives premultiplied-looking straight RGBA; textures are straight alpha
-    return _webp(img), [k, 0, 0, k, -x0 * k, -y0 * k]
+    return _webp(img, 100), [k, 0, 0, k, -x0 * k, -y0 * k]  # few texels, smooth: lossy steps would show in dark tones
 
 
 def _edge_from_mesh(img):
@@ -256,11 +289,17 @@ def _masked(img, area):
     return Image.fromarray(a)
 
 
+def _solid(p):
+    """A paint with no transparency (svg-shapes.mjs form)."""
+    return ('c' in p and p['c'][3] >= 1) or ('stops' in p and all(st[4] >= 1 for st in p['stops']))
+
+
 class Paints:
     """The paint table and the stops and textures it refers to (WXM1)."""
 
-    def __init__(self):
+    def __init__(self, lossless=False):
         self.rows, self.stops, self.textures, self.index = [], [], [], {}
+        self.lossless = lossless  # pictures as lossless WebP (a blurred layer: lossy steps show in its smooth ramps)
 
     def _add(self, row, stops, texture=None):
         if texture is not None:
@@ -317,7 +356,9 @@ class Paints:
                 img = _masked(img, a)
                 x0, y0, x1, y1 = a.bounds
                 bx0, by0, bx1, by1 = max(0, int(x0) - 2), max(0, int(y0) - 2), min(W, math.ceil(x1) + 2), min(H, math.ceil(y1) + 2)
-        img = _edge_from_mesh(img.crop((bx0, by0, bx1, by1)))
+        img = img.crop((bx0, by0, bx1, by1))
+        if not (self.lossless or p.get('own')):  # a blurred layer's soft alpha, or an embedded
+            img = _edge_from_mesh(img)          # picture's own, is its paint; a traced layer's edge is the mesh's
         step = MAX_TEXTURE - 2  # tiles carry a 1 px border copied from their neighbours
         out = []
         for ty in range(by0, by1, step):
@@ -326,7 +367,7 @@ class Paints:
                 row = [0.0] * 16
                 row[0], row[4:10] = 3, _mul([1, 0, 0, 1, -x0, -y0], to_px)
                 tile = img.crop((x0 - bx0, y0 - by0, x1 - bx0, y1 - by0))
-                pi = self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(tile))
+                pi = self._add(row, [[0.0, 255, 255, 255, int(round(p['a'] * op * 255))]], _webp(tile, lossless=self.lossless))
                 part = None
                 if bx1 - bx0 > step or by1 - by0 > step:
                     box = shapely.box(tx / W, ty / H, min(bx1, tx + step) / W, min(by1, ty + step) / H)
@@ -355,36 +396,54 @@ def triangulate(poly, tol):
 def build(doc, frames, tol):
     """svg-shapes.mjs output of one SVG, the image's frames [(x, y, w, h)], the
     curve tolerance in image pixels -> Mesh."""
-    paints = Paints()
+    paints = Paints(lossless=bool(doc.get('blur')))
     regions = []  # (area in image px, paint) in paint order
+    run = []  # blurred shapes in a row under the same clips: one texture, its outline their hulls'
+    seen = shapely.union_all([shapely.box(x, y, x + w, y + h) for x, y, w, h in frames])
+
+    def flush():
+        if not run:
+            return
+        hull = _polygonal(shapely.intersection(shapely.union_all([shapely.convex_hull(a) for _, _, a, _ in run]), seen))
+        clip = run[0][0]['clip']
+        a = hull if clip is None else _polygonal(shapely.intersection(hull, clip))
+        if not a.is_empty:
+            data, uv = _blurred_texture([(sh, kind) for sh, kind, _, _ in run], a, min(s for *_, s in run))
+            row = [0.0] * 16
+            row[0], row[4:10] = 3, uv
+            regions.append((a, paints._add(row, [[0.0, 255, 255, 255, 255]], data)))
+        run.clear()
+
     for sh in doc['shapes']:
         m = sh['m']
         clip = None
         for c in sh['clips']:
             r = _clip_px(c, tol)
             clip = r if clip is None else shapely.intersection(clip, r)
+        stroked = sh['stroke'] and sh['sw'] and region_px(sh['d'], m, 'stroke', sh, tol)
         for kind in ('fill', 'stroke'):
             p = sh[kind]
             if not p or (kind == 'stroke' and not sh['sw']):
                 continue
-            area = region_px(sh['d'], m, kind, sh, tol)
-            sigma = sh.get('blur', 0) * _scale(m)
+            area = stroked if kind == 'stroke' else region_px(sh['d'], m, kind, sh, tol)
+            if kind == 'fill' and stroked and sh['op'] < 1 and _solid(sh['stroke']):
+                area = _polygonal(shapely.difference(area, stroked))  # the shape is see-through as a whole: under its stroke only the stroke shows
+            g = sh.get('group')
+            sigma = max(sh.get('blur', 0) * _scale(m), g['blur'] * _scale(g['m']) if g else 0)
             if sigma > tol and not area.is_empty:
-                area = area.buffer(3 * sigma, quad_segs=4)
-                data, uv = _blurred_texture(sh, kind, area, sigma)
-                row = [0.0] * 16
-                row[0], row[4:10] = 3, uv
-                parts = [(paints._add(row, [[0.0, 255, 255, 255, int(round(sh['op'] * 255))]], data), None)]
-            else:
-                parts = None
+                if run and run[0][0]['clips'] != sh['clips']:
+                    flush()
+                run.append((dict(sh, clip=clip), kind, area.buffer(3 * sigma, quad_segs=4), sigma))
+                continue
+            flush()
             if clip is not None:
                 area = _polygonal(shapely.intersection(area, clip))
-            if parts is None:
-                parts = paints.add(p, m, sh['op'], area)
+            parts = paints.add(p, m, sh['op'], area)
             for pi, part in parts:
                 a = area if part is None else _polygonal(shapely.intersection(area, part))
                 if not a.is_empty:
                     regions.append((a, pi))
+    flush()
     return Mesh(frames, regions, paints, tol)
 
 
@@ -397,6 +456,8 @@ class Mesh:
             cover = shapely.Polygon()  # opaque regions above
             out = []
             for area, pi in reversed(regions):
+                if not area.is_valid:  # a self-touching region GEOS cannot cut
+                    area = _polygonal(shapely.make_valid(area))
                 a = shapely.intersection(area, cell)
                 if not cover.is_empty:
                     a = shapely.difference(a, cover)
@@ -498,6 +559,26 @@ def _paint_at(mesh, pi, x, y):
     return np.stack([np.interp(t, st[:, 0], col[:, k]) for k in range(4)], 1)
 
 
+def _covered(t, W, H):
+    """The pixels (xs, ys) of a W x H grid whose centres triangle t (3x2) covers, by the
+    GPU's rule: a centre on an edge belongs to the triangle on one side only (top-left),
+    so triangles sharing an edge never both draw it."""
+    lo = np.maximum(np.floor(t.min(0) - 0.5).astype(int), 0)
+    hi = np.minimum(np.ceil(t.max(0) + 0.5).astype(int), [W, H])
+    if (hi <= lo).any():
+        return np.zeros(0, int), np.zeros(0, int)
+    if (t[1, 0] - t[0, 0]) * (t[2, 1] - t[0, 1]) - (t[1, 1] - t[0, 1]) * (t[2, 0] - t[0, 0]) < 0:
+        t = t[::-1]  # one winding: the inside on the left of each edge, y down
+    ys, xs = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]]
+    px, py = xs + 0.5, ys + 0.5
+    inside = np.ones(xs.shape, bool)
+    for (ax, ay), (bx, by) in zip(t, np.roll(t, -1, 0)):
+        e = (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+        top_left = (ay == by and bx > ax) or by < ay
+        inside &= (e > 0) | ((e == 0) & top_left)
+    return xs[inside], ys[inside]
+
+
 def rasterize(data, w, h, scale=1, crop=None):
     """Draws WXM1 bytes: an RGBA image of the original's size (or crop [x y w h])
     x scale, antialiased by supersampling (less for big images, to bound memory)."""
@@ -510,23 +591,15 @@ def rasterize(data, w, h, scale=1, crop=None):
     pos, paint = mesh['pos'], mesh['paint']
     tris = mesh['idx'].reshape(-1, 3).astype(np.int64)
     # one region at a time (encode() gives each its own block of vertices, in paint order):
-    # its triangles filled into a mask, its paint evaluated there, composited over
+    # the pixels its triangles cover, its paint evaluated there, composited over
     seen = np.maximum.accumulate(tris.max(1)) if len(tris) else tris
     starts = np.nonzero(tris.min(1) > np.r_[-1, seen[:-1]])[0] if len(tris) else []
     for a, b in zip(starts, list(starts[1:]) + [len(tris)]):
-        p = (pos[tris[a:b]] - [x0, y0]) * k
-        lo = np.maximum(np.floor(p.min((0, 1))).astype(int), 0)
-        hi = np.minimum(np.ceil(p.max((0, 1))).astype(int), [W * ss, H * ss])
-        if (hi <= lo).any():
+        cover = [_covered(t, W * ss, H * ss) for t in (pos[tris[a:b]] - [x0, y0]) * k]
+        ix = np.concatenate([c[0] for c in cover])
+        iy = np.concatenate([c[1] for c in cover])
+        if not len(ix):
             continue
-        mask = Image.new('1', tuple(hi - lo))
-        draw = ImageDraw.Draw(mask)
-        for t in p - lo - 0.5:  # pixel centres
-            draw.polygon([tuple(v) for v in t], fill=1)
-        ys, xs = np.nonzero(np.asarray(mask))
-        if not len(xs):
-            continue
-        ix, iy = xs + lo[0], ys + lo[1]
         rgba = _paint_at(mesh, int(paint[tris[a, 0]]), (ix + 0.5) / k + x0, (iy + 0.5) / k + y0)
         src = np.concatenate([rgba[:, :3] * rgba[:, 3:], rgba[:, 3:]], 1)
         acc[iy, ix] = src + acc[iy, ix] * (1 - src[:, 3:])

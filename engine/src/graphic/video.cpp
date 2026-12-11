@@ -257,6 +257,22 @@ bool Video::SetConfig(const int width, const int height, const bool _fullscreen)
 }
 
 #ifdef __EMSCRIPTEN__
+void Video::RestoreRenderer()
+{
+  SDL_DestroyRenderer(renderer); // and its texture
+  texture = NULL;
+  renderer = SDL_CreateRenderer(sdl_window, -1, SDL_RENDERER_PRESENTVSYNC);
+  int w = window.GetWidth(), h = window.GetHeight();
+  if (renderer)
+    texture = SDL_CreateTexture(renderer, window.GetSurface()->format->format, SDL_TEXTUREACCESS_STREAMING, w, h);
+  if (!texture) {
+    fprintf(stderr, "WARNING: no renderer after the WebGL context came back: %s\n", SDL_GetError());
+    return;
+  }
+  SDL_RenderSetLogicalSize(renderer, w, h);
+  SDL_RenderSetIntegerScale(renderer, SDL_TRUE);
+}
+
 void Video::SetWebOutput(int width, int height)
 {
   int w, h;

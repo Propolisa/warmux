@@ -35,9 +35,11 @@
 #include "graphic/surface.h"
 #include "gui/question.h"
 #include "tool/ansi_convert.h"
+#include "web/scene.h"
 #include "tool/resource_manager.h"
 #include "tool/string_tools.h"
 #include "tool/xml_document.h"
+#include "web/ground3d.h"
 
 extern const uint MAX_WIND_OBJECTS;
 
@@ -220,6 +222,7 @@ InfoMapAccessor *InfoMap::LoadData()
     return normal;
 
   MSG_DEBUG("map.load", "Map data loaded: %s", name.c_str());
+  web::Ground3d(m_directory, doc.GetRoot());
 
   uint layer = 0;
   if (Config::GetInstance()->GetDisplayMultiLayerSky()) {
@@ -238,6 +241,7 @@ InfoMapAccessor *InfoMap::LoadData()
   }
 
   if (!random_generated) {
+    web::GroundShapesClear(); // no shapes: a generated map's are its own
     ground_filename = GetResourceManager().LoadImageFilename(res_profile, "map");
   } else {
     ground_filename = GetResourceManager().GenerateMap(res_profile, island_type,

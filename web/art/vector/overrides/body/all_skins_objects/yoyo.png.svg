@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1152" height="23" viewBox="0 0 1152 23">
 <defs><g id="b"><circle cx="0" cy="0" r="2.5" fill="#6b0000" stroke="#3a0000" stroke-width="0.8"/><circle cx="-0.5" cy="0.5" r="0.7" fill="#0a0000"/></g></defs>
-<path d="M 29.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 29.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="28.0" y="19.05"/>
-<path d="M 61.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 61.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="60.0" y="17.05"/>
-<path d="M 93.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 93.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.39" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="92.0" y="15.05"/>
 <path d="M 125.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="124.0" y="13.05"/>
@@ -12,17 +12,17 @@
 <use href="#b" x="156.0" y="11.05"/>
 <path d="M 189.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="188.0" y="13.05"/>
-<path d="M 221.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 221.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.39" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="220.0" y="15.05"/>
-<path d="M 253.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 253.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="252.0" y="17.05"/>
-<path d="M 285.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 285.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="284.0" y="19.05"/>
-<path d="M 317.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 317.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="316.0" y="19.05"/>
-<path d="M 349.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 349.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="348.0" y="17.05"/>
-<path d="M 381.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 381.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.39" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="380.0" y="15.05"/>
 <path d="M 413.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="412.0" y="13.05"/>
@@ -30,46 +30,46 @@
 <use href="#b" x="444.0" y="11.05"/>
 <path d="M 477.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="476.0" y="13.05"/>
-<path d="M 509.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 509.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.39" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="508.0" y="15.05"/>
-<path d="M 541.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 541.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="540.0" y="17.05"/>
-<path d="M 573.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 573.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="572.0" y="19.05"/>
-<path d="M 605.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 605.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.65" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="604.0" y="19.05"/>
-<path d="M 637.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 637.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="636.0" y="17.05"/>
-<path d="M 669.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 669.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="668.0" y="15.05"/>
-<path d="M 701.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 701.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="700.0" y="13.05"/>
-<path d="M 733.55,1 V 9.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 733.55,1 V 9.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="732.0" y="11.05"/>
-<path d="M 765.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 765.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="764.0" y="13.05"/>
-<path d="M 797.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 797.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="796.0" y="15.05"/>
-<path d="M 829.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 829.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="828.0" y="17.05"/>
-<path d="M 861.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 861.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="860.0" y="19.05"/>
-<path d="M 893.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 893.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="892.0" y="19.05"/>
-<path d="M 925.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 925.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="924.0" y="17.05"/>
-<path d="M 957.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 957.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="956.0" y="15.05"/>
-<path d="M 989.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 989.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="988.0" y="13.05"/>
-<path d="M 1021.55,1 V 9.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 1021.55,1 V 9.4" stroke="#cdc954" stroke-opacity="0.40" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="1020.0" y="11.05"/>
-<path d="M 1053.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 1053.55,1 V 11.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="1052.0" y="13.05"/>
-<path d="M 1085.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 1085.55,1 V 13.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="1084.0" y="15.05"/>
-<path d="M 1117.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 1117.55,1 V 15.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="1116.0" y="17.05"/>
-<path d="M 1149.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.38" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 1149.55,1 V 17.4" stroke="#cdc954" stroke-opacity="0.41" stroke-width="1" stroke-linejoin="round"/>
 <use href="#b" x="1148.0" y="19.05"/>
 </svg>

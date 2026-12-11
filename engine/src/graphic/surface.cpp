@@ -80,7 +80,7 @@ Surface &Surface::operator=(const Surface & src)
 void Surface::Free()
 {
   if (!IsNull()) {
-    if (surface->refcount == 1 && surface->userdata)
+    if (surface->refcount == 1)
       web::SceneFreed(surface);
     SDL_FreeSurface(surface);
     surface = NULL;
@@ -746,7 +746,9 @@ Surface Surface::DisplayFormatAlpha()
   SDL_Surface *surf = SDL_ConvertSurfaceFormat(surface, ALPHA_FORMAT, 0);
   if (!surf)
     Error("Unable to convert the surface to a surface compatible with the display format with alpha.");
-  return Surface(surf);
+  Surface converted(surf);
+  web::SceneOrigin(converted, *this, Point2i());
+  return converted;
 }
 
 Surface Surface::DisplayFormat()
@@ -757,7 +759,9 @@ Surface Surface::DisplayFormat()
   SDL_Surface *surf = SDL_ConvertSurfaceFormat(surface, format, 0);
   if (!surf)
     Error("Unable to convert the surface to a surface compatible with the display format.");
-  return Surface(surf);
+  Surface converted(surf);
+  web::SceneOrigin(converted, *this, Point2i());
+  return converted;
 }
 
 /**
@@ -903,5 +907,6 @@ Surface Surface::Crop(const Rectanglei& area) const
   Surface sub(area.GetSize(), surface->format->Amask!=0);
   SDL_SetSurfaceBlendMode(surface, SDL_BLENDMODE_NONE);
   sub.Blit(*this, -area.GetPosition());
+  web::SceneOrigin(sub, *this, area.GetPosition());
   return sub;
 }

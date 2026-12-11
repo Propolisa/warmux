@@ -85,9 +85,9 @@ async function player(name, device, setup) {
   if (setup) {
     await context.addInitScript((s) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], ...s })), setup)
   }
-  // Drawn in software ("Quality": Medium): three emulated GPUs would starve the runner's CPU.
-  // Drawing never touches the simulation (Game::CallDraw asserts it; web-smoke.mjs draws on the GPU).
-  await context.addInitScript(() => localStorage.getItem('warmux.settings') || localStorage.setItem('warmux.settings', JSON.stringify({ graphics: 'medium' })))
+  // Drawn in software (not "Remastered", "Quality" Medium): three emulated GPUs would starve the
+  // runner's CPU. Drawing never touches the simulation (Game::CallDraw asserts it; web-smoke.mjs draws on the GPU).
+  await context.addInitScript(() => localStorage.getItem('warmux.settings') || localStorage.setItem('warmux.settings', JSON.stringify({ graphics: 'medium', remastered: false })))
   const page = await context.newPage()
   page.turns = 0
   page.on('console', (m) => {
@@ -247,9 +247,11 @@ try {
   await shot(b, 'lobby-guest-phone')
   await step('ready, start, load', () => start(a, [b, f]))
   await step('play a few turns', async () => {
-    await play([a, b, f], 20)
+    // until the next turn, on every page: the first, with its shot, a fall, a bonus box... can last
+    // the classic mode's 60 s; the game starts once every player has loaded (its screen before)
+    await until('the first turn', async () => [a, b, f].every((p) => p.turns >= 1), 90_000)
+    await play([a, b, f], 60, async () => [a, b, f].every((p) => p.turns >= 2))
     log(`turns started: host ${a.turns}, guests ${b.turns}, ${f.turns}`)
-    if (a.turns < 2 || b.turns < 2 || f.turns < 2) throw new Error('no turn change')
   })
   await shot(a, 'game-host')
   await step('a guest hides its page during a turn: back, it catches up within 2 s', async () => {

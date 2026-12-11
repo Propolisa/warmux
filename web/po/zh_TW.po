@@ -294,6 +294,9 @@ msgstr "上下推動搖桿來瞄準"
 msgid "Refresh"
 msgstr "重新整理"
 
+msgid "Remastered?"
+msgstr "重製版？"
+
 msgid "Right click"
 msgstr "按右鍵"
 
@@ -305,6 +308,12 @@ msgstr "傳送"
 
 msgid "Share"
 msgstr "分享"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "全螢幕清晰，邊緣不平滑。"
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "全螢幕清晰，邊緣平滑。"
 
 msgid "Show the walkthrough in game"
 msgstr "在遊戲中顯示教學"
@@ -323,9 +332,6 @@ msgstr "減慢"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "軟體繪製，遊戲自身解析度放大顯示：最輕量。"
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "軟體繪製，全螢幕清晰像素。"
 
 msgid "Starting engine"
 msgstr "正在啟動引擎"
@@ -372,9 +378,6 @@ msgstr "教學將在遊戲中顯示"
 
 msgid "The weapon's timer or angle"
 msgstr "武器的定時或角度"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "由 GPU 繪製世界：任何尺寸都清晰。"
 
 msgid "They are voting on you!"
 msgstr "大家正在對你投票!"
@@ -444,3 +447,10 @@ msgstr "未就緒"
 
 msgid "ready"
 msgstr "已就緒"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "此裝置無法以 3D 繪製此地圖：此處以平面進行。"
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — 需要 3D 繪製：在 %s → %s 中勾選「%s」，並將「%s」設為高於「%s」（瀏覽器需支援 WebGL 2）。"

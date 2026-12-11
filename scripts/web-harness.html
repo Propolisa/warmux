@@ -6,8 +6,9 @@
        ?engine=<dir>  engine build to load (default ../web/public/engine/)
        ?menu      show the engine's own menus instead of waiting for wx_start_game
        ?render=<url>  draw the world on the GPU with this bundle of web/src/render
-                  (scripts/web-smoke.mjs builds it; &msaa with 4× MSAA);
-                  window.detachRenderer() stops it
+                  (scripts/web-smoke.mjs builds it; &msaa with 4× MSAA,
+                  &art with the vector art of web/public/hd/world);
+                  window.detachRenderer() stops it, window.attachRenderer({msaa, art}) starts another
      Engine events are logged and collected in window.events. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -37,7 +38,14 @@
   }))
   if (params.get('render')) {
     const { attachWorldRenderer } = await import(new URL(params.get('render'), location.href))
-    window.detachRenderer = attachWorldRenderer(Module, { antialias: params.has('msaa') })
+    const art = new URL('../web/public/hd/world/', location.href)
+    // resolves once drawing; window.detachRenderer() resolves once detached
+    window.attachRenderer = (o) => {
+      const attached = attachWorldRenderer(Module, { antialias: o.msaa, art: o.art ? art : null, api: o.api ?? params.get('api') })
+      window.detachRenderer = () => attached.then((detach) => detach())
+      return attached.then(() => {})
+    }
+    window.attachRenderer({ msaa: params.has('msaa'), art: params.has('art') })
   }
   const mount = async (name) => (await import(new URL(`${name}.js`, base))).default(Module)
   await Promise.all(['core', `map-${map}`].map(mount))

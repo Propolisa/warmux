@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 30 30">
+<defs>
+<linearGradient id="g" x1="25.19" y1="22.45" x2="6.65" y2="10.28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#727272"/><stop offset="0.12" stop-color="#808080"/><stop offset="0.28" stop-color="#acacac"/><stop offset="0.46" stop-color="#b6b6b6"/><stop offset="0.6" stop-color="#c9c9c9"/><stop offset="0.8" stop-color="#f2f2f2"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<filter id="f" x="-0.5" y="-0.5" width="2" height="2"><feGaussianBlur stdDeviation="1.8"/></filter>
+</defs>
+<circle cx="14.8" cy="15.2" r="11.5" fill="url(#g)" opacity="0.75" filter="url(#f)"/>
+</svg>

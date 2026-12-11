@@ -294,6 +294,9 @@ msgstr "Tryck spaken uppåt eller nedåt för att sikta"
 msgid "Refresh"
 msgstr "Uppdatera"
 
+msgid "Remastered?"
+msgstr "Remastrad?"
+
 msgid "Right click"
 msgstr "Högerklick"
 
@@ -305,6 +308,12 @@ msgstr "Skicka"
 
 msgid "Share"
 msgstr "Dela"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Skarpt på hela skärmen, kanter inte utjämnade."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Skarpt på hela skärmen, kanter utjämnade."
 
 msgid "Show the walkthrough in game"
 msgstr "Visa genomgången i spelet"
@@ -323,9 +332,6 @@ msgstr "Långsammare"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Mjukvara, i spelets egen upplösning, uppskalad: den lättaste."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Mjukvara, skarpa pixlar på hela skärmen."
 
 msgid "Starting engine"
 msgstr "Startar motorn"
@@ -372,9 +378,6 @@ msgstr "Genomgången visas i spelet"
 
 msgid "The weapon's timer or angle"
 msgstr "Vapnets timer eller vinkel"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Världen ritad av GPU:n: skarp i alla storlekar."
 
 msgid "They are voting on you!"
 msgstr "De röstar om dig!"
@@ -444,3 +447,10 @@ msgstr "inte redo"
 
 msgid "ready"
 msgstr "redo"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Den här enheten kan inte rita kartan i 3D: här spelas den platt."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — kräver 3D-visning: i %s → %s, kryssa i ”%s” och sätt ”%s” över ”%s” (med en webbläsare som har WebGL 2)."

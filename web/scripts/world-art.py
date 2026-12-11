@@ -28,7 +28,7 @@ Usage:  pip install shapely svgelements resvg-py pillow numpy   (node: playwrigh
         python3 web/scripts/world-art.py --coverage [path-filter ...]   # what has no SVG yet
         python3 web/scripts/world-art.py [--work DIR] [--dry] [path-filter ...]
 """
-import argparse, base64, gzip, json, math, os, re, shutil, subprocess
+import argparse, base64, fcntl, gzip, json, math, os, re, shutil, subprocess
 import numpy as np
 from PIL import Image
 
@@ -144,7 +144,7 @@ def main():
                          svg=os.path.join(work, 'svgo', rel + '.svg'), frames=inventory.frames_of(rel, img.size, grids),
                          crop=sheets.busiest(img, round(SHEET_WIDTH / ZOOM))))
     if jobs:
-        subprocess.run(['npx', '-y', 'svgo', '-q', '-r', '-p', '2', '--multipass', '-f', os.path.join(work, 'raw'),
+        subprocess.run(['npx', '-y', 'svgo', '-q', '-r', '-p', '2', '--multipass', '--config', os.path.join(ROOT, 'web', 'scripts', 'worldart', 'svgo.config.mjs'), '-f', os.path.join(work, 'raw'),
                         '-o', os.path.join(work, 'svgo')], check=True, cwd=ROOT)
 
     for j in jobs:
@@ -163,8 +163,10 @@ def main():
         else:
             j['ok'], shape, colour, blocks = check.close(j['img'], mine)
             j['diff'] = sheets.difference(j['img'], mine)
-            j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%' + (f' coherent errors {blocks}' if blocks else '')
-            if j['rel'] in accepted:
+            solid = check.solid_errors(j['img'], mine)
+            j['verdict'] = f'1x vs PNG: shape {shape:.3f} colour {colour * 100:.1f}%' + (f' coherent errors {blocks}' if blocks else '') \
+                + (f' solid errors {solid} px' if solid else '')
+            if j['rel'] in accepted and not solid:  # nothing accepted excuses a solid region of error
                 j['ok'] = True
                 j['verdict'] += f' (accepted: {accepted[j["rel"]]})'
 
@@ -172,13 +174,15 @@ def main():
     docs = json.loads(node('svg-shapes.mjs', *[j['view'] for j in jobs])) if jobs else []
     for j, doc in zip(jobs, docs):
         m = mesh.build(doc, j['frames'], tolerance(*j['img'].size))
-        j['wxm'], j['tris'], j['skipped'] = gzip.compress(m.encode(), 9, mtime=0), m.triangles(), doc['skipped']
+        j['wxm'], j['tris'], j['skipped'], j['blur'] = gzip.compress(m.encode(), 9, mtime=0), m.triangles(), doc['skipped'], doc.get('blur')
         w, h = j['img'].size
         data = gzip.decompress(j['wxm'])
         j['mesh'] = mesh.rasterize(data, w, h, j['s'])
         j['big'] = in_frames(Image.open(j['stem'] + '.big.png'), j['frames'], j['s'])
         j['mesh_ok'], shape, colour, _ = check.close(j['big'], j['mesh'], coherent=False)
-        j['mesh_verdict'] = f'{j["tris"]} triangles; vs SVG: shape {shape:.3f} colour {colour * 100:.1f}%'
+        streaks = check.streaks(j['big'], j['mesh'])
+        j['mesh_ok'] &= not streaks and not j['skipped']  # an element not drawn is content missing
+        j['mesh_verdict'] = f'{j["tris"]} triangles; vs SVG: shape {shape:.3f} colour {colour * 100:.1f}%' + (f' streaks {streaks}' if streaks else '')
         j['close'] = mesh.rasterize(data, w, h, ZOOM, j['crop'])
         if j['k'] > 1:
             j['small'] = mesh.rasterize(data, w, h, 1 / j['k'])
@@ -186,6 +190,7 @@ def main():
     # 4. ship what passed; report
     manifest_path = os.path.join(OUT, 'manifest.json')
     manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
+    changes = {}  # {image: its entry, or None: unshipped}, merged into the manifest as it is at the end
     rows = []
     with open(os.path.join(work, 'report.md'), 'w') as f:
         f.write('| image | SVG | vs shipped image | mesh | SVG gzip KB | mesh gzip KB | original KB |\n|---|---|---|---|---|---|---|\n')
@@ -202,8 +207,9 @@ def main():
                     os.makedirs(os.path.dirname(os.path.join(OUT, base)), exist_ok=True)
                     ship_svg(j['svg'], rel, base)
                     open(os.path.join(OUT, base + '.wxm'), 'wb').write(j['wxm'])
-                    manifest[rel] = {'svg': base + '.svg', 'mesh': base + '.wxm'}
-                elif manifest.pop(rel, None):
+                    changes[rel] = {'svg': base + '.svg', 'mesh': base + '.wxm', **({'blur': j['blur']} if j['blur'] else {})}
+                elif rel in manifest:
+                    changes[rel] = None
                     unship(base)
             s, big, k = j['s'], j['big'], j['k']
             enlarge = lambda im: im.convert('RGBA').resize((im.width * s, im.height * s), Image.NEAREST)
@@ -223,9 +229,22 @@ def main():
         f.writelines(f'- {rel} {w}x{h}\n' for rel, (w, h) in missing)
     if not args.dry:
         for rel, _ in missing:  # its SVG is gone
-            if manifest.pop(rel, None):
+            if rel in manifest:
+                changes[rel] = None
                 unship(os.path.splitext(rel)[0])
-        with open(manifest_path, 'w') as f:
+        # other runs (other folders) may have shipped meanwhile: their entries kept
+        with open(manifest_path, 'a+') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            f.seek(0)
+            text = f.read()
+            manifest = json.loads(text) if text.strip() else {}
+            for rel, entry in changes.items():
+                if entry is None:
+                    manifest.pop(rel, None)
+                else:
+                    manifest[rel] = entry
+            f.seek(0)
+            f.truncate()
             json.dump(dict(sorted(manifest.items())), f, indent=0)
             f.write('\n')
     n = sum(j['ok'] and j['mesh_ok'] for j in jobs)

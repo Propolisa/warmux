@@ -82,13 +82,15 @@ def _simplify(t, cols, tol):
         keep.add(at)
 
 
-def gradient(rgba, mask, gid='g'):
+def gradient(rgba, mask, gid='g', linear=False, tolerance=TOLERANCE):
     """The <linearGradient> or <radialGradient> (user space) that the region's
     pixels follow, or None where they do not ramp over more than 2 px (steps and
     antialiasing: toon bands). Type by the smaller least-squares error of a
     quadratic profile, direction from the luminance's slope, centre by fit;
     stops the fewest that keep the profile (mean colour per half pixel) within
-    TOLERANCE."""
+    tolerance (TOLERANCE; a coarser one keeps a 2D fade's ramp from
+    following its noise as stripes). linear: a linear one only (a ramp whose fit a radial one only
+    flatters)."""
     from scipy.optimize import minimize
     ys, xs = np.nonzero(mask)
     p = np.stack([xs + 0.5, ys + 0.5], 1)
@@ -101,16 +103,16 @@ def gradient(rgba, mask, gid='g'):
     u = g / (np.hypot(*g) or 1)
     along = p @ u
     ctr = minimize(lambda q: fit(np.hypot(*(p - q).T)), p[np.argmax(lum)], method='Nelder-Mead').x
-    radial = (np.ptp(p, 0) > 2).all() and (p.min(0) - 1 <= ctr).all() and (ctr <= p.max(0) + 1).all() \
+    radial = not linear and (np.ptp(p, 0) > 2).all() and (p.min(0) - 1 <= ctr).all() and (ctr <= p.max(0) + 1).all() \
         and fit(np.hypot(*(p - ctr).T)) < 0.7 * fit(along)  # clearly better, its centre on the region
     t = np.hypot(*(p - ctr).T) if radial else along - along.min()
     half = np.floor(t * 2)
     bins = np.unique(half)
     tb = np.array([t[half == b].mean() for b in bins])
     prof = np.array([c[half == b].mean(0) for b in bins])
-    k = _simplify(tb, prof, TOLERANCE)
+    k = _simplify(tb, prof, tolerance)
     # a ramp: two stops more than 2 px apart whose colours differ (bands step within a pixel)
-    if not any(tb[b] - tb[a] > 2 and np.abs(prof[b] - prof[a]).max() > 2 * TOLERANCE for a, b in zip(k, k[1:])):
+    if not any(tb[b] - tb[a] > 2 and np.abs(prof[b] - prof[a]).max() > 2 * tolerance for a, b in zip(k, k[1:])):
         return None
     span = t.max()
     stops = ''.join(f'<stop offset="{tb[i] / span:.3g}" stop-color="{colour(np.round(prof[i] * 255))}"/>' for i in k)

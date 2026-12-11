@@ -37,8 +37,10 @@ class Sky
   Point2i last_pos;
 
   void RedrawParticleList(const std::list<Rectanglei>& list) const;
-  void RedrawParticle(const Rectanglei &particle, const std::vector<Point2i>& sky_pos) const;
-  Point2i GetSkyPos(uint layer) const;
+  void RedrawParticle(const Rectanglei &particle, const std::vector<float>& scale,
+                      const std::vector<Vector2<double> >& sky_pos) const;
+  float GetSkyScale(uint layer) const;
+  Vector2<double> GetSkyPos(uint layer, float scale) const;
 
 public:
   void Init();
