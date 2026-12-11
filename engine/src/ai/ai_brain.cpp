@@ -131,12 +131,12 @@ void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, 
     }
 }
 
-void AIMind::Exploded(int x, int y)
+void AIMind::Exploded(int x, int y, const char* lost)
 {
   if (expected.x < 0)
     return;
   std::cout << "ai-calib: " << expected_what << " predicted " << int(expected.x) << "," << int(expected.y)
-            << " actual " << x << "," << y << " error " << int(std::hypot(x - expected.x, y - expected.y)) << std::endl;
+            << " actual " << (lost ? lost : "") << (lost ? " " : "") << x << "," << y << " error " << int(std::hypot(x - expected.x, y - expected.y)) << std::endl;
   expected = ai::Vec(-1, -1);
 }
 
@@ -423,7 +423,7 @@ void AIBrain::Decide()
             << ": utility " << int(p.utility) << ", damage " << int(p.damage) << ", kills " << p.kills
             << ", self " << p.self_harm << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
             << " impact " << p.impact.x << "," << p.impact.y
-            << " fear " << planner->Fear() << " dare " << planner->Dare();
+            << " wind " << int(world.wind) << " fear " << planner->Fear() << " dare " << planner->Dare();
   if (p.tool == ai::SKIP_TURN)
     std::cout << " passing: " << (planner->SkipWhy().empty() ? "no valid plan" : planner->SkipWhy());
   std::cout << std::endl;

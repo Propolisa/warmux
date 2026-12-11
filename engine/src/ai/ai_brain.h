@@ -79,7 +79,8 @@ public:
   void Fired(const Character& who, int weapon_type, int hand_x, int hand_y);
   const std::vector<ai::HandSample>& Hands(int weapon_type) { return hands[weapon_type]; }
   // An explosion (ApplyExplosion), on every peer: checks the last shot's prediction.
-  void Exploded(int x, int y);
+  // `lost`: the shot left the map or drowned there instead.
+  void Exploded(int x, int y, const char* lost = nullptr);
   // The local AI's shot is expected to go off here (calibration log).
   void Expect(const ai::Vec& at, const std::string& what) { expected = at; expected_what = what; }
   // A local AI's grave plan starts (its payoff is said when the victim dies soon after).

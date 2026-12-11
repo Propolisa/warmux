@@ -343,6 +343,7 @@ void WeaponProjectile::Collision()
 void WeaponProjectile::SignalDrowning()
 {
   MSG_DEBUG("weapon.projectile", "SignalDrowning \"%s\": %d, %d", m_name.c_str(), GetX(), GetY());
+  AIMind::Get().Exploded(GetCenter().x, GetCenter().y, "drowned");
   PhysicalObj::SignalDrowning();
   if (launcher != NULL && !launcher->ignore_drowning_signal)
     launcher->SignalProjectileDrowning();
@@ -371,6 +372,7 @@ void WeaponProjectile::SignalGhostState(bool)
 void WeaponProjectile::SignalOutOfMap()
 {
   MSG_DEBUG("weapon.projectile", "SignalOutOfMap \"%s\": %d, %d", m_name.c_str(), GetX(), GetY());
+  AIMind::Get().Exploded(GetCenter().x, GetCenter().y, "off-map");
 }
 
 // the projectile explode and signal the explosion to launcher

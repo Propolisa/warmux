@@ -648,7 +648,8 @@ static Flight Run(const World& world, Motion& m, Work& work)
         if (force.IsNotZero() || factor < ONE) wind = Double(world.wind) * factor;
       }
     }
-    if (!m.pilot && world.InWater(center())) {
+    // A projectile in the water (IsInWater: under the wave there) sinks; it no longer meets the ground.
+    if (!m.pilot && (m.fighter ? world.InWater(center()) : world.InWaves(center()))) {
       f.end = Flight::WATER; f.pos = center(); f.time = t;
       return f;
     }
