@@ -65,6 +65,10 @@ float Charged(float max_strength, float strength);
 // (GROUND, FIGHTER, RESTING/TIMEOUT for a fuse), or WATER / OUTSIDE.
 Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
             float fuse, Work& work);
+// A fragment of a splitting projectile (FootBomb::DoExplosion), set off at `center`
+// with `speed` (m/s) along `world_angle`, meeting the ground and fighters only.
+Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
+                Work& work);
 // The automatic bazooka's rocket (RPG::Refresh), shot the same way: it flies for
 // timeout x strength / max, stops, then pushes itself at `target` (the click),
 // turning at most so fast, while gravity and wind slowly come back.

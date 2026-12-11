@@ -607,8 +607,34 @@ static float FragmentFactor(Tool t)
 // One ballistic shot: fly, explode, score.
 struct BallisticShot { bool right; float angle, strength; int fuse; };
 
+// A splitting projectile's fragments (the footbomb's): the damage each fighter
+// can expect from them, all generations of them, judged from a few of the
+// first, flown up from `at` across the spread and speeds the engine draws from.
+static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, float fuse, Work& work)
+{
+  static const float kAngle[] = { -0.75f, -0.25f, 0.25f, 0.75f }, kSpeed[] = { 0.75f, 0.25f, 0.25f, 0.75f };
+  const int samples = 4;
+  const ToolSpec::Split& sp = spec.split;
+  int total = 0;
+  for (int d = 1, n = sp.count; d <= sp.depth; d++, n *= sp.count)
+    total += n;
+  std::vector<float> hurt(world.fighters.size(), 0.f);
+  const float share = float(total) / samples;
+  for (int k = 0; k < samples; k++) {
+    float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * kSpeed[k];
+    Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sp.spread * kAngle[k], fuse, work);
+    if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
+      continue;
+    Outcome o = Explode(world, f.pos, spec.blast, work, false);
+    for (size_t i = 0; i < hurt.size(); i++)
+      hurt[i] += share * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
+  }
+  return hurt;
+}
+
+// `split`: its fragments' expected damage (Fragments); none: a rough factor on its blast.
 static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
-                      int who, Tool t, const BallisticShot& s)
+                      int who, Tool t, const BallisticShot& s, const std::vector<float>* split = nullptr)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
@@ -628,7 +654,8 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   if (l.timeout <= 0 && f.end == Flight::TIMEOUT)
     return plan; // still flying: lost in the sky
   Blast blast = spec.blast;
-  blast.damage *= FragmentFactor(t);
+  if (!split)
+    blast.damage *= FragmentFactor(t);
   // Our own life is judged pessimistically: the model is not the engine near
   // the muzzle (bounces, fragments, the crater's edge), so a blast that would
   // kill us a little closer, or blow us off an edge, is never fired.
@@ -640,6 +667,9 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   if (blast.damage == 0 && near < blast.range + me.h) // a digger (riot bomb): never the ground under us
     return plan;
   Outcome o = Explode(world, f.pos, blast, work);
+  for (size_t i = 0; split && i < split->size(); i++)
+    if (world.fighters[i].alive)
+      o.Add(world, int(i), int((*split)[i] + 0.5f), false);
   plan.actor = who;
   plan.tool = t;
   plan.utility = planner.Utility(o, who, t);
@@ -662,12 +692,22 @@ static Plan ScoreBallistic(const World& world, const Planner& planner, Work& wor
   Plan plan = ScoreShot(world, planner, work, who, t, s);
   if (plan.Empty() || plan.utility <= planner.Bar())
     return plan;
+  // A shot worth keeping is judged again with its fragments flown (the shakes share them).
+  const ToolSpec& spec = world.tools[t];
+  std::vector<float> frags;
+  if (spec.split.count > 0 && spec.split.depth > 0) {
+    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work);
+    plan = ScoreShot(world, planner, work, who, t, s, &frags);
+    if (plan.Empty())
+      return plan;
+  }
+  const std::vector<float>* split = frags.empty() ? nullptr : &frags;
   float sum = plan.utility;
   const BallisticShot cross[4] = {
     { s.right, s.angle - kShakeAngle, s.strength, s.fuse }, { s.right, s.angle + kShakeAngle, s.strength, s.fuse },
     { s.right, s.angle, s.strength * (1 - kShakePower), s.fuse }, { s.right, s.angle, s.strength * (1 + kShakePower), s.fuse } };
   for (const BallisticShot& n : cross) {
-    Plan p = ScoreShot(world, planner, work, who, t, n);
+    Plan p = ScoreShot(world, planner, work, who, t, n, split);
     sum += p.Empty() ? 0.f : p.utility; // lost in the water or the sky: worth nothing
   }
   plan.utility = sum / 5;

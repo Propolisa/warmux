@@ -117,6 +117,13 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   spec.strength = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "push_force" : "strength");
   spec.damage = int(Setting(settings, "damage"));
   spec.turns = int(Setting(settings, "turns"));
+  if (type == Weapon::WEAPON_FOOTBOMB) {
+    spec.split.count = int(Setting(settings, "nb_fragments"));
+    spec.split.depth = int(Setting(settings, "nb_recursions"));
+    spec.split.spread = Setting(settings, "nb_angle_dispersion") * 3.14159265f / 180;
+    spec.split.min_speed = Setting(settings, "nb_min_speed");
+    spec.split.max_speed = Setting(settings, "nb_max_speed");
+  }
   WeaponLauncher* launcher = dynamic_cast<WeaponLauncher*>(&weapon);
   if (launcher) {
     spec.blast = BlastOf(launcher->cfg());
