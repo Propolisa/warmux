@@ -93,6 +93,7 @@ export class WorldScene {
   private scratch = new Uint8Array(CELL * CELL * 4)
   private heap: Uint8Array = new Uint8Array(0)
   private meshes = new Map<string, Mesh>() // by image path
+  private cells = new WeakMap<Mesh, Map<string, number>>() // its frames, by grid cell
 
   /** The last frame's quads and draws. */
   readonly stats = { quads: 0, draws: 0 }
@@ -261,9 +262,11 @@ export class WorldScene {
     }
     const [sx, sy, sw, sh, a, b, c, d, tx, ty] = f.subarray(at, at + 10)
     const left = x + sx, top = y + sy
-    const frame = mesh.frames.findIndex(({ box }) => Math.abs(box[0] - left) < 0.5 && Math.abs(box[1] - top) < 0.5 &&
-      Math.abs(box[2] - left - sw) < 0.5 && Math.abs(box[3] - top - sh) < 0.5)
-    if (frame < 0) return false
+    const cell = (l: number, t: number, w: number, h: number) => `${Math.round(l)} ${Math.round(t)} ${Math.round(w)} ${Math.round(h)}`
+    let cells = this.cells.get(mesh)
+    if (!cells) this.cells.set(mesh, (cells = new Map(mesh.frames.map(({ box }, k) => [cell(box[0], box[1], box[2] - box[0], box[3] - box[1]), k]))))
+    const frame = cells.get(cell(left, top, sw, sh))
+    if (frame === undefined) return false
     const batch = this.batch
     if (!batch || !('mesh' in batch) || batch.mesh !== mesh || batch.frame !== frame) { this.flush(); this.batch = { mesh, frame } }
     const out = this.next(), q = this.count++ * MESH_FLOATS

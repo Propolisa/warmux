@@ -9,8 +9,9 @@ export const VERTEX_FLOATS = 15
 export const RAMP = 256
 
 export type MeshData = {
-  /** Per frame (a sheet's grid cell, image px), its triangles in `indices`, in runs of one texture (-1: none). */
-  frames: { box: [number, number, number, number]; runs: { first: number; count: number; texture: number }[] }[]
+  /** Per frame (a sheet's grid cell, image px), its triangles in `indices` in paint order, in runs of one
+   * texture (-1: none); a run with `uses` is a motif's, drawn at each (a b c d e f: motif → image px). */
+  frames: { box: [number, number, number, number]; runs: Run[] }[]
   vertices: Float32Array
   indices: Uint32Array
   /** paints × RAMP premultiplied RGBA8. */
@@ -19,6 +20,8 @@ export type MeshData = {
   /** Picture fills: premultiplied RGBA8 pixels. */
   textures: { width: number; height: number; pixels: Uint8Array }[]
 }
+
+export type Run = { first: number; count: number; texture: number; uses?: Float32Array }
 
 export class WorldArt {
   private manifest: Promise<Record<string, { mesh?: string }>>
@@ -79,14 +82,47 @@ export function read(buffer: ArrayBuffer): Omit<MeshData, 'textures'> & { images
     at += 4 + n; align()
   }
 
+  // Extension blocks: tag, version, length. INST 1: motifs (index ranges) drawn
+  // at frames' paint-order slots, each through its matrix.
+  const motifs: [number, number][] = [], instances: { frame: number; motif: number; at: number; m: number[] }[] = []
+  while (at + 12 <= buffer.byteLength) {
+    const [tag, version, length] = [new TextDecoder().decode(new Uint8Array(buffer, at, 4)), view.getUint32(at + 4, true), view.getUint32(at + 8, true)]
+    let b = at + 12
+    if (tag === 'INST' && version === 1) {
+      const m = view.getUint32(b, true), n = view.getUint32(b + 4, true)
+      b += 8
+      for (let k = 0; k < m; k++, b += 24) motifs.push([view.getUint32(b, true), view.getUint32(b + 4, true)])
+      for (let k = 0; k < n; k++, b += 36)
+        instances.push({ frame: view.getUint32(b, true), motif: view.getUint32(b + 4, true), at: view.getUint32(b + 8, true),
+          m: [0, 1, 2, 3, 4, 5].map((j) => view.getFloat32(b + 12 + j * 4, true)) })
+    }
+    at += 12 + length; align()
+  }
+
   const textureOf = (vertex: number) => (paint[paintOf[vertex] * 16] === 3 ? paint[paintOf[vertex] * 16 + 13] : -1)
-  ranges.forEach(([first, count], k) => {
-    const runs = frameList[k].runs
+  const split = (runs: Run[], first: number, count: number) => { // by texture
     for (let t = first; t < first + count; t += 3) {
       const texture = textureOf(index[t]), last = runs.at(-1)
-      if (last?.texture === texture) last.count += 3
+      if (last && !last.uses && last.texture === texture && last.first + last.count === t) last.count += 3
       else runs.push({ first: t, count: 3, texture })
     }
+  }
+  ranges.forEach(([first, count], k) => {
+    const runs = frameList[k].runs, own = instances.filter((i) => i.frame === k)
+    let done = 0
+    for (let j = 0; j < own.length; ) {
+      split(runs, first + done, own[j].at - done)
+      done = own[j].at
+      // the next instances of the same motif at the same slot: one run of uses
+      let e = j + 1
+      while (e < own.length && own[e].motif === own[j].motif && own[e].at === own[j].at) e++
+      const uses = Float32Array.from(own.slice(j, e).flatMap((i) => i.m))
+      const motif: Run[] = []
+      split(motif, ...motifs[own[j].motif])
+      runs.push(...motif.map((r) => ({ ...r, uses })))
+      j = e
+    }
+    split(runs, first + done, count - done)
   })
   const out = new Float32Array(vertices * VERTEX_FLOATS)
   for (let v = 0; v < vertices; v++) {
