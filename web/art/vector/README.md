@@ -36,6 +36,21 @@ crisp flat shape whose 1x render gives those pixels; a stroke only where the
 other characters build that part with one or a band wider than an edge shows.
 A gradient only where shading runs across more than 2 pixels of the image.
 
+**Rule: toon shading where the shading steps, fitted gradients where it ramps.**
+Where an image's colour changes over 2 px or less, or in steps, a drawing made
+by hand has a flat fill with a few crisp bands: one or two highlight shapes and
+one shadow shape. Where it ramps smoothly over more than 2 px, the gradient is
+fitted to the pixels (`python3 -m worldart.draft <png> --gradient`): linear or
+radial by the smaller least-squares error, direction or centre from the colour
+field, and the fewest stops that keep the profile within 6/255; then checked by
+eye on the sheet. A data-src drawing of the same family with gradients confirms
+them (buckshot and bounce_ball keep theirs; the data-src drops are radial).
+
+**Drafts traced, then simplified.** A drawing by hand starts from
+`python3 -m worldart.draft <png> [--tones N]`: the alpha and the main tones
+traced (potrace, curves joined, corners and extremes kept), which places the
+tips, corners and shoulders; then reduced by hand to the shapes below and styled.
+
 **Shapes a designer would draw.** Prefer the simplest shape that a designer
 would have drawn (circle, ellipse, capsule, rounded rectangle, dome) over a
 literal fit of pixel corners; the 1x check chooses between such shapes, it
@@ -45,7 +60,17 @@ does not invent odd ones.
 
 | Images | Why | How |
 |---|---|---|
-| `body/android/*` | the android team has no drawing in data-src | Body: rectangle with rounded bottom corners and a 2 px band. Head: circular dome, straight antennas with square ends. Arms: capsules. Feet: rounded rectangles, the heel rounded wide (a capsule misses the square toe). Hand: flat fill and outline, like the other characters' hands, with a small soft highlight on the tip (a user decision, beyond the 2 px rule). Eyelids and eyes: plain ellipses. The black and sick variants: the same shapes in their PNG's colours. Pupils: empty (the PNGs are transparent). Grave: every team's grave (the artists' drawing, identical pixels in all teams) with android's face on it (plate, dome, thin antennas, X eyes; flat colours). The PNGs have hard pixel edges, so the 1x match is exact inside and off by antialiasing on the edges. Accepted differences: the eyes' PNGs were exported softened (edge ramps 2 px wide, no crisp shape gives them), drawn crisp by decision; the hands' highlight is fitted to their light centre pixels. |
+| `body/android/*` | the android team has no drawing in data-src | Body: rectangle with rounded bottom corners and a 2 px band. Head: circular dome, straight antennas with square ends. Arms: capsules. Feet: rounded rectangles, the heel rounded wide (a capsule misses the square toe). Hand: a tapering cuff with a rounded-V tip, flat fill, the outline a U open at the top where it joins the arm (like the other characters' hands), a narrow tapering highlight stripe (a user decision, beyond the 2 px rule). The arms and feet keep closed outlines: their PNGs have outline-coloured end rows. Eyelids and eyes: plain ellipses. The black and sick variants: the same shapes in their PNG's colours. Pupils: empty (the PNGs are transparent). Grave: every team's grave (the artists' drawing, identical pixels in all teams) with android's face on it (plate, dome, thin antennas, X eyes; flat colours). The PNGs have hard pixel edges, so the 1x match is exact inside and off by antialiasing on the edges. Accepted differences: the eyes' PNGs were exported softened (edge ramps 2 px wide, no crisp shape gives them), drawn crisp by decision; the hands' highlight follows their light centre pixels; black_head's PNG was exported softened (every edge half a pixel out), drawn with its outlines that much wider. |
+| `water/*/<liquid>.png` | the strips have no drawing | A 1 px wide column: chocolate, dirtywater, lava, radioactive and water a vertical linear gradient (their pixels ramp over 15 to 20 px); wine flat bands (its pixels step). |
+| `water/*/*_drop.png` | no drawing | Water and lava: a teardrop with wide shoulders and the fitted radial gradient (their pixels ramp over 4 px, like the data-src drops). Wine: a round blob in toon bands (its pixels step), dark along the upper left, its light band translucent as in its pixels. |
+| `weapon/rail_gun/rail_gun_laser.png`, `weapon/snipe_rifle/snipe_rifle_laser.png` | no drawing | A plus of flat bands: core colour inside, the lighter tint at the ends. |
+| `weapon/cluster_bomb/cluster.png`, `weapon/cluzooka/cluster.png` | no drawing | cluster_bomb: a four-point shuriken (user decision), its points at the alpha's extremes, the sides concave and curved like a pinwheel, a thin dark outline, toon-shaded (a flat green body, a dark band along the bottom right, a light highlight at the top left). cluzooka: a black circle (its alpha is a pixel circle) with one light highlight. |
+| `weapon/airhammer/airhammer_impact.png`, `weapon/mine/mine_impact.png` | crater masks without a drawing | One flat shape each: a rectangle with an elliptic bottom, a circle. |
+| `weapon/rail_gun/rail_bullet.png`, `weapon/grapple/grapple_node.png` | no drawing | A flat rectangle; a ring. |
+| `weapon/gnu/gnulauncher.png`, `weapon/polecat/polecatlauncher.png` | the shipped images are the sourced gnu (its first frame) and polecat turned upside down | The cut drawing (`source/weapon/gnu`, `source/weapon/polecat`) in a group rotated 180°. |
+| `weapon/grapple/grapple.png` | drawn in `data-src/armes01.svgz` beside other weapons, not stamped | The drawing cut at the export area found by matching, the neighbouring weapons' shapes left out. |
+| `weapon/air_attack/air_attack.png` | the plane is the small one in `data-src/weapons/air_attack.svgz`; the arrow has no drawing | The drawing's plane at the matched export area, its bombs left out; the arrow a flat arrow with a dark outline after the pixels. Accepted: the export is darker. |
+| `weapon/snipe_rifle/snipe_rifle.png`, `weapon/rail_gun/rail_gun.png` (identical pixels) | the drawing in `data-src/weapons/snipe_rifle.svgz` is another version (laser, strut, shorter scope) | Traced from the pixels and simplified: flat dark body, a stock frame, slanted grip and magazine, a fore grip rod; the scope its fitted vertical gradient (it ramps over 3 px). |
 | `map/*/…jpg`, `map/randomamoebas/sky.png` (skies) | painted, photographic or rendered full-bleed layers without a drawing | Plain gradients as a fitted linear gradient (randomamoebas, crystal); paradis also its soft clouds as fading ellipses. Painted or soft ones (hell, leafs, catacombes, towers, pillars, tic-tac-toe, apocalypse, desert, hive) a rectangle painted with the shipped picture. |
 | `map/*/…png` (catacombes background1, vulcano background, hive fg, moon-4m map, towers map, pillars fg, urbanheights radar_fg, apocalypse, tic-tac-toe fg) | painted or rendered layers without a drawing | The outline traced from the image's alpha (smooth curves, potrace), filled with the shipped picture: the edge is geometry, crisp at any zoom; the paint inside is the original pixels. |
 

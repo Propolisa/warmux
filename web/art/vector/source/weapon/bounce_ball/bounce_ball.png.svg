@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="12" height="12" viewBox="0 0 12 12">
+<defs>
+<radialGradient gradientUnits="userSpaceOnUse" r="10.613445" fy="17.565681" fx="20.589811" cy="17.565681" cx="20.589811" id="radialGradient2199-9" xlink:href="#linearGradient2193-6"/>
+<linearGradient id="linearGradient2193-6">
+<stop offset="0" style="stop-color:#ffffff;stop-opacity:1;"/>
+<stop style="stop-color:#f2b857;stop-opacity:1;" offset="0.18867925"/>
+<stop offset="0.72445709" style="stop-color:#a2690c;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#764d09;stop-opacity:1;"/>
+</linearGradient>
+</defs>
+<g transform="matrix(0.9925558312655087 0 0 1.0353753235547887 -56.63523573200993 -26.681622088006904)">
+<g>
+<g transform="translate(57.069471,25.540722)">
+<path transform="matrix(0.556455,0,0,0.556455,-7.243502,-6.046928)" d="m 33.587131,21.683645 c 0,5.365898 -4.34992,9.715818 -9.715818,9.715818 -5.365898,0 -9.715817,-4.34992 -9.715817,-9.715818 0,-5.365898 4.349919,-9.715817 9.715817,-9.715817 5.365898,0 9.715818,4.349919 9.715818,9.715817 z" style="color:#000000;fill:url(#radialGradient2199-9);fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1.39454222;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible"/>
+</g>
+</g>
+</g>
+</svg>

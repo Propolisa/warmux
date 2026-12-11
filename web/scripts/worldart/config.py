@@ -21,10 +21,13 @@ ZOOM = 7
 BLUR_SCALE = 2  # mesh: texture pixels per original pixel for blurred shapes (soft anyway)
 MAX_TEXTURE = 2048  # mesh: largest texture side (low-end GPUs); larger pictures are cut into tiles
 
-# A mesh must look like its SVG: coverage matching to SHAPE and mean colour
-# difference at most COLOUR (check.compare(), edges may sit half a pixel off).
+# A mesh must look like its SVG, and a drawing by hand like its shipped image at
+# 1x: coverage matching to SHAPE and mean colour difference at most COLOUR; at
+# 1x also no coherent error: no 2x2 pixels all off by more than BLOCK (check.compare(),
+# edges may sit half a pixel off; an edge's error is 1 px wide, a wrong area's is not).
 SHAPE = 0.97
 COLOUR = 0.02
+BLOCK = 0.1
 # The SVGs (the artists' drawings, the source of truth, and drawings made by
 # hand after the shipped image) are checked for major differences from the
 # shipped image only (check.major_differences()): coverage off by more than 40 % or

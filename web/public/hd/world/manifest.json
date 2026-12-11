@@ -139,6 +139,30 @@
 "svg": "body/android/sick_head.svg",
 "mesh": "body/android/sick_head.wxm"
 },
+"body/beastie/arm1left.png": {
+"svg": "body/beastie/arm1left.svg",
+"mesh": "body/beastie/arm1left.wxm"
+},
+"body/beastie/arm1right.png": {
+"svg": "body/beastie/arm1right.svg",
+"mesh": "body/beastie/arm1right.wxm"
+},
+"body/beastie/arm2left.png": {
+"svg": "body/beastie/arm2left.svg",
+"mesh": "body/beastie/arm2left.wxm"
+},
+"body/beastie/arm2right.png": {
+"svg": "body/beastie/arm2right.svg",
+"mesh": "body/beastie/arm2right.wxm"
+},
+"body/beastie/arm3left.png": {
+"svg": "body/beastie/arm3left.svg",
+"mesh": "body/beastie/arm3left.wxm"
+},
+"body/beastie/arm3right.png": {
+"svg": "body/beastie/arm3right.svg",
+"mesh": "body/beastie/arm3right.wxm"
+},
 "body/beastie/black_arm1left.png": {
 "svg": "body/beastie/black_arm1left.svg",
 "mesh": "body/beastie/black_arm1left.wxm"
@@ -187,6 +211,10 @@
 "svg": "body/beastie/black_head.svg",
 "mesh": "body/beastie/black_head.wxm"
 },
+"body/beastie/black_hornunderleft.png": {
+"svg": "body/beastie/black_hornunderleft.svg",
+"mesh": "body/beastie/black_hornunderleft.wxm"
+},
 "body/beastie/black_pupil.png": {
 "svg": "body/beastie/black_pupil.svg",
 "mesh": "body/beastie/black_pupil.wxm"
@@ -195,13 +223,41 @@
 "svg": "body/beastie/black_tail.svg",
 "mesh": "body/beastie/black_tail.wxm"
 },
+"body/beastie/body.png": {
+"svg": "body/beastie/body.svg",
+"mesh": "body/beastie/body.wxm"
+},
 "body/beastie/dead.png": {
 "svg": "body/beastie/dead.svg",
 "mesh": "body/beastie/dead.wxm"
 },
+"body/beastie/eyelid.png": {
+"svg": "body/beastie/eyelid.svg",
+"mesh": "body/beastie/eyelid.wxm"
+},
 "body/beastie/eyes.png": {
 "svg": "body/beastie/eyes.svg",
 "mesh": "body/beastie/eyes.wxm"
+},
+"body/beastie/footleft.png": {
+"svg": "body/beastie/footleft.svg",
+"mesh": "body/beastie/footleft.wxm"
+},
+"body/beastie/footright.png": {
+"svg": "body/beastie/footright.svg",
+"mesh": "body/beastie/footright.wxm"
+},
+"body/beastie/head.png": {
+"svg": "body/beastie/head.svg",
+"mesh": "body/beastie/head.wxm"
+},
+"body/beastie/hornoverright.png": {
+"svg": "body/beastie/hornoverright.svg",
+"mesh": "body/beastie/hornoverright.wxm"
+},
+"body/beastie/hornunderleft.png": {
+"svg": "body/beastie/hornunderleft.svg",
+"mesh": "body/beastie/hornunderleft.wxm"
 },
 "body/beastie/pupil.png": {
 "svg": "body/beastie/pupil.svg",
@@ -210,6 +266,10 @@
 "body/beastie/sick_head.png": {
 "svg": "body/beastie/sick_head.svg",
 "mesh": "body/beastie/sick_head.wxm"
+},
+"body/beastie/tail.png": {
+"svg": "body/beastie/tail.svg",
+"mesh": "body/beastie/tail.wxm"
 },
 "body/bugzilla/arm1left.png": {
 "svg": "body/bugzilla/arm1left.svg",
@@ -2031,21 +2091,129 @@
 "svg": "body/workrave/sick_head.svg",
 "mesh": "body/workrave/sick_head.wxm"
 },
+"map/bankiz/bankiz.png": {
+"svg": "map/bankiz/bankiz.svg",
+"mesh": "map/bankiz/bankiz.wxm"
+},
+"map/bankiz/flocon.png": {
+"svg": "map/bankiz/flocon.svg",
+"mesh": "map/bankiz/flocon.wxm"
+},
+"map/bankiz/sky.jpg": {
+"svg": "map/bankiz/sky.svg",
+"mesh": "map/bankiz/sky.wxm"
+},
+"map/birds/map.png": {
+"svg": "map/birds/map.svg",
+"mesh": "map/birds/map.wxm"
+},
+"map/birds/one_layer_sky.jpg": {
+"svg": "map/birds/one_layer_sky.svg",
+"mesh": "map/birds/one_layer_sky.wxm"
+},
+"map/birds/particule.png": {
+"svg": "map/birds/particule.svg",
+"mesh": "map/birds/particule.wxm"
+},
+"map/birds/sky_layer-0.jpg": {
+"svg": "map/birds/sky_layer-0.svg",
+"mesh": "map/birds/sky_layer-0.wxm"
+},
+"map/birds/sky_layer-2.png": {
+"svg": "map/birds/sky_layer-2.svg",
+"mesh": "map/birds/sky_layer-2.wxm"
+},
+"map/champignon/background.png": {
+"svg": "map/champignon/background.svg",
+"mesh": "map/champignon/background.wxm"
+},
+"map/champignon/sky.jpg": {
+"svg": "map/champignon/sky.svg",
+"mesh": "map/champignon/sky.wxm"
+},
+"map/country/map.png": {
+"svg": "map/country/map.svg",
+"mesh": "map/country/map.wxm"
+},
+"map/country/sky.jpg": {
+"svg": "map/country/sky.svg",
+"mesh": "map/country/sky.wxm"
+},
+"map/randomamoebas/sky.png": {
+"svg": "map/randomamoebas/sky.svg",
+"mesh": "map/randomamoebas/sky.wxm"
+},
+"map/randomamoebas/texture.png": {
+"svg": "map/randomamoebas/texture.svg",
+"mesh": "map/randomamoebas/texture.wxm"
+},
+"map/randomisland/texture.png": {
+"svg": "map/randomisland/texture.svg",
+"mesh": "map/randomisland/texture.wxm"
+},
 "object/barrel.png": {
 "svg": "object/barrel.svg",
 "mesh": "object/barrel.wxm"
+},
+"object/bonus_box.png": {
+"svg": "object/bonus_box.svg",
+"mesh": "object/bonus_box.wxm"
+},
+"object/medkit.png": {
+"svg": "object/medkit.svg",
+"mesh": "object/medkit.wxm"
+},
+"water/chocolate/chocolate.png": {
+"svg": "water/chocolate/chocolate.svg",
+"mesh": "water/chocolate/chocolate.wxm"
 },
 "water/chocolate/chocolate_drop.png": {
 "svg": "water/chocolate/chocolate_drop.svg",
 "mesh": "water/chocolate/chocolate_drop.wxm"
 },
+"water/dirtywater/dirtywater.png": {
+"svg": "water/dirtywater/dirtywater.svg",
+"mesh": "water/dirtywater/dirtywater.wxm"
+},
 "water/dirtywater/dirtywater_drop.png": {
 "svg": "water/dirtywater/dirtywater_drop.svg",
 "mesh": "water/dirtywater/dirtywater_drop.wxm"
 },
+"water/lava/lava.png": {
+"svg": "water/lava/lava.svg",
+"mesh": "water/lava/lava.wxm"
+},
+"water/lava/lava_drop.png": {
+"svg": "water/lava/lava_drop.svg",
+"mesh": "water/lava/lava_drop.wxm"
+},
+"water/radioactive/radioactive.png": {
+"svg": "water/radioactive/radioactive.svg",
+"mesh": "water/radioactive/radioactive.wxm"
+},
 "water/radioactive/radioactive_drop.png": {
 "svg": "water/radioactive/radioactive_drop.svg",
 "mesh": "water/radioactive/radioactive_drop.wxm"
+},
+"water/water/water.png": {
+"svg": "water/water/water.svg",
+"mesh": "water/water/water.wxm"
+},
+"water/water/water_drop.png": {
+"svg": "water/water/water_drop.svg",
+"mesh": "water/water/water_drop.wxm"
+},
+"water/wine/wine.png": {
+"svg": "water/wine/wine.svg",
+"mesh": "water/wine/wine.wxm"
+},
+"water/wine/wine_drop.png": {
+"svg": "water/wine/wine_drop.svg",
+"mesh": "water/wine/wine_drop.wxm"
+},
+"weapon/air_attack/air_attack.png": {
+"svg": "weapon/air_attack/air_attack.svg",
+"mesh": "weapon/air_attack/air_attack.wxm"
 },
 "weapon/air_attack/air_attack_plane.png": {
 "svg": "weapon/air_attack/air_attack_plane.svg",
@@ -2055,20 +2223,160 @@
 "svg": "weapon/air_attack/obus.svg",
 "mesh": "weapon/air_attack/obus.wxm"
 },
+"weapon/airhammer/airhammer.png": {
+"svg": "weapon/airhammer/airhammer.svg",
+"mesh": "weapon/airhammer/airhammer.wxm"
+},
+"weapon/airhammer/airhammer_impact.png": {
+"svg": "weapon/airhammer/airhammer_impact.svg",
+"mesh": "weapon/airhammer/airhammer_impact.wxm"
+},
+"weapon/anvil/anvil.png": {
+"svg": "weapon/anvil/anvil.svg",
+"mesh": "weapon/anvil/anvil.wxm"
+},
+"weapon/anvil/anvil_launcher.png": {
+"svg": "weapon/anvil/anvil_launcher.svg",
+"mesh": "weapon/anvil/anvil_launcher.wxm"
+},
+"weapon/baseball/baseball.png": {
+"svg": "weapon/baseball/baseball.svg",
+"mesh": "weapon/baseball/baseball.wxm"
+},
 "weapon/baseball/baseball_hit.png": {
 "svg": "weapon/baseball/baseball_hit.svg",
 "mesh": "weapon/baseball/baseball_hit.wxm"
+},
+"weapon/bazooka/missile.png": {
+"svg": "weapon/bazooka/missile.svg",
+"mesh": "weapon/bazooka/missile.wxm"
+},
+"weapon/bounce_ball/bounce_ball.png": {
+"svg": "weapon/bounce_ball/bounce_ball.svg",
+"mesh": "weapon/bounce_ball/bounce_ball.wxm"
+},
+"weapon/cluster_bomb/cluster.png": {
+"svg": "weapon/cluster_bomb/cluster.svg",
+"mesh": "weapon/cluster_bomb/cluster.wxm"
+},
+"weapon/cluzooka/cluster.png": {
+"svg": "weapon/cluzooka/cluster.svg",
+"mesh": "weapon/cluzooka/cluster.wxm"
+},
+"weapon/cluzooka/missile.png": {
+"svg": "weapon/cluzooka/missile.svg",
+"mesh": "weapon/cluzooka/missile.wxm"
+},
+"weapon/construct/construct_icon.png": {
+"svg": "weapon/construct/construct_icon.svg",
+"mesh": "weapon/construct/construct_icon.wxm"
+},
+"weapon/construct/construct_icon_mini.png": {
+"svg": "weapon/construct/construct_icon_mini.svg",
+"mesh": "weapon/construct/construct_icon_mini.wxm"
+},
+"weapon/construct/construct_spr.png": {
+"svg": "weapon/construct/construct_spr.svg",
+"mesh": "weapon/construct/construct_spr.wxm"
+},
+"weapon/flamethrower/flame_bullet.png": {
+"svg": "weapon/flamethrower/flame_bullet.svg",
+"mesh": "weapon/flamethrower/flame_bullet.wxm"
+},
+"weapon/gnu/gnu.png": {
+"svg": "weapon/gnu/gnu.svg",
+"mesh": "weapon/gnu/gnu.wxm"
+},
+"weapon/gnu/gnulauncher.png": {
+"svg": "weapon/gnu/gnulauncher.svg",
+"mesh": "weapon/gnu/gnulauncher.wxm"
+},
+"weapon/grapple/grapple.png": {
+"svg": "weapon/grapple/grapple.svg",
+"mesh": "weapon/grapple/grapple.wxm"
+},
+"weapon/grapple/grapple_node.png": {
+"svg": "weapon/grapple/grapple_node.svg",
+"mesh": "weapon/grapple/grapple_node.wxm"
 },
 "weapon/gun/gun.png": {
 "svg": "weapon/gun/gun.svg",
 "mesh": "weapon/gun/gun.wxm"
 },
+"weapon/gun/gun_bullet.png": {
+"svg": "weapon/gun/gun_bullet.svg",
+"mesh": "weapon/gun/gun_bullet.wxm"
+},
+"weapon/m16/m16.png": {
+"svg": "weapon/m16/m16.svg",
+"mesh": "weapon/m16/m16.wxm"
+},
+"weapon/mine/mine_impact.png": {
+"svg": "weapon/mine/mine_impact.svg",
+"mesh": "weapon/mine/mine_impact.wxm"
+},
+"weapon/parachute/parachute.png": {
+"svg": "weapon/parachute/parachute.svg",
+"mesh": "weapon/parachute/parachute.wxm"
+},
+"weapon/polecat/polecat.png": {
+"svg": "weapon/polecat/polecat.svg",
+"mesh": "weapon/polecat/polecat.wxm"
+},
+"weapon/polecat/polecatlauncher.png": {
+"svg": "weapon/polecat/polecatlauncher.svg",
+"mesh": "weapon/polecat/polecatlauncher.wxm"
+},
+"weapon/rail_gun/rail_bullet.png": {
+"svg": "weapon/rail_gun/rail_bullet.svg",
+"mesh": "weapon/rail_gun/rail_bullet.wxm"
+},
+"weapon/rail_gun/rail_gun.png": {
+"svg": "weapon/rail_gun/rail_gun.svg",
+"mesh": "weapon/rail_gun/rail_gun.wxm"
+},
+"weapon/rail_gun/rail_gun_laser.png": {
+"svg": "weapon/rail_gun/rail_gun_laser.svg",
+"mesh": "weapon/rail_gun/rail_gun_laser.wxm"
+},
 "weapon/shotgun/buckshot.png": {
 "svg": "weapon/shotgun/buckshot.svg",
 "mesh": "weapon/shotgun/buckshot.wxm"
 },
+"weapon/shotgun/shotgun.png": {
+"svg": "weapon/shotgun/shotgun.svg",
+"mesh": "weapon/shotgun/shotgun.wxm"
+},
 "weapon/skip_turn/skipturn.png": {
 "svg": "weapon/skip_turn/skipturn.svg",
 "mesh": "weapon/skip_turn/skipturn.wxm"
+},
+"weapon/snipe_rifle/snipe_rifle.png": {
+"svg": "weapon/snipe_rifle/snipe_rifle.svg",
+"mesh": "weapon/snipe_rifle/snipe_rifle.wxm"
+},
+"weapon/snipe_rifle/snipe_rifle_laser.png": {
+"svg": "weapon/snipe_rifle/snipe_rifle_laser.svg",
+"mesh": "weapon/snipe_rifle/snipe_rifle_laser.wxm"
+},
+"weapon/suicide/suicide.png": {
+"svg": "weapon/suicide/suicide.svg",
+"mesh": "weapon/suicide/suicide.wxm"
+},
+"weapon/supertux/superman.png": {
+"svg": "weapon/supertux/superman.svg",
+"mesh": "weapon/supertux/superman.wxm"
+},
+"weapon/supertux/supertux.png": {
+"svg": "weapon/supertux/supertux.svg",
+"mesh": "weapon/supertux/supertux.wxm"
+},
+"weapon/syringe/syringe.png": {
+"svg": "weapon/syringe/syringe.svg",
+"mesh": "weapon/syringe/syringe.wxm"
+},
+"weapon/teleportation/teleportation.png": {
+"svg": "weapon/teleportation/teleportation.svg",
+"mesh": "weapon/teleportation/teleportation.wxm"
 }
 }
