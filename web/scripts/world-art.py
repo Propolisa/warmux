@@ -41,6 +41,24 @@ from worldart.node import node
 PICTURE = re.compile(r'(href=")([^"#:]+)(")')  # a picture by its file name, beside the shipped image
 
 
+def as_exported(text):
+    """An artists' drawing as their exporter drew it: of two gradient stops at offset 0
+    the browser pads with the first, their exporter (cairo) with the second, which is
+    what the shipped image shows (qingqong's tower face), so the first is dropped."""
+    def stops(g):
+        t = g.group(0)
+        st = list(re.finditer(r'<stop\b[^>]*?(?:/>|>\s*</stop>)', t))
+        off = []
+        for x in st:
+            m = re.search(r'offset="([^"]*)"', x.group(0))
+            v = m.group(1) if m else '0'
+            off.append(float(v[:-1]) / 100 if v.endswith('%') else float(v))
+        if len(off) < 2 or off[0] > 0 or off[1] > 0:
+            return t
+        return t[:st[0].start()] + t[st[0].end():]
+    return re.sub(r'<(linear|radial)Gradient\b[^>]*>.*?</\1Gradient>', stops, text, flags=re.S)
+
+
 def with_pictures(svg, rel, out):
     """Copy of an SVG whose pictures (images it names by file name, from the
     shipped image's folder) are inlined, for the browser."""
@@ -136,7 +154,10 @@ def main():
             continue
         raw = os.path.join(work, 'raw', rel + '.svg')
         os.makedirs(os.path.dirname(raw), exist_ok=True)
-        shutil.copy(found[1], raw)
+        if found[0] == 'source':
+            open(raw, 'w').write(as_exported(open(found[1]).read()))
+        else:
+            shutil.copy(found[1], raw)
         stem = os.path.join(work, 'render', rel)
         os.makedirs(os.path.dirname(stem), exist_ok=True)
         s = max(1, round(SHEET_WIDTH / max(img.size)))

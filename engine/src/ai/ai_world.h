@@ -117,6 +117,8 @@ struct ToolSpec {
   float range = 0;         // melee reach, rope length (px)
   float strength = 0;      // melee push (force units, divided by the victim's mass), rope's swing push
   int damage = 0;          // per bullet / hit
+  float speed = 0;         // air attack: the plane's (m/s)
+  int count = 1;           // air attack: bombs dropped
 };
 
 struct Fighter {
