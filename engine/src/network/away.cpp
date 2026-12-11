@@ -19,6 +19,7 @@
 #include <WARMUX_player.h>
 
 #include "network/away.h"
+#include "network/seat.h"
 #include "game/game.h"
 #include "include/action_handler.h"
 #include "network/network.h"
@@ -51,16 +52,20 @@ struct Entry {
   bool back;       // it said it is back: the turn master lets it in
   bool sits_out;   // its teams sit out (frame-bound)
   bool stands_in;  // the AI plays its teams (frame-bound)
-  bool left;       // it left; its teams are kept for the AI
+  bool left;       // it left; its teams are kept
   int  sent;       // what our turn master last put into a frame (-1: nothing)
   uint back_at;    // when it said it is back
   std::string name;               // a left player's
   std::list<std::string> teams;   // a left player's
+  std::string seat;               // a left player's seat token (the host's only)
 };
 std::map<uint, Entry> away;     // by player id
 std::map<uint, bool> choice;    // each player's own stand-in choice, as heard
 std::set<uint> kicked;          // voted out: never kept
 std::set<std::string> standing; // the teams the AI plays (frame-bound)
+std::map<uint, Entry> joined_away; // a joining player's, until it has run the history (Pop, Joined)
+std::map<uint, bool> joined_choice;
+std::set<uint> joined_kicked;
 bool announced = false;     // this player said it is away
 bool handed_over = false;   // its teams read as remote until the frame that says it is back
 bool mine_ai = false;       // this player's own stand-in choice (SetStandIn)
@@ -180,9 +185,7 @@ int News(uint player, const Entry& e)
   bool turn = Playing(player);
   if (e.back)
     return e.stands_in && turn ? -1 : BACK;
-  if (e.left)
-    return e.stands_in ? -1 : STANDS_IN;
-  if (!e.sits_out && !e.stands_in)
+  if (!e.sits_out && !e.stands_in) // (a left one is not waited for)
     return Waited(player, e) ? -1 : StandsIn(player) ? STANDS_IN : SITS_OUT;
   if (turn || e.stands_in == StandsIn(player))
     return -1;
@@ -402,7 +405,7 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
   std::list<std::string> teams;
   for (const ConfigTeam& t : player.GetTeams())
     teams.push_back(t.id);
-  if (Online() && !kicked.count(id) && !teams.empty() && StandsIn(id, teams)) {
+  if (Online() && !kicked.count(id) && !teams.empty() && (StandsIn(id, teams) || wait)) {
     std::map<uint, Entry>::iterator it = away.find(id);
     Entry& e = away[id];
     if (it == away.end())
@@ -412,6 +415,7 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
     e.sent = -1;
     e.name = player.GetNickname();
     e.teams = teams;
+    e.seat = Seat::Of(id);
   } else {
     away.erase(id);
     Release(&teams); // abandoned (Game::AbandonLeftTeams)
@@ -545,4 +549,127 @@ void Away::Drive()
       action->Push(id);
     ActionHandler::GetInstance()->NewAction(action);
   }
+}
+
+bool Away::LeftWith(const std::string& seat, uint& left)
+{
+  for (const std::pair<const uint, Entry>& a : away)
+    if (a.second.left && !seat.empty() && a.second.seat == seat) {
+      left = a.first;
+      return true;
+    }
+  return false;
+}
+
+void Away::Reseat(uint player, uint left)
+{
+  Action a(Action::ACTION_PLAYER_SEAT);
+  a.Push(int(player));
+  a.Push(int(left));
+  Net()->SendActionToAll(a);
+  Reseated(&a);
+}
+
+// Its teams go to the new player at once (whose they are), and come back to
+// it as an away player's do: by the frame that says it is back, once a
+// stand-in turn of theirs is over. Until then they play as a left player's.
+void Away::Reseated(Action* a)
+{
+  uint player = a->PopInt(), left = a->PopInt();
+  std::map<uint, Entry>::iterator it = away.find(left);
+  if (it == away.end() || !it->second.left)
+    return;
+  Entry e = it->second;
+  away.erase(it);
+  Player* p = Net()->LockRemoteHostsAndGetPlayer(player);
+  for (const std::string& id : e.teams) {
+    Team* team = FindTeam(id);
+    if (!team)
+      continue;
+    team->Reclaim();
+    if (p)
+      p->AddTeam(team->GetConfig());
+  }
+  Net()->UnlockRemoteHosts();
+  e.left = false;
+  e.self = true;
+  e.back = true;
+  e.back_at = SDL_GetTicks();
+  e.sent = -1;
+  e.name.clear();
+  e.teams.clear();
+  e.seat.clear();
+  away[player] = e;
+  choice[player] = choice[left];
+  Report();
+}
+
+void Away::Push(Action& a)
+{
+  uint now = SDL_GetTicks();
+  a.Push(int(away.size()));
+  for (const std::pair<const uint, Entry>& p : away) {
+    const Entry& e = p.second;
+    a.Push(int(p.first));
+    a.Push(int(now - e.since));
+    a.Push(int(e.self) | int(e.back) << 1 | int(e.sits_out) << 2 | int(e.stands_in) << 3 | int(e.left) << 4);
+    a.Push(int(now - e.back_at));
+    a.Push(e.name);
+    a.Push(int(e.teams.size()));
+    for (const std::string& id : e.teams)
+      a.Push(id);
+  }
+  a.Push(int(choice.size()));
+  for (const std::pair<const uint, bool>& c : choice) {
+    a.Push(int(c.first));
+    a.Push(int(c.second));
+  }
+  a.Push(int(kicked.size()));
+  for (uint k : kicked)
+    a.Push(int(k));
+}
+
+void Away::Pop(Action* a)
+{
+  uint now = SDL_GetTicks();
+  joined_away.clear();
+  joined_choice.clear();
+  joined_kicked.clear();
+  for (int n = a->PopInt(); n > 0; n--) {
+    uint player = a->PopInt();
+    Entry& e = joined_away[player];
+    e.since = now - a->PopInt();
+    int flags = a->PopInt();
+    e.self = flags & 1;
+    e.back = flags & 2;
+    e.sits_out = flags & 4;
+    e.stands_in = flags & 8;
+    e.left = flags & 16;
+    e.back_at = now - a->PopInt();
+    e.sent = -1;
+    e.name = a->PopString();
+    for (int t = a->PopInt(); t > 0; t--)
+      e.teams.push_back(a->PopString());
+  }
+  for (int n = a->PopInt(); n > 0; n--) {
+    uint player = a->PopInt();
+    joined_choice[player] = a->PopInt();
+  }
+  for (int n = a->PopInt(); n > 0; n--)
+    joined_kicked.insert(a->PopInt());
+}
+
+// The history run (its frames changed nobody's news: none were there yet).
+// This player is let in as one back: its teams read as remote until then.
+void Away::Joined()
+{
+  away.swap(joined_away);
+  choice.swap(joined_choice);
+  kicked.swap(joined_kicked);
+  joined_away.clear();
+  joined_choice.clear();
+  joined_kicked.clear();
+  if (away.count(Me()))
+    handed_over = true;
+  Report();
 }

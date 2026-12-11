@@ -38,6 +38,7 @@
 #include "include/app.h"
 #include "include/constant.h"
 #include "network/network_client.h"
+#include "network/seat.h"
 #include "network/net_error_msg.h"
 #include "tool/string_tools.h"
 #include "web/bridge.h"
@@ -130,6 +131,10 @@ connection_state_t NetworkClient::HandShake(WSocket& server_socket)
 
   // 4) Send my nickname
   if (!server_socket.SendStr(GetPlayer().GetNickname()))
+    goto error;
+
+  // 4b) Send my seat token
+  if (!server_socket.SendStr(Seat::Mine()))
     goto error;
 
   // 5) Receive the game name

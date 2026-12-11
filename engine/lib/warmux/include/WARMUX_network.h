@@ -81,6 +81,7 @@ public:
                                const std::string& game_name,
                                const std::string& password,
                                std::string& client_nickname,
+                               std::string& client_seat,
                                uint client_player_id,
                                bool client_will_be_master);
 

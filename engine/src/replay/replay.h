@@ -23,6 +23,7 @@
 #ifndef REPLAY_H
 #define REPLAY_H
 
+#include <list>
 #include <vector>
 
 #include <WARMUX_base.h>
@@ -92,6 +93,10 @@ public:
   void StoreAction(const Action* a);
   bool IsRecording() const { return is_recorder && replay_state==RECORDING; }
   bool SaveReplay(const std::string& name, const char *comment = NULL);
+  // The game so far (its mode, then every action stored), for a player joining
+  // it (network/seat.h); Restore loads that mode and returns those actions.
+  std::string Recorded() const;
+  static bool Restore(const std::string& recorded, std::list<Action*>& actions);
 
   // Replayer
   bool  LoadReplay(const std::string& name);

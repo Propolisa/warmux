@@ -52,6 +52,10 @@ public:
   void ExecFrameLessActions();
   // A game starts: frames of the last one that came after it ended go.
   void DropFrames();
+  // A running game joined (network/seat.h): its history, before what came since.
+  void QueueFirst(std::list<Action*>& actions);
+  // Its host sends the joiner what it has queued but not run yet.
+  void SendQueued(DistantComputer* to);
   bool ExecActionsForOneFrame();
   uint GetQueuedFrames(); // complete frames ready to run
   void AddActionsFrames(uint nb, DistantComputer* cpu);

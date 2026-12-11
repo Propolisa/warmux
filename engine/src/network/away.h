@@ -12,8 +12,9 @@
  * waits for them: the turn master holds its frames, so nobody's clock runs
  * (Holds), for as long as the room says. Then the AI plays their teams if the
  * room or they say so (a stand-in), else their teams sit out, their turns
- * skipped, until they are back. A left player's teams are kept for the AI
- * the same way, unless it was voted out.
+ * skipped, until they are back. A left player's teams are kept the same way
+ * (when the AI plays them or the room waits for away players) unless it was
+ * voted out, until it takes its seat back (network/seat.h).
  *
  * Who is away is news, each peer hearing it in its own time (the frame-less
  * ACTION_ANNOUNCE_PAUSE, which also carries each player's own stand-in
@@ -52,9 +53,20 @@ void SetMine(bool away);
 void SetStandIn(bool on);
 void Announced(Action* a);   // ACTION_ANNOUNCE_PAUSE {player, away, self, stand-in (-1: not said)}
 void Framed(Action* a);      // ACTION_PLAYER_AWAY {player, SITS_OUT|BACK|STANDS_IN, team ids}
-void Forget(const Player& player); // it left the game: its teams are kept for the AI, or abandoned
+void Forget(const Player& player); // it left the game: its teams are kept, or abandoned
 void Kicked(uint player);    // voted out: its teams are never kept
-bool Keeps(const std::string& team); // a left player's team the AI plays
+bool Keeps(const std::string& team); // a left player's team, kept
+// The host: the left player whose seat this is (false: none, or not kept).
+bool LeftWith(const std::string& seat, uint& left);
+// The host: a player took the seat of one who left: its teams are its own
+// again, from the frame that says it is back; everyone hears it (ACTION_PLAYER_SEAT {player, left}).
+void Reseat(uint player, uint left);
+void Reseated(Action* a);
+// Who is away, for a player joining the running game (network/seat.h): it
+// applies that once it has run the game's history (Joined).
+void Push(Action& a);
+void Pop(Action* a);
+void Joined();
 void Poll();                 // its news; the host: links gone silent, or back
 // This device plays for away players now: the first present one by player id.
 bool Runs();

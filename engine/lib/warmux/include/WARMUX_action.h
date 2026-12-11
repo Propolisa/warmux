@@ -145,6 +145,12 @@ public:
     ACTION_VOTE,
     // Frame-less too: a line an AI character says (ai/ai_brain.h).
     ACTION_AI_SAY,
+    // Frame-less: the running game, from its host to a player joining it
+    // (network/seat.h); news that a player took its seat back.
+    ACTION_GAME_JOIN_RUNNING,
+    ACTION_PLAYER_SEAT,
+    // Where a joining player's replayed history ends (never sent, nor stored).
+    ACTION_GAME_JOINED,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -217,7 +223,11 @@ public:
   DistantComputer* GetCreator() const { return m_creator; }
   void SetCreator(DistantComputer* creator) { m_creator = creator; }
   Action_t GetType() const { return (Action_t)m_header.type; }
-  bool IsFrameLess() const { return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY; }
+  bool IsFrameLess() const
+  {
+    return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY
+        || m_header.type == ACTION_GAME_JOIN_RUNNING || m_header.type == ACTION_PLAYER_SEAT;
+  }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }
 };

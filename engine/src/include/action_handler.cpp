@@ -43,6 +43,7 @@
 #include "interface/interface.h"
 #include "interface/game_msg.h"
 #include "network/away.h"
+#include "network/seat.h"
 #include "network/chat.h"
 #include "network/network.h"
 #include "map/camera.h"
@@ -553,7 +554,7 @@ static void Action_Game_SetMapList(Action *a)
   if (a)
     _Action_Game_MapList(a);
   Network  *net      = Network::GetInstance();
-  if (!net->IsGameMaster()) {
+  if (!net->IsGameMaster() || GameIsRunning()) { // (one who joins a running game: its lobby is for later)
     MSG_DEBUG("action_handler.map", "Dropping message from %p\n", a->GetCreator());
     return;
   }
@@ -600,7 +601,7 @@ static void Action_Game_SetTeamList(Action *a)
   if (a)
     _Action_Game_TeamList(a);
   Network  *net      = Network::GetInstance();
-  if (!net->IsGameMaster()) {
+  if (!net->IsGameMaster() || GameIsRunning()) { // (as maps)
     MSG_DEBUG("action_handler.team", "Dropping message from %p\n", a->GetCreator());
     return;
   }
@@ -1171,7 +1172,7 @@ static void Action_Info_ClientConnect(Action *a)
 
   _Info_ConnectHost(host_info);
 
-  if (Network::GetInstance()->IsGameMaster()) {
+  if (Network::GetInstance()->IsGameMaster() && !GameIsRunning()) { // (a running game's joiner gets the game: network/seat.h)
     SendInitialGameInfo(a->GetCreator(), player_id);
   }
 }
@@ -1340,6 +1341,9 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_PLAYER_AWAY, "PLAYER_away", &Away::Framed);
   ah->Register(Action::ACTION_VOTE, "vote", &Action_Vote);
   ah->Register(Action::ACTION_AI_SAY, "ai_say", &AIMind::Said);
+  ah->Register(Action::ACTION_GAME_JOIN_RUNNING, "GAME_join_running", &Seat::Received);
+  ah->Register(Action::ACTION_PLAYER_SEAT, "PLAYER_seat", &Away::Reseated);
+  ah->Register(Action::ACTION_GAME_JOINED, "GAME_joined", &Seat::Caught);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 
@@ -1450,6 +1454,22 @@ void ActionHandler::DropFrames()
     delete *it;
     it = queue.erase(it);
   }
+  UnLock();
+}
+
+void ActionHandler::QueueFirst(std::list<Action*>& actions)
+{
+  Lock();
+  queue.splice(queue.begin(), actions);
+  UnLock();
+}
+
+void ActionHandler::SendQueued(DistantComputer* to)
+{
+  Lock();
+  for (Action* a : queue)
+    if (!a->IsFrameLess())
+      Network::GetInstance()->SendActionToOne(*a, to);
   UnLock();
 }
 

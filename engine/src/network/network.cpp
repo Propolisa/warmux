@@ -147,11 +147,7 @@ int NetworkThread::ReceiveOnce(int timeout)
   std::list<DistantComputer*>::iterator dst_cpu;
   std::list<DistantComputer*>& cpu = net->GetRemoteHosts();
 
-  if (net->GetState() == WNet::NETWORK_PLAYING && cpu.empty()) {
-    // If while playing everybody disconnected, just quit
-    return -1;
-  }
-
+  // (A host alone in its game listens on: those who left may come back, network/seat.h.)
   // Check forced disconnections
   dst_cpu = cpu.begin();
   while (Continue() && dst_cpu != cpu.end()) {

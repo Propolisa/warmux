@@ -10,7 +10,7 @@ import WxTabs from '../components/WxTabs.vue'
 import WxSprite from '../components/WxSprite.vue'
 import WxCheckbox from '../components/WxCheckbox.vue'
 import { art, catalog, DEFAULT_RELAY as origin, go, invite, network, settings } from '../store'
-import { roomKey, sillyPassword } from '../invite'
+import { roomKey, seatToken, sillyPassword } from '../invite'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -58,7 +58,8 @@ async function ok() {
   if (!room) return say(host ? t('Please choose a game name') : t('Please select a game'), true)
   const secret = host ? (locked.value && hostPassword.value) : password.value
   const key = secret ? await roomKey(room, secret) : host ? undefined : linkedKey.value
-  network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: key, nickname: settings.nickname.trim() || undefined }
+  network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: key, nickname: settings.nickname.trim() || undefined,
+    seat: seatToken(relay.value, room) }
   go('game')
 }
 

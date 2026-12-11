@@ -35,6 +35,7 @@
 
 #include "include/action_handler.h"
 #include "network/network_server.h"
+#include "network/seat.h"
 #include "tool/string_tools.h"
 
 //-----------------------------------------------------------------------------
@@ -80,16 +81,19 @@ uint NetworkServer::NextPlayerId() const
     }
   }
   UnlockRemoteHosts();
+  while (Seat::Taken(player_id))
+    player_id++;
 
   return player_id;
 }
 
 bool NetworkServer::HandShake(WSocket& client_socket,
                               std::string& nickname,
+                              std::string& seat,
                               uint player_id) const
 {
   return WNet::Server_HandShake(client_socket, GetGameName(), GetPassword(),
-                                nickname, player_id, false);
+                                nickname, seat, player_id, false);
 }
 
 void NetworkServer::WaitActionSleep()
@@ -100,16 +104,30 @@ void NetworkServer::WaitActionSleep()
   // Check for an incoming connection
   WSocket* incoming = server_socket.LookForClient();
   if (incoming) {
-    std::string nickname;
+    std::string nickname, seat;
     uint player_id = NextPlayerId();
 
-    if (!HandShake(*incoming, nickname, player_id))
+    if (!HandShake(*incoming, nickname, seat, player_id))
       return;
 
+    // A running game takes back only a player who left it (network/seat.h)
+    uint left = 0;
+    bool running = !InLobby();
+    if (running) {
+      CloseSeat(seat);
+      if (!Seat::Admits(seat, left)) {
+        delete incoming;
+        return;
+      }
+      SendFramesPack(); // ours so far go before it is in: it gets them with the game
+    }
     socket_set->AddSocket(incoming);
 
     DistantComputer* client = new DistantComputer(incoming, nickname, player_id);
     AddRemoteHost(client);
+    Seat::Connected(player_id, seat);
+    if (running)
+      Seat::Welcome(client, player_id, left);
 
     if (GetNbPlayersConnected() >= max_nb_players)
       RejectIncoming();
@@ -121,15 +139,35 @@ void NetworkServer::RejectIncoming()
   server_socket.Disconnect();
 }
 
-// Players may join again while the lobby is open and not full: the socket
-// closed when the game started (Game::InitGameData_NetGameMaster) or the
-// lobby filled up. (A joiner the host closes meanwhile is told the game has
-// started or is full.)
-void NetworkServer::AcceptIncomingInLobby()
+bool NetworkServer::InLobby() const
 {
   WNet::net_game_state_t state = GetState();
-  bool lobby = state == WNet::NETWORK_MENU_INIT || state == WNet::NETWORK_MENU_OK || state == WNet::NETWORK_NEXT_GAME;
-  if (lobby && !server_socket.IsConnected() && GetNbPlayersConnected() < max_nb_players) {
+  return state == WNet::NETWORK_MENU_INIT || state == WNet::NETWORK_MENU_OK || state == WNet::NETWORK_NEXT_GAME;
+}
+
+// The same player's older link (a page reloaded while its link is still
+// thought silent): it has left, its teams kept for it (Away::Forget).
+void NetworkServer::CloseSeat(const std::string& seat)
+{
+  if (seat.empty())
+    return;
+  std::list<DistantComputer*>& hosts = GetRemoteHosts();
+  for (std::list<DistantComputer*>::iterator it = hosts.begin(); it != hosts.end(); ++it)
+    for (const Player& p : (*it)->GetPlayers())
+      if (Seat::Of(p.GetId()) == seat) {
+        CloseConnection(it);
+        return;
+      }
+}
+
+// Players may join again while the lobby, or a game, is open and not full:
+// the socket closed when the lobby filled up. (A joiner the host closes
+// meanwhile is told the game is full; in a game, only those who left it
+// come back: WaitActionSleep.)
+void NetworkServer::AcceptIncomingInLobby()
+{
+  bool open = InLobby() || GetState() == WNet::NETWORK_PLAYING;
+  if (open && !server_socket.IsConnected() && GetNbPlayersConnected() < max_nb_players) {
     printf("Allowing new connections\n");
     server_socket.AcceptIncoming(port);
   }
@@ -167,6 +205,7 @@ connection_state_t NetworkServer::StartServer(const std::string &net_port, uint 
 
   NetworkThread::Start();
 
+  Seat::Connected(GetPlayer().GetId(), Seat::Mine());
   SetState(WNet::NETWORK_MENU_INIT);
   return CONNECTED;
 }

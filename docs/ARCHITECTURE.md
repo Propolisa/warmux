@@ -862,9 +862,11 @@ writes its next frame; its decision then rides that frame
 peer switches at the same frame. A player whose link only went silent
 (not `self`) is held at most until its link is dropped (30 s, Liveness),
 never played for: its last frames may still be on their way. Once dropped it
-has *left*: the same table decides, its teams are kept and played by the AI
-when either setting is on (frame `STANDS_IN` sent instead of
-`ACTION_GAME_ABANDON_TEAM`), and otherwise abandoned as before.
+has *left*: its teams are kept when the AI would play for it (either AI
+setting) or the room waits for away players, and the same table decides
+from the next frame, without waiting (frame `STANDS_IN` or `SITS_OUT`
+instead of `ACTION_GAME_ABANDON_TEAM`); otherwise they are abandoned as
+before. Kept, they wait for it to come back (below).
 
 **Where the AI runs, and why there.** The AI runs on one device, the runner,
 as the turn master: it plays the away team through `ActionHandler::NewAction`
@@ -920,6 +922,11 @@ dropped.
 | two players back at once | Each gets its own `BACK`, in the turn master's order (`away` map, by player id) in the same or consecutive frames; nothing depends on their order. When nobody was present, the lower id lets itself in first after `SETTLE_MS`, then the other by frame. |
 | the same player away twice in one turn | The away entry restarts its clock only once it was let back by frame; news in between are merged. |
 | join during someone's turn | Applied by frame at the next turn boundary (planned, below). |
+| a left player comes back | With its seat token, to the same running game: it gets the game (below), its kept teams back by frame, after a stand-in turn of theirs; never a second seat. |
+| its page reloaded before its old link was dropped | The token is that of a connected player: the host closes the old link at once (it has left, its teams kept), then takes the new one back. |
+| a newcomer (no kept seat) joins a running game | Refused: the host closes its link, the page says the game has started (planned: joining on fair terms, below). |
+| a voted-out player comes back | Refused: its teams were not kept. |
+| the host alone in its game | It listens on (the network poll no longer stops when nobody is connected), so the others can come back. |
 | join while the host migrates | Refused: the relay answers 503 "changing hosts" during migration (as today); the page retries once the room is hosted again. |
 
 **Join a running match (planned).** A newcomer joins as a spectator first:
@@ -947,12 +954,31 @@ frame-bound `ACTION_GAME_JOIN_TEAMS` at the first frame of the next turn
   is appended to the turn order and first plays when the rotation reaches
   it; it gets the mode's starting ammo plus the weapons already released.
 
-**Returning after leaving (planned).** A player's first join gives it a seat
-token (kept by its page per room); a returning player presents it, gets its
-kept teams back by frame (`BACK` with its new player id), and never a second
-seat. Names are not identities: a duplicate name is told apart in the lobby
-(`Player::UpdateNickname`), the token decides. A version mismatch is refused
-as any join is (the room's `version`), and told so.
+**Returning after leaving** (`network/seat.h`). Every page keeps a seat
+token per relay and room (`invite.ts` `seatToken`, the 50 latest rooms) and
+sends it with its handshake; the host keeps each player's, and a left
+player's with its kept teams. A running game's host keeps listening, and
+takes in only a player whose token is that of one who left and whose teams
+it kept (`Seat::Admits`; anyone else's link is closed). Then, in one go,
+before the newcomer is sent anything else: it flushes its pack of frames to
+the others, moves the kept teams to the newcomer's new player id and tells
+everyone (`ACTION_PLAYER_SEAT`: from then on they are the newcomer's, played
+as a returning away player's until the frame `BACK`), and sends it the
+game (`ACTION_GAME_JOIN_RUNNING`): its map, seed, room rules, teams in play
+order and players with their teams, who is away, then its history (the
+replay recorded so far, `Replay::Recorded`, in 60 kB pieces) and what it has
+queued but not run yet. The newcomer starts the game from that setup as
+every peer did (no start handshake), queues the history before whatever came
+since (`ActionHandler::QueueFirst`), and runs it at catch-up speed
+(`Game::PaceSpectator`); the frame after the history, it takes the room's
+away news as the host had them (`ACTION_GAME_JOINED`, never sent nor
+stored: until then the history's frames find nobody away). Names are not
+identities: the token decides; nor are reused ids (the host never gives
+an id again, `Seat::Taken`: a left player's kept teams are filed under it).
+A version mismatch is refused as any join is
+(the room's `version`), and told so. The page's transport sends in 64 KiB
+pieces (a data channel's message, the relay's frame and an engine packet
+all have size limits).
 
 **Host continuation (planned).** Every peer runs the same frames, so the heir
 already holds the match: it hosts the room again (relay migration) and stays
@@ -984,9 +1010,10 @@ and back, it plays the next; the room list shows its match running. Also
 checked by hand (a scratch script on the same helpers): a host hiding its
 page with the room's option on, its guest's AI playing for it, then both
 playing on in sync; a guest closing its tab, the host's AI playing its team
-on. Planned (design above, not built yet): joining a running match,
-returning after leaving with a seat token, host continuation and durable
-paused rooms.
+on; a guest closing its tab and coming back by its invite link to the same
+game, caught up, its teams its own again and played in sync. Planned (design
+above, not built yet): joining a running match as a newcomer, host
+continuation and durable paused rooms.
 
 ## Computer opponent (`engine/src/ai/`)
 
