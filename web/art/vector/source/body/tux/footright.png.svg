@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="15" viewBox="0 0 16 15">
+<defs>
+<linearGradient y2="649.40051" x2="587.48895" y1="568.58051" x1="619.81702" gradientTransform="matrix(0.08756326,-0.0564936,-0.08189495,-0.02564164,223.59907,610.74431)" gradientUnits="userSpaceOnUse" id="linearGradient22182" xlink:href="#linearGradient11276-9"/>
+<linearGradient id="linearGradient11276-9">
+<stop style="stop-color:#e3be04;stop-opacity:1;" offset="0"/>
+<stop style="stop-color:#a8a71b;stop-opacity:1;" offset="1"/>
+</linearGradient>
+<linearGradient y2="1285.0215" x2="729.83917" y1="1226.2056" x1="664.91962" gradientTransform="matrix(0.06833979,-0.05632874,-0.07334048,0.00414481,267.32096,590.19618)" gradientUnits="userSpaceOnUse" id="linearGradient22184" xlink:href="#linearGradient11276-9"/>
+<linearGradient y2="1285.0215" x2="729.83917" y1="1226.2056" x1="664.91962" gradientTransform="matrix(0.06833979,-0.036872,-0.07334048,-0.01673566,267.91936,604.29023)" gradientUnits="userSpaceOnUse" id="linearGradient22186" xlink:href="#linearGradient11276-9"/>
+</defs>
+<g transform="matrix(1.001562972116361 0 0 1.0016677905251432 -54.09691988219045 -112.70011671298512)">
+<g style="display:inline" transform="translate(-793,-828.87234)">
+<g transform="matrix(0.66,0,0,0.66,792.72483,540.74737)">
+<g transform="translate(-108.17221,14.969098)">
+<g transform="matrix(1.0919162,0,0,1.0918039,-46.954646,-6.3002844)">
+<g>
+<g transform="translate(0,0.2914551)">
+<path d="m 224.13146,563.06593 c -8.44766,-5.59356 2.45121,-4.33792 6.21754,-3.43838 2.74783,0.72605 4.32535,2.91904 -0.71403,2.76547 -1.87273,-0.0571 -1.10985,3.58214 -5.50351,0.67291 z" style="fill:url(#linearGradient22182);fill-opacity:1;fill-rule:evenodd;stroke:#9f8d08;stroke-width:1.38767922;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path style="fill:url(#linearGradient22184);fill-opacity:1;fill-rule:evenodd;stroke:#9f8d08;stroke-width:2.08151889;stroke-linecap:square;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 222.43561,558.55998 0.1499,-4.69068 c 0.34062,-0.66281 1.87066,-0.2918 2.08338,0 l -0.20228,3.91105"/>
+</g>
+</g>
+<path d="m 222.4357,559.75373 0.1499,-6.60204 c 0.34062,-0.56583 1.87066,-0.35237 2.08338,0 l -0.20228,6.82265 c -0.26766,0.5019 -1.70977,0.47321 -2.031,-0.22061 z" style="fill:url(#linearGradient22186);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.5;marker:none;visibility:visible;display:inline;overflow:visible"/>
+</g>
+<g transform="translate(226.0597,0)">
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="15" height="13" x="-33.468311" y="597.34058"/>
+</g>
+</g>
+<rect y="611.10388" x="83.919182" height="15" width="16" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+<g transform="matrix(0.66,0,0,0.66,808.71702,540.74737)" style="display:inline;enable-background:new">
+<g transform="translate(-108.17221,14.969098)">
+<g transform="translate(226.0597,0)">
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="15" height="13" x="-33.468311" y="597.34058"/>
+</g>
+</g>
+<rect y="611.10388" x="83.919182" height="15" width="16" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+</g>
+</svg>

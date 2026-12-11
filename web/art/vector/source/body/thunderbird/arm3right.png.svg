@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="11" height="10" viewBox="0 0 11 10">
+<defs>
+<clipPath id="clipPath13676" clipPathUnits="userSpaceOnUse">
+<rect style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="11" height="10" x="151.41132" y="721.94385"/>
+</clipPath>
+<clipPath id="clipPath13670" clipPathUnits="userSpaceOnUse">
+<rect y="714.69116" x="151.44913" height="8" width="11" style="fill:#ff0000;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</clipPath>
+</defs>
+<g transform="matrix(1.0022732975476383 0 0 1.002481260515637 -49.12391989681692 -101.76412661349111)">
+<g style="display:inline" transform="translate(-793,-828.87234)">
+<g transform="matrix(0.66,0,0,0.66,734.83809,453.89264)">
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="11" height="10" x="165.19991" y="721.94385"/>
+<path transform="translate(13.788582,0)" clip-path="url(#clipPath13676)" style="fill:#1763a1;fill-opacity:1;fill-rule:evenodd;stroke:#0f416a;stroke-width:1.5151515;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 157.97723,706.85893 c -2.96737,-1.63013 -4.53944,2.52067 -5.21595,4.92903 -1.82262,7.3959 -0.57845,16.52061 0.59701,16.34204 2.09498,-0.31825 -1.27652,-4.87989 0.54364,-13.84468 -1.38681,8.62425 0.73659,14.88932 2.30798,14.98146 1.02633,0.0602 -1.41732,-6.36632 -0.31179,-15.4343 -1.159,9.17491 1.4704,17.70749 3.38626,17.47507 0.6089,-0.0739 -2.68523,-11.14701 -1.30715,-21.55041"/>
+</g>
+<g transform="matrix(0.66,0,0,0.66,779.03674,436.08724)">
+<g>
+<g transform="translate(-66.967645,20.812681)">
+<path transform="translate(13.788582,0)" clip-path="url(#clipPath13670)" style="fill:#1763a1;fill-opacity:1;fill-rule:evenodd;stroke:#0f416a;stroke-width:1.5151515;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 157.97723,706.85893 c -2.96737,-1.63013 -4.53944,2.52067 -5.21595,4.92903 -1.82262,7.3959 -0.57845,16.52061 0.59701,16.34204 5.70581,-6.63429 -6.57935,-0.76968 2.85162,1.13678 2.71467,-7.75298 -6.93346,-3.37118 3.07447,2.04077 0.6089,-0.0739 -2.68523,-11.14701 -1.30715,-21.55041"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</svg>

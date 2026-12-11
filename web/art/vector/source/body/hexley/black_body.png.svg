@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="19" height="26" viewBox="0 0 19 26">
+<defs>
+<radialGradient xlink:href="#linearGradient17613-7-2-861" id="radialGradient17619-2-0-745" cx="250.32764" cy="615.7666" fx="250.32764" fy="615.7666" r="9.2349463" gradientTransform="matrix(0.78974671,-0.21161206,0.34783405,1.298134,-161.55238,-129.09791)" gradientUnits="userSpaceOnUse"/>
+<linearGradient id="linearGradient17613-7-2-861">
+<stop style="stop-color:#bcbcbc;stop-opacity:1" offset="0"/>
+<stop style="stop-color:#525252;stop-opacity:1" offset="1"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0066225165562914 0 0 1.0048409915039391 -166.91305345099494 -83.96728600771233)">
+<g style="display:inline" transform="translate(-793,-828.87234)">
+<g style="display:inline;enable-background:new" transform="matrix(0.66,0,0,0.66,805.69543,521.32863)">
+<path style="fill:url(#radialGradient17619-2-0-745);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.92659229;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 242.60804,599.02651 c -8.0336,6.46954 -9.70257,25.14626 2.09257,25.24402 14.18141,0.33483 10.85187,-10.86139 4.72363,-12.45825 0,0 -3.20553,-8.68973 -2.69955,-11.02127"/>
+<path style="fill:none;stroke:#353535;stroke-width:1.5151515;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:0.99215686;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 244.88803,613.43698 c 1.19977,-1.52213 3.43466,-1.91274 4.65595,-1.6891 -1e-5,0 -2.34417,-5.81441 -2.6995,-9.45093 m -6.4669,-1.02357 c -5.09918,8.21031 -6.84972,21.59367 4.03978,22.96201 12.73529,1.60026 12.08124,-11.02718 5.16074,-12.48751 -0.0117,-0.002 -0.0225,0.002 -0.0341,0"/>
+<path style="fill:#353535;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:0.97965288pt;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 250.60503,617.32517 c 1.75904,0.046 0.0762,-1.13899 0.23013,0.20967 -1.23578,0.43998 -1.1388,0.11094 -0.26938,0.53043 l -1.32293,-0.55515 c 1.07859,0.70626 1.68925,1.53816 2.85434,0.72701 0.21227,-1.3283 -1.64537,-2.38343 -2.80687,-1.58668 l 1.31471,0.67472 z"/>
+</g>
+</g>
+</g>
+</svg>

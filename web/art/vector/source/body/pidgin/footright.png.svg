@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="15" viewBox="0 0 16 15">
+<defs>
+<linearGradient y2="105.22611" x2="170.25885" y1="105.50368" x1="172.49213" gradientTransform="translate(52.176847,450.92775)" gradientUnits="userSpaceOnUse" id="linearGradient15193-7-5" xlink:href="#linearGradient12982-0-4"/>
+<linearGradient id="linearGradient12982-0-4">
+<stop style="stop-color:#df4f8e;stop-opacity:1" offset="0"/>
+<stop style="stop-color:#ed8db9;stop-opacity:1" offset="1"/>
+</linearGradient>
+<linearGradient id="linearGradient12997-0-3">
+<stop offset="0" style="stop-color:#f16a29;stop-opacity:1"/>
+<stop offset="1" style="stop-color:#fbb060;stop-opacity:1"/>
+</linearGradient>
+<linearGradient xlink:href="#linearGradient12997-0-3" id="linearGradient84051" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.72048,0.04078353,-0.2236525,0.7329251,148.03804,157.73537)" x1="-11.379229" y1="390.32788" x2="-14.700652" y2="386.68503"/>
+</defs>
+<g transform="matrix(1.001562972116361 0 0 1.0016677905251432 -54.09691988219045 -112.70011671298512)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g transform="matrix(0.71545441,0,0,0.7052334,817.2718,639.79342)" style="display:inline;enable-background:new">
+<g transform="translate(-72.154814,-63.955482)">
+<g transform="translate(30.950825,-116.0086)">
+<g transform="translate(-108.17221,14.969098)">
+<g transform="matrix(1.0919162,0,0,1.0918039,-46.954646,-6.3002844)">
+<g>
+<g transform="translate(0,0.2914551)">
+<path d="m 222.43561,558.02737 0.1499,-4.15807 c 0.34062,-0.66281 1.87066,-0.2918 2.08338,0 l -0.20228,3.91105 z" style="fill:#e05693;fill-opacity:1;fill-rule:evenodd;stroke:#ce256f;stroke-width:2.57872844;stroke-linecap:square;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+<path style="fill:url(#linearGradient15193-7-5);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:1.38767922;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 222.4357,559.75373 0.1499,-6.88586 c 0.34062,-0.56583 1.87066,-0.35237 2.08338,0 l -0.20228,7.10647 c -0.26766,0.5019 -1.70977,0.47321 -2.031,-0.22061 z"/>
+</g>
+<g transform="translate(226.0597,0)">
+<rect y="597.34058" x="-33.468311" height="13" width="15" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="16" height="15" x="83.919182" y="611.10388"/>
+</g>
+</g>
+<path style="fill:url(#linearGradient84051);fill-opacity:1;fill-rule:evenodd;stroke:#e3530e;stroke-width:1.4078052;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1" d="m 46.093628,439.39258 c -2.024224,-1.90799 2.995472,-3.5185 3.726865,-1.44086 -0.689692,2.42253 2.885895,3.45226 4.806899,3.07112 2.361998,-0.46865 3.385567,2.42609 1.425966,2.7552 -1.579683,0.19094 -2.77931,-1.33729 -4.203034,-1.27953 2.10467,0.088 3.540061,2.53185 0.323271,2.74914 -2.409514,-0.16842 -2.871848,-3.19694 -5.559195,-3.04859 -1.729584,-0.002 -1.973224,-1.47924 -0.520772,-2.80648 z"/>
+</g>
+<g transform="matrix(0.71545441,0,0,0.7052334,833.26877,639.79342)" style="display:inline;enable-background:new">
+<g transform="translate(-72.154814,-63.955482)">
+<g transform="translate(30.950825,-116.0086)">
+<g transform="translate(-108.17221,14.969098)">
+<g transform="translate(226.0597,0)">
+<rect y="597.34058" x="-33.468311" height="13" width="15" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="16" height="15" x="83.919182" y="611.10388"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</svg>

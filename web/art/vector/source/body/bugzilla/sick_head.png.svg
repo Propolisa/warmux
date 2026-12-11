@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="35" height="26" viewBox="0 0 35 26">
+<defs>
+<linearGradient y2="367.03821" x2="-535.81818" y1="379.06732" x1="-524.15466" gradientUnits="userSpaceOnUse" id="linearGradient18827" xlink:href="#linearGradient18568"/>
+<linearGradient id="linearGradient18568">
+<stop offset="0" style="stop-color:#43dc55;stop-opacity:1"/>
+<stop offset="1" style="stop-color:#28daca;stop-opacity:1"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0007149054302906 0 0 1.0009625374084514 -10.019657841502642 -187.69298779580225)">
+<g style="display:inline" transform="translate(-793,-828.87234)">
+<g transform="translate(1349.1734,656.98709)">
+<g>
+<path style="color:#000000;fill:url(#linearGradient18827);fill-opacity:1;fill-rule:nonzero;stroke:#7e6444;stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -534.16985,381.80812 c -0.92286,-3.63375 -2.7809,-4.45634 -3.31652,-7.09448 -0.59477,-2.92948 0.8828,-6.42531 3.81608,-7.09448 2.24072,-0.51117 4.58653,1.53147 6.35244,2.41137 3.41265,1.70041 5.52254,2.72942 5.69142,5.00127 0.12137,1.63278 -2.80015,3.43762 -5.03876,5.02696 -0.90405,0.64184 -1.73398,0.85382 -1.7008,1.25204 0.11535,1.38428 -0.52625,1.0741 -0.52625,1.0741 -1.804,0.92759 -3.55003,0.40608 -5.27761,-0.57678 z m 7.52935,-1.81546 c -1.20523,0.44164 -2.33674,0.48356 -3.86532,0.41132"/>
+<path d="m -534.15282,381.04248 c 2.06618,1.33403 3.78687,1.27779 5.69958,0.7658 0.3258,-0.18637 0.88227,0.58895 0.24513,1.12929 -2.18403,0.80715 -4.30643,0.51789 -6.45308,-0.7518 -0.57552,-0.46168 0.0541,-1.41053 0.50837,-1.14329 z" style="fill:#ffffff;stroke:#000000;stroke-width:0.5;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1"/>
+</g>
+<g transform="translate(-542.68466,-7.1509622)">
+<g transform="translate(390.14528,-19.640088)">
+<g style="fill:#ff0000" transform="translate(-357.89726,-184.79138)">
+<rect y="572.34387" x="-33.402592" height="23" width="30" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+</svg>

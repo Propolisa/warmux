@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="35" height="26" viewBox="0 0 35 26">
+<defs>
+<linearGradient y2="648.18225" x2="104.76673" y1="633.39801" x1="94.276566" gradientUnits="userSpaceOnUse" id="linearGradient20416-5-7" xlink:href="#linearGradient13748-42-0"/>
+<linearGradient id="linearGradient13748-42-0">
+<stop offset="0" style="stop-color:#25dad8;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#3dda25;stop-opacity:1;"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0007149054302906 0 0 1.0009625374084514 -10.019657841502642 -187.69298779580225)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g style="display:inline;enable-background:new" transform="translate(833.90508,376.49676)">
+<g transform="matrix(1.1017866,0,0,1.1017866,-128.23788,-50.981503)">
+<path style="fill:url(#linearGradient20416-5-7);fill-opacity:1;fill-rule:evenodd;stroke:#430b02;stroke-width:0.90761679;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 93.415806,648.0976 c 1.741574,1.8924 6.610064,2.07562 8.455774,1.42213 2.80911,-0.99458 6.26411,-2.6295 3.30056,-5.96093 -0.15503,-0.17427 -0.31544,-0.29945 -0.45072,-0.40318 -0.006,-0.005 0.0139,-0.0351 0.008,-0.0397 2.44867,-4.0578 -0.37099,-8.93651 -6.12911,-9.16901 -5.758132,-0.23251 -10.072053,8.83961 -5.184254,14.15065 z"/>
+<path style="fill:#430b02;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:1px;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 96.717318,647.71853 c 1.67106,-1.68558 7.068322,-1.00154 7.504072,-0.77113 0.26555,0.299 -0.0518,0.65734 -0.92549,0.54025 -0.67855,-0.45699 -5.586842,-0.8407 -6.849192,1.08084 -0.48253,0.15271 -0.24587,-0.32901 0.27061,-0.84996 z"/>
+<path style="fill:none;stroke:#430b02;stroke-width:0.4538084;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 102.21147,643.0528 c 2.39195,-0.79869 2.17838,2.39605 0.6407,2.09655 -1.53766,-0.29952 -2.2638,-0.69886 -2.52007,0.19967"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

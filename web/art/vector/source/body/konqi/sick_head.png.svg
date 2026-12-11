@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="30" height="23" viewBox="0 0 30 23">
+<defs>
+<linearGradient xlink:href="#linearGradient13748-8-1" id="linearGradient16798-3-9" gradientUnits="userSpaceOnUse" x1="-406.28302" y1="658.60559" x2="-395.66486" y2="671.93475"/>
+<linearGradient id="linearGradient13748-8-1">
+<stop style="stop-color:#25dad8;stop-opacity:1;" offset="0"/>
+<stop style="stop-color:#3dda25;stop-opacity:1;" offset="1"/>
+</linearGradient>
+<linearGradient xlink:href="#linearGradient13748-8-1" id="linearGradient16800-6-2" gradientUnits="userSpaceOnUse" x1="-406.28302" y1="658.60559" x2="-395.66486" y2="671.93475"/>
+<linearGradient xlink:href="#linearGradient13748-8-1" id="linearGradient16802-4-2" gradientUnits="userSpaceOnUse" x1="-406.28302" y1="658.60559" x2="-395.66486" y2="671.93475"/>
+</defs>
+<g transform="matrix(1 0 0 1 -12.1248779296875 -189.125)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g transform="translate(1151.268,560.19955)" style="display:inline;enable-background:new">
+<g style="fill:#cccccc" transform="translate(-237.48539,93.62589)">
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="30" height="23" x="-108.65767" y="364.17191"/>
+</g>
+<g transform="matrix(1.1065952,0,0,1.1065952,111.19778,-263.82451)">
+<path style="fill:#85d43a;fill-opacity:1;fill-rule:evenodd;stroke:#4e790e;stroke-width:1.08440733;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -398.68016,663.35471 c 4.18341,-0.0746 5.02929,1.837 5.02929,1.837 0,0 -2.49061,0.11548 -4.8786,1.61044"/>
+<path d="m -397.42443,662.57514 c -0.95154,-2.38039 -2.16567,-3.53574 -3.89625,-5.14858 -1.24915,0.67157 -3.29691,0.95538 -5.27286,0.65016 -7.3095,14.58869 13.95571,16.47261 9.16911,4.49842 z" style="fill:url(#linearGradient16798-3-9);fill-opacity:1;fill-rule:evenodd;stroke:#4e790e;stroke-width:0.90367281;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path style="fill:#f1f2a2;fill-opacity:1;fill-rule:evenodd;stroke:#89891a;stroke-width:0.90367281;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none" d="m -395.08478,664.96074 -0.95497,6.52099 -2.16311,-6.52785"/>
+<path d="m -393.38796,666.34494 -0.59554,4.64395 -2.16311,-6.52785" style="fill:#f1f2a2;fill-opacity:1;fill-rule:evenodd;stroke:#89891a;stroke-width:0.90367281;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none"/>
+<path style="fill:url(#linearGradient16800-6-2);fill-opacity:1;fill-rule:evenodd;stroke:#4e790e;stroke-width:0.90367281;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -403.45673,670.17698 c 5.80716,1.81039 12.2265,-1.05373 12.26938,-3.90489 0.0218,-1.45085 -3.76392,-3.50175 -10.52852,-0.0178"/>
+<path style="fill:#619f28;fill-opacity:1;fill-rule:evenodd;stroke:#4f841f;stroke-width:0.67775458;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;display:inline" d="m -395.67461,663.23724 c -0.86667,-0.10615 -1.59161,3.96942 0.58571,3.5892 1.35729,-1.10621 -0.022,-3.76345 -0.58571,-3.5892 z"/>
+<path style="fill:#619f28;fill-opacity:1;fill-rule:evenodd;stroke:#4f841f;stroke-width:0.67775458;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;display:inline" d="m -392.89704,663.36106 c -0.7322,-0.091 -1.34467,3.40499 0.49482,3.07883 1.14672,-0.9489 -0.0185,-3.2283 -0.49482,-3.07883 z"/>
+<path style="fill:url(#linearGradient16802-4-2);fill-opacity:1;fill-rule:evenodd;stroke:#4e790e;stroke-width:0.90367281;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -407.58945,664.18474 c -2.99674,1.97839 -1.96935,5.74104 -1.96935,5.74104 0.29525,-0.0276 2.04485,-2.71258 3.82953,-3.00833"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

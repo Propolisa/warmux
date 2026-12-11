@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="35" height="26" viewBox="0 0 35 26">
+<defs>
+<linearGradient xlink:href="#linearGradient13748-73" id="linearGradient13807-6" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1.0919162,0,0,1.0093032,-46.613468,-759.63035)" x1="200.52745" y1="532.43341" x2="196.95078" y2="525.71631"/>
+<linearGradient id="linearGradient13748-73">
+<stop style="stop-color:#25dad8;stop-opacity:1;" offset="0"/>
+<stop style="stop-color:#3dda25;stop-opacity:1;" offset="1"/>
+</linearGradient>
+<radialGradient xlink:href="#linearGradient28796-7" id="radialGradient12939-8" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-0.01700041,0.0315575,0.04489293,0.02418437,165.30811,483.16839)" cx="472.85852" cy="985.95319" fx="472.85852" fy="985.95319" r="207.89333"/>
+<linearGradient id="linearGradient28796-7">
+<stop offset="0" style="stop-color:#ffffff;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#ffffff;stop-opacity:0;"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0007149054302906 0 0 1.0009625374084514 -10.019657841502642 -187.69298779580225)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g transform="translate(955.21086,757.17239)" style="display:inline;enable-background:new">
+<rect style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" width="30" height="23" x="-150.33586" y="259.63745"/>
+<g transform="translate(-385.09289,-320.96548)">
+<g transform="matrix(1.0919162,0,0,1.0093032,33.170402,61.737688)">
+<path transform="matrix(0.9158212,0,0,0.9907826,42.689602,752.62846)" d="m 157.375,-234.9375 c 0.86876,2.05312 1.95651,7.1823 2.6875,8.875 6.32723,14.6515 19.60688,3.08353 20.875,-0.96875 -4.17082,1.01392 -6.12797,0.90409 -9.59375,-0.46875 1.19037,-1.6318 3.14542,-4.71446 2.78125,-7.15625 -4.41854,3.17066 -6.71875,3.34375 -6.71875,3.34375 l -0.0625,0 c -4.27903,0.74784 -9.06094,-2.4359 -9.96875,-3.625 z" style="fill:url(#linearGradient13807-6);fill-opacity:1;fill-rule:evenodd;stroke:#2f2816;stroke-width:1.20000005;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path style="fill:url(#radialGradient12939-8);fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline" d="m 198.23629,527.22014 c 3.53966,1.79143 7.40224,2.60747 10.16703,0.46896 -1.16137,4.01493 -13.32823,15.4702 -19.12284,0.95376"/>
+<path d="m 195.72612,520.72114 c -0.42428,-0.0925 -1.99064,0.79593 -2.9921,1.85545 -0.47856,0.2938 -0.24747,-1.48558 0.14019,-2.07381 0.39279,-0.96574 2.89827,-2.20335 3.20967,-1.91629 0.0884,0.56123 -0.0333,1.59094 -0.35776,2.13465 z" style="fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none;display:inline"/>
+<path d="m 198.43122,520.74791 c 0.37268,-0.0961 1.78204,0.42839 2.69651,1.11517 0.4312,0.17625 0.17842,-1.07969 -0.18041,-1.47289 -0.37365,-0.66275 -2.62301,-1.37055 -2.89058,-1.1433 -0.0629,0.40754 0.0728,1.13518 0.37448,1.50102 z" style="fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none;display:inline"/>
+</g>
+<path style="fill:#000000;fill-opacity:1;stroke:none" d="m -20.812001,12.853825 c 1.448775,-2.804533 4.896762,-3.9035922 7.701295,-2.454817 2.804533,1.448775 3.9035924,4.896762 2.454818,7.701295 -1.448775,2.804533 -4.896763,3.903592 -7.701296,2.454818 -2.801134,-1.447019 -3.901522,-4.888975 -2.459307,-7.692586" transform="matrix(0.4081032,-0.03290718,0.03242602,0.4020534,266.31674,587.71442)"/>
+<path style="fill:#ffffff;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:0.87900001;marker:none;visibility:visible;display:inline;overflow:visible" d="m 28.277651,8.3166272 c 0.436887,-0.9351756 1.476648,-1.3016585 2.322372,-0.8185624 0.845724,0.483096 1.177152,1.6328324 0.740265,2.5680082 -0.436887,0.935175 -1.476648,1.301658 -2.322372,0.818562 -0.844699,-0.48251 -1.176528,-1.6302355 -0.741619,-2.5651034" transform="matrix(0.3218609,-0.02595308,0.02288709,0.2837792,251.46752,591.59983)"/>
+</g>
+</g>
+</g>
+</g>
+</svg>

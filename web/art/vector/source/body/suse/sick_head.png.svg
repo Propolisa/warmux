@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="35" height="26" viewBox="0 0 35 26">
+<defs>
+<linearGradient xlink:href="#linearGradient13748-78-9" id="linearGradient15638-0-3" gradientUnits="userSpaceOnUse" x1="-97.621407" y1="375.0249" x2="-87.459625" y2="384.62274"/>
+<linearGradient id="linearGradient13748-78-9">
+<stop style="stop-color:#25dad8;stop-opacity:1;" offset="0"/>
+<stop style="stop-color:#3dda25;stop-opacity:1;" offset="1"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0007149054302906 0 0 1.0009625374084514 -10.019657841502642 -187.69298779580225)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g transform="translate(838.24467,666.95554)" style="display:inline;enable-background:new">
+<path transform="matrix(1,-0.1056267,0,1,74.6506,-24.3487)" d="m -87.233423,378.4951 c -0.994143,-3.52886 -5.986965,-6.13163 -8.467258,-7.28619 -1.46905,0.65334 -4.142886,0.78731 -6.488489,0.17713 -3.72149,14.56428 19.515968,23.2963 14.955747,7.10906 z" style="fill:url(#linearGradient15638-0-3);fill-opacity:1;fill-rule:evenodd;stroke:#477819;stroke-width:1.20000005;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path style="fill:none;stroke:#477819;stroke-width:0.92699999;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -25.431207,366.09595 c 4.095488,0.89191 5.223788,6.66254 10.339321,5.97219"/>
+</g>
+</g>
+</g>
+</svg>

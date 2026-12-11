@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="30" height="23" viewBox="0 0 30 23">
+<defs>
+<linearGradient id="linearGradient2306">
+<stop offset="0" style="stop-color:#6a6a6b;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#c7c7c7;stop-opacity:1;"/>
+</linearGradient>
+<linearGradient y2="542.56415" x2="251.66519" y1="530.88483" x1="241.78534" gradientUnits="userSpaceOnUse" id="linearGradient15567" xlink:href="#linearGradient13748-3"/>
+<linearGradient id="linearGradient13748-3">
+<stop offset="0" style="stop-color:#25dad8;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#3dda25;stop-opacity:1;"/>
+</linearGradient>
+<linearGradient y2="9.9866724" x2="17.876976" y1="11.110526" x1="17.11726" gradientTransform="translate(-0.664239,0.438523)" gradientUnits="userSpaceOnUse" id="linearGradient15565" xlink:href="#linearGradient2306"/>
+</defs>
+<g transform="matrix(1 0 0 1 -12.500030517578125 -189.00003051757812)">
+<g style="display:inline" transform="translate(-793,-828.87234)">
+<g transform="translate(657.66794,302.48952)">
+<g transform="translate(68.523398,257.83872)">
+<g transform="translate(-155.26469,-64.720551)">
+<rect y="522.26465" x="234.57335" height="23" width="30" style="fill:none;stroke:none;stroke-width:0.56339884;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<g transform="matrix(1.1187469,0,0,1.0541997,-14.714498,-18.205502)">
+<path d="m 237.96968,530.63363 c 1.13723,-18.58577 -12.01922,-17.20241 -8.4845,2.92932 1.12688,0.6138 8.74924,0.91473 8.4845,-2.92932 z" style="fill:#3ada33;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.92081553;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path d="m 229.74591,532.39778 c -0.21182,-0.36172 -0.40492,-0.64722 -0.52717,-1.39063 -2.14336,-17.36683 10.39731,-17.64855 8.93538,0.17809 -0.1281,0.9094 -0.39857,1.609 -1.36296,2.1311" style="fill:none;stroke:#333333;stroke-width:1.11265397;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:0;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+<path d="m 241.60352,544.17367 c -4.73714,-14.10422 8.60394,-28.57552 10.5314,-2.81654 -0.17997,0.95868 -0.931,1.96148 -2.28497,2.51188" style="fill:url(#linearGradient15567);fill-opacity:1;fill-rule:evenodd;stroke:#0f416a;stroke-width:1.20000005;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+<g transform="matrix(1.4094674,-0.1169572,0.1983381,1.4570074,72.220621,461.59251)">
+<path style="fill:url(#linearGradient15565);fill-opacity:1;fill-rule:evenodd;stroke:#4e4e4e;stroke-width:0.52043176;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none" d="m 17.619727,13.156987 c 0,0 1.141669,-3.127525 -2.138234,-5.4635831 -0.491217,2.2203234 -2.795337,1.7220335 -2.949002,1.7428224 -0.153666,0.020789 0.732534,0.7201057 0.109942,1.6971767 -0.622592,0.977069 1.453498,-0.822547 4.977294,2.023584 z"/>
+<path style="fill:none;stroke:#4e4e4e;stroke-width:0.52043176;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 12.715596,9.5688085 c 0,0 2.311926,0.2889908 4.880734,3.3073395"/>
+</g>
+</g>
+<path d="m 162.48757,722.41113 c -2.333,-3.89142 -4.56945,-4.14794 -4.57122,-4.24257 0,0 2.68634,3.41489 1.75497,3.72809 -2.14719,-2.91738 -3.2127,-2.4942 -3.30421,-2.53218 -0.0673,6.5e-4 2.62597,2.37146 1.68065,2.71838 -2.00268,-1.85692 -3.48445,-1.60286 -3.40761,-1.54954 0.0215,0.0294 1.74932,1.35822 1.89803,2.1161" style="fill:#28daba;fill-opacity:1;fill-rule:evenodd;stroke:#0f416a;stroke-width:1.20000005;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+</g>
+</g>
+</g>
+</svg>

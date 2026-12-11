@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="11" height="11" viewBox="0 0 11 11">
+<defs>
+<radialGradient r="9.1268511" fy="649.90424" fx="-188.50008" cy="649.90424" cx="-188.50008" gradientTransform="matrix(0.1672076,-0.6101191,0.3870174,0.106065,643.98349,716.46613)" gradientUnits="userSpaceOnUse" id="radialGradient61748-9-27" xlink:href="#linearGradient23648-6-557"/>
+<linearGradient id="linearGradient23648-6-557">
+<stop offset="0" style="stop-color:#ffffff;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#ffffff;stop-opacity:0;"/>
+</linearGradient>
+</defs>
+<g transform="matrix(1.0114954060030776 0 0 1.0114900838887932 -155.58316819311003 -82.49962138189514)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<path style="fill:#717171;fill-opacity:1;fill-rule:evenodd;stroke:#2d2d2d;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 953.83887,910.97392 c 0.41164,0.39935 0.39471,0.84382 0.45478,1.28018 l 0.007,3.26633 c 0.002,1.0255 -0.88306,1.70904 -1.98441,1.71017 -1.10134,10e-4 -1.98941,-0.68064 -1.99155,-1.70613 l -0.007,-3.27037 c 0.0411,-0.45371 -0.0125,-0.93325 0.43486,-1.27615"/>
+<path d="m 954.25104,921.97094 -0.0196,3.52082 c -0.002,0.39707 -0.21979,0.76001 -0.57072,1.0265 -0.95083,0.60151 -1.57003,0.5925 -2.73686,0.0579 -0.34803,-0.2517 -0.56162,-0.6055 -0.55941,-1.00257 l 0.0196,-3.52081" style="fill:#717171;fill-opacity:1;fill-rule:evenodd;stroke:#2d2d2d;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<g style="display:inline;enable-background:new" transform="translate(104.80774,2.1321639e-6)">
+<g transform="translate(-1.0606602,0.33821546)">
+<path style="fill:#717171;fill-opacity:1;fill-rule:evenodd;stroke:#2d2d2d;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 862.20306,899.44009 c -0.97633,-4.06024 -2.96514,-9.37141 -9.28812,-7.92795 -8.61355,1.96637 -5.48193,14.52044 0.50546,16.018 3.28067,0.82056 11.51555,3.27516 8.78266,-8.09005 z"/>
+<path style="fill:#717171;fill-opacity:1;fill-rule:evenodd;stroke:#2d2d2d;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 860.98135,903.50074 c 1.93159,2.44488 5.42308,-0.75214 5.10112,-4.72818 0.47308,-1.99617 4.52293,-0.4723 3.86849,1.77691 0.20667,1.47625 -2.03545,9.39253 -13.1224,7.76546 -1.95096,-0.9336 -3.80712,-2.00939 -5.05994,-3.9902"/>
+<path style="opacity:0.34599998;fill:url(#radialGradient61748-9-27);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:1.20000005;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 851.76862,904.32473 c -1.25282,-1.98081 6.84358,-2.68545 9.21273,-0.82399 1.93159,2.44488 5.42308,-0.75214 5.10112,-4.72818 0.47308,-1.99617 4.52293,-0.4723 3.86849,1.77691 0.20667,1.47625 -2.03545,9.39253 -13.1224,7.76546 -1.95096,-0.9336 -3.80712,-2.00939 -5.05994,-3.9902 z"/>
+<path style="fill:none;stroke:#2d2d2d;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 860.98135,903.50074 c 1.93159,2.44488 5.42308,-0.75214 5.10112,-4.72818 0.47308,-1.99617 4.52293,-0.4723 3.86849,1.77691 0.20667,1.47625 -2.03545,9.39253 -13.1224,7.76546 -1.95096,-0.9336 -3.80712,-2.00939 -5.05994,-3.9902"/>
+</g>
+</g>
+</g>
+</g>
+</svg>
