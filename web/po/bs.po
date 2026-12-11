@@ -471,3 +471,6 @@ msgstr "%s — treba 3D iscrtavanje: u %s → %s označite „%s“ i postavite 
 
 msgid "Keep the screen awake?"
 msgstr "Držati ekran upaljenim?"
+
+msgid "Alliance"
+msgstr "Savez"

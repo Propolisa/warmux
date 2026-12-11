@@ -471,3 +471,6 @@ msgstr "%s — potrebuje 3D vykresľovanie: v %s → %s zaškrtnite „%s“ a n
 
 msgid "Keep the screen awake?"
 msgstr "Nechať obrazovku zapnutú?"
+
+msgid "Alliance"
+msgstr "Aliancia"

@@ -471,3 +471,6 @@ msgstr "%s — דורשת תצוגת תלת־ממד: ב%s ← %s, סמנו „%s
 
 msgid "Keep the screen awake?"
 msgstr "להשאיר את המסך דלוק?"
+
+msgid "Alliance"
+msgstr "ברית"

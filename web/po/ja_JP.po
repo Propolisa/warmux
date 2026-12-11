@@ -471,3 +471,6 @@ msgstr "%s — 3D描画が必要です：%s → %s で「%s」にチェックを
 
 msgid "Keep the screen awake?"
 msgstr "画面をつけたままにする？"
+
+msgid "Alliance"
+msgstr "同盟"

@@ -471,3 +471,6 @@ msgstr "%s — kräver 3D-visning: i %s → %s, kryssa i ”%s” och sätt ”%
 
 msgid "Keep the screen awake?"
 msgstr "Håll skärmen vaken?"
+
+msgid "Alliance"
+msgstr "Allians"

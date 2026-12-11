@@ -471,3 +471,6 @@ msgstr "%s — vajadzīga 3D attēlošana: sadaļā %s → %s atzīmējiet “%s
 
 msgid "Keep the screen awake?"
 msgstr "Turēt ekrānu ieslēgtu?"
+
+msgid "Alliance"
+msgstr "Alianse"
