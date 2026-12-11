@@ -901,6 +901,9 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)
     FitVideoToCanvas();
+    Camera* camera = Camera::GetInstance(); // the zoom's range and the view's room follow the new frame
+    Point2i frame = GetMainWindow().GetSize();
+    camera->SetZoom(camera->GetZoom(), Point2f(frame.x / 2.0f, frame.y / 2.0f));
     redraw = true;
   } else if (type == "pause") {
     if (menu_state == NO_MENU) Game::GetInstance()->UserAsksForMenu(); // as Esc does

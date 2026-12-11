@@ -50,8 +50,8 @@ static const Point2f MAX_CAMERA_ACCELERATION(1.5,1.5);
 #define SPEED_REACTIVITY_CEIL       4
 #define SCROLL_KEYBOARD            20 // pixel
 #define REALTIME_FOLLOW_LIMIT      25
+#define DRAG_OVERRIDE              12 // frame pixels: a drag farther takes the view for the turn
 
-const float Camera::MIN_ZOOM = 0.5f;
 const float Camera::MAX_ZOOM = 2.0f;
 
 Camera::Camera()
@@ -71,6 +71,9 @@ Camera::Camera()
   , m_scroll_vector(0.0f, 0.0f)
   , auto_crop(true)
   , followed_object(NULL)
+  , overridden(false)
+  , framed(false)
+  , followed_last(NULL)
   , draw_from_step(0)
   , zoom(1)
 {
@@ -81,7 +84,9 @@ void Camera::Reset()
 {
   m_stop = false;
   auto_crop = true;
+  overridden = false;
   followed_object = NULL;
+  followed_last = NULL;
   m_begin_controlled_move_time = 0;
   m_control_mode = NO_CAMERA_CONTROL;
   zoom = 1;
@@ -106,10 +111,29 @@ void Camera::SetFrameSize(const Point2i& size)
   SetSize(ceilf(size.x / zoom), ceilf(size.y / zoom));
 }
 
+// The farthest out the view still lies within the world on both axes, never
+// above 1: at 1 as the original, where a world smaller than the frame shows
+// the sky around it.
 float Camera::GetMinZoom() const
 {
   Point2i world = GetWorld().GetSize();
-  return std::min(MIN_ZOOM, std::min(frame_size.x / float(world.x), frame_size.y / float(world.y)));
+  float fit = std::max(frame_size.x / float(world.x), frame_size.y / float(world.y));
+  return std::min(1.0f, fit * 1.0001f); // the view's size rounds up: never a pixel over
+}
+
+// A position of the view inside the world (as SetXYabs: centred on an axis
+// where the world is no wider than the view)
+Point2i Camera::Clamped(const Point2i& pos) const
+{
+  Point2i world = GetWorld().GetSize();
+  return Point2i(HasFixedX() ? (world.x - GetSizeX())/2 : InRange_Long(pos.x, 0, world.x - GetSizeX()),
+                 HasFixedY() ? (world.y - GetSizeY())/2 : InRange_Long(pos.y, 0, world.y - GetSizeY()));
+}
+
+Point2i Camera::GetPosition() const
+{
+  Point2i pos = position + ComputeShake();
+  return zoom == 1 ? pos : Clamped(pos); // zoomed, not even a shake shows past the world
 }
 
 void Camera::SetZoom(float new_zoom, const Point2f& anchor)
@@ -119,7 +143,8 @@ void Camera::SetZoom(float new_zoom, const Point2f& anchor)
   SetFrameSize(frame_size);
   Point2i before = position;
   SetXYabs(lroundf(world.x - anchor.x / zoom), lroundf(world.y - anchor.y / zoom));
-  draw_from += position - before; // the view moves at once, not over the step (render interpolation)
+  draw_from = Clamped(draw_from + position - before); // the view moves at once, not over the step (render interpolation)
+  framed = false; // the followed action eases back into the frame
   GetWorld().ToRedrawOnMap(*this); // a new frame: the software path draws all of it again
 }
 
@@ -143,15 +168,7 @@ void Camera::SetXYabs(int x, int y)
     draw_from_step = step;
   }
 
-  if (!HasFixedX())
-    position.x = InRange_Long(x, 0, GetWorld().GetWidth() - GetSizeX());
-  else
-    position.x = (GetWorld().GetWidth() - GetSizeX())/2;
-
-  if (!HasFixedY())
-    position.y = InRange_Long(y, 0, GetWorld().GetHeight() - GetSizeY());
-  else
-    position.y = (GetWorld().GetHeight() - GetSizeY())/2;
+  position = Clamped(Point2i(x, y));
 }
 
 void Camera::SetXY(Point2i pos)
@@ -247,12 +264,14 @@ void Camera::AutoCrop()
     // Realtime follow is enabled if object is too fast to be correctly followed
     // stop can only be true if followed_obj!=NULL
     // speed is set to 0 if not moving
+    // (plus the object's own step, so a fast one, as a falling anvil, is not left behind)
+    Point2i moved = followed_object == followed_last ? obj_pos - followed_last_pos : Point2i();
     if (abs((int)followed_object->GetSpeed().x) > REALTIME_FOLLOW_LIMIT) {
-      m_speed.x = (target.x - position.x) * REALTIME_FOLLOW_FACTOR;
+      m_speed.x = (target.x - position.x) * REALTIME_FOLLOW_FACTOR + moved.x;
     }
 
     if (abs((int)followed_object->GetSpeed().y) > REALTIME_FOLLOW_LIMIT) {
-      m_speed.y = (target.y - position.y) * REALTIME_FOLLOW_FACTOR;
+      m_speed.y = (target.y - position.y) * REALTIME_FOLLOW_FACTOR + moved.y;
     }
 
     //Limit
@@ -267,6 +286,53 @@ void Camera::AutoCrop()
   if (!m_stop && next_position.IsNull() && followed_object->GetSpeed().IsNull()) {
     m_stop = true;
   }
+
+  if (followed_object && !followed_object->IsGhost())
+    KeepInFrame(*followed_object);
+}
+
+// The followed object, where it is and where its last step takes it next,
+// stays inside the view, an eighth of it from the edges (less if it is big;
+// centred if it does not fit). Once in, held there; until then (just
+// followed, or after a zoom) eased in, keeping up with its motion.
+void Camera::KeepInFrame(const PhysicalObj& obj)
+{
+  Rectanglei rect = obj.GetRect();
+  Point2i moved = &obj == followed_last ? obj.GetCenter() - followed_last_pos : Point2i();
+  followed_last = &obj;
+  followed_last_pos = obj.GetCenter();
+
+  Point2i lo = rect.GetPosition().min(rect.GetPosition() + moved);
+  Point2i hi = (rect.GetPosition() + rect.GetSize()).max(rect.GetPosition() + rect.GetSize() + moved);
+  Point2i size = GetSize(), span = hi - lo, target;
+  int* t[2] = { &target.x, &target.y };
+  for (int axis = 0; axis < 2; ++axis) {
+    int view = axis ? size.y : size.x, l = axis ? lo.y : lo.x, h = axis ? hi.y : hi.x;
+    int pos = axis ? position.y : position.x, s = axis ? span.y : span.x;
+    int margin = std::max(0, std::min(view / 8, (view - s) / 2));
+    if (s > view) // too big: its middle
+      *t[axis] = (l + h) / 2 - view / 2;
+    else
+      *t[axis] = std::max(std::min(pos, l - margin), h + margin - view);
+  }
+  target = Clamped(target); // at the world's edge, the edge wins: the object is in the world, so in view
+
+  Point2i gap = target - position;
+  if (gap.IsNull()) {
+    framed = true;
+    return;
+  }
+  // Held: the whole correction (its step, about). Easing in: a third of the way, plus its step.
+  if (framed && abs(gap.x) <= abs(moved.x) + size.x / 4 && abs(gap.y) <= abs(moved.y) + size.y / 4) {
+    SetXYabs(target);
+    return;
+  }
+  framed = false;
+  Point2i step(moved.x + gap.x / 3, moved.y + gap.y / 3);
+  // never past the target
+  step.x = gap.x > 0 ? InRange_Long(step.x, std::min(1, gap.x), gap.x) : InRange_Long(step.x, gap.x, std::max(-1, gap.x));
+  step.y = gap.y > 0 ? InRange_Long(step.y, std::min(1, gap.y), gap.y) : InRange_Long(step.y, gap.y, std::max(-1, gap.y));
+  SetXYabs(position + step);
 }
 
 void Camera::SaveMouseCursor()
@@ -345,6 +411,9 @@ void Camera::ScrollCamera()
       SetXY(-(mousePos-m_last_mouse_pos));
       m_last_mouse_pos = mousePos;
       SetAutoCrop(false);
+      // a drag, not a tap's jitter: the player keeps the view for the turn
+      if ((mousePos - m_scroll_start_pos).Norm() * zoom > DRAG_OVERRIDE)
+        overridden = true;
     }
   } else {
 
@@ -362,7 +431,7 @@ void Camera::ScrollCamera()
 
     if (!tstVector.IsNull()) {
       SetXY(tstVector);
-      SetAutoCrop(false);
+      Override();
     }
 
     /* mouse pointer ***********************************************************/
@@ -407,7 +476,10 @@ void Camera::HandleMouseMovement()
       Mouse::GetInstance()->SetPointer(Mouse::POINTER_MOVE);
     }
 
-    SetAutoCrop(false);
+    if (last_mouse_pos != curr_pos)
+      Override();
+    else
+      SetAutoCrop(false);
     SetXY(last_mouse_pos - curr_pos);
     last_mouse_pos = curr_pos;
 
@@ -464,7 +536,7 @@ void Camera::HandleMoveIntentions()
       SetXY(Point2i(-SCROLL_KEYBOARD, 0));
   }
   if (lr_move_intention || ud_move_intention)
-    SetAutoCrop(false);
+    Override();
 }
 
 void Camera::Refresh(bool ignore_user)
@@ -488,8 +560,12 @@ void Camera::SetDrawing(bool drawing)
   step_position = position;
   if (draw_from_step == GameTime::GetInstance()->Read()) {
     float alpha = GameTime::GetInstance()->GetDrawAlpha();
-    position.x = draw_from.x + lroundf((position.x - draw_from.x) * alpha);
-    position.y = draw_from.y + lroundf((position.y - draw_from.y) * alpha);
+    // a move over half the view (a cut) is drawn at its end, not streaked across
+    if (abs(position.x - draw_from.x) <= GetSizeX() / 2)
+      position.x = draw_from.x + lroundf((position.x - draw_from.x) * alpha);
+    if (abs(position.y - draw_from.y) <= GetSizeY() / 2)
+      position.y = draw_from.y + lroundf((position.y - draw_from.y) * alpha);
+    position = Clamped(position); // inside the world on every frame drawn, even mid zoom
   }
 }
 
@@ -499,16 +575,27 @@ void Camera::FollowObject(const PhysicalObj *obj, bool follow_closely)
 
   Mouse::GetInstance()->Hide();
 
-  auto_crop = true;
+  auto_crop = !overridden; // the player who moved the view this turn keeps it
 
   m_stop = !follow_closely;
+  if (followed_object != obj) {
+    framed = false;
+    followed_last = NULL;
+  }
   followed_object = obj;
+}
+
+void Camera::Override()
+{
+  auto_crop = false;
+  overridden = true;
 }
 
 void Camera::StopFollowingObj(const PhysicalObj* obj)
 {
   if (followed_object == obj) {
     followed_object = NULL;
+    followed_last = NULL; // (its memory may hold the next one)
     m_stop = true;
     m_speed = Point2f(0,0);
   }
@@ -522,6 +609,7 @@ bool Camera::IsVisible(const PhysicalObj &obj) const
 void Camera::CenterOnActiveCharacter()
 {
   CharacterCursor::GetInstance()->FollowActiveCharacter();
+  overridden = false; // asked for: following again
   FollowObject(&ActiveCharacter(),true);
 }
 

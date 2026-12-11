@@ -69,8 +69,14 @@ private:
   void ScrollCamera();
 
   bool auto_crop;
+  bool overridden;          // the player moved the view this turn: no following until the next
   const PhysicalObj* followed_object;
+  bool framed;              // the followed object got inside the view's margin (KeepInFrame)
+  const PhysicalObj* followed_last; // the object KeepInFrame saw last, and its centre then
+  Point2i followed_last_pos;
   void AutoCrop();
+  void KeepInFrame(const PhysicalObj& obj);
+  Point2i Clamped(const Point2i& pos) const;
 
   Point2i FreeDegrees() const { return Point2i(HasFixedX()? 0 : 1, HasFixedY()? 0 : 1); };
   Point2i NonFreeDegrees() const { return Point2i(1, 1) - FreeDegrees(); };
@@ -91,9 +97,9 @@ protected:
   Camera();
 
 public:
-  // The zoom's range: from the whole map in view (or MIN_ZOOM if the map
-  // already fits at it) to MAX_ZOOM. 1 is the original's view.
-  static const float MIN_ZOOM, MAX_ZOOM;
+  // The zoom's range: from GetMinZoom (the view as large as the world allows,
+  // never past it; at most 1) to MAX_ZOOM. 1 is the original's view.
+  static const float MAX_ZOOM;
 
   // before beginning a game
   void Reset();
@@ -133,16 +139,20 @@ public:
   // While a frame is drawn, the camera is between its previous and current steps
   void SetDrawing(bool drawing);
 
-  Point2i GetPosition() const { return position + ComputeShake(); }
+  Point2i GetPosition() const;
 
-  int GetPositionX() const { return position.x + ComputeShake().x; }
+  int GetPositionX() const { return GetPosition().x; }
 
-  int GetPositionY() const { return position.y + ComputeShake().y; }
+  int GetPositionY() const { return GetPosition().y; }
 
   void Shake(uint how_long_msec, const Point2i & amplitude, const Point2i & centerpoint);
   void ResetShake();
 
-  void SetAutoCrop(bool crop) { auto_crop = crop; }
+  void SetAutoCrop(bool crop) { auto_crop = crop && !overridden; }
+  // A new turn: the camera follows the action again
+  void NewTurn() { overridden = false; }
+  // The player moves the view (a drag, the keys, the minimap): following stops until the next turn
+  void Override();
 };
 
 #endif

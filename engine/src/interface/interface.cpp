@@ -1201,7 +1201,7 @@ bool Interface::ActionClickUp(const Point2i &mouse_pos, const Point2i &old_click
     if (rect_preview.Contains(mouse_pos)) {
       offset = GetWorld().ground.FromPreviewCoordinates(mouse_pos - offset);
       Camera *cam = Camera::GetInstance();
-      cam->SetAutoCrop(false);
+      cam->Override();
       cam->SetXYabs(offset - (cam->GetSize()>>1));
       return true;
     }
@@ -1232,7 +1232,7 @@ void Interface::WebMinimapClick(const Point2i& preview_pos)
 {
   Point2i pos = GetWorld().ground.FromPreviewCoordinates(preview_pos);
   Camera *cam = Camera::GetInstance();
-  cam->SetAutoCrop(false);
+  cam->Override();
   cam->SetXYabs(pos - (cam->GetSize()>>1));
 }
 #endif
