@@ -33,6 +33,8 @@
 #include "tool/affine_transform.h"
 #include "tool/resource_manager.h"
 #include "tool/xml_document.h"
+#include "web/ground3d.h"
+#include "web/scene.h"
 #include "tool/string_tools.h"
 
 Surface * RandomElementList::GetRandomElement()
@@ -73,13 +75,23 @@ RandomMap::RandomMap(Profile *profile, const int width, const int height)
     random_element_list.AddElement(&element);
   }
   element_list.clear();
+  web::GroundShapesClear();
+}
+
+void RandomMap::Draw(Polygon& shape)
+{
+  shape.Draw(&result);
+  web::GroundShape(shape);
 }
 
 void RandomMap::DrawElement()
 {
+  web::GroundShapesMask(result); // the shapes alone, a 3D part's mask (web/ground3d.h)
   for (std::vector<MapElement>::iterator elt = element_list.begin(); elt != element_list.end(); elt++) {
     Surface & tmp = elt->GetElement();
-    result.MergeSurface(tmp, elt->GetPosition() - Point2i((int)(tmp.GetWidth() / 2.0), tmp.GetHeight()));
+    Point2i position = elt->GetPosition() - Point2i((int)(tmp.GetWidth() / 2.0), tmp.GetHeight());
+    result.MergeSurface(tmp, position);
+    web::GroundShape(tmp, position);
   }
 }
 
@@ -162,8 +174,8 @@ void RandomMap::GeneratePlatforms()
     // expanded_bezier_shape->ClearItem();
     // bezier_shape->ClearItem();
     // Then draw it
-    expanded_bezier_shape->Draw(&result);
-    bezier_shape->Draw(&result);
+    Draw(*expanded_bezier_shape);
+    Draw(*bezier_shape);
 
     tmp->SetTexture(&texture);
     tmp->SetPlaneColor(border_color);
@@ -225,8 +237,8 @@ void RandomMap::GenerateIsland()
   // expanded_bezier_shape->ClearItem();
   // bezier_shape->ClearItem();
   // Then draw it
-  expanded_bezier_shape->Draw(&result);
-  bezier_shape->Draw(&result);
+  Draw(*expanded_bezier_shape);
+  Draw(*bezier_shape);
   DrawElement();
 }
 

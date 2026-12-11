@@ -294,6 +294,9 @@ msgstr "Nyomd fel vagy le a kart a célzáshoz"
 msgid "Refresh"
 msgstr "Frissítés"
 
+msgid "Remastered?"
+msgstr "Felújított?"
+
 msgid "Right click"
 msgstr "Jobb kattintás"
 
@@ -305,6 +308,12 @@ msgstr "Küldés"
 
 msgid "Share"
 msgstr "Megosztás"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Éles az egész képernyőn, simítatlan szélek."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Éles az egész képernyőn, simított szélek."
 
 msgid "Show the walkthrough in game"
 msgstr "Bemutató megjelenítése játék közben"
@@ -323,9 +332,6 @@ msgstr "Lassabban"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Szoftveres, a játék saját felbontásában, felnagyítva: a legkönnyebb."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Szoftveres, éles képpontok az egész képernyőn."
 
 msgid "Starting engine"
 msgstr "A motor indítása"
@@ -372,9 +378,6 @@ msgstr "A bemutató játék közben jelenik meg"
 
 msgid "The weapon's timer or angle"
 msgstr "A fegyver időzítője vagy szöge"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "A világot a GPU rajzolja: éles bármekkora méretben."
 
 msgid "They are voting on you!"
 msgstr "Rólad szavaznak!"
@@ -444,3 +447,10 @@ msgstr "nem kész"
 
 msgid "ready"
 msgstr "kész"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Ez az eszköz nem tudja 3D-ben rajzolni ezt a pályát: itt laposan játszható."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — 3D-s megjelenítés kell hozzá: itt: %s → %s, jelölje be: „%s”, és a(z) „%s” legyen „%s” fölött (WebGL 2-t ismerő böngészőben)."

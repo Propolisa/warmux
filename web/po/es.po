@@ -294,6 +294,9 @@ msgstr "Mueve el stick arriba o abajo para apuntar"
 msgid "Refresh"
 msgstr "Actualizar"
 
+msgid "Remastered?"
+msgstr "¿Remasterizado?"
+
 msgid "Right click"
 msgstr "Clic derecho"
 
@@ -305,6 +308,12 @@ msgstr "Enviar"
 
 msgid "Share"
 msgstr "Compartir"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Nítido en toda la pantalla, bordes sin suavizar."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Nítido en toda la pantalla, bordes suavizados."
 
 msgid "Show the walkthrough in game"
 msgstr "Mostrar el tutorial en el juego"
@@ -323,9 +332,6 @@ msgstr "Más lento"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Software, a la resolución propia del juego, ampliado: el más ligero."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Software, píxeles nítidos en toda la pantalla."
 
 msgid "Starting engine"
 msgstr "Arrancando el motor"
@@ -372,9 +378,6 @@ msgstr "El tutorial se mostrará en el juego"
 
 msgid "The weapon's timer or angle"
 msgstr "El temporizador o el ángulo del arma"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "El mundo dibujado por la GPU: nítido a cualquier tamaño."
 
 msgid "They are voting on you!"
 msgstr "¡Están votando sobre ti!"
@@ -444,3 +447,10 @@ msgstr "no listo"
 
 msgid "ready"
 msgstr "listo"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Este dispositivo no puede dibujar este mapa en 3D: aquí se juega plano."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — necesita el renderizado 3D: en %s → %s, marca «%s» y pon «%s» por encima de «%s» (con un navegador con WebGL 2)."

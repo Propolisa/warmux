@@ -294,6 +294,9 @@ msgstr "Skyv spaken opp eller ned for å sikta"
 msgid "Refresh"
 msgstr "Oppdater"
 
+msgid "Remastered?"
+msgstr "Remastra?"
+
 msgid "Right click"
 msgstr "Høgreklikk"
 
@@ -305,6 +308,12 @@ msgstr "Send"
 
 msgid "Share"
 msgstr "Del"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Skarpt på heile skjermen, kantar ikkje glatta."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Skarpt på heile skjermen, kantar glatta."
 
 msgid "Show the walkthrough in game"
 msgstr "Vis gjennomgangen i spelet"
@@ -323,9 +332,6 @@ msgstr "Saktare"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Programvare, i spelet si eiga oppløysing, skalert opp: det lettaste."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Programvare, skarpe pikslar på heile skjermen."
 
 msgid "Starting engine"
 msgstr "Startar motoren"
@@ -372,9 +378,6 @@ msgstr "Gjennomgangen blir vist i spelet"
 
 msgid "The weapon's timer or angle"
 msgstr "Tidsinnstillinga eller vinkelen til våpenet"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Verda teikna av GPU-en: skarp i alle storleikar."
 
 msgid "They are voting on you!"
 msgstr "Dei røystar over deg!"
@@ -444,3 +447,10 @@ msgstr "ikkje klar"
 
 msgid "ready"
 msgstr "klar"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Denne eininga kan ikkje teikne kartet i 3D: her blir det spela flatt."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — treng 3D-vising: i %s → %s, kryss av «%s» og set «%s» over «%s» (med ein nettlesar som har WebGL 2)."

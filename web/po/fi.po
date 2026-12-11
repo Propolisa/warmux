@@ -294,6 +294,9 @@ msgstr "Työnnä sauvaa ylös tai alas tähdätäksesi"
 msgid "Refresh"
 msgstr "Päivitä"
 
+msgid "Remastered?"
+msgstr "Remasteroitu?"
+
 msgid "Right click"
 msgstr "Oikea napsautus"
 
@@ -305,6 +308,12 @@ msgstr "Lähetä"
 
 msgid "Share"
 msgstr "Jaa"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Terävä koko näytöllä, reunoja ei pehmennetä."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Terävä koko näytöllä, reunat pehmennetty."
 
 msgid "Show the walkthrough in game"
 msgstr "Näytä opastus pelissä"
@@ -323,9 +332,6 @@ msgstr "Hitaammin"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Ohjelmallinen, pelin omalla tarkkuudella, suurennettuna: kevyin."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Ohjelmallinen, terävät pikselit koko näytöllä."
 
 msgid "Starting engine"
 msgstr "Käynnistetään moottoria"
@@ -372,9 +378,6 @@ msgstr "Opastus näytetään pelissä"
 
 msgid "The weapon's timer or angle"
 msgstr "Aseen ajastin tai kulma"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Maailma näytönohjaimen piirtämänä: terävä kaikissa koissa."
 
 msgid "They are voting on you!"
 msgstr "Sinusta äänestetään!"
@@ -444,3 +447,10 @@ msgstr "ei valmis"
 
 msgid "ready"
 msgstr "valmis"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Tämä laite ei osaa piirtää karttaa 3D:nä: täällä sitä pelataan litteänä."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — vaatii 3D-piirron: kohdassa %s → %s rastita ”%s” ja aseta ”%s” tasoa ”%s” korkeammaksi (selaimella, jossa on WebGL 2)."

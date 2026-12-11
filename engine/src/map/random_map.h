@@ -94,6 +94,8 @@ public:
     element_list.push_back(MapElement(*object, position));
   }
   void DrawElement();
+  // A polygon drawn onto the result (and recorded for the page: web/scene.h).
+  void Draw(Polygon& shape);
   void SetBorderSize(const Double border) { border_size = border; };
   void SetBorderColor(const Color& color) { border_color = color; };
   bool IsOpen() const { return is_open; };

@@ -294,6 +294,9 @@ msgstr "Nişan almak için çubuğu yukarı veya aşağı it"
 msgid "Refresh"
 msgstr "Yenile"
 
+msgid "Remastered?"
+msgstr "Yenilenmiş?"
+
 msgid "Right click"
 msgstr "Sağ tık"
 
@@ -305,6 +308,12 @@ msgstr "Gönder"
 
 msgid "Share"
 msgstr "Paylaş"
+
+msgid "Sharp on the whole screen, edges not smoothed."
+msgstr "Tüm ekranda keskin, kenarlar yumuşatılmamış."
+
+msgid "Sharp on the whole screen, edges smoothed."
+msgstr "Tüm ekranda keskin, kenarlar yumuşatılmış."
 
 msgid "Show the walkthrough in game"
 msgstr "Oyunda rehberi göster"
@@ -323,9 +332,6 @@ msgstr "Daha yavaş"
 
 msgid "Software, at the game's own resolution, scaled up: the lightest."
 msgstr "Yazılımla, oyunun kendi çözünürlüğünde, büyütülerek: en hafifi."
-
-msgid "Software, sharp pixels on the whole screen."
-msgstr "Yazılımla, tüm ekranda keskin pikseller."
 
 msgid "Starting engine"
 msgstr "Motor başlatılıyor"
@@ -372,9 +378,6 @@ msgstr "Rehber oyunda gösterilecek"
 
 msgid "The weapon's timer or angle"
 msgstr "Silahın zamanlayıcısı ya da açısı"
-
-msgid "The world drawn by the GPU: sharp at any size."
-msgstr "Dünyayı GPU çizer: her boyutta keskin."
 
 msgid "They are voting on you!"
 msgstr "Senin hakkında oylama yapılıyor!"
@@ -444,3 +447,10 @@ msgstr "hazır değil"
 
 msgid "ready"
 msgstr "hazır"
+
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Bu cihaz haritayı 3B çizemiyor: burada düz oynanır."
+
+msgid "%s — needs the 3D renderer: in %s → %s, tick “%s” and set “%s” above “%s” (with a browser that has WebGL 2)."
+msgstr "%s — 3B çizim gerekir: %s → %s içinde “%s” seçeneğini işaretleyin ve “%s” ayarını “%s” üzerine getirin (WebGL 2 destekli bir tarayıcıyla)."

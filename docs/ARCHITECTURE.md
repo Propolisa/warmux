@@ -41,19 +41,35 @@ handed to the page once a frame, synchronously, from `Game::Draw`; then
 when freed. The ground is mirrored cell by cell (64 px): all of it on load
 (`Tile::LoadImage`), then the cells `Map::Dig`/`PutSprite`/`MergeSprite`
 changed. A new renderer (`Module.sceneEpoch`) gets everything again. Not
-recorded: circles and polygons (debug drawings only, in the world).
+recorded: circles and polygons (debug drawings only, in the world). Each
+surface carries where its pixels come from (`web::SceneOrigin`: the image
+file `ResourceManager::LoadImage` read, kept through `Crop` and format
+conversions, so a sprite's frame knows its cell), sent with it, so the page
+can draw the image's vector art instead. Records are in view pixels; the
+`FRAME` record carries the camera's zoom to frame pixels.
 
-**Page** (`web/src/render/`, Babylon's `ThinEngine`, tree-shaken, loaded only
-when used):
+**Layers.** The engine says which layer it draws into (`LAYER` records: an
+id, a z, a transform): the sky's layers (parallax: each its whole image,
+moved and scaled), the wind, the ground, the objects, their labels, the water,
+the interface. The page draws them as a 2.5D scene: each layer's draws at its
+depth under an orthographic camera, opaque ones front to back writing depth,
+the rest back to front testing it, the interface over it all (`layers.ts`,
+free of any GPU API).
+
+**Page** (`web/src/render/`, Babylon.js core, tree-shaken, loaded only when
+used):
 
 | file          | role                                                                   |
 |---------------|------------------------------------------------------------------------|
-| `index.ts`    | `attachWorldRenderer(Module)`: its canvas over the engine's (which keeps the input), `onScene` |
-| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles, quads batched per texture in the engine's order |
+| `index.ts`    | `attachWorldRenderer(Module)` (async): its canvas over the engine's (which keeps the input), `onScene`; WebGL2, or WebGPU (`api: 'webgpu'`) falling back to WebGL2; `?debug=depth` / `?debug=glow` |
+| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large (only the tiles in view drawn), the ground's tiles and mask, a generated ground's shapes; quads batched per texture, art meshes per frame, as instances |
+| `layers.ts`   | the layers: records, names, depth, draw order, effects (looks)         |
 | `atlas.ts`    | the shelf packer                                                       |
+| `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures |
 | `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
-| `backend.ts`  | what a GPU backend provides: textures, instanced quad batches          |
-| `webgl.ts`    | the WebGL2 backend and its shader                                      |
+| `backend.ts`  | what the GPU side provides: textures, instanced quads and meshes, polygons, the ground's layer and tiles |
+| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen` |
+| `shaders.ts`  | the materials' shaders, GLSL and WGSL                                  |
 
 Every quad is one shader: an affine map from source pixels to frame pixels,
 premultiplied BGRA textures (engine pixels as they are, swizzled in the
@@ -61,6 +77,39 @@ shader), sampled "sharp bilinear" (texels stay square when magnified, blended
 over one screen pixel at their edges, so rotated sprites have no jaggies) and
 clamped to the source rectangle. The frame keeps the engine's size and
 whole-number zoom, as the software path.
+
+**Remastered** (Options, on by default). A quad whose image has vector art
+(`manifest.json`, "World art" below) and whose source is one of its frames'
+cells is drawn as that frame's mesh, by the same affine map; any other image,
+or one whose mesh is still loading, is drawn as the original, so nothing is
+ever missing. The mesh shader paints each triangle from its vertex's paint:
+flat (the first stop), linear or radial (`t` in the paint's space, its row of
+a 256-texel ramp texture, the stops premultiplied), or a picture (texels of a
+mipmapped texture, times the first stop); each shader keeps its attributes in
+a vertex array object of its own. Remastered off, the original draws the
+original images, in software.
+
+**Ground.** The page keeps the ground's pixels as first sent (its reference;
+`GroundMemory`, kept for the next renderer, which is sent the ground as it is
+now) and compares each cell sent again with them: pixels gone are dug,
+pixels halved darkened (a hole's edge, `TileItem::Darken`), others put there
+(a girder) become the reference. A mask beside each ground tile holds dug,
+darkened and empty; the ground shader draws the reference cut along the
+mask's 0.5 contours, filtered and one screen pixel wide, so holes have smooth
+edges at any zoom and are the original's pixels at 1. Circles dug
+(`Map::Dig`, sent as `GROUND_DIG`) put their distance in the mask where they
+agree with the pixels, so explosions' holes and darkened rims are round.
+A generated map (`map/random_map.cpp`) has no image to remaster: its
+generator's polygons (the Bézier shapes and their border, exact, not their
+pixels) and the images merged onto them are recorded as drawn (`GROUND_FILL`,
+`GROUND_IMAGE`) and, remastered, drawn into an offscreen layer, each shape in
+front of those before (by depth): the polygons (triangulated, one mesh, kept),
+then their textures' tiles, each only where its polygon is the one in front
+(depth equal), then the merged images, each the texture's vector art if it
+has some. The ground shader cuts that layer by the same mask, where the ground is
+empty all around (the polygons' slivers its pixels miss) too.
+`scripts/web-smoke.mjs` checks the polygons cover the generated ground's
+pixels (IoU > 0.98).
 
 Measured (headless Chromium as in `scripts/web-smoke.mjs`: SwiftShader, 960×540,
 the smallest map; main-thread time per frame from the frame's
@@ -81,16 +130,72 @@ from it): a pessimistic proxy, not a phone's GPU. Babylon's
 
 **Quality** (`quality.ts`; the Options' "Quality": Auto, Low, Medium, High,
 each told in one line). Low: software, the canvas at the frame's size, scaled
-up by the browser; Medium: software at device pixels; High: the GPU world
-renderer. A level the player picks is kept as it is: no measuring, no
+up by the browser; Medium: the GPU world renderer; High: the same with 4×
+MSAA (antialiased mesh edges). Remastered off, Medium and High are the
+software path at device pixels. A level the player picks is kept as it is: no measuring, no
 fallback. Auto runs the highest level this device was not measured to fail
-(High where WebGL2 exists), judges each `JUDGE_MS` (10 s) of gameplay against
+(High where WebGL2 exists, so MSAA goes first), judges each `JUDGE_MS` (10 s) of gameplay against
 `TARGET_FPS` (60) or the display's refresh rate if lower (a window fails when
 more than one frame in ten lasts over 1.5 frame budgets), and on failure
 steps down one level, without a hitch, for good. The only state is the
 lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
-refresh rate and engine version: no device tables or CPU guesses. The smoke
+refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke
 test reports the level Auto settles on under 1×/4×/6× CPU throttling.
+
+## 3D layers
+
+A map may declare parts of its layers as 3D (`<parts>` in its config.xml,
+`engine/data/map/map.dtd`; read by `web/src/render/layer3d/contract.ts`).
+What no 3D part covers stays 2D: its layer's image, as always.
+
+- **A part** is a glb model: either a file of the map's, or one that a
+  generator makes when the map loads. `generator:island` and
+  `generator:amoebas` lift the random maps' shapes into a solid
+  (`layer3d/generators.ts`, `pillow.ts`). The engine never sees the model.
+  It keeps the 2D ground for collisions and for every peer.
+- **The slice invariant**: a part that crosses the play plane gives a 2D
+  mask there (the engine's shapes, or an image). Its model's slice at z = 0
+  must be exactly that mask, pixel for pixel (`slice.ts`, tested). A part
+  wholly in front of the plane or behind it needs no mask. Each part sorts
+  itself by its z range (`sideOf`):
+  - **behind** and **plane**: drawn with the ground, before the depth is
+    cleared. They never hide the play plane's objects.
+  - **front**: depth-tested against the objects, so it can occlude them
+    (for example, the reeds of Amoebas 3D).
+- **Generated solids**:
+  - The border is a marching-squares contour, smoothed within the ±0.5 px
+    pixel corridor.
+  - It is triangulated with rings on a quarter-circle profile, up to
+    `depth` px thick, and cut flat where the image ends.
+  - The look is drawn by one material plugin (`material.ts`,
+    `material.glsl`, spelled to GLSL and WGSL):
+    - a procedural pattern, `dots` or `pebbles`, seeded by the map's draw;
+    - toon light bands and a dark rim;
+    - the 2D border colour as a band.
+  - Normals come from a 16-bit profile field texture, so they stay smooth
+    whatever the mesh.
+- **Craters are shader-only**. `GROUND_DIG` records go into a distance field
+  texture (`digs.ts`). The material discards inside a crater and draws its
+  rim wall as the 2D border is drawn. The mesh is never rebuilt.
+- **Load cost**:
+  - Making a solid is about 1 s for a big map. It runs in a worker
+    (`layer3d/worker.ts`), which receives the shapes and returns the glb and
+    the field as transferred buffers.
+  - The main thread only loads the glb (with the lazily imported glTF
+    loader) and uploads two textures.
+  - Until the parts are ready, the ground is drawn flat.
+- **In the world renderer**: `scene.ts` forwards `GROUND_SIZE` and
+  `GROUND_DIG` to `Backend.layer3d`. `babylon.ts` loads the layer3d module
+  with the first map that has parts. Once the parts are made, it draws them
+  in place of the 2D ground: behind and across the plane in the `back`
+  task, in front of it in the `front` task.
+- **Availability**: a renderer reports `supports3dLayers`
+  (`layer3d/caps.ts`).
+  - Elsewhere, maps that need it (`needs3d` in the catalog) are greyed out
+    and cannot be chosen. When one is hovered, focused or tapped, the
+    caption gives its name and the settings that enable it.
+  - If such a map is chosen anyway (by a network game's master), it is
+    played flat.
 
 ## World art: SVG and meshes
 
@@ -310,8 +415,8 @@ zoom (frame pixels per world pixel: 1 is the original's view, up to
 it already fits) makes the camera the frame's size divided by it, so all
 that follows, scrolls or clamps the camera (auto-follow, scroll on border,
 dragging, the minimap) works in the zoomed view; where the map is smaller
-than the view, the camera centres it with the original's black margins (and
-its water). The world is still drawn in view pixels (world pixels from the
+than the view, the camera centres it, the sky around it (not the original's
+black margins) and its water below. The world is still drawn in view pixels (world pixels from the
 camera): in software the main window's blits and primitives scale them to
 frame pixels (`SDL_BlitScaled`, nearest; `Camera::ViewToFrame` keeps
 touching rectangles touching), so a frame costs its size at any zoom; the

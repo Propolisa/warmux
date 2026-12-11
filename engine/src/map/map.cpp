@@ -233,6 +233,7 @@ void Map::Dig(const Point2i& position, const Surface& surface)
 void Map::Dig(const Point2i& center, uint radius)
 {
   ground.Dig(center, radius);
+  web::GroundDug(center, radius, EXPLOSION_BORDER_SIZE);
   radius += EXPLOSION_BORDER_SIZE;
   Point2i ra(radius, radius);
   web::GroundChanged(Rectanglei(center - ra, 2*ra));
@@ -296,6 +297,7 @@ void Map::Draw(bool redraw_all)
   to_redraw_particles->clear();
   to_redraw = to_redraw_particles;
 
+  web::SceneLayer(web::LAYER_WIND, web::Z_WIND);
   Wind::GetRef().DrawParticles();
   to_redraw = tmp;
 

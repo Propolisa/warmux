@@ -26,6 +26,7 @@
  *****************************************************************************/
 
 #include "web/bridge.h"
+#include "web/scene.h"
 #include "tool/resource_manager.h"
 #include <libxml/xmlreader.h>
 #include <string>
@@ -148,8 +149,10 @@ Surface ResourceManager::LoadImage(const std::string& filename,
 #ifdef __EMSCRIPTEN__
   if (!set_colorkey) {
     Surface decoded = Surface::Decode(filename, alpha);
-    if (!decoded.IsNull())
+    if (!decoded.IsNull()) {
+      web::SceneOrigin(decoded, filename);
       return decoded;
+    }
   }
 #endif
   Surface surface(filename.c_str());
@@ -157,7 +160,9 @@ Surface ResourceManager::LoadImage(const std::string& filename,
   if (set_colorkey)
     surface.SetColorKey(colorkey);
 
-  return (alpha) ? surface.DisplayFormatAlpha() : surface.DisplayFormat();
+  Surface converted = (alpha) ? surface.DisplayFormatAlpha() : surface.DisplayFormat();
+  web::SceneOrigin(converted, filename);
+  return converted;
 }
 
 Profile *ResourceManager::LoadXMLProfile(const std::string& xml_filename, bool is_absolute_path) const

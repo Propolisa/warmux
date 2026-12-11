@@ -8,6 +8,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { languages as i18nLanguages, messages, pageMsgids, webMsgids } from './i18n.mjs'
+import { needs3d } from '../src/render/layer3d/contract.ts' // as it is (Node strips its types)
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '..', '..')
@@ -89,6 +90,7 @@ for (const id of dirs(join(data, 'map'))) {
     open: num(xml, 'is_open', 1) === 1,
     mines: num(xml, 'nb_mine', 0),
     water: tag(xml, 'water') ?? null,
+    needs3d: needs3d(xml),
   })
 }
 useArt('map/random_map.jpg')

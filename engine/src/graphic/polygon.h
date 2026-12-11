@@ -160,6 +160,7 @@ public:
 
   // Buffer of transformed point
   PolygonBuffer * GetPolygonBuffer() { return shape_buffer; }
+  const std::vector<Point2d>& GetPoints() const { return transformed_shape; }
 
   // Type of the polygon
   bool IsTextured() const { return texture != NULL; }

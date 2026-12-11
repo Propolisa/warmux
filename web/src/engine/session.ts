@@ -3,10 +3,10 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { computed, reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, randomMaps, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { onBallot } from './vote'
 import { watch as watchDownloads } from './loader'
-import { art, catalog, go, network, settings, view } from '../store'
+import { art, catalog, go, network, renderer, settings, supports3d, view } from '../store'
 import { language, t } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
@@ -99,11 +99,15 @@ function refreshProgress() {
   game.progress = { value: Math.max(game.progress.value, Math.min(value, 1)), label, stalled: bytes.stalled }
 }
 
+// The random map is one this device draws as made.
+randomMaps.avoid = (id) => !supports3d.value && !!catalog.value?.maps.find((m) => m.id === id)?.needs3d
+
 function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   const d = data as never
   switch (type) {
     case 'stage': boot[(d as EngineEvents['stage']).name] = now(); break
     case 'ready': boot.ready = now(); break
+    case 'renderer': renderer.value = d; break
     case 'loading':
       if (game.phase === 'lobby') trackLoading(true) // the master started the network game
       steps = { at: now(), ...(d as EngineEvents['loading']) }

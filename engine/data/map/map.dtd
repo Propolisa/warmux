@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!ELEMENT resources (author,description?,surface+,name,water,nb_mine,nb_barrel?,alpha_threshold?,is_open,infinite_background?,(sprite,wind)?,music_playlist?) >
+<!ELEMENT resources (author,description?,surface+,name,water,nb_mine,nb_barrel?,alpha_threshold?,is_open,infinite_background?,(sprite,wind)?,music_playlist?,parts?) >
 <!ELEMENT section (author+)>
 <!ATTLIST section title CDATA #REQUIRED>
 
@@ -43,3 +43,15 @@
 <!ELEMENT rebound_factor (#PCDATA)>
 
 <!ELEMENT music_playlist (#PCDATA)>
+
+<!-- Parts of the map drawn by a renderer with 3D layers (web/src/render/layer3d/contract.ts;
+     docs/ARCHITECTURE.md "3D layers"); others draw the map as it is in 2D. -->
+<!ELEMENT parts (part+)>
+<!ELEMENT part EMPTY>
+<!-- kind: 2d or 3d; layer: the layer it moves with (ground); model: a glb file of the map's, or
+     generator:island / generator:amoebas (the random map's shapes lifted into a solid); mask: shapes
+     (the engine's) or an image (2D, its alpha the part's slice at the play plane); x, y: its offset in
+     the layer, pixels; depth: a generated solid's thickness, pixels; pattern: dots or pebbles (drawn
+     on a generated solid), colors: its colours, #rrggbb, space separated (dots: 2, pebbles: 3). -->
+<!ATTLIST part kind (2d|3d) #REQUIRED layer CDATA "ground" model CDATA #IMPLIED mask CDATA #IMPLIED
+               x CDATA "0" y CDATA "0" depth CDATA "150" pattern (dots|pebbles) #IMPLIED colors CDATA #IMPLIED>

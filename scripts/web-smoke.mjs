@@ -5,7 +5,8 @@
 // rate, also on a throttled CPU (low-end phone): with the world drawn on the
 // GPU (web/src/render, bundled here when the web workspace's dependencies are
 // installed), then in software, and the level the "Quality" option's Auto
-// would settle on at each rate (web/src/render/quality.ts).
+// would settle on at each rate (web/src/render/quality.ts). Then a generated
+// map: its ground's polygons as sent to the renderer must cover its pixels.
 //   node scripts/web-smoke.mjs [outdir]   screenshots (+ video with VIDEO=1)
 import { createServer } from 'node:http'
 import fs from 'node:fs'
@@ -17,7 +18,7 @@ const out = path.resolve(process.argv[2] ?? `${root}/engine/build-web/smoke`)
 const { chromium } = createRequire(import.meta.url)('playwright')
 fs.mkdirSync(out, { recursive: true })
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.ts': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm' }
 const server = createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname))
   if (!file.startsWith(root) || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end()
@@ -28,9 +29,15 @@ const server = createServer((req, res) => {
 let render = ''
 try {
   const require = createRequire(`${root}/web/package.json`)
+  // (Vite's `?raw` imports: the file's text)
+  const raw = { name: 'raw', setup(b) {
+    b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -4)), namespace: 'raw' }))
+    b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: fs.readFileSync(a.path, 'utf8'), loader: 'text' }))
+  } }
   const build = (entry, out) => require('esbuild').build({ entryPoints: [`${root}/web/src/render/${entry}`], bundle: true, format: 'esm',
-    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error' })
+    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error', plugins: [raw] })
   await build('index.ts', 'render.js')
+  await build('layer3d/worker.ts', 'worker.ts') // (the 3D layer's worker, by its source's name beside the bundle)
   await build('quality.ts', 'quality.mjs') // Auto's judgement, run here on the frame times measured
   render = '?render=/engine/build-web/render.js'
 } catch (e) { console.log(`no GPU renderer (${e.code ?? e.message}): software only`) }
@@ -190,6 +197,86 @@ if (keys.typed !== 'Bob ' || !keys.game || !keys.tabbed) errors.push(`keys: ${JS
 
 await page.evaluate(() => Module.ccall('wx_command', null, ['string'], ['{"type":"quit"}']))
 await event('quit', 15_000)
+
+// A generated ground (map/random_map.cpp): its polygons as the renderer gets
+// them (engine/src/web/scene.cpp GROUND_FILL), filled even-odd at 1 ground
+// pixel, against the ground's opaque pixels: intersection over union.
+if (render) {
+  await page.goto(`${url}&map=randomamoebas`)
+  await event('ready')
+  await page.evaluate(() => Module.ccall('wx_start_game', null, ['string'], [JSON.stringify({
+    map: window.map, mode: 'classic', teams: [{ id: 'tux', player: 'human', characters: 1 }, { id: 'firefox', player: 'human', characters: 1 }] })]))
+  await page.waitForFunction(() => window.events.findLast((e) => e.type === 'turn')?.data?.mine, null, { timeout: 90_000, polling: 100 })
+  result.ground_iou = await page.evaluate(() => new Promise((done) => {
+    const shown = Module.onScene
+    Module.sceneEpoch = (Module.sceneEpoch ?? 0) + 1 // everything sent again
+    Module.onScene = (list) => {
+      shown?.(list)
+      const i = list && new Int32Array(list.heap.buffer, list.list, list.count)
+      if (!i?.some((w, r) => r % 16 === 0 && w === 5)) return
+      Module.onScene = shown
+      let size = [0, 0], origin = [0, 0], alpha = new Uint8Array(0)
+      const canvas = new OffscreenCanvas(1, 1), g = canvas.getContext('2d', { willReadFrequently: true })
+      for (let r = 0; r < list.count; r += 16) {
+        if (i[r] === 5) {
+          size = [i[r + 1], i[r + 2]]; origin = [i[r + 5], i[r + 6]]; alpha = new Uint8Array(size[0] * size[1])
+          Object.assign(canvas, { width: size[0], height: size[1] })
+          g.translate(origin[0], origin[1])
+          g.fillStyle = '#fff'
+        }
+        if (i[r] === 8) {
+          const points = new Float32Array(list.heap.buffer, i[r + 7], i[r + 6] * 2)
+          g.beginPath()
+          for (let k = 0; k < points.length; k += 2) g.lineTo(points[k], points[k + 1])
+          g.fill('evenodd')
+        }
+        if (i[r] === 6 && i[r + 3])
+          for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++)
+            if (i[r + 2] + y < size[1] && i[r + 1] + x < size[0]) alpha[(i[r + 2] + y) * size[0] + i[r + 1] + x] = list.heap[i[r + 3] + y * i[r + 4] + x * 4 + 3]
+      }
+      const drawn = g.getImageData(0, 0, size[0], size[1]).data
+      let both = 0, either = 0
+      alpha.forEach((a, p) => { const d = drawn[p * 4 + 3] >= 128; both += +(a >= 128 && d); either += +(a >= 128 || d) })
+      done(Math.round(both / either * 1000) / 1000)
+    }
+  }))
+  console.log(`generated ground covered by its polygons: IoU ${result.ground_iou}`)
+  if (!(result.ground_iou > 0.98)) errors.push(`generated ground IoU ${result.ground_iou}`)
+
+  // Remastered, the same ground's look: its polygons' colour (the rim, along
+  // the ground's edge) and its pattern's lighter dots must be drawn, each over
+  // a share of the ground in view.
+  await page.evaluate(() => window.detachRenderer())
+  await page.evaluate(() => window.attachRenderer({ art: true }))
+  await page.waitForTimeout(6000)
+  result.ground_look = await page.evaluate(() => new Promise((done) => {
+    const shown = Module.onScene
+    Module.sceneEpoch = (Module.sceneEpoch ?? 0) + 1 // its fills sent again
+    let rim = null
+    Module.onScene = (list) => {
+      shown?.(list)
+      if (!list) return
+      const i = new Int32Array(list.heap.buffer, list.list, list.count)
+      for (let r = 0; r < list.count && !rim; r += 16) if (i[r] === 8) rim = [i[r + 2], i[r + 3], i[r + 4]]
+      if (!rim) return
+      Module.onScene = shown
+      const world = document.querySelector('canvas.wx-world'), g = new OffscreenCanvas(world.width, world.height).getContext('2d')
+      g.drawImage(world, 0, 0) // (in the frame's task: its pixels still there)
+      const { data, width, height } = g.getImageData(0, 0, world.width, world.height)
+      const near = (p, c, d = 14) => Math.abs(data[p] - c[0]) <= d && Math.abs(data[p + 1] - c[1]) <= d && Math.abs(data[p + 2] - c[2]) <= d
+      const dot = (p) => data[p] > rim[0] + 15 && data[p + 1] > rim[1] + 15 && Math.abs(data[p + 1] - data[p + 2]) < 16 // lighter than the rim, the same hue
+      let ground = 0, dots = 0, edge = 0
+      for (let y = 0; y < height; y++) for (let x = 16; x < width - 16; x++) {
+        const p = (y * width + x) * 4
+        if (near(p, rim)) { ground++; if (!near(p - 64, rim, 60) || !near(p + 64, rim, 60)) edge++ } // the rim: something else within 16 px
+        else if (dot(p)) { ground++; dots++ }
+      }
+      done({ rim_edge: Math.round(edge / width / height * 1e4) / 1e4, dots: Math.round(dots / width / height * 1e4) / 1e4 })
+    }
+  }))
+  console.log(`remastered generated ground: ${JSON.stringify(result.ground_look)} (shares of the frame)`)
+  if (!(result.ground_look.rim_edge > 0.002 && result.ground_look.dots > 0.01)) errors.push(`remastered generated ground: ${JSON.stringify(result.ground_look)}`)
+}
 await context.close()
 await browser.close()
 server.close()
