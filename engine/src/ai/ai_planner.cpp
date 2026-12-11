@@ -676,7 +676,7 @@ float Exposure(const World& world, const Fighter& me, Vec at)
   return e;
 }
 
-float MeleeReach(const World& world, Tool t) { return std::max(20.f, world.tools[t].range); }
+float MeleeReach(const ToolSpec& spec) { return std::max(20.f, spec.range); }
 
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
 {
@@ -687,10 +687,11 @@ float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec
   return std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
 }
 
-bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, float reach, const Fighter& e)
+bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, const ToolSpec& spec, const Fighter& e)
 {
-  // The weapon checks points along its range, from the hand.
-  Vec hand = me.Hand(stand, right);
+  // The weapon checks points along its range, from the hand (where it swings from).
+  float reach = MeleeReach(spec);
+  Vec hand = me.Hand(stand, right, spec.shape, angle);
   float wa = WorldAngle(right, angle);
   // The engine's test: a point of the swing inside the victim's test rectangle.
   // A grazing swing counts as a miss: the hand moves with the body's animation.
@@ -950,7 +951,7 @@ void Planner::Melee(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  float reach = MeleeReach(world, t);
+  float reach = MeleeReach(spec);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 400)
@@ -963,24 +964,31 @@ void Planner::Melee(int who, Tool t)
     float x = e.pos.x + (right ? -1 : 1) * ((me.w + e.w) / 2 + 2);
     Vec stand = me.pos;
     float drop = 0;
-    if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) + 6 ||
-        (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop)))
-      continue; // too far to walk before the swing, in the time left
-    if (drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) { // level with it, after the walk
-      if (me.pos.Dist(e.pos) > reach + me.w) // else from here, up or down a pit's side (the swing's reach checks it)
+    bool walks = std::fabs(x - me.pos.x) <= 6 ||
+                 (std::fabs(x - me.pos.x) <= world.WalkReach(world.MoveMs()) + 6 && // in the time left
+                  Walkable(world, me, x, &stand, &drop));
+    if (!walks || drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) { // level with it, after the walk
+      // Else from here: no room to step back, or up or down a pit's side (the swing's reach checks it).
+      if (me.pos.Dist(e.pos) > reach + me.w)
         continue;
       stand = me.pos;
       drop = 0;
     }
     work.Spend(20);
-    Fighter moved = me;
-    moved.pos = stand;
-    int angles = t == SYRINGE ? 1 : 6;
-    for (int k = 0; k < angles; k++) {
-      float angle = angles == 1 ? AimAt(me, stand, right, e.pos, spec)
-                                : -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
+    // A walk stops within a few pixels of its mark: the swing must land from either side of it.
+    float slack = stand.Dist(me.pos) > 1 ? 3 : 0;
+    auto lands = [&](float angle) {
+      for (float dx : { -slack, 0.f, slack })
+        if (!SwingHits(me, stand + Vec(dx, 0), right, angle, spec, e))
+          return false;
+      return true;
+    };
+    std::vector<float> angles(1, AimAt(me, stand, right, e.pos, spec)); // through its middle
+    for (int k = 0; t != SYRINGE && k < 6; k++)
+      angles.push_back(-spec.max_angle + (spec.max_angle - spec.min_angle) * k / 5);
+    for (float angle : angles) {
       float wa = WorldAngle(right, angle);
-      if (!SwingHits(me, stand, right, angle, reach, e))
+      if (!lands(angle))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;

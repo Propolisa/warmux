@@ -21,6 +21,7 @@
 
 #include "weapon/slap.h"
 #include "weapon/weapon_cfg.h"
+#include "ai/ai_brain.h"
 
 #include <iostream>
 #include "map/camera.h"
@@ -77,6 +78,9 @@ bool Slap::p_Shoot (){
   JukeBox::GetInstance()->Play ("default","weapon/slap");
 
   Character *player = &ActiveCharacter();
+  Point2i hand;
+  player->GetHandPosition(hand);
+  AIMind::Get().Fired(*player, int(GetType()), hand.x, hand.y); // where the swing starts, for the AI
   do {
     // Did we finish the computation?
     radius += ONE;
