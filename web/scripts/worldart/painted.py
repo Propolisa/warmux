@@ -35,11 +35,10 @@ def picture(rel, img):
 
 
 def edge(rel, img):
-    """The outline of the pixels at least half opaque; specks smaller than about
-    a millionth of the picture dropped."""
+    """The outline of the pixels at least half opaque, specks of a pixel dropped."""
     w, h = img.size
     mask = np.asarray(img.convert('RGBA'))[..., 3] >= 128
-    d = outline(mask, turd=max(2, w * h // 2_000_000), alphamax=1.0, opttol=0.4)
+    d = outline(mask, turd=1, alphamax=1.0, opttol=0.2)
     d = re.sub(r'-?\d+\.\d+', lambda m: f'{float(m.group()):.2f}'.rstrip('0').rstrip('.'), d)
     return _svg(w, h, _pattern(os.path.basename(rel), w, h), f'<path d="{d}" fill="url(#p)"/>')
 

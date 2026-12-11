@@ -105,11 +105,32 @@ def fill_region(subpaths, rule):
     return _polygonal(shapely.union_all([f for f, k in zip(faces, keep) if k]))
 
 
-def stroke_region(subpaths, width, cap, join, miter, tol):
+def _dashes(g, dash, offset):
+    """The dashes of a line (stroke-dasharray, -dashoffset in its units) as lines."""
+    from shapely.ops import substring
+    dash = [d for d in dash if d >= 0] * (2 if len(dash) % 2 else 1)
+    if not dash or sum(dash) <= 0:
+        return [g]
+    period, n = sum(dash), g.length
+    out, t, i = [], -(offset % period), 0
+    while t < n:
+        if i % 2 == 0 and t + dash[i % len(dash)] > 0:
+            out.append(substring(g, max(t, 0), min(t + dash[i % len(dash)], n)))
+        t += dash[i % len(dash)]
+        i += 1
+    return [d for d in out if d.length > 0 or d.geom_type == 'Point']
+
+
+def stroke_region(subpaths, width, cap, join, miter, tol, dash=None, dashoff=0):
     cap = {'butt': 'flat', 'square': 'square'}.get(cap, 'round')
     parts = []
     for p, closed in subpaths:
         g = shapely.LinearRing(p) if closed and len(p) >= 3 else shapely.LineString(p)
+        if dash:
+            r = width / 2
+            parts += [d.buffer(r, cap_style=cap, join_style='round' if join == 'round' else 'mitre' if join == 'miter' else 'bevel',
+                               mitre_limit=max(miter, 1)) for d in _dashes(shapely.LineString(g.coords), dash, dashoff)]
+            continue
         r = width / 2  # round ends and joins: segments per quarter circle for the tolerance
         quad = max(2, math.ceil(math.pi / 2 / math.acos(max(-1.0, 1 - tol / r)))) if r > tol else 2
         parts.append(g.buffer(r, quad_segs=quad, cap_style=cap, join_style='round' if join == 'round' else 'bevel'))
@@ -169,7 +190,7 @@ def region_px(d, m, kind, sh, tol):
     if kind == 'fill':
         g = fill_region(subs, sh['rule'] if sh else 'nonzero')
     else:
-        g = stroke_region(subs, sh['sw'], sh['cap'], sh['join'], sh['miter'], tol / _scale(m))
+        g = stroke_region(subs, sh['sw'], sh['cap'], sh['join'], sh['miter'], tol / _scale(m), sh.get('dash'), sh.get('dashoff', 0))
     return _transform(g, m)
 
 
@@ -213,10 +234,18 @@ def _blurred_texture(items, area_px, sigma_px):
             fill, alpha = f'url(#g{i})', 1
         paint = f'fill="{fill}" fill-opacity="{alpha}"' if kind == 'fill' else \
             f'fill="none" stroke="{fill}" stroke-opacity="{alpha}" stroke-width="{sh["sw"]}" stroke-linejoin="{sh["join"]}" stroke-linecap="{sh["cap"]}"'
-        defs.append(f'<filter id="b{i}" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
-                    f'<feGaussianBlur stdDeviation="{sh["blur"]}"/></filter>')
-        body.append(f'<g transform="matrix({" ".join(map(str, sh["m"]))})" opacity="{sh["op"]}">'
-                    f'<path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint} filter="url(#b{i})"/></g>')
+        if sh['blur']:
+            defs.append(f'<filter id="b{i}" x="-50%" y="-50%" width="200%" height="200%" filterUnits="objectBoundingBox">'
+                        f'<feGaussianBlur stdDeviation="{sh["blur"]}"/></filter>')
+        g = sh.get('group')
+        if g and (not i or (items[i - 1][0].get('group') or {}).get('id') != g['id']):  # a blurred group opens
+            defs.append(f'<filter id="g{i}b"><feGaussianBlur stdDeviation="{g["blur"]}"/></filter>')
+            body.append(f'<g transform="matrix({" ".join(map(str, g["m"]))})" opacity="{g["op"]}" filter="url(#g{i}b)">')
+        m, op = (_mul(_inverse(g['m']), sh['m']), sh['op'] / max(g['op'], 1e-9)) if g else (sh['m'], sh['op'])
+        body.append(f'<g transform="matrix({" ".join(map(str, m))})" opacity="{op}">'
+                    f'<path d="{sh["d"]}" fill-rule="{sh["rule"]}" {paint}{f' filter="url(#b{i})"' if sh['blur'] else ''}/></g>')
+        if g and (i == len(items) - 1 or (items[i + 1][0].get('group') or {}).get('id') != g['id']):
+            body.append('</g>')
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{x0} {y0} {w / k} {h / k}">'
            f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>')
     img = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
@@ -258,6 +287,11 @@ def _masked(img, area):
     a = np.array(img)
     a[..., 3] = np.minimum(a[..., 3], np.asarray(inner if inner.getbbox() else mask))
     return Image.fromarray(a)
+
+
+def _solid(p):
+    """A paint with no transparency (svg-shapes.mjs form)."""
+    return ('c' in p and p['c'][3] >= 1) or ('stops' in p and all(st[4] >= 1 for st in p['stops']))
 
 
 class Paints:
@@ -383,12 +417,16 @@ def build(doc, frames, tol):
         for c in sh['clips']:
             r = _clip_px(c, tol)
             clip = r if clip is None else shapely.intersection(clip, r)
+        stroked = sh['stroke'] and sh['sw'] and region_px(sh['d'], m, 'stroke', sh, tol)
         for kind in ('fill', 'stroke'):
             p = sh[kind]
             if not p or (kind == 'stroke' and not sh['sw']):
                 continue
-            area = region_px(sh['d'], m, kind, sh, tol)
-            sigma = sh.get('blur', 0) * _scale(m)
+            area = stroked if kind == 'stroke' else region_px(sh['d'], m, kind, sh, tol)
+            if kind == 'fill' and stroked and sh['op'] < 1 and _solid(sh['stroke']):
+                area = _polygonal(shapely.difference(area, stroked))  # the shape is see-through as a whole: under its stroke only the stroke shows
+            g = sh.get('group')
+            sigma = max(sh.get('blur', 0) * _scale(m), g['blur'] * _scale(g['m']) if g else 0)
             if sigma > tol and not area.is_empty:
                 if run and run[0][0]['clips'] != sh['clips']:
                     flush()

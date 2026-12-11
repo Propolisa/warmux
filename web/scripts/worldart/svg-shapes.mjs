@@ -4,7 +4,7 @@
 // JSON on stdout. The browser does the SVG semantics (CSS cascade, <use>,
 // transforms, hidden layers, inherited opacity, gradient references), so the
 // mesher only sees plain data:
-//   { w, h, shapes: [{ d, m, fill, stroke, sw, join, cap, miter, rule, op, clips, blur }], skipped }
+//   { w, h, shapes: [{ d, m, fill, stroke, sw, join, cap, miter, rule, op, clips, blur, group, dash, dashoff }], skipped }
 // d: path data in the shape's user space; m: [a b c d e f] user space -> SVG
 // viewport (= image pixels, the SVGs are sized like the image they stand for);
 // fill/stroke: null, { c: [r g b a] }, a gradient { g: 'linear'|'radial',
@@ -14,7 +14,8 @@
 // folded into the alphas;
 // op: opacity of the shape and its groups multiplied; clips: clip paths
 // (and masks, as their shapes' outline) of the shape and its groups, each
-// { m, shapes: [{ d, m }] }; blur: Gaussian blur standard deviation in user units.
+// { m, shapes: [{ d, m }] }; blur: Gaussian blur standard deviation in user units; group:
+// null or the blurred group the shape is in, { id, blur (its user units), m, op (its opacity) }.
 //
 // Usage:  node web/scripts/worldart/svg-shapes.mjs a.svg [b.svg ...] > shapes.json   (needs playwright)
 import { readFileSync } from 'node:fs'
@@ -121,7 +122,7 @@ function extract () {
   const shapes = [], skipped = {}
   // A fill with a pattern of shapes (not a picture): its tiles' shapes, each clipped to its tile
   // and to the filled shape, as shapes of their own; true when the fill was such a pattern.
-  const tiles = (el, d, m, st, op, clips) => {
+  const tiles = (el, d, m, st, op, clips, group) => {
     const chain = []
     for (let g = byId(st.fill); g && g.localName === 'pattern' && !chain.includes(g); g = byId(`url(${g.getAttribute('xlink:href') || g.getAttribute('href')})`)) chain.push(g)
     const content = chain.find((g) => g.children.length)
@@ -154,13 +155,23 @@ function extract () {
       for (let j = j0; j < j1; j++) {
         const tm = mul(mul(m, pt), [1, 0, 0, 1, x + i * w, y + j * h])
         const tile = { m: tm, shapes: [{ d: `M0 0h${w}v${h}h${-w}z`, m: [1, 0, 0, 1, 0, 0] }], kind: 'clip' }
-        for (const k of content.children) visit(k, fop, [...clips, filled, tile], mul(tm, inner))
+        for (const k of content.children) visit(k, fop, [...clips, filled, tile], mul(tm, inner), group)
       }
     }
     return true
   }
-  // pm: the parent's matrix, for the content of a pattern (no CTM there)
-  const visit = (el, op, clips, pm = null) => {
+  // the standard deviation of an element's blur filter (user units), 0 for none
+  const blurOf = (st) => {
+    const f = byId(st.filter)
+    if (!f) return 0
+    const b = f.querySelector('feGaussianBlur')
+    if (f.querySelectorAll('*').length !== (b ? 1 : 0)) skipped['filter other than a blur'] = (skipped['filter other than a blur'] || 0) + 1
+    return b ? parseFloat(b.getAttribute('stdDeviation')) || 0 : 0
+  }
+  let groups = 0
+  // pm: the parent's matrix, for the content of a pattern (no CTM there); group: the blurred
+  // group the element is in ({ id, blur, m, op }: its shapes are blurred together)
+  const visit = (el, op, clips, pm = null, group = null) => {
     const st = getComputedStyle(el)
     if ((!pm && st.display === 'none') || /^(defs|clipPath|mask|marker|pattern|symbol|linearGradient|radialGradient|filter|metadata|title|desc|style|script)$/.test(el.localName) ||
         el.namespaceURI !== NS) return
@@ -172,25 +183,22 @@ function extract () {
       if (c && m) clips = [...clips, { m, shapes: clipShapes(c, el), kind }]
     }
     if (el.localName === 'g' || el.localName === 'svg' || el.localName === 'a' || el.localName === 'switch') {
-      for (const k of el.children) visit(k, op, clips, pm && m)
+      const blur = blurOf(st)
+      if (blur && m && !group) group = { id: ++groups, blur, m, op }
+      for (const k of el.children) visit(k, op, clips, pm && m, group)
       return
     }
     const d = pathData(el)
     if (d === undefined) { skipped[el.localName] = (skipped[el.localName] || 0) + 1; return }
     if (st.visibility !== 'visible' || !m) return
-    const patterned = tiles(el, d, m, st, op, clips)
-    let blur = 0
-    const f = byId(st.filter)
-    if (f) {
-      const b = f.querySelector('feGaussianBlur')
-      if (b) blur = parseFloat(b.getAttribute('stdDeviation')) || 0
-      if (f.querySelectorAll('*').length !== (b ? 1 : 0)) skipped['filter other than a blur'] = (skipped['filter other than a blur'] || 0) + 1
-    }
+    const patterned = tiles(el, d, m, st, op, clips, group)
+    const blur = blurOf(st)
     const fill = patterned ? null : paint(el, st.fill, Number(st.fillOpacity))
     const stroke = parseFloat(st.strokeWidth) > 0 ? paint(el, st.stroke, Number(st.strokeOpacity)) : null
     if (!fill && !stroke) return
     shapes.push({ d, m, fill, stroke, sw: parseFloat(st.strokeWidth), join: st.strokeLinejoin, cap: st.strokeLinecap,
-      miter: Number(st.strokeMiterlimit), rule: st.fillRule, op, clips, blur })
+      miter: Number(st.strokeMiterlimit), rule: st.fillRule, op, clips, blur, group,
+      dash: st.strokeDasharray === 'none' ? null : st.strokeDasharray.split(/[ ,]+/).map(parseFloat), dashoff: parseFloat(st.strokeDashoffset) || 0 })
   }
   visit(svg, 1, [])
   return { w: svg.width.baseVal.value, h: svg.height.baseVal.value, shapes, skipped }
