@@ -541,6 +541,24 @@ static void Walker(TestGame& g, Tool t) {
   s.shape.on_ground = false;
 }
 
+static void TestParachute() {
+  // Off a cliff (y 300 to 800) over a hole 200 px wide: steered across it under
+  // the canopy, unless the wind blows too hard against.
+  for (float wind : { 0.f, -4.f }) {
+    TestGame g;
+    for (int x = 0; x < 2000; x++) g.terrain.ground[x] = x < 400 ? 300 : x < 600 ? 100000 : 800;
+    g.world.fighters[0].pos = Vec(300, 284);
+    ToolSpec& chute = g.world.tools[PARACHUTE];
+    chute.body.air_resist = 40; chute.body.wind_factor = 400; chute.strength = 2000; // classic.xml
+    g.world.wind = wind;
+    Vec end;
+    float drop = 0;
+    bool walks = Walkable(g.world, g.world.fighters[0], 700, &end, &drop, true);
+    CHECK(walks == (wind == 0) && (!walks || (std::fabs(end.x - 700) < 4 && drop > 400)),
+          "parachute, wind %.0f: %d to %.0f,%.0f", wind, walks, end.x, end.y);
+  }
+}
+
 static void TestWalkers() {
   // Hopping along the ground to Bea, set off by her; not past a step higher than
   // a polecat's hops (1 to 2 m/s across, three times that up).
@@ -998,6 +1016,7 @@ int main() {
   TestPlanner();
   TestSuperTux();
   TestLowGrav();
+  TestParachute();
   TestWalkers();
   TestTemperament();
   TestGags();

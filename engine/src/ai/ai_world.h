@@ -28,6 +28,7 @@
 namespace ai {
 
 const float kPixelPerMeter = 40.f;
+const float kAirResistance = 40.f; // AIR_RESISTANCE_FACTOR
 
 struct Vec {
   float x = 0, y = 0;

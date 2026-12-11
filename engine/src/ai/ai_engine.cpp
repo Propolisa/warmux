@@ -158,6 +158,10 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     spec.count = std::max(1, int(Setting(settings, "nbr_obus")));
     if (type == Weapon::WEAPON_SUICIDE)
       spec.timeout = 3.6f;  // it goes off when its sound ends (SUICIDE_SOUND_DURATION_IN_MS)
+  } else if (type == Weapon::WEAPON_PARACHUTE) { // the canopy's hold on the air and wind; the keys' push
+    spec.body.air_resist = Setting(settings, "air_resist_factor");
+    spec.body.wind_factor = Setting(settings, "wind_factor");
+    spec.strength = Setting(settings, "force_side_displacement");
   }
 }
 

@@ -17,7 +17,6 @@
 
 namespace ai {
 
-static const float kAirResistance = 40.f; // AIR_RESISTANCE_FACTOR
 static const float kStopRebound = 0.5f;   // STOP_REBOUND_LIMIT (m/s)
 
 Vec LaunchSpeed(float angle, float strength)
