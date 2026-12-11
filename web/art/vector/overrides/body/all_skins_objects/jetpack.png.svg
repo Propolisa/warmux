@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="11" height="24" viewBox="0 0 11 24">
+<defs>
+<linearGradient id="tank" x1="1.5" y1="0" x2="9.5" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ededed"/><stop offset="1" stop-color="#b6b6b6"/></linearGradient>
+<clipPath id="c"><path d="M 0.5,2 A 5,1.5 0 0 1 10.5,2 L 10.5,22 A 5,1.5 0 0 1 0.5,22 Z"/></clipPath>
+</defs>
+<path d="M 0.5,2 A 5,1.5 0 0 1 10.5,2 L 10.5,22 A 5,1.5 0 0 1 0.5,22 Z" fill="url(#tank)"/>
+<g clip-path="url(#c)"><rect x="0" y="0" width="11" height="3" fill="#b4b4b4"/><ellipse cx="5.5" cy="1.9" rx="4.3" ry="1.4" fill="#e6e6e6"/><rect x="0" y="3" width="11" height="1" fill="#a0a0a0"/></g>
+<path d="M 0.5,2 A 5,1.5 0 0 1 10.5,2 L 10.5,22 A 5,1.5 0 0 1 0.5,22 Z" fill="none" stroke="#9a9a9a" stroke-width="1"/>
+</svg>

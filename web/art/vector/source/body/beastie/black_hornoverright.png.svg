@@ -6,13 +6,16 @@
 <stop style="stop-color:#595959;stop-opacity:1" offset="1"/>
 </linearGradient>
 </defs>
-<g transform="matrix(1.0066225165562914 0 0 1.0074074074074073 -161.88 -18.6994962962963)">
+<g transform="matrix(0.8499977631637811 0 0 0.85 -134.85894510803917 -15.728400000000002)">
 <g transform="translate(-793,-828.87234)" style="display:inline">
 <g transform="matrix(1.1572464,0,0,1.1572464,955.33721,439.02902)" style="display:inline">
 <g transform="translate(50.381356,-25.632619)">
 <path d="m -44.489076,391.18793 c 1.893854,0.23178 4.0734,-5.17645 2.943728,-4.93962 0,0 -6.810119,0.92785 -3.178373,-4.57394 -1.991014,0.70995 -7.468071,5.57957 0.234645,9.51356 z" style="fill:url(#linearGradient9583-366);fill-opacity:1;fill-rule:evenodd;stroke:none"/>
 <path style="fill:none;stroke:#222222;stroke-width:0.86412019;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m -41.54536,386.24834 c 0,0 -6.810119,0.92786 -3.178374,-4.57393 -1.991013,0.70993 -7.46807,5.57955 0.234646,9.51354"/>
 </g>
+</g>
+<g transform="translate(958.28404,485.67692)" style="display:inline;enable-background:new">
+<path style="fill:#383838;fill-opacity:1;fill-rule:evenodd;stroke:#222222;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 17.603398,388.24098 c 0,0 7.834167,0.27139 3.084343,-5.54362 2.340514,0.57612 9.112216,5.46407 0.8205,10.80074"/>
 </g>
 </g>
 </g>

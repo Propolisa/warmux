@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="33" height="15" viewBox="0 0 33 15">
+<!-- clothes.svgz g12954 (the cowboy hat) through @29.53,35.115,33,15 -->
+<defs>
+<linearGradient id="linearGradient3184">
+<stop style="stop-color:#784421;stop-opacity:1;" offset="0"/>
+<stop style="stop-color:#442612;stop-opacity:1;" offset="1"/>
+</linearGradient>
+<linearGradient xlink:href="#linearGradient3184" id="linearGradient5100" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.0123726,-6.6738942e-4,7.408481e-4,0.01397917,266.82206,488.64237)" x1="-9802.9229" y1="-4174.3687" x2="-8563.1143" y2="-4174.3687"/>
+</defs>
+<g transform="matrix(1 0 0 1 -29.53 -35.115)">
+<g transform="translate(-215.08505,-451.38374)">
+<g transform="translate(-68.928572,-48.571429)">
+<g transform="matrix(0.9985759,0.05334896,-0.05334896,0.9985759,203.15369,96.095604)">
+<path transform="matrix(0.00220114,1.2979684e-5,1.526325e-7,9.094741e-4,169.49657,445.24486)" d="m -1228.3452,-2681.1616 c 0,2044.11573 -3270.7495,3701.199 -7305.4234,3701.199 -4034.6734,0 -7305.4234,-1657.08327 -7305.4234,-3701.199 0,-2044.1158 3270.75,-3701.199 7305.4234,-3701.199 4034.6739,0 7305.4234,1657.0832 7305.4234,3701.199 z" style="fill:#63381b;fill-opacity:1;fill-rule:nonzero;stroke:#502d16;stroke-width:706.77520752;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path d="m 144.29682,433.4131 -1.39475,8.34435 c -6.3e-4,1.05319 4.15201,1.79437 7.53762,1.80537 3.39006,0.011 7.42999,-0.94706 7.43782,-2.00213 l -1.30086,-8.20016 -12.27983,0.0526 z" style="fill:url(#linearGradient5100);fill-opacity:1;stroke:#502d16;stroke-width:0.99999988;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none"/>
+<path transform="matrix(8.4056116e-4,5.0563006e-6,1.9803838e-7,3.3458771e-4,157.63892,434.25058)" d="m -1228.3452,-2681.1616 c 0,2044.11573 -3270.7495,3701.199 -7305.4234,3701.199 -4034.6734,0 -7305.4234,-1657.08327 -7305.4234,-3701.199 0,-2044.1158 3270.75,-3701.199 7305.4234,-3701.199 4034.6739,0 7305.4234,1657.0832 7305.4234,3701.199 z" style="fill:#593218;fill-opacity:1;stroke:#502d16;stroke-width:1885.65014648;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none"/>
+</g>
+</g>
+</g>
+</g>
+</svg>
