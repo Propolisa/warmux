@@ -8,11 +8,17 @@ from .node import node
 # engine/data folder -> the drawings its images were exported from, and for an
 # image whose export area is not stamped in its drawing, that area (svg-cut.mjs)
 def drawings():
-    # the beastie's horns: their frames' stamps name the other side
-    horns = {'hornoverright.png': '@56.063,18.562,18.875,16.875', 'black_hornoverright.png': '@160.815,18.562,18.875,16.875',
-             'hornunderleft.png': '@75.063,36.562,18.875,16.875', 'black_hornunderleft.png': '@179.815,36.562,18.875,16.875'}
-    out = [(f'body/{os.path.basename(f)[len("character_"):-len(".svgz")]}', f, horns if 'beastie' in f else {})
-           for f in glob.glob(f'{DRAWINGS}/sd_characters/character_*.svgz')]
+    teams = {
+        # the beastie's horns: their frames' stamps name the other side; the black
+        # one was exported smaller, from a larger area (found by matching)
+        'beastie': {'hornoverright.png': '@56.063,18.562,18.875,16.875', 'black_hornoverright.png': '@158.658,18.504,22.353,20',
+                    'hornunderleft.png': '@75.063,36.562,18.875,16.875', 'black_hornunderleft.png': '@179.815,36.562,18.875,16.875'},
+        # hexley's black_back.png is its black hat (the black hat frame); tux's
+        # sick head is stamped sick.png
+        'hexley': {'black_back.png': '@126.765,51.512,26.975,28.975'},
+        'tux': {'sick_head.png': '@12.117,188.794,30,23'}}
+    out = [(f'body/{team}', f, teams.get(team, {})) for f in glob.glob(f'{DRAWINGS}/sd_characters/character_*.svgz')
+           for team in [os.path.basename(f)[len('character_'):-len('.svgz')]]]
     out += [(folder, f'{DRAWINGS}/{f}', areas) for folder, f, areas in [
         ('body/all_skins_objects', 'sd_characters/clothes.svgz', {}), ('body/all_skins_objects', 'hula hoop.svg', {}),
         ('weapon/air_attack', 'weapons/air_attack.svgz', {}), ('weapon/air_attack', 'weapons/obus.svgz', {}),

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="26" height="17" viewBox="0 0 26 17">
+<!-- clothes.svgz g14731 (the hard hat's dome) through @65.665,36.505,26,17 -->
+<defs>
+<linearGradient id="linearGradient5242">
+<stop offset="0" style="stop-color:#e1cb17;stop-opacity:1;"/>
+<stop offset="1" style="stop-color:#ceba15;stop-opacity:1;"/>
+</linearGradient>
+<linearGradient xlink:href="#linearGradient5242" id="linearGradient5076" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.9228414,0,0,0.9205915,923.69826,74.976872)" x1="-134.96436" y1="517.95844" x2="-109.00438" y2="517.95844"/>
+</defs>
+<g transform="matrix(1 0 0 1 -65.665 -36.505)">
+<g transform="translate(-215.08505,-451.38374)">
+<g transform="translate(-36.428571,71.785714)">
+<g transform="translate(-480.89588,-127.30685)">
+<path d="m 810.80307,545.04426 c -0.38639,0.0118 -0.77841,0.0472 -1.16976,0.0989 -6.26177,0.82709 -10.66339,6.5633 -9.83097,12.78493 0.0298,0.22263 0.0769,0.42724 0.12444,0.64296 0.0325,-0.66854 4.98149,-1.85596 11.15006,-2.67075 6.24361,-0.82468 11.38482,-0.96047 11.47361,-0.29674 -0.0112,-0.22156 -0.0199,-0.44475 -0.0498,-0.66769 -0.7804,-5.83279 -5.90184,-10.06885 -11.69761,-9.89163 z m 11.74738,10.58405 c -8.3e-4,0.0276 -0.0323,0.0448 -0.0498,0.0742 l 0.0498,0 c -10e-4,-0.0244 0.001,-0.0497 0,-0.0742 z" style="fill:url(#linearGradient5076);fill-opacity:1;fill-rule:evenodd;stroke:#ba9910;stroke-width:1.19999993;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate"/>
+<path style="fill:none;stroke:#ba9910;stroke-width:1.19999981;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 813.9336,555.42679 c 0.67657,-3.41645 -1.37749,-9.39172 -5.94995,-9.89916"/>
+<path style="fill:none;stroke:#ba9910;stroke-width:1.19999981;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 816.56216,554.9497 c 0.67658,-3.41645 -1.37748,-9.39172 -5.94994,-9.89915"/>
+</g>
+</g>
+</g>
+</g>
+</svg>
