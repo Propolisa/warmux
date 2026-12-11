@@ -60,7 +60,7 @@ export const DEPTH = 1024
 const ATTRIBUTES: Record<ProgramName, string[]> = { image: ['position'], ground: ['position'], paint: ['position', 'paint', 'paintU', 'paintV', 'focal'], flat: ['position', 'color'] }
 const SAMPLERS: Record<ProgramName, string[]> = { image: ['image'], ground: ['image', 'mask', 'layer'], paint: ['ramps', 'picture'], flat: [] }
 const UNIFORMS: Record<ProgramName, string[]> = {
-  image: ['size'], ground: ['size', 'target', 'layered'], paint: ['rows', 'pictureSize'], flat: [],
+  image: ['size'], ground: ['size', 'layerAt', 'layered'], paint: ['rows', 'pictureSize'], flat: [],
 }
 
 /**
@@ -98,8 +98,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   scene.detachControl?.()
   // View pixels, y down; the layers' depths DEPTH pixels apart from back to
   // front (room for 3D in a layer), the camera looking at +z from in front.
-  const camera = new FreeCamera('view', new Vector3(0, 0, -2 * DEPTH), scene)
-  Object.assign(camera, { mode: Camera.ORTHOGRAPHIC_CAMERA, minZ: DEPTH / 2, maxZ: 3.5 * DEPTH })
+  const view = (name: string) => Object.assign(new FreeCamera(name, new Vector3(0, 0, -2 * DEPTH), scene), { mode: Camera.ORTHOGRAPHIC_CAMERA, minZ: DEPTH / 2, maxZ: 3.5 * DEPTH })
+  const camera = view('view'), layerCamera = view('layer') // (the layer's: the view and its margin, as last drawn)
   // (looking along +z unrotated: z alone makes depth, exactly, as the shapes' equal test needs)
 
   const texture = (pixels: Uint8Array, width: number, height: number, mipmaps = false) => {
@@ -229,11 +229,11 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   // The frame graph: the shapes' layer (a texture), then the scene and the screen
   // into the canvas (multisampled by its context, with `antialias`).
   const samples = antialias ? 4 : 1
-  const target = (graph: FrameGraph, name: string, depth: boolean) => graph.textureManager.createRenderTargetTexture(name, {
-    size: { width: 100, height: 100 }, sizeIsPercentage: true,
+  const target = (graph: FrameGraph, name: string, depth: boolean, [width, height] = [100, 100], handle?: FrameGraphTextureHandle) => graph.textureManager.createRenderTargetTexture(name, {
+    size: { width, height }, sizeIsPercentage: !handle,
     options: { createMipMaps: false, samples, types: [depth ? Constants.TEXTURETYPE_UNSIGNED_INT_24_8 : Constants.TEXTURETYPE_UNSIGNED_BYTE],
       formats: [depth ? Constants.TEXTUREFORMAT_DEPTH24_STENCIL8 : Constants.TEXTUREFORMAT_RGBA], useSRGBBuffers: [false], labels: [name] },
-  })
+  }, handle)
   const graph = new FrameGraph(scene)
   graph.optimizeTextureAllocation = false // (the layer is kept from frame to frame: not shared)
   const clearTask = (name: string, color: FrameGraphTextureHandle, depth: FrameGraphTextureHandle, background: Color4 | null) => {
@@ -242,15 +242,16 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     graph.addTask(t)
     return t
   }
-  const renderTask = (name: string, into: { outputTexture: FrameGraphTextureHandle; outputDepthTexture: FrameGraphTextureHandle }, depthTest: boolean) => {
+  const renderTask = (name: string, into: { outputTexture: FrameGraphTextureHandle; outputDepthTexture: FrameGraphTextureHandle }, depthTest: boolean, view = camera) => {
     const t = new FrameGraphObjectRendererTask(name, graph, scene)
-    Object.assign(t, { targetTexture: into.outputTexture, depthTexture: into.outputDepthTexture, camera, depthTest, depthWrite: depthTest,
+    Object.assign(t, { targetTexture: into.outputTexture, depthTexture: into.outputDepthTexture, camera: view, depthTest, depthWrite: depthTest,
       objectList: { meshes: [], particleSystems: [] } })
     graph.addTask(t)
     return t
   }
-  const clearLayer = clearTask('clear layer', target(graph, 'layer', false), target(graph, 'layer depth', true), new Color4(0, 0, 0, 0))
-  const shapes = renderTask('shapes', clearLayer, true)
+  const layerTargets = [target(graph, 'layer', false), target(graph, 'layer depth', true)] as const
+  const clearLayer = clearTask('clear layer', ...layerTargets, new Color4(0, 0, 0, 0))
+  const shapes = renderTask('shapes', clearLayer, true, layerCamera)
   const back = renderTask('back', clearTask('clear', backbufferColorTextureHandle, backbufferDepthStencilTextureHandle, new Color4(0, 0, 0, 1)), true)
   back.dependencies = new Set([shapes.outputTexture]) // the ground samples the shapes' layer
   const clearDepth = clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null)
@@ -269,17 +270,25 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   }
   const screen = renderTask('screen', { outputTexture: beforeScreen, outputDepthTexture: front.outputDepthTexture }, false)
   scene.frameGraph = graph
-  // The layer, as the ground's material samples it (again after each build).
-  const layer = new ThinTexture(null)
-  let drawnLayer: number[] = [] // what the layer holds: its draws' meshes, instances, placements, textures and looks
+  // The layer, as the ground's material samples it (again after each build):
+  // the view and a margin around it (MARGIN of the canvas), so that a small pan
+  // or a shake moves it (where the ground samples it: `layerAt`, device pixels
+  // to add and its size) rather than draws it again.
+  const MARGIN = 1 / 16
+  const layer = new ThinTexture(null), layerAt = new Vector4()
+  let size = [engine.getRenderWidth(), engine.getRenderHeight()], building: Promise<void> | null = null, margin = [0, 0]
+  let drawnLayer: number[] = [] // what the layer holds: its draws' meshes, instances, placements (but where the first is), textures and looks
+  let drawnAt = [0, 0], lastAt = [0, 0] // where its first draw was when drawn, and last frame
   const build = async () => {
     graph.textureManager.resetBackBufferTextures() // (the canvas's size, now)
+    margin = size.map((n) => Math.round(n * MARGIN))
+    const extent: [number, number] = [size[0] + 2 * margin[0], size[1] + 2 * margin[1]]
+    layerTargets.forEach((handle, k) => target(graph, k ? 'layer depth' : 'layer', !!k, extent, handle))
     await graph.buildAsync()
     layer._texture = graph.textureManager.getTextureFromHandle(shapes.outputTexture)
     drawnLayer = [] // (a new target: drawn again)
   }
   await build()
-  let size = [engine.getRenderWidth(), engine.getRenderHeight()], building: Promise<void> | null = null
 
   // The map's 3D parts: the layer3d module loaded with the first map that has
   // some; the ground's, drawn in place of its 2D ground once made (behind the
@@ -307,6 +316,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   }
 
   let nextId = 1
+  let seen = { view: [1, 1], pixels: [1, 1], at: [0, 0] } // the view (its units), its device pixels and where on the canvas
   const lost = new Promise<void>((resolve) => engine.onContextLostObservable.addOnce(() => resolve()))
 
   const backend: Backend & { lost: Promise<void> } = {
@@ -328,10 +338,10 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
         building = build().finally(() => (building = null))
         return false
       }
-      const view = [frame[0] / scale, frame[1] / scale]
-      Object.assign(camera, { orthoLeft: 0, orthoRight: view[0], orthoTop: 0, orthoBottom: view[1] })
       const [w, h] = [Math.round(frame[0] * zoom), Math.round(frame[1] * zoom)]
-      camera.viewport = new Viewport(Math.floor((size[0] - w) / 2) / size[0], Math.floor((size[1] - h) / 2) / size[1], w / size[0], h / size[1])
+      seen = { view: [frame[0] / scale, frame[1] / scale], pixels: [w, h], at: [Math.floor((size[0] - w) / 2), Math.floor((size[1] - h) / 2)] }
+      Object.assign(camera, { orthoLeft: 0, orthoRight: seen.view[0], orthoTop: 0, orthoBottom: seen.view[1] })
+      camera.viewport = new Viewport(seen.at[0] / size[0], seen.at[1] / size[1], w / size[0], h / size[1])
       used.clear()
       drawn3d = false
       for (const k of Object.keys(lists) as (keyof typeof lists)[]) lists[k] = [] // (fresh: Babylon watches the arrays it renders)
@@ -349,7 +359,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       s.textures.set('mask', (mask as BTexture).raw)
       s.textures.set('layer', (layered ? layer : none) as unknown as BaseTexture)
       uniform(s, 'size', [t.width, t.height])
-      uniform(s, 'target', size)
+      s.uniforms.set('layerAt', layerAt)
       s.uniforms.set('layered', layered ? 1 : 0)
       instances(s, quad, 1)
     },
@@ -402,16 +412,34 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       // once the meshes are ready, can hold the lists of an earlier frame.)
       const tasks = { shapes, back, front, screen }
       for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: [] }
-      // The ground's layer drawn only when what it holds changed (a still or
-      // a new view: its placement), else kept as it is
-      const layered = lists.shapes.flatMap((m) => {
-        const s = m.metadata as Slot
-        return [m.uniqueId, s.drawn, m.alphaIndex, ...s.placed, ...[...s.textures.values()].map((t) => t.uniqueId),
+      // The ground's layer drawn only when what it holds changed, or it moved
+      // (panned: where its first draw is) past its margin or, still, by part
+      // of a pixel; else kept, moved (to the nearest pixel)
+      const first = (lists.shapes[0]?.metadata as Slot | undefined)?.placed ?? [], at = [first[4] ?? 0, first[5] ?? 0]
+      const layered = [...seen.view, ...seen.pixels, ...lists.shapes.flatMap((m) => {
+        const s = m.metadata as Slot, [a, b, c, d, x, y, z] = s.placed
+        return [m.uniqueId, s.drawn, m.alphaIndex, a, b, c, d, x - at[0], y - at[1], z, ...[...s.textures.values()].map((t) => t.uniqueId),
           ...[...s.uniforms.values()].flatMap((v) => (typeof v === 'number' ? [v] : v.asArray()))]
-      })
-      const same = layered.length === drawnLayer.length && layered.every((v, k) => v === drawnLayer[k])
-      clearLayer.disabled = shapes.disabled = !lists.shapes.length || same
-      drawnLayer = layered
+      })]
+      const k = [seen.pixels[0] / seen.view[0], seen.pixels[1] / seen.view[1]] // device pixels a view unit
+      const moved = [(at[0] - drawnAt[0]) * k[0], (at[1] - drawnAt[1]) * k[1]]
+      const still = at[0] === lastAt[0] && at[1] === lastAt[1]
+      const kept = layered.length === drawnLayer.length && layered.every((v, n) => v === drawnLayer[n]) &&
+        moved.every((d, n) => Math.abs(d) <= margin[n] && !(still && d !== Math.round(d)))
+      clearLayer.disabled = shapes.disabled = !lists.shapes.length || kept
+      if (!kept) {
+        drawnLayer = layered
+        drawnAt = at
+        moved.fill(0)
+        const [mx, my] = [margin[0] / k[0], margin[1] / k[1]], extent = [size[0] + 2 * margin[0], size[1] + 2 * margin[1]]
+        Object.assign(layerCamera, { orthoLeft: -mx, orthoRight: seen.view[0] + mx, orthoTop: -my, orthoBottom: seen.view[1] + my })
+        layerCamera.viewport = new Viewport(seen.at[0] / extent[0], seen.at[1] / extent[1], (seen.pixels[0] + 2 * margin[0]) / extent[0], (seen.pixels[1] + 2 * margin[1]) / extent[1])
+        layerAt.z = extent[0]; layerAt.w = extent[1]
+      }
+      lastAt = at
+      // (the canvas's pixel, its layer's: by as many, less the move; y up in WebGL's, down in WebGPU's)
+      layerAt.x = margin[0] - Math.round(moved[0])
+      layerAt.y = margin[1] + (engine.isWebGPU ? -1 : 1) * Math.round(moved[1])
       clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
       glowing?.(lists.front)
       scene.render()

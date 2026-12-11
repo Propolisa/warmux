@@ -68,7 +68,7 @@ used):
 | `art.ts`      | the vector art: the manifest, WXM1 meshes read into vertices, gradient ramps and pictures packed in one atlas (in a worker, `art-worker.ts`), a map's ground flattened |
 | `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
 | `backend.ts`  | what the GPU side provides: textures, instanced quads and meshes, polygons, the ground's layer and tiles |
-| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen`; the ground's layer drawn again only when what it holds changed |
+| `babylon.ts`  | that, as one Babylon `Scene`: pooled meshes and `ShaderMaterial`s with thin instances, rendered by a `FrameGraph`: `shapes` (the ground's layer), `back` (skies, wind, ground), `front` (objects, labels, water; depth cleared first, so they are over 3D ground too), `screen`; the ground's layer (the view and a margin of a sixteenth) drawn again only when what it holds changed or it moved past its margin (or, still, by part of a pixel), else sampled moved |
 | `shaders.ts`  | the materials' shaders, GLSL and WGSL                                  |
 
 Every quad is one shader: an affine map from source pixels to frame pixels,

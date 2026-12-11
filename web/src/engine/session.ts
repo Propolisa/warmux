@@ -3,7 +3,7 @@
 // settings), so games also start faster. Exposes the game's lifecycle as
 // reactive state for overlays.
 import { computed, reactive, watch } from 'vue'
-import { gameFiles, loadEngine, prefetchMap, randomMaps, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
+import { gameFiles, loadEngine, prefetchMap, randomMaps, type Away, type Command, type Engine, type EngineEvent, type EngineEvents, type GameSetup, type LiveCatalog, type Lobby, type LobbyPlayer, type ModeConfig, type ReplayFile, type Results, type Turn } from './bridge'
 import { onBallot } from './vote'
 import { watch as watchDownloads } from './loader'
 import { art, catalog, go, network, renderer, settings, supports3d, view } from '../store'
@@ -42,6 +42,8 @@ export const game = reactive({
   leaving: false,
   /** Players who left the network game (`at`: when, ms), for a notice. */
   left: [] as { name: string; at: number }[],
+  /** The match's players as they leave and come back (the engine's report), null until one. */
+  roster: null as LobbyPlayer[] | null,
   /** What ended the network game, shown wherever the player is (App.vue). */
   netMessage: '',
   /** The host left the network game (`from`, its name) and the room went
@@ -54,8 +56,11 @@ export const game = reactive({
 })
 
 /** The players of the network game (the lobby's; in a match, those who left aside), and us. */
-export const players = computed(() => (game.lobby?.players ?? []).filter((p) => game.phase === 'lobby' || !game.left.some((l) => l.name === p.name)))
-export const me = computed(() => game.lobby?.players.find((p) => p.me))
+export const players = computed(() => game.phase === 'lobby' ? game.lobby?.players ?? []
+  : game.roster ?? (game.lobby?.players ?? []).filter((p) => !game.left.some((l) => l.name === p.name)))
+export const me = computed(() => players.value.find((p) => p.me))
+// The host: the lobby's (a match's list drops it as soon as it leaves), else the match's (a joiner has no lobby).
+const hostPlayer = () => game.lobby?.players.find((p) => p.master) ?? players.value.find((p) => p.master)
 
 /** Who hosts the network game since its host left ('' if it did not). */
 // The game has the keyboard only while a match is played: elsewhere Tab, Enter
@@ -125,11 +130,13 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'lobby':
       if (game.lobby?.map !== (d as Lobby).map && (d as Lobby).map !== 'random') mountMap((d as Lobby).map) // before its master starts
       game.lobby = d
+      game.roster = null // the last match's
       // Back from a game, the results stay until their OK (GameView).
       if (game.phase !== 'results' && game.phase !== 'error') game.phase = 'lobby'
       break
     case 'need-map': mountMap((d as EngineEvents['need-map']).id); break
     case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name, at: Date.now() }); break
+    case 'players': game.roster = (d as EngineEvents['players']).players; break
     case 'away': game.away = (d as Away).players.length ? { ...(d as Away), at: Date.now() } : null; break
     case 'vote': onVote(d); break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
@@ -152,7 +159,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
 
 // A ballot of a vote to kick (vote.ts). Voted out, we leave as by Quit (GameView), and are told why.
 function onVote(b: EngineEvents['vote']) {
-  onBallot(b, game.lobby?.players.find((p) => p.master)?.id ?? -1)
+  onBallot(b, hostPlayer()?.id ?? -1)
   if (b.kind !== 'kicked' || b.target !== me.value?.id) return
   Object.assign(game, { leaving: true, netMessage: t('You were voted out. No hard feelings!') })
   if (view.value === 'game') go('online')
@@ -177,13 +184,13 @@ const JOIN_FAILURES: Record<string, () => string> = {
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
   console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
-  const host = game.lobby?.players.find((p) => p.master)?.name
-  game.hostAway = state === 'host-away' ? host ?? t('The host') : ''
+  const name = hostPlayer()?.name
+  game.hostAway = state === 'host-away' ? name ?? t('The host') : ''
   if (state === 'host-away' || state === 'host-back') return
   if (state === 'connected') return void (game.net = 'connected')
   if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
-    const from = host ?? game.migration?.from ?? t('The host')
+    const from = name ?? game.migration?.from ?? t('The host')
     Object.assign(game, { migration: { from, heir: message === 'host' }, net: 'connecting', lobby: null })
     return
   }
@@ -218,7 +225,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], migration: null, hostAway: '', away: null })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, migration: null, hostAway: '', away: null })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

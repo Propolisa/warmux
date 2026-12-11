@@ -78,6 +78,7 @@ void LobbyClose();
 bool LobbyQueue(const std::string& json); // false: no lobby open
 bool LobbyNext(std::string& json);
 void LobbyReport(const std::string& json);
+std::string PlayersJson(); // the network game's players, as the lobby's
 // The page asked to leave the network game (quit out of a running game).
 bool NetQuitRequested();
 // The host name of the network game's relay: peers have no address of their own.
