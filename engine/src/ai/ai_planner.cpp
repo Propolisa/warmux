@@ -477,8 +477,8 @@ float Peril(const World& world, const Fighter& me, Vec at)
       cost += 0.6f * t.blast.DamageAt(d);
     else if (t.kind == Thing::MINE) {  // goes off when walked near, or blown
       float hurt = t.blast.DamageAt(d);
-      cost += (d < 40 ? 0.9f : 0.4f) * hurt;
-      if (d < 40 && hurt + kMineFling >= me.energy)
+      cost += (d < t.trigger ? 0.9f : 0.4f) * hurt;
+      if (d < t.trigger && hurt + kMineFling >= me.energy)
         cost += 1000; // its blast, then the landing it flings one to
     }
   }
@@ -1468,7 +1468,10 @@ void Planner::Setups(int who)
           p.tactic = "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
-          // From the end of a walk: walk there first, and jump from where it really stops.
+          // From the end of a walk: walk there first (no worse off there either),
+          // and jump from where it really stops.
+          if (from.Dist(me.pos) > 6 && Peril(world, me, from) + PathPeril(world, me, from) >= risk)
+            continue;
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;
           else
