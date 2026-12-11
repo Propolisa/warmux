@@ -165,6 +165,48 @@ bool Replay::SaveReplay(const std::string& name, const char *comment)
   return good;
 }
 
+std::string Replay::Recorded() const
+{
+  std::string data((const char*)buf, ptr - buf);
+  if (count) { // the last frame's repeats, as SaveReplay ends them
+    uint8_t repeats[2];
+    SDLNet_Write16(count - 1, repeats);
+    data.append((const char*)repeats, 2);
+  }
+  return data;
+}
+
+bool Replay::Restore(const std::string& recorded, std::list<Action*>& actions)
+{
+  const uint8_t* p = (const uint8_t*)recorded.data();
+  const uint8_t* end = p + recorded.size();
+  std::string mode[3]; // name, rules, objects
+  for (std::string& s : mode) {
+    if (end - p < 2 || end - p - 2 < SDLNet_Read16(p))
+      return false;
+    uint size = SDLNet_Read16(p);
+    s.assign((const char*)p + 2, size);
+    p += 2 + size;
+  }
+  GameMode::GetInstance()->LoadFromString(mode[0], mode[1], mode[2]);
+
+  while (end - p >= (int)sizeof(Action::Header)) {
+    Action* a = new Action((const char*)p, NULL);
+    if (a->GetType() >= Action::ACTION_END_ENUM || uint(a->GetSize()) < sizeof(Action::Header) || uint(a->GetSize()) > uint(end - p)) {
+      delete a;
+      break;
+    }
+    p += a->GetSize();
+    actions.push_back(a);
+    if (a->GetType() == Action::ACTION_GAME_CALCULATE_FRAME && end - p >= 2) {
+      for (uint n = SDLNet_Read16(p); n > 0; n--)
+        actions.push_back(new Action(Action::ACTION_GAME_CALCULATE_FRAME));
+      p += 2;
+    }
+  }
+  return p == end;
+}
+
 // The Replay packet header:
 // u32: time (ms => 2^16=65s => u16 sufficient)
 // Packet is directly an action:
@@ -182,7 +224,8 @@ void Replay::StoreAction(const Action* a)
       type == Action::ACTION_NETWORK_PING ||
       type == Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC ||
       type == Action::ACTION_TIME_VERIFY_SYNC ||
-      type == Action::ACTION_RULES_SET_GAME_MODE)
+      type == Action::ACTION_RULES_SET_GAME_MODE ||
+      type == Action::ACTION_GAME_JOINED)
     return;
 
   // Special case to convert into local packet

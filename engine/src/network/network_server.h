@@ -33,7 +33,9 @@ class NetworkServer : public Network
   int port; // store listening port
 
   uint NextPlayerId() const;
-  bool HandShake(WSocket& client_socket, std::string& nickname, uint player_id) const;
+  bool HandShake(WSocket& client_socket, std::string& nickname, std::string& seat, uint player_id) const;
+  bool InLobby() const;
+  void CloseSeat(const std::string& seat);
 
 protected:
   virtual void HandleAction(Action* a, DistantComputer* sender);

@@ -46,6 +46,7 @@ addToLibrary({
     HEARTBEAT_MS: 1000, HEARTBEAT_TIMEOUT_MS: 5000, RELAY_GRACE_MS: 2000,
     HOST_RETURN_MS: 120000, // as the relay waits for a dropped host (protocol.js)
     PEER_RETURN_MS: 30000, // a host waits that long for a silent client (its turn may stall meanwhile)
+    SEND_MAX: 65536, // bytes a message carries at most (a game sent to a player joining it is more)
     RECONNECT_MS: 2000,
     sockets: [null],
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome, token, version, droppedAt }
@@ -128,7 +129,8 @@ addToLibrary({
           const all = new Uint8Array(this.out.reduce((n, b) => n + b.length, 0));
           this.out.reduce((at, b) => (all.set(b, at), at + b.length), 0);
           this.out = [];
-          this.transport.send(all);
+          // In pieces: a data channel's message, or the relay's frame, has a size limit
+          for (let at = 0; at < all.length; at += WxNet.SEND_MAX) this.transport.send(all.subarray(at, at + WxNet.SEND_MAX));
         },
         close() {
           this.flush();

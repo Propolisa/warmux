@@ -383,6 +383,12 @@ struct Motion {
     Double heading;                 // at the shot: the firing angle
   };
   const Pilot* pilot = nullptr;
+  struct Hopper {                   // gnu, polecat: hops on along the ground, set off near `target`
+    Double hop, pause;              // m/s across (3 times that up); s between jumps at most
+    Vec target;
+    float near;                     // px
+  };
+  const Hopper* hopper = nullptr;
 };
 
 // PhysicalObj's motion, step by step (Physics, NotifyMove, Collide, Rebound,
@@ -406,6 +412,9 @@ static Flight Run(const World& world, Motion& m, Work& work)
   int pushed = 0, next_turn = 0, key = 0;
   TuxPilot pilot;
   bool shooter_clear = false;
+  // Gnu, polecat: the way it hops (Shoot: the way it was thrown), when it last jumped and from where.
+  int sens = m.hopper && m.vx < ZERO ? -1 : 1, jumped = -1000000;
+  Point2i jumped_from(-1, -1);
   const Double rebound = b.rebound_factor;
   if (!mass.IsNotZero())
     return f; // no such body
@@ -459,7 +468,19 @@ static Flight Run(const World& world, Motion& m, Work& work)
       else if (m.fighter) {
         f.end = Flight::GROUND; f.pos = center(); f.time = t;
         return f;
+      } else if (m.hopper && ms >= jumped + int(m.hopper->pause * 1000)) {
+        // Refresh: at rest on the ground it jumps on, back the other way where stuck.
+        Point2i at(px(x0), px(y0));
+        if (at == jumped_from) sens = -sens;
+        jumped_from = at;
+        jumped = ms;
+        vx = m.hopper->hop * sens, vy = -3 * m.hopper->hop;
+        moving = true, skip = true;
       }
+    }
+    if (m.hopper && center().Dist(m.hopper->target) < m.hopper->near) {
+      f.end = Flight::TIMEOUT; f.pos = center(); f.time = t; // set off there
+      return f;
     }
     work.Spend(1);
     if (moving && !skip) {
@@ -715,6 +736,16 @@ Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float spee
   if (NearZero(m.vx)) m.vx = 0;
   if (NearZero(m.vy)) m.vy = 0;
   m.fuse = fuse;
+  return Run(world, m, work);
+}
+
+Flight Hopping(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+               float hop, float pause, Vec target, float near, Work& work)
+{
+  Motion m = Launched(world, spec, shooter, right, angle, strength);
+  m.fuse = spec.timeout;
+  Motion::Hopper h{ hop, pause, target, near };
+  m.hopper = &h;
   return Run(world, m, work);
 }
 

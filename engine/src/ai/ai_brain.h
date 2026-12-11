@@ -106,6 +106,9 @@ class AIBrain : public AIPlayer
   int moves;                   // plans played this turn
   int stalls;                  // of them, moves that got nowhere
   Point2i last_at;             // where the last plan started
+  bool has_goal;               // the last plan's first move, and where it headed
+  ai::Vec goal;
+  std::vector<ai::Vec> blocked; // this turn's moves that got stuck short of their goal
   uint32_t since;                // game time the phase began
   ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)
   int actor;

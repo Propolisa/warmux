@@ -25,6 +25,8 @@
 #include "network/away.h"
 #include "network/chat.h"
 #include "network/network.h"
+#include "network/seat.h"
+#include "game/game.h"
 #include "team/team.h"
 
 EM_JS(void, lobby_emit, (const char* type, const char* json), {
@@ -81,6 +83,12 @@ static std::string Bool(bool b) { return b ? "true" : "false"; }
 // Menu::Run without drawing: the page draws the lobby.
 void NetworkMenu::RunWeb()
 {
+  if (Seat::Joining()) { // a running game, joined (network/seat.h): its lobby comes after it
+    Game::GetInstance()->Start();
+    if (!Network::IsConnected())
+      return;
+    PrepareForNewGame();
+  }
   web::LobbyOpen();
   AppWarmux::GetInstance()->SetCurrentMenu(this);
   signal_begin_run();

@@ -27,6 +27,20 @@ export function readInvite(hash: string, defaultRelay: string): Invite | undefin
 }
 
 /** The key of `room` locked by `password`: base64url(SHA-256("warmux:<room>:<password>")), 22 characters (132 bits). */
+/** This player's seat token in a room of a relay, kept by the page: one who
+ *  left a running game comes back to its teams with it (engine network/seat.h). */
+export function seatToken(relay: string, room: string, storage: Storage = localStorage): string {
+  const KEY = 'warmux.seats', KEEP = 50 // the latest rooms'
+  let seats: Record<string, string> = {}
+  try { seats = JSON.parse(storage.getItem(KEY) ?? '{}') } catch {}
+  const id = `${relay} ${room}`
+  const seat = seats[id] ?? crypto.randomUUID()
+  delete seats[id] // the latest last
+  seats[id] = seat
+  storage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(seats).slice(-KEEP))))
+  return seat
+}
+
 export async function roomKey(room: string, password: string): Promise<string> {
   const text = new TextEncoder().encode(`warmux:${room}:${password}`)
   // crypto.subtle only exists in secure contexts: a LAN page over http hashes by itself.

@@ -271,6 +271,7 @@ AIBrain::AIBrain(Team& team, const std::string& ai_name)
   , phase(FINISHED)
   , moves(0)
   , stalls(0)
+  , has_goal(false)
   , since(0)
   , actor(-1)
 {
@@ -283,6 +284,8 @@ void AIBrain::PrepareTurn()
   phase = WAITING;
   moves = 0;
   stalls = 0;
+  has_goal = false;
+  blocked.clear();
   replans = 0;
   intent = ai::NO_TOOL;
   planner.reset();
@@ -319,6 +322,11 @@ void AIBrain::Begin()
   Point2i at = ActiveCharacter().GetCenter();
   if (moves > 0 && at.Distance(last_at) < 10)
     stalls++;
+  if (moves > 0 && has_goal && !ai::NearGoal(ai::Vec(at.x, at.y), goal, 20)) { // got stuck short of it
+    std::cout << "ai-stuck: turn " << world.turn << " at " << at.x << "," << at.y << ", heading for " << goal.x << ","
+              << goal.y << std::endl;
+    blocked.push_back(goal);
+  }
   last_at = at;
   moves++;
   AIMind& mind = AIMind::Get();
@@ -334,6 +342,7 @@ void AIBrain::Begin()
     return;
   planner.reset();
   planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll, &field));
+  planner->Blocked(blocked);
   if (moves > 1)
     planner->Settled();
   if (intent != ai::NO_TOOL)
@@ -507,6 +516,7 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
 void AIBrain::Play(ai::Plan p)
 {
   plan = p;
+  has_goal = ai::MoveGoal(p, &goal);
   command.reset(Compile(plan));
   phase = ACTING;
 }

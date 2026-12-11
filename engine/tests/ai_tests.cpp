@@ -525,6 +525,35 @@ static void TestLowGrav() {
   CHECK(p.impact.x > 500, "lands beyond it: %.0f", p.impact.x);
 }
 
+// The gnu and the polecat as captured from the engine (classic mode, default_objects.xml).
+static void Walker(TestGame& g, Tool t) {
+  ToolSpec& s = g.world.tools[t];
+  s.min_angle = -1.553f; s.max_angle = 1.553f; s.max_strength = 25; s.timeout = 6;
+  s.body.mass = 40; s.body.gravity_factor = 1;
+  s.blast.damage = t == GNU ? 80 : 10; s.blast.range = 100; s.blast.blast_range = 100; s.blast.blast_force = 3000;
+  s.shape.known = true; s.shape.w = t == GNU ? 47 : 52; s.shape.h = t == GNU ? 38 : 25;
+  s.shape.on_ground = false;
+}
+
+static void TestWalkers() {
+  // Hopping along the ground to Bea, set off by her; not past a step higher than
+  // a polecat's hops (1 to 2 m/s across, three times that up).
+  for (bool step : { false, true })
+    for (Tool t : { GNU, POLECAT }) {
+      if (step && t == GNU)
+        continue;
+      TestGame g;
+      Only(g, { t });
+      Walker(g, t);
+      g.world.fighters[1].alive = false;
+      g.world.fighters[2].pos.x = 550;
+      if (step) g.terrain.boxes.push_back({ 420, 670, 440, 700 });
+      Plan p = Think(g, 0);
+      bool walks = p.tactic == "walker" && p.impact.Dist(g.world.fighters[2].pos) < kWalkerNear;
+      CHECK(walks == !step, "%s %s: %s", t == GNU ? "gnu" : "polecat", step ? "at a step" : "on flat ground", p.tactic.c_str());
+    }
+}
+
 static void TestSuperTux() {
   // In the open: flown straight into the enemy.
   TestGame a;
@@ -963,6 +992,7 @@ int main() {
   TestPlanner();
   TestSuperTux();
   TestLowGrav();
+  TestWalkers();
   TestTemperament();
   TestGags();
   TestObserve();

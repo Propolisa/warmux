@@ -74,6 +74,14 @@ Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float spee
 // turning at most so fast, while gravity and wind slowly come back.
 Flight Homing(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
               Vec target, Work& work);
+// How near its target a walker is set off (px).
+const float kWalkerNear = 40;
+// A walker (gnu, polecat) thrown, then hopping on at `hop` m/s across (three times
+// that up) every `pause` s at most, turning back where stuck (Gnu::Refresh,
+// Polecat::Refresh), till its fuse: TIMEOUT where it first comes within `near`
+// px of `target` (set off there), else where its fuse ends it.
+Flight Hopping(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+               float hop, float pause, Vec target, float near, Work& work);
 
 // SuperTux (weapon/supertux.cpp): pushed along its heading by spec.speed, turned
 // 15° by left or right (at most once per 40 ms); underwater it swims through the

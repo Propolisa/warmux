@@ -287,6 +287,7 @@ bool WNet::Server_HandShake(WSocket& client_socket,
                             const std::string& game_name,
                             const std::string& password,
                             std::string& nickname,
+                            std::string& seat,
                             uint client_player_id,
                             bool client_will_be_master)
 {
@@ -332,6 +333,10 @@ bool WNet::Server_HandShake(WSocket& client_socket,
 
   // 4) Get nickname of the client
   if (!client_socket.ReceiveStr(nickname, 100))
+    goto error;
+
+  // 4b) Its seat token (its own per room: it comes back to its teams with it)
+  if (!client_socket.ReceiveStr(seat, 100))
     goto error;
 
   // 5) Send gamename to the client

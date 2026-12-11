@@ -190,6 +190,19 @@ Plan& Plan::Shoot(Tool t, bool right, float angle, float strength, int fuse)
   return Fire(strength);
 }
 
+bool MoveGoal(const Plan& plan, Vec* goal)
+{
+  for (const Step& s : plan.steps) {
+    if (s.kind == Step::WALK_TO) { *goal = Vec(s.a, -1); return true; }
+    if (s.kind == Step::FLY_TO || s.kind == Step::SWING_TO) { *goal = s.p; return true; }
+    if ((s.kind == Step::JUMP || s.kind == Step::HIGH_JUMP || s.kind == Step::BACK_JUMP) && plan.impact.x >= 0) {
+      *goal = plan.impact; // where it was to land
+      return true;
+    }
+  }
+  return false;
+}
+
 bool Validate(const World& world, const Plan& plan, std::string* why)
 {
   auto fail = [&](const std::string& w) { if (why) *why = w; return false; };
@@ -474,6 +487,12 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  // A move that got stuck this turn: not the same way again (jump, fly, go elsewhere).
+  Vec goal;
+  if (!blocked.empty() && MoveGoal(p, &goal))
+    for (Vec b : blocked)
+      if (NearGoal(goal.y < 0 ? Vec(goal.x, b.y) : goal, b, 20))
+        return;
   // Harmless shots that land close to an enemy: if nothing better turns up,
   // they dig at its cover rather than skip turn after turn.
   if (p.tactic == "ballistic" && p.utility >= 0 && !p.kills && p.impact.x >= 0) {
@@ -508,6 +527,16 @@ float JetpackMs(const World& world, float px)
   float a = kJetpackForce / std::max(1.f, world.fighter_body.mass) * kPixelPerMeter; // px/s²
   float ms = 2000 * std::sqrt(std::max(0.f, px) / a);
   return ms <= std::max(1, world.tools[JETPACK].units) * kFuelUnitMs ? ms : 1e9f;
+}
+
+bool JetpackClear(const World& world, const Fighter& me, Vec to)
+{
+  float cruise = JetpackCruise(me.pos, to);
+  Vec up(me.pos.x, cruise), over(to.x, cruise), down = to + Vec(0, -6);
+  for (Vec o : { Vec(-me.w / 2 - 2, 0), Vec(me.w / 2 + 2, 0), Vec(0, -me.h / 2 - 2) })
+    if (!world.ClearLine(me.pos + o, up + o) || !world.ClearLine(up + o, over + o) || !world.ClearLine(over + o, down + o))
+      return false;
+  return true;
 }
 
 float Peril(const World& world, const Fighter& me, Vec at)
@@ -1119,27 +1148,36 @@ void Planner::Walker(int who, Tool t)
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e))
       continue;
-    float d = me.pos.Dist(e.pos);
     bool right = e.pos.x >= me.pos.x;
-    // They hop along the ground: 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, for
-    // their fuse (RandomSync's ranges).
-    Vec end;
-    float drop;
-    float hops = (t == GNU ? 3.5f : 1.5f) * kPixelPerMeter * (spec.timeout > 0 ? spec.timeout : 15);
-    if (d > hops || std::fabs(e.pos.y - me.pos.y) > 80 || !Walkable(world, me, e.pos.x, &end, &drop))
+    // They hop along the ground: 2 to 5 m/s (gnu) or 1 to 2 (polecat) across, at
+    // random, at most every 0.6 s (gnu) or 0.4 (polecat), for their fuse
+    // (RandomSync's ranges, TIME_BETWEEN_REBOUND). Too far at the best hops: no
+    // need to look; else it must get there at its middling hops and its slowest.
+    float slow = t == GNU ? 2.f : 1.f, fast = t == GNU ? 5.f : 2.f, pause = t == GNU ? 0.6f : 0.4f;
+    float fuse = spec.timeout > 0 ? spec.timeout : 15;
+    if (me.pos.Dist(e.pos) > fast * kPixelPerMeter * fuse + 200)
       continue;
     float angle = std::min(-spec.min_angle, std::max(-spec.max_angle, -0.5f));
-    work.Spend(int(d / 4));
-    Outcome o = Explode(world, e.pos, spec.blast, work);
+    float strength = spec.max_strength * 0.4f;
+    Flight f;
+    bool there = true;
+    for (float hop : { (slow + fast) / 2, slow })
+      if (there) {
+        f = Hopping(world, spec, who, right, angle, strength, hop, pause, e.pos, kWalkerNear, work);
+        there = f.end == Flight::TIMEOUT && f.pos.Dist(e.pos) < kWalkerNear;
+      }
+    if (!there)
+      continue;
+    Outcome o = Explode(world, f.pos, spec.blast, work);
     for (Harm& h : o.harm) { h.damage = int(h.damage * 0.75f); h.killed = h.killed && h.drowned; }
     // Set off next to it, the polecat farts every half second till its fuse: a
     // whiff poisons anyone for good, 5 a turn (PolecatFart::Refresh); say half
     // the time within its blast's range.
     if (t == POLECAT)
       for (size_t k = 0; k < world.fighters.size(); k++) {
-        const Fighter& f = world.fighters[k];
-        if (f.alive && !f.poisoned && f.pos.Dist(e.pos) < spec.blast.range)
-          o.Add(world, int(k), PoisonWorth(5, 0, f.energy) / 2, false);
+        const Fighter& c = world.fighters[k];
+        if (c.alive && !c.poisoned && c.pos.Dist(f.pos) < spec.blast.range)
+          o.Add(world, int(k), PoisonWorth(5, 0, c.energy) / 2, false);
       }
     Plan plan;
     plan.actor = who;
@@ -1147,7 +1185,8 @@ void Planner::Walker(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = "walker";
-    plan.Select(t).Face(right).Aim(angle).Fire(spec.max_strength * 0.4f).DetonateNear(int(i), std::min(world.LastMoveMs(), spec.timeout > 0 ? spec.timeout * 1000 + 500 : 8000.f));
+    plan.impact = f.pos;
+    plan.Select(t).Face(right).Aim(angle).Fire(strength).DetonateNear(int(i), std::min(world.LastMoveMs(), f.time * 1000 + 1000));
     Consider(plan);
   }
 }
@@ -1604,7 +1643,8 @@ void Planner::Setups(int who)
     p.Select(TELEPORTATION).Click(landing);
     Consider(p);
   }
-  if (has_spot && !can_see && Usable(JETPACK) && JetpackMs(world, spot.Dist(me.pos)) + 2000 <= world.MoveMs()) {
+  if (has_spot && !can_see && Usable(JETPACK) && JetpackMs(world, spot.Dist(me.pos)) + 2000 <= world.MoveMs() &&
+      JetpackClear(world, me, spot)) {
     Plan p;
     p.actor = who; p.tool = JETPACK; p.victim = goal;
     p.utility = 5 + 5 * worth * (me.traits[RECKLESSNESS] + me.traits[SHOWMANSHIP]) / 2 - AmmoCost(JETPACK);
