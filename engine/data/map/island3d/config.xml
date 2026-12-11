@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- <!DOCTYPE resources SYSTEM "../random.dtd" []> -->
+<resources>
+  <random>1</random>
+  <generator>1</generator>
+  <author>
+    <name>Yannig Perré</name>
+    <nickname>drayan</nickname>
+    <email>yannig DOT perre AT gmail.com</email>
+    <country>France</country>
+  </author>
+
+  <surface name="sky" file="sky.jpg" />
+  <surface name="preview" file="preview.jpg" />
+  <surface name="texture" file="texture.png" />
+  <color name="border_color" r="234" g="219" b="106" a="255" />
+  <nb_element>3</nb_element>
+  <surface name="element_1" file="palm-tree.png" />
+  <surface name="element_2" file="tresor1.png" />
+  <surface name="element_3" file="tresor2.png" />
+  <name>Island 3D</name>
+  <water>water</water>
+  <nb_mine>10</nb_mine>
+  <is_open>1</is_open>
+
+  <!-- The ground in 3D (web renderer with 3D layers, else drawn flat): the
+       generator's shapes lifted into a solid 150 px thick (5 characters),
+       its slice at the play plane their mask. See ../map.dtd. -->
+  <parts>
+    <part kind="3d" model="generator:island" mask="shapes" depth="150" />
+  </parts>
+
+  <!-- pad is given in pixel count. -->
+  <add_pad>1</add_pad>
+  <point name="upper_left_pad" x="500" y="250" />
+  <point name="lower_right_pad" x="500" y="0" />
+
+</resources>

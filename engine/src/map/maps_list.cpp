@@ -39,6 +39,7 @@
 #include "tool/resource_manager.h"
 #include "tool/string_tools.h"
 #include "tool/xml_document.h"
+#include "web/ground3d.h"
 
 extern const uint MAX_WIND_OBJECTS;
 
@@ -221,6 +222,7 @@ InfoMapAccessor *InfoMap::LoadData()
     return normal;
 
   MSG_DEBUG("map.load", "Map data loaded: %s", name.c_str());
+  web::Ground3d(m_directory, doc.GetRoot());
 
   uint layer = 0;
   if (Config::GetInstance()->GetDisplayMultiLayerSky()) {

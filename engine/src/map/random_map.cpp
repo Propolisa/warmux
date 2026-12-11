@@ -33,6 +33,7 @@
 #include "tool/affine_transform.h"
 #include "tool/resource_manager.h"
 #include "tool/xml_document.h"
+#include "web/ground3d.h"
 #include "web/scene.h"
 #include "tool/string_tools.h"
 
@@ -85,6 +86,7 @@ void RandomMap::Draw(Polygon& shape)
 
 void RandomMap::DrawElement()
 {
+  web::GroundShapesMask(result); // the shapes alone, a 3D part's mask (web/ground3d.h)
   for (std::vector<MapElement>::iterator elt = element_list.begin(); elt != element_list.end(); elt++) {
     Surface & tmp = elt->GetElement();
     Point2i position = elt->GetPosition() - Point2i((int)(tmp.GetWidth() / 2.0), tmp.GetHeight());
