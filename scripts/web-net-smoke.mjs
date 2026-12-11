@@ -171,13 +171,13 @@ async function start(hostPage, guests, { twice = false } = {}) {
   for (const guest of guests) {
     await until('the guest has a team', async () => (await guest.locator('.team:not(.remote)').count()) > 0)
     // Each player's first team asks for alliance 0, as in the original: pick another than the host's.
-    const color = (team) => team.locator('.group').first().evaluate((e) => e.style.background)
+    const color = (team) => team.locator('.alliance .dot').first().textContent() // its alliance's number
     const mine = guest.locator('.team:not(.remote)').first()
     const hosts = guest.locator('.team.remote', { has: guest.locator('.player', { hasText: hostPage.name }) })
     await until('the guest sees the host team', async () => (await hosts.count()) > 0)
     if (await color(mine) === await color(hosts.first())) {
       const before = await color(mine)
-      await mine.locator('.group').click()
+      await mine.locator('.alliance').click()
       await until('alliance changed', async () => (await color(mine)) !== before)
     }
     await ok(guest)
@@ -236,10 +236,11 @@ try {
     const before = await mine.getAttribute('data-team')
     await mine.getByRole('button', { name: /^Team:/ }).click()
     await until('team changed', async () => (await b.locator('.team:not(.remote)').first().getAttribute('data-team')) !== before)
-    const group = b.locator('.team:not(.remote) .group').first()
-    const color = await group.evaluate((e) => e.style.background)
+    const group = b.locator('.team:not(.remote) .alliance').first()
+    const alliance = () => group.locator('.dot').textContent()
+    const was = await alliance()
     await group.click()
-    await until('alliance changed', async () => (await group.evaluate((e) => e.style.background)) !== color)
+    await until('alliance changed', async () => (await alliance()) !== was)
     await until('host sees the guest teams', async () => (await a.locator('.team.remote').count()) === 2)
     await b.getByRole('textbox', { name: 'Chat' }).fill('hello from the phone')
     await b.getByRole('textbox', { name: 'Chat' }).press('Enter')
