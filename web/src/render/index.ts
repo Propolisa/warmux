@@ -33,12 +33,17 @@ export async function attachWorldRenderer(module: SceneModule, { antialias = fal
   const webgl = () => createWebGL(create(), antialias) // a fresh canvas: one kind of context each
   const backend = gpu ?? webgl()
   if (!backend) throw new Error('no WebGL2')
-  let detach = attach(module, backend, art)
-  gpu?.lost.then(() => {
+  let detach = () => {}
+  // A new WebGL2 renderer in place of the one whose device is lost (WebGPU)
+  // or whose context came back from a loss (phones drop them in the background).
+  const restart = (backend = webgl()) => {
     detach()
-    const again = webgl()
-    detach = again ? attach(module, again, art) : () => {}
-  })
+    detach = backend ? attach(module, backend, art) : () => {}
+    backend?.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()) // else it never comes back
+    backend?.canvas.addEventListener('webglcontextrestored', () => restart(), { once: true })
+  }
+  restart(backend)
+  gpu?.lost.then(() => restart())
   return () => detach()
 }
 

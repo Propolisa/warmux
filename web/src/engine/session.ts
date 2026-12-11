@@ -10,6 +10,7 @@ import { art, catalog, go, network, settings, view } from '../store'
 import { language, t } from '../i18n'
 import { hud, resetHud } from '../hud/hud'
 import { applyPointer, pointerCss } from '../hud/pointer'
+import { page } from '../lifecycle'
 
 type Phase = 'loading' | 'lobby' | 'playing' | 'paused' | 'results' | 'error'
 
@@ -61,6 +62,13 @@ export const me = computed(() => game.lobby?.players.find((p) => p.me))
 // and Space work the page's controls (see engine/src/web/pre.js).
 watch(() => view.value === 'game' && game.phase === 'playing',
   (playing) => { document.documentElement.dataset.keys = playing ? 'game' : 'page' }, { immediate: true })
+
+// Away from the page (lifecycle.ts), a local match pauses, as with the pause
+// button: the player comes back to its pause menu over the world as it was.
+// A network match is everyone's: it goes on without us (the engine says we
+// are away, AppWarmux::CheckInactive, and catches up on return), unheard (bridge.ts).
+watch(() => page.hidden && view.value === 'game' && game.phase === 'playing' && !game.network,
+  (away) => away && command({ type: 'pause' }))
 
 export const hostNotice = computed(() => {
   const m = game.migration

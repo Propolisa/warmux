@@ -70,11 +70,6 @@ const onKey = (e: KeyboardEvent) => {
 }
 addEventListener('keyup', onKey)
 onBeforeUnmount(() => removeEventListener('keyup', onKey))
-// A rotated screen gets frames of its new shape.
-let resizing = 0
-const onResize = () => { clearTimeout(resizing); resizing = setTimeout(() => command({ type: 'resize' }), 250) }
-addEventListener('resize', onResize)
-onBeforeUnmount(() => removeEventListener('resize', onResize))
 
 const team = (id: string | null) => catalog.value!.teams.find((t) => t.id === id)
 const winner = computed(() => team(game.results?.winner ?? null))

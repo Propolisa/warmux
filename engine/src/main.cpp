@@ -309,7 +309,9 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
 {
   if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_INACTIVE) {
     PAUSE_LOG("Pause: entering\n");
+#ifndef __EMSCRIPTEN__ // the page suspends the sound (web/src/lifecycle.ts)
     JukeBox::GetInstance()->CloseDevice();
+#endif
     GameTime::GetInstance()->SetWaitingForUser(true);
     Away::SetMine(true);
 
@@ -321,6 +323,10 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
       if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_ACTIVE) {
         PAUSE_LOG("Active\n");
+#ifndef __EMSCRIPTEN__
+        // On the web, the page's own pause menu is up instead (a local game
+        // paused as the page hid, web/src/engine/session.ts), never this one,
+        // drawn under the page's HUD at whatever size the hidden canvas had.
         if ((!menu || choice != MainMenu::NONE) && GameIsRunning()) {
           PAUSE_LOG("Pause: menu=%p\n", menu);
           choice = MainMenu::NONE;
@@ -336,6 +342,7 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
 
         JukeBox::GetInstance()->OpenDevice();
         JukeBox::GetInstance()->NextMusic();
+#endif
         Away::SetMine(false);
         GameTime::GetInstance()->SetWaitingForUser(false);
 
