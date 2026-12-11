@@ -4,7 +4,7 @@
 // erasable types only) and the tests.
 //
 //   <parts>
-//     <part kind="3d" model="generator:amoebas" mask="shapes" depth="150" />
+//     <part kind="3d" model="generator:amoebas" mask="shapes" depth="150" pattern="dots" colors="#913b3b #c38484" />
 //     <part kind="3d" model="generator:island" mask="rock.png" x="40" y="900" />
 //     <part kind="3d" model="house.glb" mask="house.png" x="300" y="420" />
 //     <part kind="3d" layer="sky 1" model="hills.glb" />
@@ -36,7 +36,17 @@ export type Part = {
   y: number
   /** A generator's thickness, at most, pixels (half in front of the plane, half behind). */
   depth: number
+  /**
+   * 3d: a pattern drawn on the model in place of its colours, in 3D (so it
+   * wraps round it), never repeating, the same on every peer: 'dots', round
+   * blobs of the second colour on the first; 'pebbles', irregular ones of the
+   * second and third. null: the model's own colours.
+   */
+  pattern: { kind: PatternKind; colors: [number, number, number][] } | null
 }
+
+export const PATTERNS = { dots: 2, pebbles: 3 } as const // each kind's colours
+export type PatternKind = keyof typeof PATTERNS
 
 /** What a generated ground looks like (map/random_map.cpp reads the same). */
 export type Look = { texture: string | null; border: [number, number, number]; borderSize: number; alphaThreshold: number }
@@ -57,28 +67,41 @@ export function readParts(xml: string): Part[] {
   return [...block.matchAll(/<part\b[^>]*>/g)].map((m) => part(attrs(m[0])))
 }
 
+const invalid = (what: string, value: string) => new Error(`part: ${what}: "${value}"`)
+
 function part(a: Record<string, string>): Part {
   const kind = a.kind
-  if (kind !== '2d' && kind !== '3d') throw new Error(`part: kind "${kind}" is neither 2d nor 3d`)
+  if (kind !== '2d' && kind !== '3d') throw invalid('kind, neither 2d nor 3d', kind)
   const number = (name: string, dflt: number) => {
     const v = a[name] === undefined ? dflt : Number(a[name])
-    if (!Number.isFinite(v)) throw new Error(`part: ${name} "${a[name]}" is not a number`)
+    if (!Number.isFinite(v)) throw invalid(name + ', not a number', a[name])
     return v
   }
   const layer = a.layer ?? 'ground'
-  const model = !a.model ? null : a.model.startsWith('generator:') ? { generator: a.model.slice(10) } : { file: a.model }
+  const model: Part['model'] = !a.model ? null : a.model.startsWith('generator:') ? { generator: a.model.slice(10) } : { file: a.model }
   const mask = !a.mask ? null : a.mask === 'shapes' ? 'shapes' : { file: a.mask }
   if (kind === '2d') {
     if (model || mask) throw new Error('part: a 2d part is its layer\'s image: no model, no mask')
   } else if (!model) throw new Error('part: a 3d part needs a model')
   else if ('generator' in model && !(GENERATORS as readonly string[]).includes(model.generator))
-    throw new Error(`part: no generator "${model.generator}" (${GENERATORS.join(', ')})`)
+    throw invalid('generator, none of ' + GENERATORS.join(', '), model.generator)
   else if ('generator' in model && !mask) throw new Error('part: a generator lifts a mask into a solid: it needs one')
-  else if ('file' in model && !/\.glb$/i.test(model.file)) throw new Error(`part: model "${model.file}" is not a .glb`)
+  else if ('file' in model && !/\.glb$/i.test(model.file)) throw invalid('model, not a .glb', model.file)
   if (mask && layer !== 'ground') throw new Error('part: only the ground layer has a play plane to mask')
   const depth = number('depth', DEPTH)
   if (depth <= 0) throw new Error('part: depth must be positive')
-  return { kind, layer, model, mask, x: number('x', 0), y: number('y', 0), depth }
+  return { kind, layer, model, mask, x: number('x', 0), y: number('y', 0), depth, pattern: pattern(a, kind) }
+}
+
+function pattern(a: Record<string, string>, kind: '2d' | '3d'): Part['pattern'] {
+  if (!a.pattern) return null
+  if (kind === '2d') throw new Error('part: a 2d part is its layer\'s image: no pattern')
+  const name = a.pattern as PatternKind
+  if (!(name in PATTERNS)) throw invalid('pattern, none of ' + Object.keys(PATTERNS).join(', '), a.pattern)
+  const colors = (a.colors ?? '').trim().split(/\s+/).filter(Boolean)
+  if (colors.length !== PATTERNS[name] || !colors.every((c) => /^#[0-9a-f]{6}$/i.test(c)))
+    throw invalid('colors, ' + PATTERNS[name] + ' as #rrggbb for ' + name, a.colors ?? '')
+  return { kind: name, colors: colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number]) }
 }
 
 /** Whether a config.xml declares a 3D part: the map needs a renderer with 3D layers to be seen as made. */

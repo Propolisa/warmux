@@ -2,18 +2,17 @@
 // each lifts its 2D generator's shapes (their mask, as the engine drew them
 // from the map's seed) into a solid whose slice at the play plane is exactly
 // that mask, so collisions, the engine and every peer stay as they were; the
-// look is the 2D one's: its texture tiled from the ground's origin, projected
-// along z, its border colour as wide a band. The model is a glb, like any.
+// look is the 2D one's: its border colour as wide a band, its texture's
+// pattern (the map's part says which, contract.ts) drawn in 3D (material.ts). The model is a glb, like any.
 import type { Mask } from './contour'
 import type { Generator, Look } from './contract'
 import { writeGlb } from './glb'
-import { pillow, type PillowOptions } from './pillow'
+import { pillow, profileField, type PillowOptions } from './pillow'
+import type { Profile } from './material'
 
 export type GeneratorInput = {
   mask: Mask
   look: Look
-  /** The look's texture, PNG bytes (null: plain). */
-  texture: Uint8Array | null
   /** Thickness at most, pixels. */
   depth: number
 }
@@ -32,14 +31,34 @@ const SHAPES: Record<Generator, (depth: number) => Omit<PillowOptions, 'band' | 
   amoebas: (depth) => ({ halfDepth: depth / 2, depthOf: (key) => 0.5 + 0.5 * hash01(key) }),
 }
 
-/** The model's glb. */
-export function generate(name: Generator, { mask, look, texture, depth }: GeneratorInput): Uint8Array {
-  const mesh = pillow(mask, { ...SHAPES[name](depth), band: look.borderSize, texture: texture ? pngSize(texture) : [64, 64] })
-  return writeGlb(mesh, texture, { band: { color: look.border, width: look.borderSize } })
+/** The model's glb: its material's extras give the band and the profile (material.ts shades from), seeded by the mask (the map's draw). */
+export function generate(name: Generator, { mask, look, depth }: GeneratorInput): Uint8Array {
+  const shape = SHAPES[name](depth)
+  const mesh = pillow(mask, { ...shape, band: look.borderSize })
+  const profile: Profile = { halfDepth: shape.halfDepth, round: shape.round ?? shape.halfDepth, seed: seedOf(mask) }
+  return writeGlb(mesh, null, { band: { color: look.border, width: look.borderSize }, profile })
 }
 
-/** A PNG's width and height (its IHDR). */
-export function pngSize(png: Uint8Array): [number, number] {
-  const dv = new DataView(png.buffer, png.byteOffset, png.byteLength)
-  return [dv.getUint32(16), dv.getUint32(20)]
+/** A seed from a mask, for its pattern: the same for the same draw, on every peer. */
+export function seedOf(mask: Mask): number {
+  let h = mask.width * 31 + mask.height
+  for (let i = 0; i < mask.data.length; i += 97) h = Math.imul(h ^ (mask.data[i] + i), 0x01000193)
+  return Math.floor(hash01(h) * 1000)
 }
+
+/** What a generated part needs made: its glb and its profile field (material.ts), made off the main thread (worker.ts). */
+export type Job = Omit<GeneratorInput, 'mask'> & { generator: Generator; shapes: Uint8Array }
+export type Made = { glb: Uint8Array; field: ReturnType<typeof profileField> }
+export function make({ generator, shapes: file, ...input }: Job): Made {
+  const mask = shapes(file, input.look.alphaThreshold)
+  return { glb: generate(generator, { ...input, mask }), field: profileField(mask) }
+}
+
+/** The engine's shapes file (u32 width, height, then alpha bytes) as a mask: alpha at least the map's threshold. */
+export function shapes(file: Uint8Array, threshold: number): Mask {
+  const dv = new DataView(file.buffer, file.byteOffset, file.byteLength)
+  const width = dv.getUint32(0, true), height = dv.getUint32(4, true), data = new Uint8Array(width * height)
+  for (let i = 0; i < data.length; i++) data[i] = file[8 + i] >= threshold ? 1 : 0
+  return { width, height, data }
+}
+

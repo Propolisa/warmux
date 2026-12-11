@@ -21,9 +21,11 @@
 
   <!-- The ground in 3D (web renderer with 3D layers, else drawn flat): the
        generator's shapes lifted into a solid 150 px thick (5 characters),
-       its slice at the play plane their mask. See ../map.dtd. -->
+       its slice at the play plane their mask, the 2D texture's pattern drawn
+       on it (dots, in these colours). See ../map.dtd. -->
   <parts>
-    <part kind="3d" model="generator:amoebas" mask="shapes" depth="150" />
+    <part kind="3d" model="generator:amoebas" mask="shapes" depth="150"
+          pattern="dots" colors="#913b3b #c38484" />
     <!-- Reeds by the water, in front of the play plane (no mask: nothing to stand on). -->
     <part kind="3d" model="reeds.glb" />
   </parts>

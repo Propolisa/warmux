@@ -447,3 +447,9 @@ msgstr "未就緒"
 
 msgid "ready"
 msgstr "已就緒"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "此地圖為 3D：需要重製版畫面、高於「低」的畫質和 WebGL 2。"
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "此裝置無法以 3D 繪製此地圖：此處以平面進行。"

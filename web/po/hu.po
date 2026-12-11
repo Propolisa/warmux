@@ -447,3 +447,9 @@ msgstr "nem kész"
 
 msgid "ready"
 msgstr "kész"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Ez a pálya 3D-s: felújított grafika, Alacsonynál jobb minőség és WebGL 2 kell hozzá."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Ez az eszköz nem tudja 3D-ben rajzolni ezt a pályát: itt laposan játszható."

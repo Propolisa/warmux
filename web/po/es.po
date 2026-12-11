@@ -447,3 +447,9 @@ msgstr "no listo"
 
 msgid "ready"
 msgstr "listo"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Este mapa está en 3D: necesita los gráficos remasterizados, una calidad superior a Baja y WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Este dispositivo no puede dibujar este mapa en 3D: aquí se juega plano."

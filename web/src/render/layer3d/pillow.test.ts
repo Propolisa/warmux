@@ -58,6 +58,6 @@ describe('a mask lifted into a solid', () => {
   })
   it('is the same mesh every time (every peer draws the same)', () => {
     const a = writeGlb(pillow(mask, { halfDepth: 75 }), null), b = writeGlb(pillow(blobs(), { halfDepth: 75 }), null)
-    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true)
+    expect(a).toEqual(b)
   })
 })

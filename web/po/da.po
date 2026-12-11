@@ -447,3 +447,9 @@ msgstr "ikke klar"
 
 msgid "ready"
 msgstr "klar"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Dette kort er i 3D: det kræver remastered grafik, en kvalitet over Lav og WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Denne enhed kan ikke tegne kortet i 3D: her spilles det fladt."

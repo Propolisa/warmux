@@ -447,3 +447,9 @@ msgstr "nepregătit"
 
 msgid "ready"
 msgstr "pregătit"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Această hartă este 3D: are nevoie de grafica remasterizată, o calitate peste Scăzută și WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Acest dispozitiv nu poate desena harta în 3D: aici se joacă plată."

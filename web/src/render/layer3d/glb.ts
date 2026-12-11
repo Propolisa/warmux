@@ -4,8 +4,8 @@
 // checking a model against its mask.
 import type { MeshData } from './pillow'
 
-/** The material's extras the page reads (layer3d/material.ts): the border colour's band, like the 2D ground's. */
-export type Extras = { band?: { color: [number, number, number]; width: number } }
+/** The material's extras the page reads (layer3d/material.ts): the border colour's band, like the 2D ground's; a generated solid's profile. */
+export type Extras = { band?: { color: [number, number, number]; width: number }; profile?: object }
 
 const GLB = 0x46546c67, JSON_CHUNK = 0x4e4f534a, BIN_CHUNK = 0x004e4942
 const FLOAT = 5126, UINT = 5125, ARRAY_BUFFER = 34962, ELEMENT_ARRAY_BUFFER = 34963, REPEAT = 10497

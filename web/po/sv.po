@@ -447,3 +447,9 @@ msgstr "inte redo"
 
 msgid "ready"
 msgstr "redo"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Den här kartan är i 3D: den kräver remastrad grafik, en kvalitet över Låg och WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Den här enheten kan inte rita kartan i 3D: här spelas den platt."

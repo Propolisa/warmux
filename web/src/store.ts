@@ -1,9 +1,10 @@
 // App state: the static catalog, persisted settings and last game setup, and
 // navigation. Navigation is the URL hash, so the phone's back button works
 // and the app runs from any static host (GitHub Pages).
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
 import { readInvite, type Invite } from './invite'
+import { expectedCaps, type RendererCaps } from './render/layer3d/caps'
 
 export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
@@ -36,6 +37,12 @@ export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
 export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
 
 export const catalog = ref<Catalog | null>(null)
+
+/** What the world renderer attached says it draws (null: none attached yet). */
+export const renderer = ref<RendererCaps | null>(null)
+/** Whether maps with 3D parts are drawn: the renderer's word, else what the settings promise. */
+export const supports3d = computed(() =>
+  (renderer.value ?? expectedCaps(settings.graphics, settings.remastered, typeof WebGL2RenderingContext !== 'undefined')).supports3dLayers)
 // Every picture a menu can switch to (player kind, flag, map preview...) is
 // fetched once while idle, so none is ever missing or late when it changes.
 // The service worker then keeps them.

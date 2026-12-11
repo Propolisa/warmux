@@ -10,6 +10,7 @@
 import Delaunator from 'delaunator'
 import Constrainautor from '@kninnug/constrainautor'
 import { border, insideGrid, isolines, simplify, type Mask, type Ring } from './contour'
+import { SCALE } from './digs'
 
 export type MeshData = {
   /** x y z per vertex, in the mask's pixels; z away from the viewer (y down: a right-handed frame). */
@@ -17,7 +18,7 @@ export type MeshData = {
   normals: Float32Array
   /** x, y over the texture's size: the ground's texture tiled from its origin, projected along z. */
   uvs: Float32Array
-  /** Per vertex: its inset (pixels inside the border, where the border colour's band is), 0. */
+  /** Per vertex: its inset (pixels inside the border, where the border colour's band is), its part's share of the depth (−1: a flat wall). */
   insets: Float32Array
   indices: Uint32Array
 }
@@ -37,8 +38,8 @@ export type PillowOptions = {
   tolerance?: number
 }
 
-// cos(k · 15°), k = 0 … 6: the profile's rings, a quarter circle in 6 steps.
-const COS = [1, 0.9659258262890683, 0.8660254037844387, 0.7071067811865476, 0.5, 0.25881904510252074, 0]
+// The profile's rings: cos of 0°, 7.5°, 15°, 22.5°, 30°, 45° … 90°, a quarter circle, denser where it is steep.
+const COS = [1, 0.9914448613738104, 0.9659258262890683, 0.9238795325112867, 0.8660254037844387, 0.7071067811865476, 0.5, 0.25881904510252074, 0]
 /** Plateau points' spacing, pixels: where the solid is at full depth and flat. */
 const PLATEAU = 32
 
@@ -56,20 +57,43 @@ export function pillow(mask: Mask, options: PillowOptions): MeshData {
   throw new Error('unreachable')
 }
 
-/** A field over the mask: at pixel centres, how far inside the border (pixels), ≤ 0 outside; bilinear between. Beyond the image, as at its edge (cut there, not rounded). */
+/** A field over the mask: at pixel centres, how far inside the border (pixels; blurred: its levels are smooth curves, not
+ *  the pixels' steps), ≤ 0 outside; bilinear between. Beyond the image, as at its edge (cut there, not rounded). */
 type Inset = { at(x: number, y: number): number; sample(x: number, y: number): number }
 
+const insets = new WeakMap<Mask, Inset>() // (the solid's and its profile field's: one mask, one field)
 function insetField(mask: Mask): Inset {
+  const known = insets.get(mask)
+  if (known) return known
   const { width: w, height: h } = mask
-  const d = distanceToEmpty(mask)
+  const d = smoothed(distanceToEmpty(mask), w, h)
   const at = (x: number, y: number) => d[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))] - 0.5
-  return {
+  const inset: Inset = {
     at,
     sample(px, py) {
       const fx = px - 0.5, fy = py - 0.5, x = Math.floor(fx), y = Math.floor(fy), tx = fx - x, ty = fy - y
       return (at(x, y) * (1 - tx) + at(x + 1, y) * tx) * (1 - ty) + (at(x, y + 1) * (1 - tx) + at(x + 1, y + 1) * tx) * ty
     },
   }
+  insets.set(mask, inset)
+  return inset
+}
+
+/** A field blurred (binomial 1 4 6 4 1, across then down, twice), its edges held. */
+function smoothed(field: Float32Array, w: number, h: number): Float32Array {
+  const t = new Float32Array(field.length)
+  const pass = (from: Float32Array, to: Float32Array, n: number, stride: number, lines: number, step: number) => {
+    for (let l = 0; l < lines; l++) {
+      const o = l * step, last = (n - 1) * stride
+      for (let i = 0, k = o; i < n; i++, k += stride) {
+        const a = i > 1 ? k - 2 * stride : o, b = i > 0 ? k - stride : o
+        const c = i < n - 1 ? k + stride : o + last, d = i < n - 2 ? k + 2 * stride : o + last
+        to[k] = (from[a] + 4 * from[b] + 6 * from[k] + 4 * from[c] + from[d]) / 16
+      }
+    }
+  }
+  for (let k = 0; k < 2; k++) { pass(field, t, w, 1, h, w); pass(t, field, h, w, w, 1) }
+  return field
 }
 
 /** Each solid pixel's distance to the nearest empty pixel's centre (none beyond the image), else 0: exact Euclidean (Felzenszwalb). */
@@ -79,8 +103,8 @@ export function distanceToEmpty({ width: w, height: h, data }: Mask): Float32Arr
   for (let i = 0; i < W * H; i++) g[i] = data[i] ? INF : 0
   const f = new Float64Array(Math.max(W, H)), out = new Float64Array(Math.max(W, H))
   const v = new Int32Array(Math.max(W, H)), z = new Float64Array(Math.max(W, H) + 1)
-  const pass = (n: number, get: (i: number) => number, set: (i: number, value: number) => void) => {
-    for (let i = 0; i < n; i++) f[i] = get(i)
+  const pass = (n: number, start: number, stride: number) => {
+    for (let i = 0; i < n; i++) f[i] = g[start + i * stride]
     let k = 0
     v[0] = 0; z[0] = -INF; z[1] = INF
     for (let q = 1; q < n; q++) {
@@ -93,10 +117,10 @@ export function distanceToEmpty({ width: w, height: h, data }: Mask): Float32Arr
       while (z[k + 1] < q) k++
       out[q] = (q - v[k]) * (q - v[k]) + f[v[k]]
     }
-    for (let i = 0; i < n; i++) set(i, out[i])
+    for (let i = 0; i < n; i++) g[start + i * stride] = out[i]
   }
-  for (let x = 0; x < W; x++) pass(H, (i) => g[i * W + x], (i, value) => { g[i * W + x] = value })
-  for (let y = 0; y < H; y++) pass(W, (i) => g[y * W + i], (i, value) => { g[y * W + i] = value })
+  for (let x = 0; x < W; x++) pass(H, x, W)
+  for (let y = 0; y < H; y++) pass(W, y * W, 1)
   const d = new Float32Array(w * h)
   for (let i = 0; i < w * h; i++) d[i] = Math.min(1e6, Math.sqrt(g[i]))
   return d
@@ -122,6 +146,8 @@ type Build = Required<Pick<PillowOptions, 'halfDepth' | 'round' | 'depthOf' | 't
 const sides = (x: number, y: number, w: number, h: number) => (x === 0 ? 1 : 0) | (x === w ? 2 : 0) | (y === 0 ? 4 : 0) | (y === h ? 8 : 0)
 /** The image's edge: at most this far between points along it, pixels (its cut follows the solid's depth). */
 const EDGE_STEP = 16
+/** The grid the rings' levels are found on, pixels (the field is smooth: finer finds the same curves, slower). */
+const RING_GRID = 2
 
 /** A border point is pinned where the border meets or leaves the image's edge, or turns its corner. */
 export const junctions = (w: number, h: number) => (ring: Ring, k: number) => {
@@ -153,14 +179,20 @@ function build(mask: Mask, inset: Inset, rings: Ring[], levels: number[], o: Bui
     // not too near the border or the image's edge: no slivers
     if (d >= 1 && x >= 1 && y >= 1 && x <= w - 1 && y <= h - 1) { xy.push(x, y); depth.push(d) }
   }
+  // The rings' points (not constraints: placed only) on the inset's levels, found every RING_GRID pixels.
+  const cw = Math.ceil(w / RING_GRID), ch = Math.ceil(h / RING_GRID), coarse = new Float32Array(cw * ch)
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) coarse[y * cw + x] = inset.at(x * RING_GRID, y * RING_GRID)
   levels.forEach((level, i) => {
-    const gap = level - (levels[i - 1] ?? 0), step = Math.min(20, Math.max(i ? 3 : 1.5, 1.5 * gap)) // dense by the border: a smooth outline seen from aside
-    const field = (x: number, y: number) => inset.at(x, y) - level
-    const lines = isolines(w, h, insideGrid(w, h, (x, y) => field(x, y) > 0), (x0, y0, x1, y1) => {
+    const gap = level - (levels[i - 1] ?? 0), step = Math.min(10, Math.max(i ? 3 : 1.5, gap)) // dense by the border: a smooth outline seen from aside
+    const field = (x: number, y: number) => coarse[Math.min(ch - 1, Math.max(0, y)) * cw + Math.min(cw - 1, Math.max(0, x))] - level // (past the edge: as at it)
+    const lines = isolines(cw, ch, insideGrid(cw, ch, (x, y) => field(x, y) > 0), (x0, y0, x1, y1) => {
       const a = field(x0, y0), b = field(x1, y1)
       return a === b ? 0.5 : a / (a - b)
     }, () => true)
-    for (const line of lines) { const p = resample(smooth(line, 4), step); for (let k = 0; k < p.length; k += 2) interior(p[k], p[k + 1]) }
+    for (const line of lines) {
+      const p = resample(smooth(line.map((v) => (v - 0.5) * RING_GRID + 0.5), 4), step)
+      for (let k = 0; k < p.length; k += 2) interior(p[k], p[k + 1])
+    }
   })
   const top = levels[levels.length - 1]
   for (let y = PLATEAU / 2; y < h; y += PLATEAU) for (let x = PLATEAU / 2; x < w; x += PLATEAU)
@@ -295,14 +327,14 @@ function solid(mask: Mask, xy: number[], inset: number[], tris: number[], rim: (
   }
   const total = count + wall.length / 2
   const positions = new Float32Array(3 * total), uvs = new Float32Array(2 * total), insets = new Float32Array(2 * total)
-  const put = (v: number, i: number, zv: number, d: number) => {
+  const put = (v: number, i: number, zv: number, d: number, share: number) => {
     positions.set([xy[2 * i], xy[2 * i + 1], zv], 3 * v)
     uvs.set([xy[2 * i] / o.texture[0], xy[2 * i + 1] / o.texture[1]], 2 * v)
-    insets[2 * v] = d
+    insets.set([d, share], 2 * v)
   }
   for (let i = 0; i < n; i++) {
-    if (front[i] >= 0) put(front[i], i, z[i], inset[i])
-    if (back[i] >= 0 && back[i] !== front[i]) put(back[i], i, -z[i], inset[i])
+    if (front[i] >= 0) put(front[i], i, z[i], inset[i], key(i))
+    if (back[i] >= 0 && back[i] !== front[i]) put(back[i], i, -z[i], inset[i], key(i))
   }
   // Facing the viewer (−z) in front, away behind.
   const indices = new Uint32Array(2 * tris.length + wall.length / 2)
@@ -315,7 +347,7 @@ function solid(mask: Mask, xy: number[], inset: number[], tris: number[], rim: (
   }
   for (let k = 0; k < wall.length; k += 2) {
     const v = count + k / 2
-    put(v, wall[k], -wall[k + 1] * z[wall[k]], 0) // the border's colour: its band
+    put(v, wall[k], -wall[k + 1] * z[wall[k]], 0, -1) // the border's colour: its band; a flat wall, not the profile
     indices[2 * tris.length + k / 2] = v
   }
   return { positions, normals: vertexNormals(positions, indices), uvs, insets, indices }
@@ -339,3 +371,29 @@ export function vertexNormals(p: Float32Array, indices: Uint32Array): Float32Arr
   return out
 }
 
+
+/** How far inside the border the profile field keeps, pixels (the rounding's reach). */
+export const FIELD = 127.5
+
+/**
+ * The solid's profile for the material to shade it from, smooth whatever
+ * the mesh: per texel (ground pixel i · SCALE, j · SCALE), how far inside the
+ * border (0 … FIELD in 16 bits: red high, alpha low) and the way inward (green,
+ * blue: −1 … 1), from the inset blurred again (its steps would show).
+ */
+export function profileField(mask: Mask): { data: Uint8Array; width: number; height: number } {
+  const inset = insetField(mask)
+  const width = Math.ceil(mask.width / SCALE) + 1, height = Math.ceil(mask.height / SCALE) + 1
+  const d = new Float32Array(width * height)
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) d[j * width + i] = inset.sample(i * SCALE, j * SCALE)
+  smoothed(d, width, height)
+  const at = (i: number, j: number) => d[Math.min(height - 1, Math.max(0, j)) * width + Math.min(width - 1, Math.max(0, i))]
+  const data = new Uint8Array(4 * width * height)
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+    const gx = at(i + 1, j) - at(i - 1, j), gy = at(i, j + 1) - at(i, j - 1)
+    const l = Math.sqrt(gx * gx + gy * gy) || 1, k = 4 * (j * width + i)
+    const v = Math.round(Math.min(FIELD, Math.max(0, at(i, j))) * 65535 / FIELD) // (16 bits: R high, A low; filtered alike)
+    data[k] = v >> 8; data[k + 1] = Math.round((gx / l + 1) * 127.5); data[k + 2] = Math.round((gy / l + 1) * 127.5); data[k + 3] = v & 255
+  }
+  return { data, width, height }
+}

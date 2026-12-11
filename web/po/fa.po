@@ -447,3 +447,9 @@ msgstr "آماده نیست"
 
 msgid "ready"
 msgstr "آماده"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "این نقشه سه‌بعدی است: به گرافیک بازسازی‌شده، کیفیتی بالاتر از پایین و WebGL 2 نیاز دارد."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "این دستگاه نمی‌تواند این نقشه را سه‌بعدی نشان دهد: اینجا تخت بازی می‌شود."

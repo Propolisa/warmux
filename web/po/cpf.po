@@ -447,3 +447,9 @@ msgstr "pas prêt"
 
 msgid "ready"
 msgstr "prêt"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Kart-la i an 3D : i bizin grafik remasterizé, an kalité pli o ki Ba ék WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Laparèy-la pa pé désiné kart-la an 3D : isi i ka jwé plat."

@@ -8,12 +8,15 @@ import { download, engineUrl, getManifest, instantiate, type Manifest } from './
 import { sink } from '../hud/frame'
 import { AUTO, LEVELS, quality, refreshRate, type Level, type Quality } from '../render/quality'
 import type { Jump, JumpAction } from '../touch/jumps'
+import { capsOf, NO_CAPS, type RendererCaps } from '../render/layer3d/caps'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
   id: string; name: string; preview: string | null
   author: { name: string | null; nickname: string | null; country: string | null }
   water: string | null; mines: number
+  /** It has 3D parts (render/layer3d/contract.ts): offered where the renderer draws them, else played flat. */
+  needs3d: boolean
 }
 export interface GameMode extends GameRules { id: string; maxTeams: number; nbCharacters: number }
 /** `key`: the engine's key name ("" for none), as in its config files. */
@@ -94,6 +97,8 @@ export interface Results { winner: string | null; teams: TeamResult[]; recorded?
 /** Engine → UI events (`stage` from the module loader, the rest from the engine). */
 export interface EngineEvents {
   ready: void
+  /** The world renderer attached (the GPU's, else the software one): what it can draw. */
+  renderer: RendererCaps
   'game-started': void
   'game-over': Results
   quit: void
@@ -244,9 +249,11 @@ export async function loadEngine(canvas: HTMLCanvasElement, emit: Listener): Pro
 // The map a game will use, drawn ahead for 'random' so its pack can load while
 // the player is still in the menus; startGame clears it for the next game.
 let drawn = ''
+/** Maps the random map does not draw (those with 3D parts, where they are not drawn): the session's. */
+export const randomMaps = { avoid: (_id: string) => false }
 export async function resolveMap(map: string): Promise<string> {
   if (map !== 'random') return map
-  const maps = (await getManifest())?.packs.filter((p) => p.map).map((p) => p.map!) ?? []
+  const maps = (await getManifest())?.packs.filter((p) => p.map && !randomMaps.avoid(p.map)).map((p) => p.map!) ?? []
   return (drawn ||= maps[Math.floor(Math.random() * maps.length)] ?? 'random')
 }
 
@@ -359,6 +366,8 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   }
   const send = (name: string, arg: unknown) => { queue.push([name, arg]); if (queue.length === 1) drain() }
   const top: Level = typeof WebGL2RenderingContext === 'undefined' ? 1 : 2
+  let caps = ''
+  const report = (c: RendererCaps) => { if (JSON.stringify(c) !== caps) emit('renderer', c); caps = JSON.stringify(c) }
   const apply = (level: Level) => {
     const zoom = level === 0 ? Math.max(1, Math.floor(Math.min(device[0] / frameSize[0], device[1] / frameSize[1])) || 1) : 1
     if (zoom !== economy) {
@@ -371,10 +380,11 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       gpu.detach.then((detach) => detach(), () => {})
       gpu = null
     }
-    if (msaa === null || gpu) return
+    if (msaa === null) return report(NO_CAPS)
+    if (gpu) return
     const attached = (gpu = { msaa, detach: import('../render').then((r) =>
       r.attachWorldRenderer(module, { antialias: msaa, art: new URL('hd/world/', document.baseURI) })) })
-    attached.detach.catch((err) => {
+    attached.detach.then((r) => gpu === attached && report(capsOf(r)), (err) => {
       console.warn('[warmux] no GPU renderer:', err)
       if (gpu !== attached) return
       gpu = null

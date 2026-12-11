@@ -447,3 +447,9 @@ msgstr "nepřipraven"
 
 msgid "ready"
 msgstr "připraven"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Tato mapa je ve 3D: potřebuje remasterovanou grafiku, kvalitu nad Nízkou a WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Toto zařízení neumí tuto mapu vykreslit ve 3D: hraje se zde plochá."

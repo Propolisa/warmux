@@ -447,3 +447,9 @@ msgstr "не е готов"
 
 msgid "ready"
 msgstr "готов"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Тази карта е в 3D: нужни са ремастерирана графика, качество над „Ниско“ и WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Това устройство не може да покаже картата в 3D: тук се играе плоска."

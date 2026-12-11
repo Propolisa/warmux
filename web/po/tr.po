@@ -447,3 +447,9 @@ msgstr "hazır değil"
 
 msgid "ready"
 msgstr "hazır"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Bu harita 3B: yenilenmiş grafikler, Düşük üstü kalite ve WebGL 2 gerektirir."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Bu cihaz haritayı 3B çizemiyor: burada düz oynanır."

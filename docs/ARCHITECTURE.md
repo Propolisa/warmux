@@ -142,6 +142,52 @@ lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
 refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke
 test reports the level Auto settles on under 1×/4×/6× CPU throttling.
 
+## 3D layers
+
+A map may declare parts of its layers as 3D (`<parts>` in its config.xml,
+`engine/data/map/map.dtd`; read by `web/src/render/layer3d/contract.ts`).
+What no 3D part covers stays 2D: its layer's image, as always.
+
+- **A part** is a glb model: either a file of the map's, or one that a
+  generator makes when the map loads. `generator:island` and
+  `generator:amoebas` lift the random maps' shapes into a solid
+  (`layer3d/generators.ts`, `pillow.ts`). The engine never sees the model.
+  It keeps the 2D ground for collisions and for every peer.
+- **The slice invariant**: a part that crosses the play plane gives a 2D
+  mask there (the engine's shapes, or an image). Its model's slice at z = 0
+  must be exactly that mask, pixel for pixel (`slice.ts`, tested). A part
+  wholly in front of the plane or behind it needs no mask. Each part sorts
+  itself by its z range (`sideOf`):
+  - **behind** and **plane**: drawn with the ground, before the depth is
+    cleared. They never hide the play plane's objects.
+  - **front**: depth-tested against the objects, so it can occlude them
+    (for example, the reeds of Amoebas 3D).
+- **Generated solids**:
+  - The border is a marching-squares contour, smoothed within the ±0.5 px
+    pixel corridor.
+  - It is triangulated with rings on a quarter-circle profile, up to
+    `depth` px thick, and cut flat where the image ends.
+  - The look is drawn by one material plugin (`material.ts`,
+    `material.glsl`, spelled to GLSL and WGSL):
+    - a procedural pattern, `dots` or `pebbles`, seeded by the map's draw;
+    - toon light bands and a dark rim;
+    - the 2D border colour as a band.
+  - Normals come from a 16-bit profile field texture, so they stay smooth
+    whatever the mesh.
+- **Craters are shader-only**. `GROUND_DIG` records go into a distance field
+  texture (`digs.ts`). The material discards inside a crater and draws its
+  rim wall as the 2D border is drawn. The mesh is never rebuilt.
+- **Load cost**:
+  - Making a solid is about 1 s for a big map. It runs in a worker
+    (`layer3d/worker.ts`), which receives the shapes and returns the glb and
+    the field as transferred buffers.
+  - The main thread only loads the glb (with the lazily imported glTF
+    loader) and uploads two textures.
+  - Until the parts are ready, the ground is drawn flat.
+- **Availability**: a renderer reports `supports3dLayers`
+  (`layer3d/caps.ts`). Maps that need it (`needs3d` in the catalog) are
+  offered greyed out elsewhere, with the reason, and are played flat there.
+
 ## World art: SVG and meshes
 
 The images the world draws (characters, map layers, weapons, objects, water)

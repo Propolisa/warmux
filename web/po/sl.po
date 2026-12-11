@@ -447,3 +447,9 @@ msgstr "ni pripravljen"
 
 msgid "ready"
 msgstr "pripravljen"
+
+msgid "This map is drawn in 3D: it needs Remastered graphics, a quality above Low and WebGL 2."
+msgstr "Ta zemljevid je v 3D: potrebuje prenovljeno grafiko, kakovost nad Nizko in WebGL 2."
+
+msgid "This device cannot draw this map in 3D: it is played flat here."
+msgstr "Ta naprava ne zmore izrisati zemljevida v 3D: tu se igra ploščat."
