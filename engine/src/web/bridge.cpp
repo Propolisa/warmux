@@ -122,29 +122,26 @@ static std::string List(const std::vector<std::string>& items)
 
 // The canvas shows the frame pixel for pixel: its backing store is its size
 // in device pixels (Module.canvasPixels, from devicePixelContentBoxSize), and
-// the frame is that divided by a whole zoom, so the GPU scales every frame
-// pixel to exactly zoom × zoom device pixels (nearest, no smoothing) and the
-// world keeps its apparent size. The zoom brings the frame's short side
-// nearest the "Resolution" option (0: 480 or 600 from the screen and CPU);
-// the cost follows the frame, not the screen or its devicePixelRatio.
-static int frame_height = 0; // 0: from the canvas and core count
-
+// the frame is that divided by a whole zoom, so every frame pixel covers
+// exactly zoom × zoom device pixels and the world keeps its apparent size.
+// The zoom brings the frame's short side nearest 480 lines on small screens
+// (under 500 CSS pixels), else 600; the cost follows the frame, not the
+// screen or its devicePixelRatio. The page's "Quality" (web/src/render/quality.ts)
+// picks what draws it.
 EM_JS(void, canvas_pixels, (int* size), {
   const c = Module.canvas, p = Module.canvasPixels, r = devicePixelRatio || 1;
   HEAP32[size >> 2] = Math.max(1, p ? p[0] : Math.round(c.clientWidth * r));
   HEAP32[(size >> 2) + 1] = Math.max(1, p ? p[1] : Math.round(c.clientHeight * r));
 });
-EM_JS(int, auto_frame_height, (), {
-  const h = Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight);
-  return (navigator.hardwareConcurrency || 4) <= 4 || h < 500 ? 480 : 600;
+EM_JS(int, frame_height, (), {
+  return Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight) < 500 ? 480 : 600;
 });
 
 static void FitVideoToCanvas()
 {
   int device[2];
   canvas_pixels(device);
-  int target = frame_height ? frame_height : auto_frame_height();
-  int zoom = std::max(1, int(std::min(device[0], device[1]) / double(target) + 0.5));
+  int zoom = std::max(1, int(std::min(device[0], device[1]) / double(frame_height()) + 0.5));
   int w = (device[0] / zoom) & ~1, h = device[1] / zoom; // the remainder (a few device pixels) is a black margin
   Video* video = AppWarmux::GetInstance()->video;
   if (video->window.GetWidth() != w || video->window.GetHeight() != h)
@@ -741,8 +738,7 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 
 // The Options menu (options_menu.cpp SaveOptions); every key is optional.
 // {music, effects: 0-100, musicOn, effectsOn, frequency: Hz, warnNewPlayer,
-//  wind: 0-100, multisky, energy, names, quality: low|medium|high, maxFps,
-//  resolution: internal height, of the short side (0 = auto), lefthanded, scrollOnBorder, scrollBorderSize,
+//  wind: 0-100, multisky, energy, names, maxFps, lefthanded, scrollOnBorder, scrollBorderSize,
 //  language: a code of engine/po, whose locale pack (and font) the UI mounted}
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
@@ -774,13 +770,8 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
   cfg->SetDisplayMultiLayerSky(Bool(json, "multisky", cfg->GetDisplayMultiLayerSky()));
   cfg->SetDisplayEnergyCharacter(Bool(json, "energy", cfg->GetDisplayEnergyCharacter()));
   cfg->SetDisplayNameCharacter(Bool(json, "names", cfg->GetDisplayNameCharacter()));
-  std::string quality = Str(json, "quality");
-  if (!quality.empty())
-    cfg->SetQuality(quality == "low" ? QUALITY_16BPP : quality == "medium" ? QUALITY_MIX : QUALITY_32BPP);
   Video* video = AppWarmux::GetInstance()->video;
   video->SetMaxFps(json_num(json, "maxFps", video->GetMaxFps()));
-  frame_height = json_num(json, "resolution", frame_height); // "Resolution": the internal one on the web
-  if (GameIsRunning()) FitVideoToCanvas();
 
   cfg->SetLeftHandedMouse(Bool(json, "lefthanded", cfg->GetLeftHandedMouse()));
   cfg->SetScrollOnBorder(Bool(json, "scrollOnBorder", cfg->GetScrollOnBorder()));

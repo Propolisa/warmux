@@ -216,6 +216,9 @@ msgstr "Rozejrzyj się"
 msgid "Look around, center the camera"
 msgstr "Rozejrzyj się, wyśrodkuj kamerę"
 
+msgid "Low"
+msgstr "Niska"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menu: krzyżak lub lewa gałka, by się poruszać, A, by wybrać, B, by wrócić, LB i RB, by zmienić kartę"
 
@@ -318,6 +321,12 @@ msgstr "Wolne połączenie, ponawianie..."
 msgid "Slower"
 msgstr "Wolniej"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Programowo, w rozdzielczości samej gry, powiększone: najlżejsze."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Programowo, ostre piksele na całym ekranie."
+
 msgid "Starting engine"
 msgstr "Uruchamianie silnika"
 
@@ -336,6 +345,9 @@ msgstr "Dotknięcie"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Drużyna: %s (zmień)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Najlepszy poziom, który to urządzenie utrzymuje płynnie, mierzony podczas gry."
 
 msgid "The connection to the host was lost."
 msgstr "Utracono połączenie z hostem."
@@ -360,6 +372,9 @@ msgstr "Samouczek pojawi się w grze"
 
 msgid "The weapon's timer or angle"
 msgstr "Zapalnik lub kąt broni"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Świat rysowany przez GPU: ostry w każdym rozmiarze."
 
 msgid "They are voting on you!"
 msgstr "Głosują nad tobą!"

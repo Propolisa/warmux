@@ -216,6 +216,9 @@ msgstr "四處看看"
 msgid "Look around, center the camera"
 msgstr "四處看看，鏡頭置中"
 
+msgid "Low"
+msgstr "低"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "選單：十字鍵或左搖桿移動，A 確認，B 返回，LB 和 RB 切換分頁"
 
@@ -318,6 +321,12 @@ msgstr "連線緩慢，正在重試..."
 msgid "Slower"
 msgstr "減慢"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "軟體繪製，遊戲自身解析度放大顯示：最輕量。"
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "軟體繪製，全螢幕清晰像素。"
+
 msgid "Starting engine"
 msgstr "正在啟動引擎"
 
@@ -336,6 +345,9 @@ msgstr "點一下"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "隊伍：%s（變更）"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "本裝置能保持流暢的最高等級，於遊戲中測得。"
 
 msgid "The connection to the host was lost."
 msgstr "與主機的連線已中斷。"
@@ -360,6 +372,9 @@ msgstr "教學將在遊戲中顯示"
 
 msgid "The weapon's timer or angle"
 msgstr "武器的定時或角度"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "由 GPU 繪製世界：任何尺寸都清晰。"
 
 msgid "They are voting on you!"
 msgstr "大家正在對你投票!"

@@ -216,6 +216,9 @@ msgstr "Κοιτάξτε γύρω"
 msgid "Look around, center the camera"
 msgstr "Κοιτάξτε γύρω, κεντράρισμα κάμερας"
 
+msgid "Low"
+msgstr "Χαμηλή"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Μενού: σταυρός ή αριστερός μοχλός για κίνηση, A για επιλογή, B για επιστροφή, LB και RB για αλλαγή καρτέλας"
 
@@ -318,6 +321,12 @@ msgstr "Αργή σύνδεση, νέα προσπάθεια..."
 msgid "Slower"
 msgstr "Πιο αργά"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Λογισμικό, στην ανάλυση του ίδιου του παιχνιδιού, μεγεθυμένο: το ελαφρύτερο."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Λογισμικό, καθαρά εικονοστοιχεία σε όλη την οθόνη."
+
 msgid "Starting engine"
 msgstr "Εκκίνηση της μηχανής"
 
@@ -336,6 +345,9 @@ msgstr "Πάτημα"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Ομάδα: %s (αλλαγή)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Το καλύτερο επίπεδο που αυτή η συσκευή κρατά ομαλό, μετρημένο ενώ παίζετε."
 
 msgid "The connection to the host was lost."
 msgstr "Η σύνδεση με τον οικοδεσπότη χάθηκε."
@@ -360,6 +372,9 @@ msgstr "Ο οδηγός θα εμφανιστεί στο παιχνίδι"
 
 msgid "The weapon's timer or angle"
 msgstr "Το χρονόμετρο ή η γωνία του όπλου"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Ο κόσμος σχεδιασμένος από την GPU: καθαρός σε κάθε μέγεθος."
 
 msgid "They are voting on you!"
 msgstr "Ψηφίζουν για εσένα!"

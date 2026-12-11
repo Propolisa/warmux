@@ -216,6 +216,9 @@ msgstr "Mires a-dro"
 msgid "Look around, center the camera"
 msgstr "Mires a-dro, kresenni an kamera"
 
+msgid "Low"
+msgstr "Isel"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Rolyow: D-pad po lorgh kledh rag gwaya, A rag dewis, B rag mos war-dhelergh, LB ha RB rag chanjya tab"
 
@@ -318,6 +321,12 @@ msgstr "Kevren lent, ow assaya arta..."
 msgid "Slower"
 msgstr "Lentta"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Medhelweyth, yn displetyans an gwari y honan, brashes: an skavna."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Medhelweyth, piksels lymm war an skrin oll."
+
 msgid "Starting engine"
 msgstr "Ow talleth an jynn"
 
@@ -336,6 +345,9 @@ msgstr "Tap"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Para: %s (chanjya)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "An nivel gwella a sens an devis-ma heb lettya, musurys ha why ow kwari."
 
 msgid "The connection to the host was lost."
 msgstr "Kellys veu an gevren gans an ost."
@@ -360,6 +372,9 @@ msgstr "An tour a vydh diskwedhys y'n gwari"
 
 msgid "The weapon's timer or angle"
 msgstr "Euryer po kornel an arv"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "An bys tennys gans an GPU: lymm yn pub braster."
 
 msgid "They are voting on you!"
 msgstr "Ymons i ow pysi warnas!"

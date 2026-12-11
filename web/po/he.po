@@ -216,6 +216,9 @@ msgstr "הסתכל מסביב"
 msgid "Look around, center the camera"
 msgstr "הסתכל מסביב, מרכז את המצלמה"
 
+msgid "Low"
+msgstr "נמוכה"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "תפריטים: מקשי החיצים או הסטיק השמאלי לתנועה, A לבחירה, B לחזרה, LB ו־RB להחלפת לשונית"
 
@@ -318,6 +321,12 @@ msgstr "חיבור איטי, מנסה שוב..."
 msgid "Slower"
 msgstr "לאט יותר"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "תוכנה, ברזולוציה של המשחק עצמו, מוגדלת: הקלה ביותר."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "תוכנה, פיקסלים חדים על כל המסך."
+
 msgid "Starting engine"
 msgstr "מפעיל את המנוע"
 
@@ -336,6 +345,9 @@ msgstr "הקשה"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "צוות: %s (שנה)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "הרמה הטובה ביותר שהמכשיר הזה שומר חלקה, נמדדת בזמן המשחק."
 
 msgid "The connection to the host was lost."
 msgstr "החיבור למארח אבד."
@@ -360,6 +372,9 @@ msgstr "ההדרכה תוצג במשחק"
 
 msgid "The weapon's timer or angle"
 msgstr "הטיימר או הזווית של כלי הנשק"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "העולם מצויר על ידי ה-GPU: חד בכל גודל."
 
 msgid "They are voting on you!"
 msgstr "מצביעים עליך!"

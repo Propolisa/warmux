@@ -216,6 +216,9 @@ msgstr "Paskaties apkārt"
 msgid "Look around, center the camera"
 msgstr "Paskaties apkārt, centrē kameru"
 
+msgid "Low"
+msgstr "Zema"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Izvēlnes: krustiņš vai kreisā svira pārvietojas, A izvēlas, B atgriežas, LB un RB maina cilni"
 
@@ -318,6 +321,12 @@ msgstr "Lēns savienojums, mēģina vēlreiz..."
 msgid "Slower"
 msgstr "Lēnāk"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Programmatiski, spēles pašas izšķirtspējā, palielināts: vieglākais."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Programmatiski, asi pikseļi visā ekrānā."
+
 msgid "Starting engine"
 msgstr "Palaiž dzinēju"
 
@@ -336,6 +345,9 @@ msgstr "Pieskāriens"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Komanda: %s (mainīt)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Labākais līmenis, ko šī ierīce notur plūstošu, mērīts spēles laikā."
 
 msgid "The connection to the host was lost."
 msgstr "Savienojums ar saimnieku pazuda."
@@ -360,6 +372,9 @@ msgstr "Ceļvedis parādīsies spēlē"
 
 msgid "The weapon's timer or angle"
 msgstr "Ieroča taimeris vai leņķis"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Pasaule, ko zīmē GPU: asa jebkurā izmērā."
 
 msgid "They are voting on you!"
 msgstr "Par tevi balso!"

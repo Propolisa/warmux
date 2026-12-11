@@ -216,6 +216,9 @@ msgstr "Осмотреться"
 msgid "Look around, center the camera"
 msgstr "Осмотреться, центрировать камеру"
 
+msgid "Low"
+msgstr "Низкое"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Меню: крестовина или левый стик — перемещение, A — выбор, B — назад, LB и RB — смена вкладок"
 
@@ -318,6 +321,12 @@ msgstr "Медленное соединение, повторная попытк
 msgid "Slower"
 msgstr "Медленнее"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Программно, в собственном разрешении игры, с увеличением: самый лёгкий."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Программно, чёткие пиксели на весь экран."
+
 msgid "Starting engine"
 msgstr "Запуск движка"
 
@@ -336,6 +345,9 @@ msgstr "Касание"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Команда: %s (сменить)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Лучший уровень, который это устройство держит плавно, измеряется во время игры."
 
 msgid "The connection to the host was lost."
 msgstr "Соединение с хостом потеряно."
@@ -360,6 +372,9 @@ msgstr "Обучение будет показано в игре"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймер или угол оружия"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Мир рисует видеокарта: чёткий при любом размере."
 
 msgid "They are voting on you!"
 msgstr "Голосуют за тебя!"

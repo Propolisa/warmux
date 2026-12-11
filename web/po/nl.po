@@ -216,6 +216,9 @@ msgstr "Rondkijken"
 msgid "Look around, center the camera"
 msgstr "Rondkijken, camera centreren"
 
+msgid "Low"
+msgstr "Laag"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menu's: D-pad of linker stick om te bewegen, A om te kiezen, B om terug te gaan, LB en RB om van tabblad te wisselen"
 
@@ -318,6 +321,12 @@ msgstr "Trage verbinding, opnieuw proberen..."
 msgid "Slower"
 msgstr "Langzamer"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Software, op de eigen resolutie van het spel, opgeschaald: het lichtst."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Software, scherpe pixels op het hele scherm."
+
 msgid "Starting engine"
 msgstr "Engine starten"
 
@@ -336,6 +345,9 @@ msgstr "Tikken"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Team: %s (wijzigen)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Het beste niveau dat dit apparaat vloeiend houdt, gemeten tijdens het spelen."
 
 msgid "The connection to the host was lost."
 msgstr "De verbinding met de host is verbroken."
@@ -360,6 +372,9 @@ msgstr "De rondleiding verschijnt in het spel"
 
 msgid "The weapon's timer or angle"
 msgstr "De timer of hoek van het wapen"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "De wereld getekend door de GPU: scherp op elk formaat."
 
 msgid "They are voting on you!"
 msgstr "Er wordt over jou gestemd!"

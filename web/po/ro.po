@@ -216,6 +216,9 @@ msgstr "Privește în jur"
 msgid "Look around, center the camera"
 msgstr "Privește în jur, centrează camera"
 
+msgid "Low"
+msgstr "Scăzută"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Meniuri: cruce direcțională sau stickul stâng pentru mișcare, A pentru alegere, B pentru înapoi, LB și RB pentru a schimba fila"
 
@@ -318,6 +321,12 @@ msgstr "Conexiune lentă, se reîncearcă..."
 msgid "Slower"
 msgstr "Mai încet"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Software, la rezoluția proprie a jocului, mărit: cel mai ușor."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Software, pixeli clari pe tot ecranul."
+
 msgid "Starting engine"
 msgstr "Pornire motor"
 
@@ -336,6 +345,9 @@ msgstr "Atingere"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Echipa: %s (schimbă)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Cel mai bun nivel pe care acest dispozitiv îl menține fluid, măsurat în timpul jocului."
 
 msgid "The connection to the host was lost."
 msgstr "Conexiunea cu gazda s-a pierdut."
@@ -360,6 +372,9 @@ msgstr "Ghidul va apărea în joc"
 
 msgid "The weapon's timer or angle"
 msgstr "Temporizatorul sau unghiul armei"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Lumea desenată de GPU: clară la orice dimensiune."
 
 msgid "They are voting on you!"
 msgstr "Se votează despre tine!"

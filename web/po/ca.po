@@ -216,6 +216,9 @@ msgstr "Mira al voltant"
 msgid "Look around, center the camera"
 msgstr "Mira al voltant, centra la càmera"
 
+msgid "Low"
+msgstr "Baixa"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menús: creu o palanca esquerra per moure't, A per triar, B per tornar, LB i RB per canviar de pestanya"
 
@@ -318,6 +321,12 @@ msgstr "Connexió lenta, tornant-ho a provar..."
 msgid "Slower"
 msgstr "Més lent"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Programari, a la resolució pròpia del joc, ampliat: el més lleuger."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Programari, píxels nítids a tota la pantalla."
+
 msgid "Starting engine"
 msgstr "Engegant el motor"
 
@@ -336,6 +345,9 @@ msgstr "Toc"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Equip: %s (canvia)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "El millor nivell que aquest dispositiu manté fluid, mesurat mentre jugues."
 
 msgid "The connection to the host was lost."
 msgstr "S'ha perdut la connexió amb l'amfitrió."
@@ -360,6 +372,9 @@ msgstr "El tutorial es mostrarà durant el joc"
 
 msgid "The weapon's timer or angle"
 msgstr "El temporitzador o l'angle de l'arma"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "El món dibuixat per la GPU: nítid a qualsevol mida."
 
 msgid "They are voting on you!"
 msgstr "Estan votant sobre tu!"

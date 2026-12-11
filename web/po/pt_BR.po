@@ -216,6 +216,9 @@ msgstr "Olhar em volta"
 msgid "Look around, center the camera"
 msgstr "Olhar em volta, centralizar a câmera"
 
+msgid "Low"
+msgstr "Baixa"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menus: direcional ou analógico esquerdo para mover, A para escolher, B para voltar, LB e RB para trocar de aba"
 
@@ -318,6 +321,12 @@ msgstr "Conexão lenta, tentando de novo..."
 msgid "Slower"
 msgstr "Mais devagar"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Software, na resolução própria do jogo, ampliado: o mais leve."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Software, pixels nítidos na tela inteira."
+
 msgid "Starting engine"
 msgstr "Iniciando o motor"
 
@@ -336,6 +345,9 @@ msgstr "Toque"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Equipe: %s (mudar)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "O melhor nível que este dispositivo mantém fluido, medido enquanto você joga."
 
 msgid "The connection to the host was lost."
 msgstr "A conexão com o anfitrião foi perdida."
@@ -360,6 +372,9 @@ msgstr "O tutorial vai aparecer no jogo"
 
 msgid "The weapon's timer or angle"
 msgstr "O tempo ou o ângulo da arma"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "O mundo desenhado pela GPU: nítido em qualquer tamanho."
 
 msgid "They are voting on you!"
 msgstr "Estão votando sobre você!"

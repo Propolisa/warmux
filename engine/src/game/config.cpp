@@ -478,11 +478,13 @@ void Config::LoadXml(const xmlNode *xml)
     XmlReader::ReadUint(elem, "height", video_height);
     XmlReader::ReadBool(elem, "full_screen", video_fullscreen);
 
+#ifndef __EMSCRIPTEN__ // the web always draws 32-bit: its GPU world renderer (web/scene.cpp) reads the surfaces
     uint qual;
     if (XmlReader::ReadUint(elem, "quality", qual)) {
 	    if (qual>QUALITY_MAX-1) qual=QUALITY_MAX-1;
 	    quality = (Quality)qual;
     }
+#endif
   }
 
   //=== Sound ===

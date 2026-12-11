@@ -216,6 +216,9 @@ msgstr "نگاه به اطراف"
 msgid "Look around, center the camera"
 msgstr "نگاه به اطراف، دوربین در مرکز"
 
+msgid "Low"
+msgstr "پایین"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "منوها: دکمه‌های جهت یا اهرم چپ برای حرکت، A برای انتخاب، B برای بازگشت، LB و RB برای تغییر زبانه"
 
@@ -318,6 +321,12 @@ msgstr "اتصال کند است، تلاش دوباره..."
 msgid "Slower"
 msgstr "کندتر"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "نرم‌افزاری، با وضوح خود بازی، بزرگ‌شده: سبک‌ترین."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "نرم‌افزاری، پیکسل‌های واضح در کل صفحه."
+
 msgid "Starting engine"
 msgstr "در حال راه‌اندازی موتور"
 
@@ -336,6 +345,9 @@ msgstr "لمس"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "تیم: %s (تغییر)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "بهترین سطحی که این دستگاه روان نگه می‌دارد، اندازه‌گیری‌شده هنگام بازی."
 
 msgid "The connection to the host was lost."
 msgstr "ارتباط با میزبان قطع شد."
@@ -360,6 +372,9 @@ msgstr "راهنمای گام‌به‌گام در بازی نمایش داده 
 
 msgid "The weapon's timer or angle"
 msgstr "زمان‌سنج یا زاویه‌ی اسلحه"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "جهان کشیده‌شده با GPU: واضح در هر اندازه."
 
 msgid "They are voting on you!"
 msgstr "دارند درباره‌ی تو رأی می‌دهند!"

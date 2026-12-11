@@ -51,6 +51,7 @@ when used):
 | `index.ts`    | `attachWorldRenderer(Module)`: its canvas over the engine's (which keeps the input), `onScene` |
 | `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles, quads batched per texture in the engine's order |
 | `atlas.ts`    | the shelf packer                                                       |
+| `quality.ts`  | the "Quality" option's levels and Auto's policy                        |
 | `backend.ts`  | what a GPU backend provides: textures, instanced quad batches          |
 | `webgl.ts`    | the WebGL2 backend and its shader                                      |
 
@@ -77,6 +78,19 @@ draws). Its fps here are bound by SwiftShader, which rasterizes on the same
 CPU (MSAA costs it most; off by default, as textured quads gain nothing
 from it): a pessimistic proxy, not a phone's GPU. Babylon's
 `ThinEngine` plus the renderer: 54 KB gzipped (206 KB minified).
+
+**Quality** (`quality.ts`; the Options' "Quality": Auto, Low, Medium, High,
+each told in one line). Low: software, the canvas at the frame's size, scaled
+up by the browser; Medium: software at device pixels; High: the GPU world
+renderer. A level the player picks is kept as it is: no measuring, no
+fallback. Auto runs the highest level this device was not measured to fail
+(High where WebGL2 exists), judges each `JUDGE_MS` (10 s) of gameplay against
+`TARGET_FPS` (60) or the display's refresh rate if lower (a window fails when
+more than one frame in ten lasts over 1.5 frame budgets), and on failure
+steps down one level, without a hitch, for good. The only state is the
+lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
+refresh rate and engine version: no device tables or CPU guesses. The smoke
+test reports the level Auto settles on under 1×/4×/6× CPU throttling.
 
 ## World art: SVG and meshes
 
@@ -280,11 +294,11 @@ Its end, its stop button or Quit lead back to the replays.
 device pixels (ResizeObserver `devicePixelContentBoxSize`, else CSS size ×
 `devicePixelRatio`), so the browser never scales it. The engine renders a
 frame of that size divided by a whole zoom (the frame's short side nearest
-the Resolution option, 480 or 600 by default) and SDL scales it up by that
+480 lines under 500 CSS pixels, else 600) and SDL scales it up by that
 integer, nearest-neighbour: crisp pixels, the world at its usual apparent
-size, the CPU cost of the frame. If frames come under 40 a second at full
-size (a slow GPU), `bridge.ts` falls back once to a canvas of the frame's
-size, scaled by the browser (`image-rendering: pixelated`).
+size, the CPU cost of the frame. The "Quality" option's Low level gives the
+canvas the frame's own size instead, scaled by the browser
+(`image-rendering: pixelated`).
 
 **Touch controls** (`web/src/touch`) replace the engine's touch control
 bar on the web: HTML buttons press the engine's actions by name
@@ -316,11 +330,9 @@ clicks its `data-pad-back` (else sends it Escape). LB/RB cycle weapons in
 game (`wx_command` `cycle-weapon`). The touch controls keep clear of the HUD
 through `hud.rect` (one computed, `lift`), in CSS pixels.
 
-**Settings.** "Resolution" is the engine's internal (software) resolution
-on the web (the canvas aspect ratio at a chosen height, of the short side
-so portrait screens get portrait frames; "Auto" picks 480 or
-600 from the screen and CPU); "Quality" keeps its original meaning
-(`Config::SetQuality`, surface depth). "Fullscreen?" drives the browser's
+**Settings.** "Quality" is the page's (`web/src/render/quality.ts`, below
+the world renderer); the engine always draws 32-bit surfaces on the web.
+"Fullscreen?" drives the browser's
 Fullscreen API. "Maximum FPS" is the engine's frame cap, as natively.
 
 **Language.** Both the engine and the menus are translated from the same

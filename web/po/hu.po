@@ -216,6 +216,9 @@ msgstr "Körülnézés"
 msgid "Look around, center the camera"
 msgstr "Körülnézés, kamera középre"
 
+msgid "Low"
+msgstr "Alacsony"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menük: iránygomb vagy bal kar a mozgáshoz, A a választáshoz, B a visszalépéshez, LB és RB a fülváltáshoz"
 
@@ -318,6 +321,12 @@ msgstr "Lassú kapcsolat, újrapróbálás..."
 msgid "Slower"
 msgstr "Lassabban"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Szoftveres, a játék saját felbontásában, felnagyítva: a legkönnyebb."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Szoftveres, éles képpontok az egész képernyőn."
+
 msgid "Starting engine"
 msgstr "A motor indítása"
 
@@ -336,6 +345,9 @@ msgstr "Koppintás"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Csapat: %s (váltás)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "A legjobb szint, amelyet ez az eszköz folyamatosan tart, játék közben mérve."
 
 msgid "The connection to the host was lost."
 msgstr "Megszakadt a kapcsolat a házigazdával."
@@ -360,6 +372,9 @@ msgstr "A bemutató játék közben jelenik meg"
 
 msgid "The weapon's timer or angle"
 msgstr "A fegyver időzítője vagy szöge"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "A világot a GPU rajzolja: éles bármekkora méretben."
 
 msgid "They are voting on you!"
 msgstr "Rólad szavaznak!"

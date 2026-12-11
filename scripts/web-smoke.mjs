@@ -4,7 +4,8 @@
 // a local game through the bridge, plays a few seconds and measures the frame
 // rate, also on a throttled CPU (low-end phone): with the world drawn on the
 // GPU (web/src/render, bundled here when the web workspace's dependencies are
-// installed), then in software.
+// installed), then in software, and the level the "Quality" option's Auto
+// would settle on at each rate (web/src/render/quality.ts).
 //   node scripts/web-smoke.mjs [outdir]   screenshots (+ video with VIDEO=1)
 import { createServer } from 'node:http'
 import fs from 'node:fs'
@@ -27,8 +28,10 @@ const server = createServer((req, res) => {
 let render = ''
 try {
   const require = createRequire(`${root}/web/package.json`)
-  await require('esbuild').build({ entryPoints: [`${root}/web/src/render/index.ts`], bundle: true, format: 'esm', minify: true,
-    outfile: `${root}/engine/build-web/render.js`, logLevel: 'error' })
+  const build = (entry, out) => require('esbuild').build({ entryPoints: [`${root}/web/src/render/${entry}`], bundle: true, format: 'esm',
+    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error' })
+  await build('index.ts', 'render.js')
+  await build('quality.ts', 'quality.mjs') // Auto's judgement, run here on the frame times measured
   render = '?render=/engine/build-web/render.js'
 } catch (e) { console.log(`no GPU renderer (${e.code ?? e.message}): software only`) }
 const url = `http://localhost:${server.address().port}/scripts/web-harness.html${render}`
@@ -44,11 +47,13 @@ page.on('pageerror', (e) => errors.push(e.message))
 page.on('console', (m) => (m.type() === 'error' || process.env.VERBOSE) && console.log(`[page:${m.type()}]`, m.text()))
 const event = (type, timeout = 60_000) =>
   page.waitForFunction((t) => window.events?.some((e) => e.type === t), type, { timeout, polling: 100 })
-// Frames presented by the engine per second (counted at its yield point).
+// Frames presented by the engine per second (counted at its yield point),
+// and the game frames' durations.
 const fps = async (ms) => {
-  const n = await page.evaluate(() => Module.frames)
+  const n = await page.evaluate(() => { window.frameTimes = []; return Module.frames })
   await page.waitForTimeout(ms)
-  return Math.round(((await page.evaluate(() => Module.frames)) - n) * 1000 / ms)
+  const [frames, times] = await page.evaluate(() => [Module.frames, window.frameTimes])
+  return [Math.round((frames - n) * 1000 / ms), times.slice(1).map((t, i) => t - times[i])]
 }
 
 let t = Date.now()
@@ -106,21 +111,34 @@ for (const key of ['ArrowRight', 'ArrowRight', 'Enter', 'ArrowLeft']) {
 // Frames per second at 1×, 4× and 6× CPU throttling, prefixed: on the GPU, then in software.
 const result = {}
 const cdp = await context.newCDPSession(page)
-const rates = async (prefix) => {
-  for (const rate of [1, 4, 6]) {
+const RATES = [1, 4, 6]
+const durations = {} // per level, per rate
+const rates = async (prefix, level) => {
+  for (const rate of RATES) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate })
-    result[`${prefix}fps${rate > 1 ? `_cpu_x${rate}` : ''}`] = await fps(3000)
+    let ms
+    ;[result[`${prefix}fps${rate > 1 ? `_cpu_x${rate}` : ''}`], ms] = await fps(3000)
+    ;(durations[level] ??= []).push(ms)
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 }
 if (render) {
   result.gpu = await page.evaluate(() => Module.sceneStats) // quads and draw calls of a frame
-  await rates('gpu_')
+  await rates('gpu_', 'high')
   await page.screenshot({ path: `${out}/game-gpu.png` })
   await page.evaluate(() => window.detachRenderer())
   await page.waitForTimeout(500)
 }
-await rates('')
+await rates('', 'medium')
+// The level Auto settles on at each rate (render/quality.ts): the highest one
+// whose frames pass its judgement (over 3 s here, JUDGE_MS in a game), else Low.
+if (render) {
+  const { LEVELS, TARGET_FPS, fails } = await import(`${root}/engine/build-web/quality.mjs`)
+  RATES.forEach((rate, i) => {
+    const level = LEVELS.toReversed().find((l) => durations[l] && !fails(durations[l][i], 1000 / TARGET_FPS)) ?? 'low'
+    result[`auto${rate > 1 ? `_cpu_x${rate}` : ''}`] = level
+  })
+}
 await page.screenshot({ path: `${out}/game-later.png` })
 
 // Keys typed into a page's text field are the field's (SDL would prevent their

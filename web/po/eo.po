@@ -216,6 +216,9 @@ msgstr "Ĉirkaŭrigardi"
 msgid "Look around, center the camera"
 msgstr "Ĉirkaŭrigardi, centrigi la kameraon"
 
+msgid "Low"
+msgstr "Malalta"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menuoj: direktobutonoj aŭ maldekstra stirstango por movi, A por elekti, B por reiri, LB kaj RB por ŝanĝi langeton"
 
@@ -318,6 +321,12 @@ msgstr "Malrapida konekto, reprovante..."
 msgid "Slower"
 msgstr "Pli malrapide"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Programare, laŭ la propra distingivo de la ludo, pligrandigite: la plej malpeza."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Programare, akraj rastrumeroj sur la tuta ekrano."
+
 msgid "Starting engine"
 msgstr "Startigante la motoron"
 
@@ -336,6 +345,9 @@ msgstr "Tuŝeto"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Teamo: %s (ŝanĝi)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "La plej bona nivelo, kiun ĉi tiu aparato tenas glata, mezurita dum ludado."
 
 msgid "The connection to the host was lost."
 msgstr "La konekto al la gastiganto perdiĝis."
@@ -360,6 +372,9 @@ msgstr "La gvidilo aperos dum la ludo"
 
 msgid "The weapon's timer or angle"
 msgstr "La tempigilo aŭ angulo de la armilo"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "La mondo desegnita de la GPU: akra je ĉiu grando."
 
 msgid "They are voting on you!"
 msgstr "Oni voĉdonas pri vi!"

@@ -216,6 +216,9 @@ msgstr "Etrafa bak"
 msgid "Look around, center the camera"
 msgstr "Etrafa bak, kamerayı ortala"
 
+msgid "Low"
+msgstr "Düşük"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menüler: hareket için yön tuşları veya sol çubuk, seçmek için A, geri dönmek için B, sekme değiştirmek için LB ve RB"
 
@@ -318,6 +321,12 @@ msgstr "Bağlantı yavaş, yeniden deneniyor..."
 msgid "Slower"
 msgstr "Daha yavaş"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Yazılımla, oyunun kendi çözünürlüğünde, büyütülerek: en hafifi."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Yazılımla, tüm ekranda keskin pikseller."
+
 msgid "Starting engine"
 msgstr "Motor başlatılıyor"
 
@@ -336,6 +345,9 @@ msgstr "Dokunma"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Takım: %s (değiştir)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Bu cihazın akıcı tuttuğu en iyi seviye, oynarken ölçülür."
 
 msgid "The connection to the host was lost."
 msgstr "Sunucuyla bağlantı koptu."
@@ -360,6 +372,9 @@ msgstr "Rehber oyunda gösterilecek"
 
 msgid "The weapon's timer or angle"
 msgstr "Silahın zamanlayıcısı ya da açısı"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Dünyayı GPU çizer: her boyutta keskin."
 
 msgid "They are voting on you!"
 msgstr "Senin hakkında oylama yapılıyor!"

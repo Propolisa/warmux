@@ -216,6 +216,9 @@ msgstr "Rozhlédnout se"
 msgid "Look around, center the camera"
 msgstr "Rozhlédnout se, vystředit kameru"
 
+msgid "Low"
+msgstr "Nízká"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Nabídky: křížový ovladač nebo levá páčka pro pohyb, A pro výběr, B zpět, LB a RB přepínají karty"
 
@@ -318,6 +321,12 @@ msgstr "Pomalé připojení, zkouším znovu..."
 msgid "Slower"
 msgstr "Pomaleji"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Softwarově, ve vlastním rozlišení hry, zvětšeno: nejlehčí."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Softwarově, ostré pixely na celé obrazovce."
+
 msgid "Starting engine"
 msgstr "Spouštění enginu"
 
@@ -336,6 +345,9 @@ msgstr "Klepnutí"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Tým: %s (změnit)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Nejvyšší úroveň, kterou toto zařízení udrží plynulou, změřená při hraní."
 
 msgid "The connection to the host was lost."
 msgstr "Spojení s hostitelem bylo ztraceno."
@@ -360,6 +372,9 @@ msgstr "Průvodce se zobrazí ve hře"
 
 msgid "The weapon's timer or angle"
 msgstr "Časovač nebo úhel zbraně"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Svět vykreslený grafickou kartou: ostrý v jakékoli velikosti."
 
 msgid "They are voting on you!"
 msgstr "Hlasuje se o tobě!"

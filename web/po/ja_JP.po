@@ -216,6 +216,9 @@ msgstr "見回す"
 msgid "Look around, center the camera"
 msgstr "見回す、カメラを中央に"
 
+msgid "Low"
+msgstr "低"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "メニュー：十字キーか左スティックで移動、Aで決定、Bで戻る、LBとRBでタブ切り替え"
 
@@ -318,6 +321,12 @@ msgstr "接続が遅いため再試行中..."
 msgid "Slower"
 msgstr "遅く"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "ソフトウェア描画、ゲーム本来の解像度を拡大：最も軽い。"
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "ソフトウェア描画、画面全体でくっきりしたピクセル。"
+
 msgid "Starting engine"
 msgstr "エンジンを起動中"
 
@@ -336,6 +345,9 @@ msgstr "タップ"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "チーム：%s (変更)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "この端末で滑らかに保てる最高のレベル（プレイ中に測定）。"
 
 msgid "The connection to the host was lost."
 msgstr "ホストとの接続が切れました。"
@@ -360,6 +372,9 @@ msgstr "チュートリアルはゲーム中に表示されます"
 
 msgid "The weapon's timer or angle"
 msgstr "武器のタイマーまたは角度"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "GPU で描く世界：どの大きさでもくっきり。"
 
 msgid "They are voting on you!"
 msgstr "あなたについて投票中!"

@@ -216,6 +216,9 @@ msgstr "Se dig omkring"
 msgid "Look around, center the camera"
 msgstr "Se dig omkring, centrér kameraet"
 
+msgid "Low"
+msgstr "Lav"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menuer: retningsknapper eller venstre pind for at flytte, A for at vælge, B for at gå tilbage, LB og RB for at skifte faneblad"
 
@@ -318,6 +321,12 @@ msgstr "Langsom forbindelse, prøver igen..."
 msgid "Slower"
 msgstr "Langsommere"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Software, i spillets egen opløsning, skaleret op: det letteste."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Software, skarpe pixels på hele skærmen."
+
 msgid "Starting engine"
 msgstr "Starter motoren"
 
@@ -336,6 +345,9 @@ msgstr "Tryk"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Hold: %s (skift)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Det bedste niveau, denne enhed holder flydende, målt mens du spiller."
 
 msgid "The connection to the host was lost."
 msgstr "Forbindelsen til værten blev afbrudt."
@@ -360,6 +372,9 @@ msgstr "Gennemgangen vises i spillet"
 
 msgid "The weapon's timer or angle"
 msgstr "Våbnets tidsindstilling eller vinkel"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Verden tegnet af GPU'en: skarp i enhver størrelse."
 
 msgid "They are voting on you!"
 msgstr "De stemmer om dig!"

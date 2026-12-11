@@ -6,6 +6,7 @@
 
 import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
 import { sink } from '../hud/frame'
+import { AUTO, LEVELS, quality, refreshRate, type Level, type Quality } from '../render/quality'
 import type { Jump, JumpAction } from '../touch/jumps'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
@@ -70,10 +71,10 @@ export type ReplayFile = { file: string } & (
   | { valid: true; version: string; playable: boolean; date: number; duration: number; comment: string; map: string; teams: string[] }
   | { valid: false; error: string })
 
-/** Options menu values (options_menu.cpp); `resolution` is the internal height (0: auto). */
+/** Options menu values (options_menu.cpp); `graphics`, the "Quality", is the page's (render/quality.ts). */
 export interface Config {
   music: number; effects: number; musicOn: boolean; effectsOn: boolean; frequency: number; warnNewPlayer: boolean
-  language: string; quality: 'low' | 'medium' | 'high'; resolution: number; maxFps: number
+  language: string; graphics: 'auto' | (typeof LEVELS)[number]; maxFps: number
   wind: number; multisky: boolean; energy: boolean; names: boolean
   lefthanded: boolean; scrollOnBorder: boolean; scrollBorderSize: number
 }
@@ -268,19 +269,20 @@ export async function prefetchMap(map: string) {
 // before the game that uses it, music once a game runs.
 async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Manifest): Promise<Engine> {
   const { packs } = manifest
-  // Full resolution by default; if frames come too slowly to keep up (the GPU
-  // filling a large canvas), the canvas falls back once to the frame's own
-  // size, scaled up by the browser (economy: the whole zoom it gave up).
-  const frames: number[] = []
-  let economy = 1, run = 0, frameSize = [0, 0], slow: (() => void) | null = null
+  // "Quality" (render/quality.ts): Low divides the canvas' backing store by
+  // the frame's whole zoom (economy; the browser scales it up), High draws the
+  // world on the GPU (render/index.ts, loaded when first used). Auto steps
+  // down on the frame times of gameplay.
+  let economy = 1, frameSize = [0, 0], last = 0
+  let policy: Quality | null = null
+  let gpu: Promise<() => void> | null = null
   const tick = (d: Float32Array) => {
     const now = performance.now()
-    if (now - (frames.at(-1) ?? 0) > 1000) { frames.length = 0; run = now } // a new game, or back from a menu
-    frames.push(now)
-    while (frames[0] < now - 3000) frames.shift()
     frameSize = [d[0], d[1]]
-    // Judged over 3 s, past the first 5 s of a run: fewer than 40 frames a second.
-    if (economy === 1 && now - run > 5000 && frames.length < 3 * 40) slow?.()
+    const next = policy?.frame(now - last)
+    last = now
+    if (next != null) apply(next)
+    else if (policy?.level === 0 && economy === 1) apply(0) // the frame's size is known now
   }
   let resolveReady!: () => void
   const ready = new Promise<void>((resolve) => (resolveReady = resolve))
@@ -353,13 +355,36 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     for (let c; (c = queue.shift()); ) call(...c)
   }
   const send = (name: string, arg: unknown) => { queue.push([name, arg]); if (queue.length === 1) drain() }
-  slow = () => {
-    const zoom = Math.floor(Math.min(canvas.width / frameSize[0], canvas.height / frameSize[1]))
-    if (zoom < 2) return
-    economy = zoom
-    console.info(`[warmux] ${Math.round(frames.length / 3)} fps at ${canvas.width}x${canvas.height}: the canvas falls back to the frame's size (1/${zoom})`)
-    fit()
-    send('wx_command', { type: 'resize' })
+  const top: Level = typeof WebGL2RenderingContext === 'undefined' ? 1 : 2
+  const apply = (level: Level) => {
+    const zoom = level === 0 ? Math.max(1, Math.floor(Math.min(device[0] / frameSize[0], device[1] / frameSize[1])) || 1) : 1
+    if (zoom !== economy) {
+      economy = zoom
+      fit()
+      send('wx_command', { type: 'resize' })
+    }
+    if (level === 2 && !gpu) {
+      const attached = (gpu = import('../render').then((r) => r.attachWorldRenderer(module) ?? Promise.reject(new Error('no WebGL2'))))
+      attached.catch((err) => {
+        console.warn('[warmux] no GPU renderer:', err)
+        if (gpu !== attached) return
+        gpu = null
+        if (policy) policy.level = 1
+        apply(1)
+      })
+    } else if (level !== 2 && gpu) {
+      gpu.then((detach) => detach(), () => {})
+      gpu = null
+    }
+  }
+  const refresh = refreshRate()
+  let setting: Config['graphics'] | null = null
+  const setQuality = async (s: Config['graphics']) => {
+    if (s === setting) return
+    setting = s
+    const conditions = `${screen.width}x${screen.height}@${devicePixelRatio} ${await refresh}Hz ${manifest.version}`
+    policy = quality(s === 'auto' ? AUTO : (LEVELS.indexOf(s) as Level), localStorage, conditions, await refresh, top)
+    apply(policy.level)
   }
   // Music: one pack per track, fetched when the engine is to play it.
   const fetchTrack = (file: string) => {
@@ -373,7 +398,9 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       // The language's catalog, and the CJK font the engine picks for ja/zh
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
       await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
-      send('wx_set_config', config)
+      const { graphics, ...engineConfig } = config
+      send('wx_set_config', engineConfig)
+      void setQuality(graphics) // once the display's refresh rate is known
     },
     async startGame(setup) {
       const map = setup.replay ? setup.map : await resolveMap(setup.map)

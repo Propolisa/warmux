@@ -216,6 +216,9 @@ msgstr "Vaata ringi"
 msgid "Look around, center the camera"
 msgstr "Vaata ringi, tsentreeri kaamera"
 
+msgid "Low"
+msgstr "Madal"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menüüd: ristnupp või vasak kang liigub, A valib, B läheb tagasi, LB ja RB vahetavad kaarti"
 
@@ -318,6 +321,12 @@ msgstr "Aeglane ühendus, proovin uuesti..."
 msgid "Slower"
 msgstr "Aeglasemalt"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Tarkvaraline, mängu enda eraldusvõimes, suurendatud: kõige kergem."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Tarkvaraline, teravad pikslid kogu ekraanil."
+
 msgid "Starting engine"
 msgstr "Mootori käivitamine"
 
@@ -336,6 +345,9 @@ msgstr "Puudutus"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Meeskond: %s (muuda)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Parim tase, mida see seade sujuvalt hoiab, mõõdetud mängu ajal."
 
 msgid "The connection to the host was lost."
 msgstr "Ühendus hostiga katkes."
@@ -360,6 +372,9 @@ msgstr "Juhend ilmub mängus"
 
 msgid "The weapon's timer or angle"
 msgstr "Relva taimer või nurk"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Maailm, mille joonistab GPU: terav igas suuruses."
 
 msgid "They are voting on you!"
 msgstr "Sinu üle hääletatakse!"

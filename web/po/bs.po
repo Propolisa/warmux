@@ -216,6 +216,9 @@ msgstr "Pogledaj okolo"
 msgid "Look around, center the camera"
 msgstr "Pogledaj okolo, centriraj kameru"
 
+msgid "Low"
+msgstr "Nisko"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Meniji: križna tipka ili lijeva palica za kretanje, A za izbor, B za nazad, LB i RB za promjenu kartice"
 
@@ -318,6 +321,12 @@ msgstr "Spora veza, ponovni pokušaj..."
 msgid "Slower"
 msgstr "Sporije"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Softverski, u vlastitoj rezoluciji igre, uvećano: najlakše."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Softverski, oštri pikseli na cijelom ekranu."
+
 msgid "Starting engine"
 msgstr "Pokretanje motora"
 
@@ -336,6 +345,9 @@ msgstr "Dodir"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Tim: %s (promijeni)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Najbolji nivo koji ovaj uređaj drži glatkim, izmjeren tokom igre."
 
 msgid "The connection to the host was lost."
 msgstr "Veza s domaćinom je izgubljena."
@@ -360,6 +372,9 @@ msgstr "Vodič će se prikazati u igri"
 
 msgid "The weapon's timer or angle"
 msgstr "Tajmer ili ugao oružja"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Svijet koji crta grafička kartica: oštar u svakoj veličini."
 
 msgid "They are voting on you!"
 msgstr "Glasaju o tebi!"

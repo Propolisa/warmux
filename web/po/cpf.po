@@ -216,6 +216,9 @@ msgstr "Guète alentour"
 msgid "Look around, center the camera"
 msgstr "Guète alentour, centre la caméra"
 
+msgid "Low"
+msgstr "Ba"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Menus : la croix ou le stick gauche pou bouger, A pou choisir, B pou retourner, LB ek RB pou changer d'onglet"
 
@@ -318,6 +321,12 @@ msgstr "Connexion i traîne, nou essaye encore..."
 msgid "Slower"
 msgstr "Moins vite"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Logisyel, dan rézolisyon jé-a menm, agrandi : lé pli lézé."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Logisyel, piksel byen net su tout lékran."
+
 msgid "Starting engine"
 msgstr "Le moteur i démarre"
 
@@ -336,6 +345,9 @@ msgstr "Tape"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Équipe : %s (changer)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Meilleur nivo ke lapareil-la i tienbo san ralanti, mezuré pandan ou ka jwé."
 
 msgid "The connection to the host was lost."
 msgstr "La connexion avec l'hôte la cassé."
@@ -360,6 +372,9 @@ msgstr "Le didacticiel sera montré dann le jeu"
 
 msgid "The weapon's timer or angle"
 msgstr "Minuterie ou angle de l'arme"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Lemond dessiné pa GPU-a : net a tout grandè."
 
 msgid "They are voting on you!"
 msgstr "Yo ka voté asou'w!"

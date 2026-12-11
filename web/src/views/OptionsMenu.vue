@@ -31,12 +31,14 @@ const teamsEditor = ref<InstanceType<typeof TeamsEditor>>()
 const close = () => (props.back ? props.back() : go('main'))
 function ok() { teamsEditor.value?.save(); Object.assign(settings, draft); close() }
 function cancel() { SOUND.forEach((k, i) => ((settings[k] as unknown) = initialSound[i])); close() }
-const qualities = computed(() => [{ value: 'low', label: t('Low memory') }, { value: 'medium', label: t('Medium') }, { value: 'high', label: t('High') }])
-// "Resolution" picks the engine's internal one; the width follows the
-// screen's aspect ratio as in FitVideoToCanvas (web/bridge.cpp).
-const aspect = Math.min(Math.max(innerWidth / innerHeight, 4 / 3), 21 / 9)
-const resolutions = computed(() => [{ value: '0', label: t('Auto') }, ...[360, 480, 600, 720, 1080].map((h) => ({ value: String(h), label: `${Math.round(h * aspect / 2) * 2}x${h}` }))])
-const resolution = computed({ get: () => String(draft.resolution), set: (v) => (draft.resolution = Number(v)) })
+// "Quality": Auto or a level (render/quality.ts), told in one line.
+const qualities = computed(() => [
+  { value: 'auto', label: t('Auto'), hint: t('The best level this device keeps smooth, measured while playing.') },
+  { value: 'low', label: t('Low'), hint: t('Software, at the game\'s own resolution, scaled up: the lightest.') },
+  { value: 'medium', label: t('Medium'), hint: t('Software, sharp pixels on the whole screen.') },
+  { value: 'high', label: t('High'), hint: t('The world drawn by the GPU: sharp at any size.') },
+])
+const qualityHint = computed(() => qualities.value.find((q) => q.value === draft.graphics)?.hint)
 const FREQUENCIES = [11025, 22050, 44100].map((hz) => ({ value: String(hz), label: `${Math.round(hz / 1000)} kHz` }))
 const frequency = computed({ get: () => String(draft.frequency), set: (v) => (draft.frequency = Number(v)) })
 // "Fullscreen?" drives the browser's Fullscreen API (absent on iPhone).
@@ -62,8 +64,8 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
         <WxCheck v-model="draft.names" :label="t('Player\'s name?')" icon="menu/display_name.png" />
         <WxCheck v-if="canFullscreen" v-model="fullscreen" :label="t('Fullscreen?')" icon="menu/fullscreen.png" />
         <WxSpin v-model="draft.maxFps" :label="t('Maximum FPS')" icon="menu/fps.png" :min="20" :max="60" :step="5" />
-        <WxSpin v-model="draft.quality" :label="t('Quality')" icon="menu/fps.png" :choices="qualities" />
-        <WxSpin v-model="resolution" :label="t('Resolution')" icon="menu/resolution.png" :choices="resolutions" />
+        <WxSpin v-model="draft.graphics" :label="t('Quality')" icon="menu/fps.png" :choices="qualities" />
+        <p class="hint">{{ qualityHint }}</p>
       </div>
       <div v-else-if="tab === 'misc'" class="wx-grid option-page misc">
         <WxCheck v-model="draft.lefthanded" :label="t('Left-handed mouse?')" icon="menu/left-right_mouse.png" />
@@ -95,7 +97,8 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
 
 <style scoped>
 .options { --f-tab: var(--f-option-tab); }
-.copy-log { grid-column: 1 / -1; }
+.copy-log, .hint { grid-column: 1 / -1; }
+.hint { margin: 0; font-size: var(--f-option); opacity: 0.8; text-align: center; }
 .lang { font-size: var(--f-option); height: auto; }
 /* GridBox(2, 2) and GridBox(2, 3) of the original */
 @media (min-width: 641px) and (min-height: 513px) {

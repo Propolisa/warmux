@@ -29,6 +29,7 @@
     canvas: document.getElementById('canvas'),
     engineMenu: params.has('menu'),
     locateFile: (path) => new URL(path, base).href,
+    onFrame() { window.frameTimes?.push(performance.now()) }, // set window.frameTimes = [] to time frames
     onEngineEvent(type, json) {
       events.push({ type, data: json && JSON.parse(json) })
       console.log('[engine]', type, json ?? '')

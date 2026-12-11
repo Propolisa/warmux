@@ -216,6 +216,9 @@ msgstr "Katsele ympärillesi"
 msgid "Look around, center the camera"
 msgstr "Katsele ympärillesi, keskitä kamera"
 
+msgid "Low"
+msgstr "Matala"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Valikot: ristiohjain tai vasen sauva liikkuu, A valitsee, B palaa, LB ja RB vaihtavat välilehteä"
 
@@ -318,6 +321,12 @@ msgstr "Hidas yhteys, yritetään uudelleen..."
 msgid "Slower"
 msgstr "Hitaammin"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Ohjelmallinen, pelin omalla tarkkuudella, suurennettuna: kevyin."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Ohjelmallinen, terävät pikselit koko näytöllä."
+
 msgid "Starting engine"
 msgstr "Käynnistetään moottoria"
 
@@ -336,6 +345,9 @@ msgstr "Napautus"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Joukkue: %s (vaihda)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Paras taso, jonka tämä laite pitää sulavana, mitattuna pelatessa."
 
 msgid "The connection to the host was lost."
 msgstr "Yhteys isäntään katkesi."
@@ -360,6 +372,9 @@ msgstr "Opastus näytetään pelissä"
 
 msgid "The weapon's timer or angle"
 msgstr "Aseen ajastin tai kulma"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Maailma näytönohjaimen piirtämänä: terävä kaikissa koissa."
 
 msgid "They are voting on you!"
 msgstr "Sinusta äänestetään!"

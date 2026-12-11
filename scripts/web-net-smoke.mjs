@@ -85,6 +85,9 @@ async function player(name, device, setup) {
   if (setup) {
     await context.addInitScript((s) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], ...s })), setup)
   }
+  // Drawn in software ("Quality": Medium): three emulated GPUs would starve the runner's CPU.
+  // Drawing never touches the simulation (Game::CallDraw asserts it; web-smoke.mjs draws on the GPU).
+  await context.addInitScript(() => localStorage.getItem('warmux.settings') || localStorage.setItem('warmux.settings', JSON.stringify({ graphics: 'medium' })))
   const page = await context.newPage()
   page.turns = 0
   page.on('console', (m) => {

@@ -216,6 +216,9 @@ msgstr "Огледай се"
 msgid "Look around, center the camera"
 msgstr "Огледай се, центрирай камерата"
 
+msgid "Low"
+msgstr "Ниско"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "Менюта: кръстачка или ляв лост за движение, A за избор, B за назад, LB и RB за смяна на раздела"
 
@@ -318,6 +321,12 @@ msgstr "Бавна връзка, нов опит..."
 msgid "Slower"
 msgstr "По-бавно"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "Софтуерно, в собствената резолюция на играта, увеличено: най-лекото."
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "Софтуерно, остри пиксели на целия екран."
+
 msgid "Starting engine"
 msgstr "Стартиране на двигателя"
 
@@ -336,6 +345,9 @@ msgstr "Докосване"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "Отбор: %s (смени)"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "Най-доброто ниво, което това устройство поддържа плавно, измерено по време на игра."
 
 msgid "The connection to the host was lost."
 msgstr "Връзката с домакина беше прекъсната."
@@ -360,6 +372,9 @@ msgstr "Обучението ще се покаже в играта"
 
 msgid "The weapon's timer or angle"
 msgstr "Таймерът или ъгълът на оръжието"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "Светът, нарисуван от видеокартата: остър при всякакъв размер."
 
 msgid "They are voting on you!"
 msgstr "Гласуват за теб!"

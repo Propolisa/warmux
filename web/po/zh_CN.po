@@ -216,6 +216,9 @@ msgstr "四处看看"
 msgid "Look around, center the camera"
 msgstr "四处看看，镜头居中"
 
+msgid "Low"
+msgstr "低"
+
 msgid "Menus: D-pad or left stick to move, A to choose, B to go back, LB and RB to change tabs"
 msgstr "菜单：十字键或左摇杆移动，A 确认，B 返回，LB 和 RB 切换标签页"
 
@@ -318,6 +321,12 @@ msgstr "连接缓慢，正在重试..."
 msgid "Slower"
 msgstr "减慢"
 
+msgid "Software, at the game's own resolution, scaled up: the lightest."
+msgstr "软件绘制，游戏自身分辨率放大显示：最轻量。"
+
+msgid "Software, sharp pixels on the whole screen."
+msgstr "软件绘制，全屏清晰像素。"
+
 msgid "Starting engine"
 msgstr "正在启动引擎"
 
@@ -336,6 +345,9 @@ msgstr "点击"
 #, c-format
 msgid "Team: %s (change)"
 msgstr "队伍：%s（更改）"
+
+msgid "The best level this device keeps smooth, measured while playing."
+msgstr "本设备能保持流畅的最高级别，在游戏中测得。"
 
 msgid "The connection to the host was lost."
 msgstr "与主机的连接已断开。"
@@ -360,6 +372,9 @@ msgstr "教程将在游戏中显示"
 
 msgid "The weapon's timer or angle"
 msgstr "武器的定时或角度"
+
+msgid "The world drawn by the GPU: sharp at any size."
+msgstr "由 GPU 绘制世界：任何尺寸都清晰。"
 
 msgid "They are voting on you!"
 msgstr "大家正在对你投票!"
