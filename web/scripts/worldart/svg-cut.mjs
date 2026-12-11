@@ -72,6 +72,7 @@ function cut ({ wanted, given, only }) {
   for (const l of layers) if (helper.test(label(l)) || getComputedStyle(l).display === 'none') l.remove()
   for (const e of [...svg.querySelectorAll('text, flowRoot, metadata')]) e.remove()
   for (const e of [...svg.querySelectorAll('*')]) if (/^sodipodi:/.test(e.tagName)) e.remove()
+  const frames = new Set(Object.values(areas).flat().filter((a) => a.rect && a.el).map((a) => a.el))  // hidden when exported
   const leaves = [...svg.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon, use, image')].filter((e) => !e.closest('defs, clipPath, mask, pattern, marker, symbol'))
   const boxes = new Map(leaves.map((e) => { try { return [e, docBox(e)] } catch { return [e, null] } }))
   const out = {}
@@ -86,7 +87,7 @@ function cut ({ wanted, given, only }) {
     const selection = (stamped[file] ?? []).filter((s) => s.isConnected)
     const inside = (e) => selection.some((s) => s.contains(e))
     const own = !area.rect && leaves.some(inside)
-    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return (!own || inside(e)) && (!only[file] || new RegExp(only[file]).test(layerOf.get(e) ?? '')) && b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
+    const keep = new Set(leaves.filter((e) => { const b = boxes.get(e); return !frames.has(e) && (!own || inside(e)) && (!only[file] || new RegExp(only[file]).test(layerOf.get(e) ?? '')) && b && b[0] < x + w + 2 && b[0] + b[2] > x - 2 && b[1] < y + h + 2 && b[1] + b[3] > y - 2 }))
     // and what the kept clones (<use>) show
     for (const e of keep) {
       if (e.localName !== 'use') continue

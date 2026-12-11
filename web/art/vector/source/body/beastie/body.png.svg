@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="19" height="26" viewBox="0 0 19 26">
+<defs>
+<linearGradient id="linearGradient4545-7-4">
+<stop offset="0" style="stop-color:#ba5840;stop-opacity:1"/>
+<stop offset="1" style="stop-color:#871805;stop-opacity:1;"/>
+</linearGradient>
+<radialGradient xlink:href="#linearGradient4545-7-4" id="radialGradient3727" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.9531581,0,0,0.7921927,51.650374,233.18775)" cx="82.955826" cy="550.27814" fx="82.955826" fy="550.27814" r="8.3659372"/>
+</defs>
+<g transform="matrix(1.0013175230566533 0 0 1.000972460122027 -61.09288522628613 -83.59397222761042)">
+<g transform="translate(-793,-828.87234)" style="display:inline">
+<g style="display:inline" transform="matrix(0.66,0,0,0.66,780.71915,487.5062)">
+<path style="fill:url(#radialGradient3727);fill-opacity:1;fill-rule:evenodd;stroke:none;display:inline" d="m 122.61484,650.75974 c -8.03361,6.46954 -9.44883,25.33248 2.34632,25.43024 13.89162,0.29309 10.12484,-10.88559 4.46989,-12.64449 0,0 -3.20553,-8.68972 -2.69955,-11.02125"/>
+<path style="fill:none;stroke:#430b02;stroke-width:1.51515162;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-opacity:1;stroke-dasharray:none;stroke-dashoffset:0;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 124.89482,665.38139 c 1.19978,-1.52212 3.43467,-1.91273 4.65595,-1.6891 0,0 -2.34415,-5.81441 -2.69948,-9.45092 m -6.46691,-1.02356 c -5.09917,8.21031 -6.84971,21.59366 4.03977,22.962 12.7353,1.60027 12.08125,-11.02718 5.16075,-12.48752 -0.0117,-0.002 -0.0225,0.002 -0.0341,0"/>
+<path style="fill:#430b02;fill-opacity:0.98823529;fill-rule:nonzero;stroke:none;stroke-width:1pt;marker:none;visibility:visible;display:inline;overflow:visible;enable-background:accumulate" d="m 130.61184,669.26958 c 1.75903,0.046 0.0762,-1.13898 0.23012,0.20969 -1.23577,0.43997 -1.13879,0.11093 -0.26937,0.53041 l -1.32294,-0.55514 c 1.0786,0.70626 1.68926,1.53816 2.85435,0.727 0.21226,-1.3283 -1.64537,-2.38342 -2.80687,-1.58666 l 1.31471,0.6747 z"/>
+</g>
+</g>
+</g>
+</svg>

@@ -17,7 +17,7 @@ from shapely import affinity
 from svgelements import Path, Move, Close, Line, QuadraticBezier, Arc
 from PIL import Image, ImageFilter
 
-from .config import BLUR_SCALE, MAX_TEXTURE
+from .config import BLUR_SCALE, MAX_TEXTURE, ZOOM
 
 
 # --- geometry -------------------------------------------------------------
@@ -369,9 +369,11 @@ class Mesh:
                 a = shapely.intersection(area, cell)
                 if not cover.is_empty:
                     a = shapely.difference(a, cover)
-                a = _polygonal(a)
-                if a.is_empty:
+                # no part smaller than a screen pixel at the largest zoom (slivers of shapes the cell cuts)
+                parts = [p for p in shapely.get_parts(_polygonal(a)) if p.area >= 1 / ZOOM ** 2]
+                if not parts:
                     continue
+                a = shapely.MultiPolygon(parts)
                 t = triangulate(a, tol)
                 if len(t):
                     out.append((t, pi))

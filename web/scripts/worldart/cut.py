@@ -8,14 +8,30 @@ from .node import node
 # engine/data folder -> the drawings its images were exported from, and for an
 # image whose export area is not stamped in its drawing, that area (svg-cut.mjs)
 def drawings():
-    out = [(f'body/{os.path.basename(f)[len("character_"):-len(".svgz")]}', f, {})
+    # the beastie's horns: their frames' stamps name the other side
+    horns = {'hornoverright.png': '@56.063,18.562,18.875,16.875', 'black_hornoverright.png': '@160.815,18.562,18.875,16.875',
+             'hornunderleft.png': '@75.063,36.562,18.875,16.875', 'black_hornunderleft.png': '@179.815,36.562,18.875,16.875'}
+    out = [(f'body/{os.path.basename(f)[len("character_"):-len(".svgz")]}', f, horns if 'beastie' in f else {})
            for f in glob.glob(f'{DRAWINGS}/sd_characters/character_*.svgz')]
     out += [(folder, f'{DRAWINGS}/{f}', areas) for folder, f, areas in [
         ('body/all_skins_objects', 'sd_characters/clothes.svgz', {}), ('body/all_skins_objects', 'hula hoop.svg', {}),
         ('weapon/air_attack', 'weapons/air_attack.svgz', {}), ('weapon/air_attack', 'weapons/obus.svgz', {}),
-        ('weapon/baseball', 'weapons/baseball.svgz', {}), ('weapon/gun', 'weapons/gun.svgz', {}),
         ('weapon/shotgun', 'weapons/buckshot.svgz', {}), ('weapon/skip_turn', 'weapons/skipturn.svgz', {}),
         ('object', 'objects/barrel.svgz', {}),
+        # sprites drawn beside their weapon's icon, not stamped (areas found by
+        # matching renders of the drawing's elements to the PNG)
+        ('weapon/anvil', 'weapons/anvil.svgz', {'anvil.png': '@70.35,3.33,92.29,62.81', 'anvil_launcher.png': '@20.97,58.92,10.06,17.17'}),
+        ('weapon/baseball', 'weapons/baseball.svgz', {'baseball.png': '@59.92,3.14,29.89,5.91'}),
+        ('weapon/bazooka', 'weapons/missile.svgz', {'missile.png': '@-0.27,11.22,34.36,11.6'}),
+        ('weapon/bounce_ball', 'weapons/bounce_ball_ico.svgz', {'bounce_ball.png': '@57.06,25.77,12.09,11.59'}),
+        ('weapon/construct', 'weapons/construct.svgz', {'construct_icon_mini.png': '@4.52,1.78,41.36,29.2', 'construct_spr.png': '@1.63,32.9,44.94,13.51'}),
+        ('weapon/gnu', 'weapons/gnu.svgz', {'gnu.png': '@-75.3,52.5,187.57,37.37'}),
+        ('weapon/gun', 'weapons/gun.svgz', {'gun_bullet.png': '@32.06,6.34,5.91,3.89'}),
+        ('weapon/polecat', 'weapons/putois.svgz', {'polecat.png': '@2.7,78.3,51.42,24.66'}),
+        ('weapon/shotgun', 'weapons/shotgun.svgz', {'shotgun.png': '@57.76,13.69,43.06,9.09'}),
+        ('weapon/suicide', 'weapons/suicide.svgz', {'suicide.png': '@55.38,31.35,29.02,23.89'}),
+        ('weapon/supertux', 'weapons/supertux.svgz', {'superman.png': '@46.34,35.75,45.8,37.27', 'supertux.png': '@53.16,7.64,37.51,22.46'}),
+        ('weapon/teleportation', 'weapons/teleportation.svgz', {'teleportation.png': '@57.76,6.46,23.77,23.79'}),
         # the drops, one under each liquid (their stamps name the wrong ones)
         ('water/radioactive', 'water.svgz', {'radioactive_drop.png': '@0,197.06,7.86,9.45'}),
         ('water/dirtywater', 'water.svgz', {'dirtywater_drop.png': '@0,334.84,7.86,9.45'}),
