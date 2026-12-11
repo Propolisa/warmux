@@ -371,6 +371,12 @@ struct Motion {
   float fuse = 0;                   // s; 0: none
   float max_time = 8;               // s
   bool fighter = false;             // hurt by each hard landing (Character::Collision); ends at rest
+  struct Rocket {                   // RPG: homes on `target` after `lock` ms
+    Point2i target;
+    Double lock, timeout;           // ms; s (GetTotalTimeout)
+    Double fuel = 10, force = 2500, turn = 4 * PI; // AutomaticBazookaConfig
+  };
+  const Rocket* rocket = nullptr;
 };
 
 // PhysicalObj's motion, step by step (Physics, NotifyMove, Collide, Rebound,
@@ -383,8 +389,11 @@ static Flight Run(const World& world, Motion& m, Work& work)
   Double& x0 = m.x0; Double& y0 = m.y0; Double& vx = m.vx; Double& vy = m.vy;
   const Ballistics& b = *m.b;
   const Double mass = b.mass, resist = AIR_RESISTANCE * Double(b.air_resist);
-  const Double wind = Double(world.wind) * Double(b.wind_factor);
-  const Double weight = Double(world.gravity) * Double(b.gravity_factor) * mass;
+  Double wind = Double(world.wind) * Double(b.wind_factor);
+  Double weight = Double(world.gravity) * Double(b.gravity_factor) * mass;
+  Point2d push;                     // the rocket's own force (SetExternForce)
+  bool locked = false;
+  Double heading = 0;
   const Double rebound = b.rebound_factor;
   if (!mass.IsNotZero())
     return f; // no such body
@@ -442,10 +451,10 @@ static Flight Run(const World& world, Motion& m, Work& work)
     work.Spend(1);
     if (moving && !skip) {
       Point2d old(x0, y0);
-      Double ax = (wind - resist * vx) / mass;
+      Double ax = (wind + push.x - resist * vx) / mass;
       vx = vx + ax * kDelta;
       x0 = x0 + vx * kDelta;
-      Double ay = (weight - resist * vy) / mass;
+      Double ay = (weight + push.y - resist * vy) / mass;
       vy = vy + ay * kDelta;
       y0 = y0 + vy * kDelta;
       // PhysicalObj::NotifyMove: pixel by pixel from the old place to the new.
@@ -544,6 +553,33 @@ static Flight Run(const World& world, Motion& m, Work& work)
     // Refresh: the image as turned at the last Refresh sizes the object; it turns again.
     sized = turned;
     turned = rotation(ms, turned);
+    if (m.rocket) { // RPG::Refresh, its sums as they are (milliseconds less seconds)
+      const Motion::Rocket& r = *m.rocket;
+      const Double ft = ms;
+      Point2i at(px(x0), px(y0));
+      Double force = 0, factor = 0;
+      if (!locked && ft > r.lock) {
+        locked = true;
+        vx = vy = 0;
+        heading = at.ComputeAngle(r.target);
+        force = r.force;
+      } else if (locked && ft - r.timeout < r.fuel * 1000) {
+        Double wish = at.ComputeAngle(r.target), most = r.turn * PHYS_DELTA_MS / 1000;
+        Double diff = fmod(wish - heading, TWO_PI);
+        if (diff < -PI) diff += TWO_PI;
+        if (diff > PI) diff -= TWO_PI;
+        heading = diff > most ? heading + most : diff < -most ? heading - most : wish;
+        force = r.force * ((r.fuel * 1300 - ft + r.timeout) / r.fuel / 1300);
+        factor = (ft - r.timeout) / r.fuel / 1000;
+      } else if (locked) {
+        factor = 1; // out of fuel: it falls (the wind as when it ran out)
+      }
+      if (locked) {
+        push = Point2d(force * cos(heading), force * sin(heading));
+        weight = Double(world.gravity) * factor * mass;
+        if (force.IsNotZero() || factor < ONE) wind = Double(world.wind) * factor;
+      }
+    }
     if (world.InWater(center())) {
       f.end = Flight::WATER; f.pos = center(); f.time = t;
       return f;
@@ -562,8 +598,9 @@ static Flight Run(const World& world, Motion& m, Work& work)
   return f;
 }
 
-Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
-            float fuse, Work& work)
+// WeaponProjectile::Shoot: where and how fast a weapon's projectile starts.
+static Motion Launched(const World& world, const ToolSpec& spec, int shooter, bool right, float angle,
+                       float strength)
 {
   const Shape& sh = spec.shape;
   const Fighter& me = world.fighters[shooter];
@@ -600,7 +637,27 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
   m.objects = sh.hits_objects;
   m.on_ground = sh.on_ground;
   m.on_object = sh.on_object;
+  return m;
+}
+
+Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+            float fuse, Work& work)
+{
+  Motion m = Launched(world, spec, shooter, right, angle, strength);
   m.fuse = fuse;
+  return Run(world, m, work);
+}
+
+Flight Homing(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
+              Vec target, Work& work)
+{
+  Motion m = Launched(world, spec, shooter, right, angle, strength);
+  Motion::Rocket r;
+  r.target = Point2i(Round(target.x), Round(target.y));
+  r.timeout = int(spec.timeout);
+  r.lock = 1000 * r.timeout * (Double(strength) / Double(spec.max_strength));
+  m.rocket = &r;
+  m.shape = nullptr; // RPG::Refresh turns its image but never resizes it
   return Run(world, m, work);
 }
 

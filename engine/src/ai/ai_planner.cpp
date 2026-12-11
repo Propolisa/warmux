@@ -904,30 +904,14 @@ void Planner::Strike(int who, Tool t)
       plane_right = Utility(way[0], who, t) >= Utility(way[1], who, t);
       o = way[plane_right ? 0 : 1];
     } else if (spec.shape.known) {
-      // AUTO_BAZOOKA (RPG::Refresh): a ballistic flight for timeout x charge /
-      // max, then straight at the target, going off at the first ground or body.
+      // AUTO_BAZOOKA: shot as a bazooka, then homing on the click (Homing).
       bool right = e.pos.x >= me.pos.x;
-      Flight f = Shot(world, spec, who, right, std::max(-spec.max_angle, -0.9f), spec.max_strength * 0.5f,
-                      spec.timeout * 0.5f, work);
-      if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
+      Flight f = Homing(world, spec, who, right, std::max(-spec.max_angle, -0.9f), spec.max_strength * 0.5f,
+                        click, work);
+      if (f.end == Flight::WATER || f.end == Flight::OUTSIDE || f.end == Flight::TIMEOUT)
         continue;
-      Vec at = f.pos;
-      if (f.end == Flight::TIMEOUT) {
-        Vec d = e.pos - at;
-        float len = d.Norm();
-        for (float k = 2; k < len; k += 2) {
-          Vec p = at + d * (k / len);
-          bool body = false;
-          for (const Fighter& c : world.fighters)
-            body = body || (c.alive && p.x > c.pos.x + c.hit_lo.x && p.x < c.pos.x + c.hit_hi.x &&
-                            p.y > c.pos.y + c.hit_lo.y && p.y < c.pos.y + c.hit_hi.y);
-          if (body || world.Solid(int(p.x), int(p.y))) { at = p; break; }
-          if (k + 2 >= len) at = e.pos;
-        }
-        work.Spend(int(len / 16));
-      }
-      o = Explode(world, at, spec.blast, work);
-      impact = at;
+      o = Explode(world, f.pos, spec.blast, work);
+      impact = f.pos;
     } else { // AUTO_BAZOOKA, its shape unknown: homes on the target once lit
       Vec up = me.pos + Vec(0, -60);
       if (!world.Free(up) || !world.ClearLine(up, e.pos))
