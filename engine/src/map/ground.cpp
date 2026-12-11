@@ -19,6 +19,7 @@
  * Terrain de jeu.
  *****************************************************************************/
 
+#include "web/scene.h"
 #include "map/ground.h"
 #include <iostream>
 #include <SDL_stdinc.h>
@@ -241,6 +242,11 @@ void Ground::Draw(bool redraw_all)
   if (Camera::GetInstance()->HasFixedY()) { // ground is less wide than screen !
     window.BoxColor(Rectanglei(0, 0, windowSize.x, margin.y), black_color);
     window.BoxColor(Rectanglei(0, windowSize.y - margin.y, windowSize.x, margin.y), black_color);
+  }
+
+  if (web::Scene(window)) { // the page draws its copy of the tiles
+    web::SceneGround();
+    return;
   }
 
   if (lastPos != cPos || redraw_all) {

@@ -29,6 +29,7 @@
 #include "graphic/video.h"
 #include "tool/math_tools.h"
 #include "web/bridge.h"
+#include "web/scene.h"
 
 
 #include "graphic/fading_effect.h"
@@ -78,6 +79,8 @@ Surface &Surface::operator=(const Surface & src)
 void Surface::Free()
 {
   if (!IsNull()) {
+    if (surface->refcount == 1 && surface->userdata)
+      web::SceneFreed(surface);
     SDL_FreeSurface(surface);
     surface = NULL;
   }
@@ -157,6 +160,13 @@ void Surface::SwapClipRect(Rectanglei& rect)
 
 int Surface::Blit(const Surface& src, SDL_Rect *srcRect, SDL_Rect *dstRect)
 {
+  if (web::Scene(*this)) {
+    Rectanglei rect;
+    if (srcRect)
+      rect = Rectanglei(srcRect->x, srcRect->y, srcRect->w, srcRect->h);
+    web::SceneBlit(src, srcRect ? &rect : NULL, dstRect ? Point2i(dstRect->x, dstRect->y) : Point2i());
+    return 0;
+  }
   int ret = SDL_BlitSurface(src.surface, srcRect, surface, dstRect);
   if (ret < 0) {
     printf("Blit failed (code=%i): %s\n", ret, SDL_GetError());
@@ -369,6 +379,10 @@ int Surface::BoxColor(const Rectanglei &rect, const Color &color)
 {
   if (rect.IsSizeZero())
     return 0;
+  if (web::Scene(*this)) {
+    web::SceneBox(rect, color);
+    return 0;
+  }
 
   Point2i ptBR = rect.GetBottomRightPoint();
 
@@ -380,6 +394,15 @@ int Surface::RectangleColor(const Rectanglei &rect, const Color &color,
 {
   if (rect.IsSizeZero())
     return 0;
+  if (web::Scene(*this)) {
+    int b = border_size, w = rect.GetSizeX(), h = rect.GetSizeY();
+    Point2i p = rect.GetPosition();
+    web::SceneBox(Rectanglei(p, Point2i(w, b)), color);
+    web::SceneBox(Rectanglei(p + Point2i(0, h - b), Point2i(w, b)), color);
+    web::SceneBox(Rectanglei(p + Point2i(0, b), Point2i(b, h - 2*b)), color);
+    web::SceneBox(Rectanglei(p + Point2i(w - b, b), Point2i(b, h - 2*b)), color);
+    return 0;
+  }
 
   Point2i ptBR = rect.GetBottomRightPoint();
 
@@ -411,21 +434,37 @@ int Surface::RectangleColor(const Rectanglei &rect, const Color &color,
 
 int Surface::VlineColor(const uint &x, const uint &y1, const uint &y2, const Color &color)
 {
+  if (web::Scene(*this)) {
+    web::SceneLine(Point2i(x, y1), Point2i(x, y2), color);
+    return 0;
+  }
   return vlineRGBA(SurfaceRenderer(surface), x, y1, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::HlineColor(const uint &x1, const uint &x2, const uint &y, const Color &color)
 {
+  if (web::Scene(*this)) {
+    web::SceneLine(Point2i(x1, y), Point2i(x2, y), color);
+    return 0;
+  }
   return hlineRGBA(SurfaceRenderer(surface), x1, x2, y, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::LineColor(const uint &x1, const uint &x2, const uint &y1, const uint &y2, const Color &color)
 {
+  if (web::Scene(*this)) {
+    web::SceneLine(Point2i(x1, y1), Point2i(x2, y2), color);
+    return 0;
+  }
   return lineRGBA(SurfaceRenderer(surface), x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
 int Surface::AALineColor(const uint &x1, const uint &x2, const uint &y1, const uint &y2, const Color &color)
 {
+  if (web::Scene(*this)) {
+    web::SceneLine(Point2i(x1, y1), Point2i(x2, y2), color);
+    return 0;
+  }
   return aalineRGBA(SurfaceRenderer(surface), x1, y1, x2, y2, color.GetRed(), color.GetGreen(), color.GetBlue(), color.GetAlpha());
 }
 
@@ -433,6 +472,16 @@ int Surface::AAFadingLineColor(const uint &x1, const uint &x2, const uint &y1, c
 {
   // Approximated by segments of interpolated colors
   const int steps = 16;
+  if (web::Scene(*this)) {
+    for (int i = 0; i < steps; i++)
+      web::SceneLine(Point2i(x1 + ((int)x2 - (int)x1) * i / steps, y1 + ((int)y2 - (int)y1) * i / steps),
+                     Point2i(x1 + ((int)x2 - (int)x1) * (i+1) / steps, y1 + ((int)y2 - (int)y1) * (i+1) / steps),
+                     Color(color1.GetRed()   + (color2.GetRed()   - color1.GetRed())   * i / steps,
+                           color1.GetGreen() + (color2.GetGreen() - color1.GetGreen()) * i / steps,
+                           color1.GetBlue()  + (color2.GetBlue()  - color1.GetBlue())  * i / steps,
+                           color1.GetAlpha() + (color2.GetAlpha() - color1.GetAlpha()) * i / steps));
+    return 0;
+  }
   SurfaceRenderer renderer(surface);
   for (int i = 0; i < steps; i++) {
     Color c(color1.GetRed()   + (color2.GetRed()   - color1.GetRed())   * i / steps,

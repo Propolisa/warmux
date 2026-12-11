@@ -201,6 +201,8 @@ public:
   // Draw
   void Blit(Surface &dest, uint pos_x, uint pos_y)
   {
+    if (SceneBlit(dest, pos_x, pos_y))
+      return;
     RefreshSurface(); // Might be NULL here
     Blit(dest, pos_x, pos_y, 0, 0, current_surface.GetWidth(), current_surface.GetHeight());
   }
@@ -233,7 +235,10 @@ private:
   Point2i rotation_point;
 
   void Constructor();
-  void Calculate_Rotation_Offset(const Surface& tmp_surface);
+  void Calculate_Rotation_Offset(const Point2i& tmp_size);
+  void SceneBlit(int pos_x, int pos_y, const Rectanglei& part);
+  // The whole frame recorded for the page's renderer (web/scene.h); false when not recording.
+  bool SceneBlit(const Surface& dest, int pos_x, int pos_y);
   void InvalidLastFrame() { current_surface.Free(); }
 };
 

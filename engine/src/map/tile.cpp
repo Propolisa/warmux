@@ -18,6 +18,7 @@
  *****************************************************************************/
 
 #include "web/bridge.h"
+#include "web/scene.h"
 #include "map/tile.h"
 #include <SDL.h>
 #include <png.h>
@@ -569,6 +570,7 @@ decoded_image:
     for (i.x = 0; i.x < nbCells.x; i.x++)
       item.push_back(&EmptyTile);
   ret = true;
+  web::GroundLoaded(); // the page's copy too
 
 end:
   free(decoded);
@@ -586,6 +588,18 @@ end:
 bool Tile::IsEmpty(const Point2i & pos) const
 {
   return item[(pos.y>>CELL_BITS) * nbCells.x + (pos.x>>CELL_BITS)]->IsEmpty(pos & CELL_MASK);
+}
+
+const uint8_t* Tile::CellPixels(const Point2i& cell, int& pitch) const
+{
+  TileItem* ti = item[cell.y*nbCells.x + cell.x];
+  if (ti->IsTotallyEmpty())
+    return NULL;
+  const SDL_Surface* s = static_cast<TileItem_NonEmpty*>(ti)->GetSurface().GetSurface();
+  if (s->format->format != SDL_PIXELFORMAT_ARGB8888)
+    return NULL; // only the colour keyed tiles of a totally transparent cell
+  pitch = s->pitch;
+  return (const uint8_t*)s->pixels;
 }
 
 void Tile::DrawTile()

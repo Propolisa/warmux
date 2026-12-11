@@ -35,6 +35,7 @@
 #include "map/map.h"
 #include "tool/math_tools.h"
 #include "tool/string_tools.h"
+#include "web/scene.h"
 
 // Scratch surface without alpha, not thread-safe!
 Surface Sprite::scratch;
@@ -103,13 +104,9 @@ void Sprite::Init(Surface& surface, const Point2i &frameSize, int nb_frames_x, i
 
   surface.SetBlending(false);
 
-  Surface new_surf(frameSize, true);
-  for (f.y=0; f.y<nb_frames_y; f.y++) {
-    for (f.x=0; f.x<nb_frames_x; f.x++) {
-      new_surf.Blit(surface, Rectanglei(f * frameSize, frameSize), Point2i(0, 0));
-      cache.AddFrame(new_surf.DisplayFormatAlpha());
-    }
-  }
+  for (f.y=0; f.y<nb_frames_y; f.y++)
+    for (f.x=0; f.x<nb_frames_x; f.x++)
+      cache.AddFrame(surface.Crop(Rectanglei(f * frameSize, frameSize)).DisplayFormatAlpha());
 }
 
 void Sprite::SetRotation_rad(Double angle_rad)
@@ -132,7 +129,7 @@ void Sprite::SetRotation_HotSpot(const Point2i& new_hotspot)
     rot_hotspot = center; // avoid using Calculate_Rotation_Offset, thus avoiding a division by zero
 }
 
-void Sprite::Calculate_Rotation_Offset(const Surface & tmp_surface)
+void Sprite::Calculate_Rotation_Offset(const Point2i& tmp_size)
 {
   const Surface & surface = cache[current_frame].normal.surface;
 
@@ -143,8 +140,8 @@ void Sprite::Calculate_Rotation_Offset(const Surface & tmp_surface)
   int halfWidth = surfaceWidth >> 1;
 
   //Do as if hotspot is center of picture:
-  rotation_point.x = halfWidth  - (tmp_surface.GetWidth()  >> 1);
-  rotation_point.y = halfHeight - (tmp_surface.GetHeight() >> 1);
+  rotation_point.x = halfWidth  - (tmp_size.x >> 1);
+  rotation_point.y = halfHeight - (tmp_size.y >> 1);
 
   if (rot_hotspot == center || !rotation_rad.IsNotZero()) {
     return;
@@ -222,6 +219,10 @@ void Sprite::Blit(Surface &dest, int pos_x, int pos_y, int src_x, int src_y, uin
 {
   if (!show)
     return;
+  if (web::Scene(dest)) {
+    SceneBlit(pos_x, pos_y, Rectanglei(src_x, src_y, w, h));
+    return;
+  }
 
   RefreshSurface();
   Rectanglei srcRect(src_x, src_y, w, h);
@@ -243,6 +244,52 @@ void Sprite::Blit(Surface &dest, int pos_x, int pos_y, int src_x, int src_y, uin
 
   // For the cache mechanism
   GetWorld().ToRedrawOnScreen(dstRect);
+}
+
+// The page's renderer draws the frame itself, rotated, scaled and flipped
+// (web/scene.h), where the software path puts the surface RefreshSurface
+// makes. `part` (of that surface) is honoured when it is the frame as is.
+void Sprite::SceneBlit(int pos_x, int pos_y, const Rectanglei& part)
+{
+  const Surface& frame = cache[current_frame].normal.surface;
+  Point2i size = frame.GetSize();
+  bool plain = !rotation_rad.IsNotZero() && scale_x == ONE && scale_y == ONE && !flipped;
+  if (plain && part.GetSize() != size) {
+    const float m[6] = { 1, 0, 0, 1, float(pos_x), float(pos_y) };
+    web::SceneQuad(frame, part, m, alpha.tofloat());
+    return;
+  }
+  float zx = scale_x.tofloat(), zy = scale_y.tofloat();
+  Point2f centre;
+  if (rotation_rad.IsNotZero()) {
+    // A rotated surface is even sized: its centre is where the hotspot puts it
+    Calculate_Rotation_Offset(Point2i());
+    centre = Point2f(pos_x + rotation_point.x, pos_y + rotation_point.y);
+  } else {
+    // zoomSurface's size, centred on the frame's place
+    Point2i zoomed(int(size.x * zx + 0.5f), int(size.y * zy + 0.5f));
+    Point2i corner = Point2i(pos_x, pos_y) + (size >> 1) - (zoomed >> 1);
+    centre = Point2f(corner.x + zoomed.x / 2.0f, corner.y + zoomed.y / 2.0f);
+    zx = zoomed.x / float(size.x);
+    zy = zoomed.y / float(size.y);
+  }
+  if (flipped)
+    zx = -zx;
+  // About the frame's centre: flipped, scaled, then rotated clockwise (y down)
+  float c = cos(rotation_rad).tofloat(), s = sin(rotation_rad).tofloat();
+  float m[6] = { c * zx, s * zx, -s * zy, c * zy, 0, 0 };
+  m[4] = centre.x - (m[0] * size.x + m[2] * size.y) / 2;
+  m[5] = centre.y - (m[1] * size.x + m[3] * size.y) / 2;
+  web::SceneQuad(frame, Rectanglei(Point2i(), size), m, alpha.tofloat());
+}
+
+bool Sprite::SceneBlit(const Surface& dest, int pos_x, int pos_y)
+{
+  if (!web::Scene(dest))
+    return false;
+  if (show)
+    SceneBlit(pos_x, pos_y, Rectanglei(Point2i(), cache[current_frame].normal.surface.GetSize()));
+  return true;
 }
 
 void Sprite::Finish()
@@ -298,7 +345,7 @@ void Sprite::RefreshSurface()
   rotation_point.x=0;
   rotation_point.y=0;
   if (rot_hotspot != center || rotation_rad.IsNotZero())
-    Calculate_Rotation_Offset(current_surface);
+    Calculate_Rotation_Offset(current_surface.GetSize());
 }
 
 void Sprite::FixParameters(bool force_ckey)

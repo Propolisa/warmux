@@ -5,6 +5,9 @@
        ?map=<id>  map pack to mount (default: the smallest)
        ?engine=<dir>  engine build to load (default ../web/public/engine/)
        ?menu      show the engine's own menus instead of waiting for wx_start_game
+       ?render=<url>  draw the world on the GPU with this bundle of web/src/render
+                  (scripts/web-smoke.mjs builds it; &msaa with 4× MSAA);
+                  window.detachRenderer() stops it
      Engine events are logged and collected in window.events. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -31,6 +34,10 @@
       console.log('[engine]', type, json ?? '')
     },
   }))
+  if (params.get('render')) {
+    const { attachWorldRenderer } = await import(new URL(params.get('render'), location.href))
+    window.detachRenderer = attachWorldRenderer(Module, { antialias: params.has('msaa') })
+  }
   const mount = async (name) => (await import(new URL(`${name}.js`, base))).default(Module)
   await Promise.all(['core', `map-${map}`].map(mount))
   window.map = map

@@ -19,6 +19,7 @@
  * Refresh water that may be placed in bottom of the ground.
  *****************************************************************************/
 
+#include "web/scene.h"
 #include "game/game_mode.h"
 #include <assert.h>
 #include <SDL.h>
@@ -262,6 +263,7 @@ void Water::Draw()
   }
 
   CalculateWavePattern();
+  web::SceneTouched(pattern); // new waves: the page's copy is old
   y = water_top;
   for (int wave = 0; wave < WAVE_COUNT; wave++) {
     for (int x = cam->GetPosition().x - x0 - ((PATTERN_WIDTH/4) * wave);

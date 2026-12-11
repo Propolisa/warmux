@@ -23,6 +23,7 @@
 
 #include <WARMUX_file_tools.h>
 
+#include "web/scene.h"
 #include "game/config.h"
 #include "graphic/video.h"
 #ifdef __EMSCRIPTEN__
@@ -317,11 +318,13 @@ void Video::InitSDL()
 
 void Video::Flip()
 {
-  SDL_Surface *frame = window.GetSurface();
-  SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
-  SDL_RenderClear(renderer);
-  SDL_RenderCopy(renderer, texture, NULL, NULL);
-  SDL_RenderPresent(renderer);
+  if (!web::ScenePresented()) { // else the page rendered the frame (web/scene.h)
+    SDL_Surface *frame = window.GetSurface();
+    SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
+    SDL_RenderClear(renderer);
+    SDL_RenderCopy(renderer, texture, NULL, NULL);
+    SDL_RenderPresent(renderer);
+  }
 #ifdef __EMSCRIPTEN__
   web::WaitFrame(); // hand the frame to the browser (Asyncify)
 #else

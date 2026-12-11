@@ -20,6 +20,7 @@
  *****************************************************************************/
 
 #include <iostream>
+#include "web/scene.h"
 #include "map/map.h"
 #include "object/physical_obj.h"
 #include "graphic/surface.h"
@@ -225,6 +226,7 @@ void Map::SwitchDrawingCacheParticles()
 void Map::Dig(const Point2i& position, const Surface& surface)
 {
   ground.Dig(position, surface);
+  web::GroundChanged(Rectanglei(position, surface.GetSize()));
   AddRectangle(to_redraw->begin(), Rectanglei(position, surface.GetSize()));
 }
 
@@ -233,12 +235,14 @@ void Map::Dig(const Point2i& center, uint radius)
   ground.Dig(center, radius);
   radius += EXPLOSION_BORDER_SIZE;
   Point2i ra(radius, radius);
+  web::GroundChanged(Rectanglei(center - ra, 2*ra));
   AddRectangle(to_redraw->begin(), Rectanglei(center - ra, 2*ra));
 }
 
 void Map::PutSprite(const Point2i& pos, Sprite* spr)
 {
   ground.PutSprite(pos, spr);
+  web::GroundChanged(Rectanglei(pos, spr->GetSizeMax()));
   AddRectangle(to_redraw->begin(), Rectanglei(pos, spr->GetSizeMax()));
 }
 
@@ -246,6 +250,7 @@ void Map::MergeSprite(const Point2i& pos, Sprite * spr)
 {
   Surface& tmp = spr->GetSurface();
   ground.MergeSprite(pos, tmp);
+  web::GroundChanged(Rectanglei(pos, tmp.GetSize()));
   AddRectangle(to_redraw->begin(), Rectanglei(pos, spr->GetSizeMax()));
 }
 

@@ -99,6 +99,11 @@ public:
 
   uint32_t GetCRC() const { assert(crc); return crc; }
 
+  // The cells (CELL_DIM pixels square, row by row from the world's origin) and
+  // the pixels of one (ARGB8888 rows `pitch` bytes apart), NULL where it is empty.
+  const Point2i& GetCellCount() const { return nbCells; }
+  const uint8_t* CellPixels(const Point2i& cell, int& pitch) const;
+
 protected:
   void InitTile(const Point2i &pSize, const Point2i & upper_left_offset, const Point2i & lower_right_offset);
   TileItem_NonEmpty* GetNonEmpty(uint x, uint y);

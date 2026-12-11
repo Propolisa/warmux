@@ -19,6 +19,7 @@
  * Init the game, handle drawing and states of the game.
  *****************************************************************************/
 #include <iostream>
+#include "web/scene.h"
 #include "character/body.h"
 #include "character/character.h"
 #include "game/config.h"
@@ -602,6 +603,8 @@ void Game::RefreshObject() const
 
 void Game::Draw()
 {
+  web::SceneBegin(); // the page may render the world (web/scene.h)
+
   // Draw the sky
   StatStart("GameDraw:sky");
   GetWorld().DrawSky();
@@ -710,6 +713,7 @@ void Game::Draw()
 #ifdef __EMSCRIPTEN__
   web::ReportFrame(); // the page's labels, minimap and strength bar
 #endif
+  web::SceneEnd();
 
   // Add one frame to the fps counter ;-)
   fps->AddOneFrame();

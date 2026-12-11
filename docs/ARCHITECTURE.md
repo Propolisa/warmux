@@ -14,17 +14,69 @@ old/      Historical release archives (read-only, not built).
 
 ## Rendering seam
 
-The engine already renders everything (destructible terrain, sprites,
-particles, HUD) into SDL surfaces in software. Rewriting that onto a GPU
-scene graph (Babylon, Pixi) would mean rewriting most of `src/graphic`,
-`src/map` and every `Draw()`; it would also make pixel-exact terrain harder.
+The engine renders everything (destructible terrain, sprites, particles) into
+SDL surfaces in software: it composes a frame in a software `SDL_Surface`
+(dirty rectangles only, as upstream), uploaded with `SDL_UpdateTexture` and
+presented by `SDL_Renderer` (WebGL on the web), one textured quad scaled to
+the device. That path stays, as the fallback.
 
-So the seam is **one streaming texture**: the engine composes a frame in a
-software `SDL_Surface` (dirty rectangles only, as upstream already does), the
-frame is uploaded with `SDL_UpdateTexture` and presented by `SDL_Renderer`
-(WebGL on the web). GPU work is a single textured quad, which scales the
-internal resolution to the device. A later 2.5D layer (Babylon or raw WebGL)
-can consume the same texture without touching game code.
+## World renderer (GPU)
+
+On the web the page can draw the game world on the GPU instead, crisp at
+any resolution, while the simulation stays the original's (collisions and the
+ground's alpha are the engine's, at original resolution; drawing never touches
+simulation state, as `Game::CallDraw` asserts).
+
+**Capture** (`engine/src/web/scene.{h,cpp}`). While `Game::Draw` runs and the
+page has a renderer (`Module.onScene`), what would be drawn onto the main
+window is recorded into a display list instead, at the narrowest points:
+`Surface` blits and primitives onto the main window (boxes, lines), `Sprite`
+blits (the unrotated frame with its rotation, scale, flip and alpha as an
+affine map, placed as the software path places its rotozoomed surface: no
+rotozoom is computed), and the ground as one layer (`Ground::Draw`). The list
+is a flat array of 16-word records in wasm memory (layout in `scene.cpp`),
+handed to the page once a frame, synchronously, from `Game::Draw`; then
+`Video::Flip` presents nothing. A surface is sent once (its id in its SDL
+`userdata`; again only when touched, e.g. the water's waves), and forgotten
+when freed. The ground is mirrored cell by cell (64 px): all of it on load
+(`Tile::LoadImage`), then the cells `Map::Dig`/`PutSprite`/`MergeSprite`
+changed. A new renderer (`Module.sceneEpoch`) gets everything again. Not
+recorded: circles and polygons (debug drawings only, in the world).
+
+**Page** (`web/src/render/`, Babylon's `ThinEngine`, tree-shaken, loaded only
+when used):
+
+| file          | role                                                                   |
+|---------------|------------------------------------------------------------------------|
+| `index.ts`    | `attachWorldRenderer(Module)`: its canvas over the engine's (which keeps the input), `onScene` |
+| `scene.ts`    | reads the display list: images into atlas pages (2048², shelves) or grids of 1024² tiles when large, the ground's tiles, quads batched per texture in the engine's order |
+| `atlas.ts`    | the shelf packer                                                       |
+| `backend.ts`  | what a GPU backend provides: textures, instanced quad batches          |
+| `webgl.ts`    | the WebGL2 backend and its shader                                      |
+
+Every quad is one shader: an affine map from source pixels to frame pixels,
+premultiplied BGRA textures (engine pixels as they are, swizzled in the
+shader), sampled "sharp bilinear" (texels stay square when magnified, blended
+over one screen pixel at their edges, so rotated sprites have no jaggies) and
+clamped to the source rectangle. The frame keeps the engine's size and
+whole-number zoom, as the software path.
+
+Measured (headless Chromium as in `scripts/web-smoke.mjs`: SwiftShader, 960×540,
+the smallest map; main-thread time per frame from the frame's
+`requestAnimationFrame` to the engine's next one):
+
+| path                 | main thread 1× / 4× / 6× CPU     | fps 1× / 4× / 6× |
+|----------------------|----------------------------------|------------------|
+| software             | 11.8 / 28.5 / 48.4 ms            | 55 / 28 / 18     |
+| GPU                  | 1.5 / 8.3 / 7.9 ms               | 45 / 21 / 21     |
+| GPU + 4× MSAA        | 1.9 / 6.0 / 7.2 ms               | 32 / 21 / 18     |
+
+The GPU path costs the main thread a sixth of the software path's (the
+engine no longer rasterizes; the page's part is ~0.3 ms for ~70 quads in ~11
+draws). Its fps here are bound by SwiftShader, which rasterizes on the same
+CPU (MSAA costs it most; off by default, as textured quads gain nothing
+from it): a pessimistic proxy, not a phone's GPU. Babylon's
+`ThinEngine` plus the renderer: 54 KB gzipped (206 KB minified).
 
 ## Frame pacing (render interpolation)
 

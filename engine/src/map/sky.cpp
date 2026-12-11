@@ -20,6 +20,7 @@
  *****************************************************************************/
 
 #include <climits>
+#include "web/scene.h"
 #include "include/app.h"
 #include "graphic/surface.h"
 #include "graphic/video.h"
@@ -52,7 +53,7 @@ void Sky::Reset()
 void Sky::Draw(bool redraw_all)
 {
   Point2i cur_pos = Camera::GetInstance()->GetPosition();
-  if (last_pos != cur_pos || redraw_all) {
+  if (last_pos != cur_pos || redraw_all || web::Scene(GetMainWindow())) {
     last_pos = cur_pos;
     std::list<Rectanglei> screen;
     screen.push_back(Rectanglei(cur_pos, GetMainWindow().GetSize()));

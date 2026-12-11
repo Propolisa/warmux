@@ -2,7 +2,9 @@
 // Browser smoke test of the wasm engine (after scripts/build-web.sh): serves
 // the repository, opens scripts/web-harness.html in headless Chromium, starts
 // a local game through the bridge, plays a few seconds and measures the frame
-// rate, also on a throttled CPU (low-end phone).
+// rate, also on a throttled CPU (low-end phone): with the world drawn on the
+// GPU (web/src/render, bundled here when the web workspace's dependencies are
+// installed), then in software.
 //   node scripts/web-smoke.mjs [outdir]   screenshots (+ video with VIDEO=1)
 import { createServer } from 'node:http'
 import fs from 'node:fs'
@@ -21,7 +23,15 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' })
   fs.createReadStream(file).pipe(res)
 }).listen(0)
-const url = `http://localhost:${server.address().port}/scripts/web-harness.html`
+// The GPU world renderer, bundled for the harness (esbuild comes with Vite)
+let render = ''
+try {
+  const require = createRequire(`${root}/web/package.json`)
+  await require('esbuild').build({ entryPoints: [`${root}/web/src/render/index.ts`], bundle: true, format: 'esm', minify: true,
+    outfile: `${root}/engine/build-web/render.js`, logLevel: 'error' })
+  render = '?render=/engine/build-web/render.js'
+} catch (e) { console.log(`no GPU renderer (${e.code ?? e.message}): software only`) }
+const url = `http://localhost:${server.address().port}/scripts/web-harness.html${render}`
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
 const context = await browser.newContext({
@@ -89,17 +99,28 @@ console.log('walk and aim at once:', JSON.stringify(steer))
 if (steer.stops > 1 || steer.aimed <= 0) errors.push(`walk and aim at once: ${JSON.stringify(steer)}`)
 
 // Walk and jump a bit so the frames are not idle.
-await page.locator('canvas').click()
+await page.locator('#canvas').click()
 for (const key of ['ArrowRight', 'ArrowRight', 'Enter', 'ArrowLeft']) {
   await page.keyboard.down(key); await page.waitForTimeout(400); await page.keyboard.up(key)
 }
-const result = { fps: await fps(3000) }
+// Frames per second at 1×, 4× and 6× CPU throttling, prefixed: on the GPU, then in software.
+const result = {}
 const cdp = await context.newCDPSession(page)
-for (const rate of [4, 6]) {
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate })
-  result[`fps_cpu_x${rate}`] = await fps(3000)
+const rates = async (prefix) => {
+  for (const rate of [1, 4, 6]) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate })
+    result[`${prefix}fps${rate > 1 ? `_cpu_x${rate}` : ''}`] = await fps(3000)
+  }
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
 }
-await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+if (render) {
+  result.gpu = await page.evaluate(() => Module.sceneStats) // quads and draw calls of a frame
+  await rates('gpu_')
+  await page.screenshot({ path: `${out}/game-gpu.png` })
+  await page.evaluate(() => window.detachRenderer())
+  await page.waitForTimeout(500)
+}
+await rates('')
 await page.screenshot({ path: `${out}/game-later.png` })
 
 // Keys typed into a page's text field are the field's (SDL would prevent their
