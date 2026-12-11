@@ -4,7 +4,8 @@
 // waits for them (nobody's clock runs), how long so far, or how long it still
 // waits if the room gives up; then that the AI plays for them (as for one who
 // left, its teams kept), or that the match plays on without them. Their team's
-// flag dozes. A thumb starts a vote to kick them out. A host gone silent is
+// flag dozes. A worded thumb starts a vote to kick them out (a bare thumb read
+// as a verdict on the AI standing in). A host gone silent is
 // waited for anyway (web_socket.js): Quit leaves.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import VoteIcon from './VoteIcon.vue'
@@ -46,7 +47,7 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
   <div v-for="p in players" :key="p.id" class="away wx-box" role="status">
     <span class="dozing"><img :src="p.flag ?? art('menu/warning.png')" alt="" /></span>
     <p>{{ p.text }}</p>
-    <button type="button" class="kick" :disabled="!!vote.current" :aria-label="t('Vote to kick %s', p.name)" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /></button>
+    <button type="button" class="kick" :disabled="!!vote.current" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /><span>{{ t('Kick %s?', p.name) }}</span></button>
   </div>
 </template>
 
@@ -72,8 +73,11 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
   animation: snore 2.4s ease-out infinite; opacity: 0;
 }
 .dozing::after { content: 'Z'; animation-delay: 1.2s; }
-.kick { flex: none; padding: 0; border: 0; background: none; width: max(var(--hit), calc(34 * var(--px))); height: max(var(--hit), calc(34 * var(--px))); }
-.kick svg { width: 80%; }
+.kick {
+  flex: none; display: flex; align-items: center; gap: calc(var(--gap) / 2); min-height: var(--hit); padding: 0 var(--gap) 0 0;
+  border: 1px solid var(--c-text-light); background: none; color: inherit; font: inherit; text-shadow: inherit;
+}
+.kick svg { width: calc(30 * var(--px)); }
 .kick:hover:not(:disabled), .kick:focus-visible { scale: 1.12; outline: none; }
 .kick:disabled { opacity: 0.35; }
 @keyframes sway { 50% { rotate: -8deg; } }
