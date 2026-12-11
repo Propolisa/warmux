@@ -18,6 +18,7 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <queue>
 #include "ai/ai_ballistics.h"
 #include "ai/ai_planner.h"
 
@@ -27,8 +28,6 @@ static const float kShotWorth = 30;    // a clear shot next turn, in damage
 static const float kMinGain = 2;       // a move must gain this much to beat staying
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
 static const float kCloser = 0.01f;    // per px nearer the target
-static const float kRoomWorth = 8;     // room to walk on toward the target next turn (not boxed in a pit)
-static const float kRoomSpan = 400;    // px of it that count
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
 static const float kHammerReach = 60;  // px of floor an air hammer digs down through
 static const float kHammerMsPerPx = 40; // its digging time
@@ -108,6 +107,16 @@ float Prospect(const World& world, const Fighter& me, Vec at, bool melee_only)
   return best;
 }
 
+// Through the wall ahead of `stop`, if thin enough for a blowtorch: where the far side stands.
+static bool Tunnel(const World& world, const Fighter& me, Vec stop, float dir, Vec* out)
+{
+  float x = stop.x;
+  while (std::fabs(x - stop.x) < kTorchReach && !world.Fits(Vec(x + dir * 4, stop.y), me.w, me.h))
+    x += dir * 4;
+  return std::fabs(x - stop.x) < kTorchReach && std::fabs(x - stop.x) > 4 &&
+         StandAt(world, x + dir * me.w, stop.y, me.h, out);
+}
+
 // A girder laid flat beyond the edge at `stop` (its centre kGirderAt ahead, its top
 // at the feet, at *girder): where a walk over it gets to, past its far end.
 static const float kGirderW = 125, kGirderH = 37; // the construct sprite (all of it solid)
@@ -138,8 +147,9 @@ static bool Bridge(const World& world, const Fighter& me, Vec stop, float dir, V
   return over;
 }
 
-// The tasks: walks, jumps, a jetpack flight, a rope swing, then teleports strip by strip.
-enum { WALKS, JUMPS, JETPACK_FLIGHT, ROPE_SWING, TELEPORTS };
+// The tasks: the way to the enemies, walks, jumps, a jetpack flight, a rope swing, then teleports strip by strip.
+static const int kNavLinkSlices = 8;
+enum { NAV, WALKS = NAV + kNavLinkSlices + 2, JUMPS, JETPACK_FLIGHT, ROPE_SWING, TELEPORTS };
 int ReachParts(const World& world) { return TELEPORTS + world.width / kTeleportStrip + 1; }
 
 void Planner::Reach(int who, int part)
@@ -147,6 +157,10 @@ void Planner::Reach(int who, int part)
   // Only when no blow is worth playing: then it competes with the other moves.
   if ((!best.empty() && best.front().utility > 0 && IsAttack(best.front().tool)) || pressure_distance < kPressureReach)
     return;
+  if (part < WALKS) {
+    BuildNav(who, part - NAV);
+    return;
+  }
   const Fighter& me = world.fighters[who];
   // A place's worth, in damage: the prospect, nearness to the target, less being seen and what may go off.
   int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
@@ -154,22 +168,12 @@ void Planner::Reach(int who, int part)
   for (int t = 0; t < TOOL_COUNT; t++)
     if (IsAttack(Tool(t)) && Usable(Tool(t)) && t != BASEBALL && t != SLAP && t != FLAMETHROWER && t != SYRINGE)
       melee_only = false;
-  // How far a walk from `at` toward the target gets: boxed in a pit, none.
-  auto room = [&](Vec at) {
-    if (goal < 0)
-      return 0.f;
-    Fighter there = me;
-    there.pos = at;
-    float dir = world.fighters[goal].pos.x > at.x ? 1.f : -1.f, drop;
-    Vec end;
-    work.Spend(int(kRoomSpan / 4));
-    Walkable(world, there, at.x + dir * kRoomSpan, &end, &drop);
-    return std::fabs(end.x - at.x);
-  };
+  // Nearness: the way there (in px of walking), else as the crow flies.
   auto worth = [&](Vec at, float peril) {
-    float closer = goal >= 0 ? kCloser * world.fighters[goal].pos.Dist(at) : 0;
-    return kShotWorth * Prospect(world, me, at, melee_only) - 8 * (0.5f + fear) * Exposure(world, me, at) - peril -
-           closer + kRoomWorth * room(at) / kRoomSpan;
+    float way = nav.MsFrom(at, world.walk_speed) * world.walk_speed / 1000;
+    float closer = way >= 0 ? kCloser * way : goal >= 0 ? kCloser * world.fighters[goal].pos.Dist(at) : 0;
+    float prospect = melee_only && way >= 0 ? std::max(0.f, 1.2f - way / 1000) : Prospect(world, me, at, melee_only);
+    return kShotWorth * prospect - 8 * (0.5f + fear) * Exposure(world, me, at) - peril - closer;
   };
   const float here = worth(me.pos, Peril(world, me, me.pos));
   auto offer = [&](Plan p, Vec at, float gain) {
@@ -212,11 +216,7 @@ void Planner::Reach(int who, int part)
       p.ends_turn = false;
       if (std::fabs(stop.x - me.pos.x) > 6)
         p.Walk(stop.x);
-      float x = stop.x;
-      while (Usable(BLOWTORCH) && std::fabs(x - stop.x) < kTorchReach && !world.Fits(Vec(x + dir * 4, stop.y), me.w, me.h))
-        x += dir * 4;
-      if (Usable(BLOWTORCH) && std::fabs(x - stop.x) < kTorchReach && StandAt(world, x + dir * me.w, stop.y, me.h, &out) &&
-          dry(out)) {
+      if (Usable(BLOWTORCH) && Tunnel(world, me, stop, dir, &out) && dry(out)) {
         Plan torch = p;
         torch.tool = BLOWTORCH;
         torch.tactic = "reach-torch";
@@ -343,6 +343,144 @@ void Planner::Reach(int who, int part)
         p.Select(JETPACK).Fire(0).FlyTo(spot, world.MoveMs());
         offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(JETPACK));
       }
+}
+
+
+float Nav::MsFrom(Vec p, float walk_speed) const
+{
+  int c = int(p.x) / kCol, best = -1;
+  float bd = 1e9f;
+  for (int k = std::max(0, c - 1); k <= c + 1 && k < (int)cols.size(); k++)
+    for (int n : cols[k]) {
+      float d = at[n].Dist(p);
+      if (std::fabs(at[n].y - p.y) < 30 && d < bd && ms[n] < 1e8f) { bd = d; best = n; }
+    }
+  return best < 0 ? -1.f : ms[best] + bd / walk_speed * 1000;
+}
+
+// The way to the enemies, in slices (Reach's first tasks): standing spots a
+// column apart (step 0); their links (steps 1..kNavLinkSlices): a walk to the
+// next column, and from where walking stops, the three jumps, a step off the
+// edge, a tunnel, a bridge; a jetpack hop within a turn's fuel, a teleport
+// anywhere for a turn; then (last step) each spot's time to an enemy's side,
+// backwards from there (Dijkstra).
+void Planner::BuildNav(int who, int step)
+{
+  if (step == 0)
+    NavSpots(who);
+  else if (nav.back.size() != nav.at.size() + 1)
+    return; // the spots were not laid out (the planner had a blow then)
+  else if (step <= kNavLinkSlices)
+    for (size_t i = nav.at.size() * (step - 1) / kNavLinkSlices; i < nav.at.size() * step / kNavLinkSlices; i++)
+      NavLinks(who, int(i));
+  else
+    NavWays(who);
+}
+
+void Planner::NavSpots(int who)
+{
+  const Fighter& me = world.fighters[who];
+  nav = Nav();
+  int bottom = std::min(world.height, int(world.water_y) - 20);
+  nav.cols.resize(world.width / Nav::kCol);
+  for (size_t c = 0; c < nav.cols.size(); c++) {
+    int x = int(c) * Nav::kCol + Nav::kCol / 2;
+    for (int y = 1; y < bottom; y++)
+      if (world.Solid(x, y) && !world.Solid(x, y - 1)) {
+        Vec s(float(x), y - me.h / 2 - 1);
+        if (world.Fits(s, 10, me.h - 4)) {
+          nav.cols[c].push_back(int(nav.at.size()));
+          nav.at.push_back(s);
+        }
+      }
+    work.Spend(bottom / 64);
+  }
+  nav.back.resize(nav.at.size() + 1); // the last: a teleport's landing, anywhere
+}
+
+void Planner::NavLinks(int who, int i)
+{
+  static const float kJumpWindup = 1500;
+  const Fighter& me = world.fighters[who];
+  int n = int(nav.at.size()), ncols = int(nav.cols.size());
+  auto link = [&](Vec to, float ms) { // to the nearest spot (a column either side)
+    int c = int(to.x) / Nav::kCol, best = -1;
+    float bd = Nav::kCol * 1.5f;
+    for (int k = std::max(0, c - 1); k <= c + 1 && k < ncols; k++)
+      for (int m : nav.cols[k])
+        if (m != i && std::fabs(nav.at[m].y - to.y) < 20 && nav.at[m].Dist(to) < bd) {
+          bd = nav.at[m].Dist(to);
+          best = m;
+        }
+    if (best >= 0)
+      nav.back[best].push_back(std::make_pair(i, ms + bd / world.walk_speed * 1000));
+  };
+  Fighter there = me;
+  there.pos = nav.at[i];
+  for (float dir : { -1.f, 1.f }) {
+    Vec end;
+    float drop;
+    work.Spend(8);
+    if (Walkable(world, there, there.pos.x + dir * Nav::kCol, &end, &drop) && drop <= 60) {
+      link(end, Nav::kCol / world.walk_speed * 1000);
+      continue;
+    }
+    // Walking stops here: what else goes on.
+    for (int j = 0; j < 3; j++) {
+      const World::JumpSpec& js = world.jumps[j];
+      Flight f = Knock(world, who, there.pos, LaunchSpeed(dir > 0 ? js.angle : kPi - js.angle, js.strength), work);
+      if (f.end == Flight::GROUND && f.impact_speed <= world.safe_fall - 3)
+        link(f.pos, f.time * 1000 + kJumpWindup);
+    }
+    Flight off = Knock(world, who, there.pos + Vec(dir * 4, 0), Vec(dir * 1.5f, 0), work);
+    if (off.end == Flight::GROUND && off.impact_speed <= world.safe_fall)
+      link(off.pos, off.time * 1000 + 500);
+    Vec out, girder;
+    if (Usable(BLOWTORCH) && Tunnel(world, me, there.pos, dir, &out))
+      link(out, 3000 + 1000 * AmmoCost(BLOWTORCH));
+    if (Usable(CONSTRUCT) && Bridge(world, me, there.pos, dir, &girder, &out, work))
+      link(out, 3000 + 1000 * AmmoCost(CONSTRUCT));
+  }
+  if (Usable(JETPACK)) // a hop to any spot its fuel reaches in a turn (open air not checked: coarse)
+    for (int m = 0; m < n; m++) {
+      float ms = JetpackMs(world, nav.at[i].Dist(nav.at[m]));
+      if (m != i && ms < world.turn_ms - 6000)
+        nav.back[m].push_back(std::make_pair(i, ms + 2000 + 1000 * AmmoCost(JETPACK)));
+    }
+  if (Usable(TELEPORTATION)) {
+    nav.back[n].push_back(std::make_pair(i, world.turn_ms + 1000 * AmmoCost(TELEPORTATION)));
+    nav.back[i].push_back(std::make_pair(n, 0.f));
+  }
+}
+
+void Planner::NavWays(int who)
+{
+  const Fighter& me = world.fighters[who];
+  size_t n = nav.at.size();
+  std::vector<float> ms(n + 1, 1e9f);
+  typedef std::pair<float, int> Item;
+  std::priority_queue<Item, std::vector<Item>, std::greater<Item>> open;
+  for (size_t i = 0; i < n; i++)
+    for (const Fighter& e : world.fighters)
+      if (e.alive && world.Enemies(me, e) && std::fabs(e.pos.x - nav.at[i].x) < 40 && std::fabs(e.pos.y - nav.at[i].y) < 30) {
+        ms[i] = 0;
+        open.push(Item(0.f, int(i)));
+      }
+  while (!open.empty()) {
+    Item it = open.top();
+    open.pop();
+    work.Spend(1);
+    if (it.first > ms[it.second])
+      continue;
+    for (const auto& l : nav.back[it.second])
+      if (it.first + l.second < ms[l.first]) {
+        ms[l.first] = it.first + l.second;
+        open.push(Item(ms[l.first], l.first));
+      }
+  }
+  ms.resize(n);
+  nav.ms = ms;
+  nav.back.clear();
 }
 
 } // namespace ai

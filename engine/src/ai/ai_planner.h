@@ -63,6 +63,19 @@ const float kSetupThreshold = 12; // below this, a setup beats a feeble attack
 
 typedef std::function<float()> Roll; // uniform in [0, 1)
 
+// The way to the enemies, once a turn (ai_reach.cpp): standing spots a column
+// apart, linked by walks, jumps, drops and the tools at hand; each spot holds
+// the time (ms) from it to an enemy's side.
+struct Nav {
+  static const int kCol = 16;
+  std::vector<Vec> at;
+  std::vector<float> ms;
+  std::vector<std::vector<int>> cols; // spots by column
+  std::vector<std::vector<std::pair<int, float>>> back; // while built: links into each spot (from, ms); last: a teleport's
+  // Time from p to an enemy's side; -1 when no spot is near p or none leads there.
+  float MsFrom(Vec p, float walk_speed) const;
+};
+
 class Planner {
 public:
   // `field`: the turn's distance field, shared by its moves (built here if need be);
@@ -115,6 +128,7 @@ private:
   bool settled = false;
   float fear = 0, dare = 0;
   Plan reposition;            // played first when temperament wants it enough
+  Nav nav;                    // built by Reach's first task
   std::string skip_why;
   DistanceField own_field;
   DistanceField* field;
@@ -136,6 +150,10 @@ private:
   void Kamikaze(int who);
   void Setups(int who);
   void Reach(int who, int part); // ai_reach.cpp: part of ReachParts()
+  void BuildNav(int who, int step); // ai_reach.cpp: the way to the enemies, in slices
+  void NavSpots(int who);
+  void NavLinks(int who, int spot);
+  void NavWays(int who);
   void Temper(int who);
   void Graves(int who);
   void GraveSim(int who, int k);
