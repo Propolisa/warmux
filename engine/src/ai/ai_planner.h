@@ -192,7 +192,7 @@ private:
   float BoxesOn(const Fighter& me, Vec from, Vec to) const;
   std::vector<int> Actors() const;
 
-  void Ballistic(int who, Tool t, bool right, int angle_index);
+  void Ballistic(int who, Tool t, bool right, int angle_index, int strength_index);
   void Hitscan(int who, Tool t);
   void Melee(int who, Tool t);
   void Flamer(int who);

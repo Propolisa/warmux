@@ -296,6 +296,28 @@ bool Validate(const World& world, const Plan& plan, std::string* why)
 // ---------------------------------------------------------------------------
 // The planner
 
+// 0..n-1 coarse to fine (the middle, the quarters, the eighths...): a search
+// the budget cuts short has still swept the whole range, only more coarsely.
+static std::vector<int> SpreadOrder(int n)
+{
+  std::vector<int> order;
+  std::vector<bool> seen(size_t(std::max(0, n)), false);
+  for (unsigned k = 0; int(order.size()) < n; k++) {
+    float f = 0.5f; // van der Corput, from the middle: 1/2, 0, 3/4, 1/4, 5/8...
+    float half = 1;
+    for (unsigned b = k; b; b >>= 1) {
+      half /= 2;
+      if (b & 1) f += half;
+    }
+    int i = std::min(n - 1, int((f >= 1 ? f - 1 : f) * n));
+    if (!seen[size_t(i)]) {
+      seen[size_t(i)] = true;
+      order.push_back(i);
+    }
+  }
+  return order;
+}
+
 Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r, DistanceField* f, bool nested)
   : world(w), memory(m), skill(s), actor(a), roll(r), field(f ? f : &own_field), budget(s.budget)
 {
@@ -319,10 +341,11 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       switch (tool) {
       case BAZOOKA: case CLUZOOKA: case GRENADE: case DISCO_GRENADE:
       case CLUSTER_BOMB: case FOOTBOMB: case BOUNCE_BALL: case RIOT_BOMB:
-        for (int a = 0; a < skill.angles; a++) { // small tasks: Think() slices evenly
-          tasks.push_back([=] { Ballistic(who, tool, true, a); });
-          tasks.push_back([=] { Ballistic(who, tool, false, a); });
-        }
+        for (int a : SpreadOrder(skill.angles)) // small tasks: Think() slices evenly
+          for (int si = 0; si < (world.tools[t].max_strength > 0 ? skill.strengths : 1); si++) {
+            tasks.push_back([=] { Ballistic(who, tool, true, a, si); });
+            tasks.push_back([=] { Ballistic(who, tool, false, a, si); });
+          }
         break;
       case GUN: case SHOTGUN: case SUBMACHINE_GUN: case SNIPE_RIFLE: case RAIL_GUN:
         tasks.push_back([=] { Hitscan(who, tool); });
@@ -932,10 +955,16 @@ static Plan ScoreBallistic(const World& world, const Planner& planner, Work& wor
   Plan plan = ScoreShot(world, planner, work, who, t, s);
   if (plan.Empty() || plan.utility <= planner.Bar())
     return plan;
-  // A shot worth keeping is judged again with its fragments flown (the shakes share them).
+  // Fragments only weigh a shot down (what they add on the enemy is in its blast
+  // already, FragmentFactor): one worth nothing without them is not flown for them,
+  // which leaves the search the budget for many more shots.
   const ToolSpec& spec = world.tools[t];
+  const bool split_tool = spec.split.count > 0 && spec.split.depth > 0;
+  if (split_tool && plan.utility <= 0)
+    return plan;
+  // A shot worth keeping is judged again with its fragments flown (the shakes share them).
   std::vector<float> frags;
-  if (spec.split.count > 0 && spec.split.depth > 0) {
+  if (split_tool) {
     int worst = 0;
     frags = Fragments(world, spec, plan.impact, plan.corner, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &worst);
     if (worst >= world.fighters[who].energy) // a fragment that could kill us: never kicked
@@ -970,7 +999,7 @@ static bool ShotOf(const Plan& p, BallisticShot* s)
   return aimed && fired;
 }
 
-void Planner::Ballistic(int who, Tool t, bool right, int ai)
+void Planner::Ballistic(int who, Tool t, bool right, int ai, int si)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
@@ -984,17 +1013,13 @@ void Planner::Ballistic(int who, Tool t, bool right, int ai)
   std::vector<int> fuses(1, -1);
   if (spec.timer_settable && spec.timeout > 0)
     fuses = std::vector<int>{ 2, int(spec.timeout + 0.5f) };
-  int strengths = spec.max_strength > 0 ? skill.strengths : 1;
   float angle = -spec.max_angle + (spec.max_angle - spec.min_angle) * (ai + 0.5f) / skill.angles;
-  for (int si = 0; si < strengths; si++) {
-    float strength = spec.max_strength > 0 ? spec.max_strength * (si + 1) / strengths : 10.f;
-    for (int fuse : fuses)
-    {
-      Plan p = ScoreBallistic(world, *this, work, who, t, { right, angle, strength, fuse });
-      if (!p.Empty())
-        landings.push_back({ who, t, right, angle, strength, fuse, p.impact });
-      Consider(p);
-    }
+  float strength = spec.max_strength > 0 ? spec.max_strength * (si + 1) / skill.strengths : 10.f;
+  for (int fuse : fuses) {
+    Plan p = ScoreBallistic(world, *this, work, who, t, { right, angle, strength, fuse });
+    if (!p.Empty())
+      landings.push_back({ who, t, right, angle, strength, fuse, p.impact });
+    Consider(p);
   }
 }
 
