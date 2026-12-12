@@ -536,7 +536,9 @@ static void TestLowGrav() {
   p = Think(g, 0);
   jumps = false;
   for (const Step& s : p.steps) jumps |= s.kind == Step::JUMP;
-  CHECK(p.tactic == "hop-lowgrav" && p.tool != LOWGRAV && jumps && p.impact.x > 500, "lit: %s to %.0f", p.tactic.c_str(), p.impact.x);
+  // (A hop, or Reach's jump off a place cut off from the enemy: either way, not lit again.)
+  CHECK((p.tactic == "hop-lowgrav" || p.tactic == "reach-jump") && p.tool != LOWGRAV && jumps && p.impact.x > 500,
+        "lit: %s to %.0f", p.tactic.c_str(), p.impact.x);
 }
 
 // The gnu and the polecat as captured from the engine (classic mode, default_objects.xml).
