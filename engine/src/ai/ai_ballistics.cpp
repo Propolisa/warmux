@@ -611,6 +611,12 @@ static Flight Run(const World& world, Motion& m, Work& work)
         next_turn = ms + 40;
         heading += key * PI / 12;
       }
+      // Just launched, its image turning, its box grows in the engine a pixel or two
+      // otherwise than here: one that grazes the ground then is taken to go off there.
+      if (ms <= 120 && !swimming && !RectFree(world, px(x0) + body.l - 2, px(y0) + body.t - 2, body.TW() + 4, body.TH() + 4)) {
+        f.end = Flight::GROUND; f.pos = center(); f.time = t;
+        return f;
+      }
       // The pilot sees where it is and where it is pushed, and acts on the next step.
       Vec at = center();
       if (TuxDetonate(*m.pilot->route, at, &pilot)) {
