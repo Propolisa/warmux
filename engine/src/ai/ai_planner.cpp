@@ -16,6 +16,18 @@
 namespace ai {
 
 static const float kPi = 3.14159265f;
+// Positions (a long turn's search from other spots): from how much move time
+// (ms; a classic turn has none) and per how much more one more budget, up to how
+// many times the skill's budget, the spots, slices each,
+// the time kept for the shot, how much of its utility a spot's best shot is
+// trusted with, and by how much it must beat the best from here.
+// A shot that bounces this soon (s) this near us (px) is not trusted.
+static const float kFeetBounceS = 0.1f, kFeetBouncePx = 60;
+static const float kPositionsFrom = 60000, kPositionsPer = 40000, kPositionsMax = 2;
+static const size_t kPositionSpots = 6;
+static const int kPositionSlices = 16;
+static const float kPositionsShotMs = 15000;
+static const float kPositionTrust = 0.85f, kPositionGain = 10;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
@@ -282,8 +294,8 @@ bool Validate(const World& world, const Plan& plan, std::string* why)
 // ---------------------------------------------------------------------------
 // The planner
 
-Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r, DistanceField* f)
-  : world(w), memory(m), skill(s), actor(a), roll(r), field(f ? f : &own_field)
+Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r, DistanceField* f, bool nested)
+  : world(w), memory(m), skill(s), actor(a), roll(r), field(f ? f : &own_field), budget(s.budget)
 {
   std::fill(favor, favor + TOOL_COUNT, 1.f);
   targets = Assess(world, memory, actor);
@@ -296,6 +308,7 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       tasks.push_back([=] { field->Step(world, 8, &work.used); });
   }
   tasks.push_back([=] { world.field = field->Ready() ? field : nullptr; });
+  searched_from = tasks.size();
   for (int who : Actors()) {
     for (int t = 0; t < TOOL_COUNT; t++) {
       Tool tool = Tool(t);
@@ -362,8 +375,27 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       tasks.push_back([=] { Refine(k, r); });
   if (skill.setups)
     tasks.push_back([=] { Setups(actor); });
+  if (nested)
+    return;
+  // Reach (when no blow is worth playing, a move toward one): its own share on top,
+  // so that a long search for a shot that is not there never leaves the turn idle.
+  reach_from = tasks.size();
+  reach_budget = skill.budget / 3;
+  budget += reach_budget;
   for (int k = 0; k < ReachParts(world); k++)
     tasks.push_back([=] { Reach(actor, k); });
+  // A long turn's spare time: think again from spots in walking reach, walk to
+  // the best and shoot from there (more time, a better shot, not a worse one).
+  positions_from = tasks.size();
+  float spare = std::min(kPositionsMax, (world.MoveMs() - kPositionsFrom) / kPositionsPer);
+  if (skill.setups && spare > 0) {
+    budget += long(skill.budget * spare);
+    tasks.push_back([=] { PositionSpots(); });
+    for (size_t k = 0; k < kPositionSpots; k++)
+      for (int i = 0; i < kPositionSlices; i++)
+        tasks.push_back([=] { PositionThink(k, long(skill.budget * spare) / (kPositionSpots * kPositionSlices)); });
+    tasks.push_back([=] { Positions(); });
+  }
 }
 
 Planner::~Planner()
@@ -397,14 +429,22 @@ std::vector<int> Planner::Actors() const
 bool Planner::Think(long slice)
 {
   long until = work.used + slice;
-  while (next < tasks.size() && work.used < until && work.used < skill.budget) {
+  while (next < tasks.size() && work.used < until && work.used < budget) {
     if (next < finish_from && work.used >= skill.budget * 4 / 5) {
       next = finish_from; // the rest of the budget for graves, refinement and setups
       continue;
     }
+    if (reach_from && next < reach_from && work.used >= skill.budget) {
+      next = reach_from; // the skill's own budget spent: Reach's share
+      continue;
+    }
+    if (next < positions_from && work.used >= skill.budget + reach_budget) {
+      next = positions_from; // and Reach's: the rest is a long turn's
+      continue;
+    }
     tasks[next++]();
   }
-  if (work.used >= skill.budget)
+  if (work.used >= budget)
     next = tasks.size(); // out of time: go with what we have
   return Done();
 }
@@ -714,30 +754,42 @@ static float FragmentFactor(Tool t)
 // One ballistic shot: fly, explode, score.
 struct BallisticShot { bool right; float angle, strength; int fuse; };
 
-// A splitting projectile's fragments (the footbomb's): the damage each fighter
-// can expect from them, all generations of them, judged from a few of the
-// first, flown up from `at` across the spread and speeds the engine draws from.
-// `worst`: the most one of them does to fighter `who`.
+// A splitting projectile's fragments (the footbomb's, the cluster bomb's): the
+// damage each fighter can expect from them, all generations of them, judged
+// from a few of the first, flown from `at` across the angles and speeds the
+// engine draws from. `worst`: the most one of them may do to fighter `who`
+// (a later generation's taken where the first's would send it on).
 static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, float fuse, Work& work,
                                     int who, int* worst)
 {
-  static const float kAngle[] = { -0.75f, -0.25f, 0.25f, 0.75f }, kSpeed[] = { 0.75f, 0.25f, 0.25f, 0.75f };
-  const int samples = 4;
   const ToolSpec::Split& sp = spec.split;
+  struct Sample { float angle, speed, weight; }; // rad off straight up; fraction of the speed range
+  std::vector<Sample> samples;
   int total = 0;
   for (int d = 1, n = sp.count; d <= sp.depth; d++, n *= sp.count)
     total += n;
+  if (sp.fixed) { // ClusterBomb: one per angle across the spread, each at a speed drawn
+    for (int i = 0; i < sp.count; i++)
+      for (float v : { 0.25f, 0.75f })
+        samples.push_back({ 2 * sp.spread * i / sp.count - sp.spread, v, 0.5f });
+  } else { // FootBomb: angles and speeds both drawn
+    static const float kAngle[] = { -0.75f, -0.25f, 0.25f, 0.75f }, kSpeed[] = { 0.75f, 0.25f, 0.25f, 0.75f };
+    for (int k = 0; k < 4; k++)
+      samples.push_back({ sp.spread * kAngle[k], kSpeed[k], total / 4.f });
+  }
   std::vector<float> hurt(world.fighters.size(), 0.f);
-  const float share = float(total) / samples;
-  for (int k = 0; k < samples; k++) {
-    float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * kSpeed[k];
-    Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sp.spread * kAngle[k], fuse, work);
+  const Fighter& me = world.fighters[who];
+  for (const Sample& sm : samples) {
+    float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * sm.speed;
+    Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sm.angle, fuse, sp.on_contact, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
       continue;
     Outcome o = Explode(world, f.pos, spec.blast, work, false);
-    *worst = std::max(*worst, o.harm[who].drowned ? world.fighters[who].energy : o.harm[who].damage);
+    *worst = std::max(*worst, o.harm[who].drowned ? me.energy : o.harm[who].damage);
+    if (sp.depth > 1) // the next generation flies on about as far again
+      *worst = std::max(*worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
     for (size_t i = 0; i < hurt.size(); i++)
-      hurt[i] += share * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
+      hurt[i] += sm.weight * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
   }
   return hurt;
 }
@@ -772,6 +824,10 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   float margin = 20 + (FragmentFactor(t) > 1 ? 50 : 0);
   float near = std::max(0.f, f.pos.Dist(me.pos) - margin);
   plan.self_harm = me.energy; // if vetoed: as bad as it gets (Choose shakes again)
+  // A bounce off the ground at our feet straight away: the engine may as well
+  // leave it lying there (stuck in the slope) as send it where the model does.
+  if (f.first_bounce >= 0 && f.first_bounce <= kFeetBounceS && f.bounced.Dist(me.pos) < kFeetBouncePx)
+    return plan;
   if (blast.DamageAt(near) >= me.energy ||
       (blast.ForceAt(near) > 0 && Peril(world, me, me.pos) >= 0.35f * me.energy))
     return plan;
@@ -1757,6 +1813,131 @@ void Planner::BarrelShots(int who, Tool t)
 }
 
 // ---------------------------------------------------------------------------
+// Positions: with a long turn, the search again from spots a walk away (each in
+// slices of its share of the extra budget); the best of them, clearly better
+// than any shot from here, is walked to, and the turn thinks again there.
+
+void Planner::PositionSpots()
+{
+  const Fighter& me = world.fighters[actor];
+  // What is left once there: the shot, its flight and the retreat after it.
+  const float move_ms = world.MoveMs() - kPositionsShotMs;
+  auto dry = [&](Vec v) { return v.y < world.water_y - 40; };
+  auto been = [&](Vec v) { // back where this turn has stood or got stuck
+    for (Vec b : blocked)
+      if (NearGoal(v, b, 30)) return true;
+    return v.Dist(me.pos) < 40;
+  };
+  struct Way { Vec at; Plan move; float ms; };
+  std::vector<Way> ways;
+  // On foot, as far as it gets either way (a wall, a slope it cannot climb)...
+  std::vector<Vec> froms(1, me.pos);
+  static const float kWalks[] = { 100, 250, 450 };
+  for (float dir : { -1.f, 1.f })
+    for (float dx : kWalks) {
+      Vec end;
+      float drop = 0;
+      work.Spend(40);
+      Walkable(world, me, me.pos.x + dir * std::min(dx, world.WalkReach(move_ms)), &end, &drop);
+      float ms = 1000 * std::fabs(end.x - me.pos.x) / (0.8f * world.walk_speed);
+      if (drop > 60 || !dry(end) || been(end) || Peril(world, me, end) + PathPeril(world, me, end, drop) > 5)
+        continue;
+      Plan p;
+      p.Walk(end.x);
+      ways.push_back({ end, p, ms });
+      if (dx == kWalks[2] || std::fabs(end.x - me.pos.x) < dx - 20) { froms.push_back(end); break; } // stopped there
+    }
+  // ... and a jump from here or from where a walk stops: up a ledge, out of a pit.
+  static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
+  for (Vec from : froms)
+    for (int j = 0; j < 3; j++)
+      for (bool right : { true, false }) {
+        const World::JumpSpec& js = world.jumps[j];
+        float wa = right ? js.angle : kPi - js.angle;
+        Flight f = Knock(world, actor, from, LaunchSpeed(wa, js.strength), work);
+        float ms = f.time * 1000 + 1500 + 1000 * std::fabs(from.x - me.pos.x) / (0.8f * world.walk_speed);
+        if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || ms > move_ms || !dry(f.pos) ||
+            been(f.pos) || Peril(world, me, f.pos) > 5)
+          continue;
+        Plan p;
+        if (from.Dist(me.pos) > 6)
+          p.Walk(from.x);
+        p.Face(right).Jump(kJumps[j]);
+        ways.push_back({ f.pos, p, ms });
+      }
+  // A few, spread: one per 60 px (the nearest way there), then evenly by distance.
+  std::sort(ways.begin(), ways.end(), [&](const Way& a, const Way& b) { return a.at.Dist(me.pos) < b.at.Dist(me.pos); });
+  std::vector<Way> apart;
+  for (const Way& w : ways) {
+    bool near = false;
+    for (const Way& o : apart)
+      near = near || o.at.Dist(w.at) < 60;
+    if (!near)
+      apart.push_back(w);
+  }
+  for (size_t i = 0; i < std::min(apart.size(), kPositionSpots); i++) {
+    const Way& w = apart[apart.size() <= kPositionSpots ? i : i * (apart.size() - 1) / (kPositionSpots - 1)];
+    std::unique_ptr<Spot> sp(new Spot{ w.at, w.move, world, skill, nullptr });
+    sp->world.fighters[actor].pos = w.at;
+    sp->world.time_left_ms -= w.ms;
+    sp->skill.setups = false;
+    sp->skill.actors = 1;
+    sp->skill.refine = std::min(1, skill.refine);
+    sp->skill.angles = std::max(6, skill.angles / 2);
+    sp->skill.strengths = std::max(3, skill.strengths / 2);
+    sp->skill.budget = 1L << 40; // bounded by its slices
+    sp->planner.reset(new Planner(sp->world, memory, sp->skill, actor, roll, field, true));
+    spots.push_back(std::move(sp));
+  }
+}
+
+void Planner::Follow(const Plan& f)
+{
+  BallisticShot shot;
+  if (f.actor != actor || f.tactic != "ballistic" || !ShotOf(f, &shot))
+    return;
+  Tool t = f.tool;
+  tasks.insert(tasks.begin() + searched_from, [=] { Consider(ScoreBallistic(world, *this, work, actor, t, shot)); });
+  finish_from++;
+  if (reach_from) reach_from++;
+  if (positions_from) positions_from++;
+}
+
+void Planner::PositionThink(size_t k, long slice)
+{
+  if (k >= spots.size() || spots[k]->planner->Done())
+    return;
+  long before = spots[k]->planner->WorkUsed();
+  spots[k]->planner->Think(slice);
+  work.Spend(spots[k]->planner->WorkUsed() - before);
+}
+
+void Planner::Positions()
+{
+  float here = best.empty() ? 0.f : best.front().utility;
+  const Fighter& me = world.fighters[actor];
+  for (const std::unique_ptr<Spot>& sp : spots) {
+    const std::vector<Plan>& there = sp->planner->Best();
+    if (there.empty() || !IsAttack(there.front().tool))
+      continue;
+    // Discounted for the walk (the world moves on, the spot may differ a little).
+    float u = there.front().utility * kPositionTrust - 3 * Exposure(world, me, sp->at);
+    if (u <= here + std::max(kPositionGain, 0.15f * std::fabs(here)))
+      continue;
+    Plan p;
+    p.actor = actor;
+    p.victim = there.front().victim;
+    p.utility = u;
+    p.tactic = "position";
+    p.impact = sp->at;
+    p.ends_turn = false; // go there, think again, shoot
+    p.steps = sp->move.steps;
+    p.then = std::make_shared<Plan>(there.front());
+    Consider(p);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Setups: when no attack is worth it, get in position for the next turns.
 
 void Planner::Setups(int who)
@@ -1947,13 +2128,68 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
+  // An enemy down a pit: a girder lid over its head keeps it in, and its shots
+  // (lobs, rockets) off those of ours it could see.
+  if (Usable(CONSTRUCT)) {
+    for (size_t i = 0; i < world.fighters.size(); i++) {
+      const Fighter& v = world.fighters[i];
+      if (!v.alive || !world.Enemies(me, v))
+        continue;
+      bool walled = true;
+      for (float dir : { -1.f, 1.f }) {
+        Vec stop;
+        float drop;
+        work.Spend(40);
+        walled = walled && !Walkable(world, v, v.pos.x + dir * 120, &stop, &drop) && std::fabs(stop.x - v.pos.x) < 80;
+      }
+      Vec lid = v.pos - Vec(0, v.h / 2 + kGirderH / 2 + 4);
+      if (!walled || !GirderRoom(world, lid, kGirderW, kGirderH))
+        continue;
+      Overlay laid(world.terrain);
+      laid.slabs.push_back({ lid - Vec((kGirderW - kGirderH) / 2, 0), lid + Vec((kGirderW - kGirderH) / 2, 0), kGirderH / 2 });
+      int shielded = 0;
+      for (const Fighter& f : world.fighters) {
+        if (!f.alive || world.Enemies(me, f) || !world.ClearLine(v.pos, f.pos))
+          continue;
+        const Terrain* saved = world.terrain;
+        world.terrain = &laid;
+        shielded += !world.ClearLine(v.pos, f.pos);
+        world.terrain = saved;
+      }
+      work.Spend(200);
+      Plan p;
+      p.actor = who; p.tool = CONSTRUCT; p.victim = int(i);
+      p.utility = 1 + 3 * me.traits[CUNNING] + 2 * shielded - AmmoCost(CONSTRUCT);
+      p.tactic = "girder-lid";
+      p.impact = lid;
+      p.Select(CONSTRUCT).GirderAngle(0).Click(lid);
+      Consider(p);
+    }
+  }
+  // A pit as deep as we are tall, jolt by jolt (one each 100 ms digs some 9 px:
+  // AIR_HAMMER's held 20 went 180 px down), in rock all the way and a floor under
+  // it, above the water, and out of the sights we are in: not a shaft deeper each
+  // turn, down into a cave or the sea.
   if (exposed && me.energy < 50 && Usable(AIR_HAMMER)) {
-    Plan p;
-    p.actor = who; p.tool = AIR_HAMMER;
-    p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
-    p.tactic = "dig-in";
-    p.Select(AIR_HAMMER).Hold(2500);
-    Consider(p);
+    const float kPxPerJolt = 9, kJoltMs = 100;
+    float feet = me.pos.y + me.h / 2, depth = me.h;
+    bool rock = feet + depth + 30 < world.water_y - 40;
+    for (float y = feet; rock && y < feet + depth + 30; y += 2)
+      for (float dx : { -me.w / 4, 0.f, me.w / 4 })
+        rock = rock && world.Solid(int(me.pos.x + dx), int(y));
+    Vec head = me.pos + Vec(0, depth - me.h / 2);
+    bool hidden = rock;
+    for (const Fighter& o : world.fighters)
+      if (hidden && o.alive && world.Enemies(me, o) && world.ClearLine(o.pos, head))
+        hidden = false;
+    if (hidden) {
+      Plan p;
+      p.actor = who; p.tool = AIR_HAMMER;
+      p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
+      p.tactic = "dig-in";
+      p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
+      Consider(p);
+    }
   }
   // A thin wall between us: torch through it, shoot through the hole next time.
   if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 40 && std::fabs(e.pos.x - me.pos.x) < 300) {
@@ -2014,6 +2250,8 @@ Plan Planner::Choose()
                             : "best " + best.front().tactic + " at " + std::to_string(int(best.front().utility));
     if (!pressure.Empty())
       skip_why += ", pressure " + std::to_string(int(pressure_distance)) + " px off";
+    if (!reach_note.empty())
+      skip_why += ", " + reach_note;
     return Usable(SKIP_TURN) ? skip : Plan();
   }
   // A blunder: one of the next best (still a sensible plan).

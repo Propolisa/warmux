@@ -34,6 +34,8 @@ struct Flight {
   int thing = -1;          // index in World::things when it struck a barrel
   float impact_speed = 0;  // m/s, normal to the ground, when end == GROUND
   int fall = -1;           // a fighter's damage from its landings (Knock); -1: not counted
+  float first_bounce = -1; // s: when it first bounced off the ground (-1: never)
+  Vec bounced;             // where
 };
 
 struct Launch {
@@ -65,10 +67,11 @@ float Charged(float max_strength, float strength);
 // (GROUND, FIGHTER, RESTING/TIMEOUT for a fuse), or WATER / OUTSIDE.
 Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, float angle, float strength,
             float fuse, Work& work);
-// A fragment of a splitting projectile (FootBomb::DoExplosion), set off at `center`
-// with `speed` (m/s) along `world_angle`, meeting the ground and fighters only.
+// A fragment of a splitting projectile (FootBomb, ClusterBomb::DoExplosion), set off at
+// `center` with `speed` (m/s) along `world_angle`, meeting the ground and fighters only;
+// `on_contact`: it goes off on what it touches (a cluster), else on its fuse.
 Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
-                Work& work);
+                bool on_contact, Work& work);
 // The automatic bazooka's rocket (RPG::Refresh), shot the same way: it flies for
 // timeout x strength / max, stops, then pushes itself at `target` (the click),
 // turning at most so fast, while gravity and wind slowly come back.

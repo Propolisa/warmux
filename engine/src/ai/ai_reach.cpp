@@ -29,10 +29,23 @@ static const float kMinGain = 2;       // a move must gain this much to beat sta
 static const float kMinIdleGain = 0.5f; // a turn with nothing better: a smaller gain will do
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
 static const float kCloser = 0.01f;    // per px nearer the target
+static const float kHigher = 0.004f;   // cut off: per px higher (a vantage for what a box brings)
+static const float kHurtMs = 1500;      // a point of fall damage in the way's time: as 100 px of walking
+static const int kFallMargin = 5;       // a fall's damage is only so sure: never this near a death
+// A fall's hurt, priced in a move's worth: as the damage, dearer the less energy is
+// left (a point is a larger share of it); -1 when it could kill.
+static float HurtPrice(const World& world, const Fighter& me, int hurt)
+{
+  if (hurt <= 0)
+    return 0;
+  if (hurt + kFallMargin >= me.energy)
+    return -1;
+  return hurt * std::max(1.f, float(world.start_energy)) / float(me.energy);
+}
 static const float kWalkCost = 0.0025f; // per px walked: nearer by a walk is a gain
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
 static const float kHammerReach = 60;  // px of floor an air hammer digs down through
-static const float kHammerMsPerPx = 40; // its digging time
+static const float kHammerJoltPx = 9, kHammerJoltMs = 100; // it digs this deep a jolt, a jolt this often
 static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
 static const float kPi = 3.14159265f;
@@ -181,13 +194,27 @@ void Planner::Reach(int who, int part)
     if (IsAttack(Tool(t)) && Usable(Tool(t)) && t != BASEBALL && t != SLAP && t != FLAMETHROWER && t != SYRINGE)
       melee_only = false;
   // Nearness: the way there (in px of walking), else as the crow flies.
+  // Cut off from every enemy (no way leads there): nearer the gap (where a bridge,
+  // a tunnel or a box's tool may close it), higher up, and always behind any place a
+  // way does lead from.
   auto worth = [&](Vec at, float peril) {
     float way = nav.MsFrom(at, world.walk_speed) * world.walk_speed / 1000;
-    float closer = way >= 0 ? kCloser * way : goal >= 0 ? kCloser * world.fighters[goal].pos.Dist(at) : 0;
-    float prospect = melee_only && way >= 0 ? std::max(0.f, 1.2f - way / 1000) : Prospect(world, me, at, melee_only);
+    float gap = way < 0 ? nav.GapFrom(at) : -1;
+    float closer = way >= 0   ? kCloser * way
+                   : gap >= 0 ? kCloser * (nav.far * world.walk_speed / 1000 + 400 + gap) + kHigher * (at.y - me.pos.y)
+                   : goal >= 0 ? kCloser * world.fighters[goal].pos.Dist(at) : 0;
+    float prospect = melee_only && way >= 0 ? std::max(0.f, 1.2f - way / 1000)
+                     : melee_only && gap >= 0 ? 0.f // a bat cannot reach across
+                     : Prospect(world, me, at, melee_only);
     return kShotWorth * prospect - 8 * (0.5f + fear) * Exposure(world, me, at) - peril - closer;
   };
   const float here = worth(me.pos, Peril(world, me, me.pos));
+  if (part == WALKS) {
+    float way = nav.MsFrom(me.pos, world.walk_speed), gap = way < 0 ? nav.GapFrom(me.pos) : -1;
+    reach_note = way >= 0 ? "way " + std::to_string(int(way * world.walk_speed / 1000)) + " px"
+                 : gap >= 0 ? "cut off, gap " + std::to_string(int(gap)) + " px"
+                 : "no way";
+  }
   // `walk`: where it walks to before it flies (me.pos: no walk; `at`: on foot all the
   // way): the boxes on the way, and where it lands, are picked up.
   auto offer = [&](Plan p, Vec at, float gain, Vec walk) {
@@ -208,7 +235,7 @@ void Planner::Reach(int who, int part)
     p.impact = at;
     Consider(p);
   };
-  auto dry = [&](Vec v) { return v.y < world.water_y - 40; };
+  auto dry = [&](Vec v) { return v.y < std::min(world.water_y, world.flood_y) - 40; }; // and stays so this turn
 
   // Walking, either way (with a parachute for a big drop).
   if (part == WALKS) {
@@ -264,12 +291,21 @@ void Planner::Reach(int who, int part)
       while (y - feet < kHammerReach && world.Solid(int(me.pos.x), int(y)))
         y += 2;
       Vec below;
+      // Held just long enough to break through: a jolt more digs into the floor
+      // below, so that must be thick enough to take it (not a shaft into a cave or the sea).
+      float jolts = std::ceil((y - feet) / kHammerJoltPx);
+      bool floor = false;
       if (y - feet > 4 && y - feet < kHammerReach && StandAt(world, me.pos.x, y, me.h, &below) && dry(below)) {
+        floor = true;
+        for (float d = 2; d <= 2 * kHammerJoltPx && floor; d += 2)
+          floor = world.Solid(int(below.x), int(below.y + me.h / 2 + d));
+      }
+      if (floor) {
         Plan p;
         p.tool = AIR_HAMMER;
         p.tactic = "reach-hammer";
         p.ends_turn = false;
-        p.Select(AIR_HAMMER).Hold(kHammerMsPerPx * (y - feet) + 500);
+        p.Select(AIR_HAMMER).Hold(jolts * kHammerJoltMs + 50);
         offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER), me.pos);
       }
     }
@@ -294,19 +330,38 @@ void Planner::Reach(int who, int part)
           const World::JumpSpec& js = world.jumps[j];
           float wa = right ? js.angle : kPi - js.angle;
           Flight f = Knock(world, who, from, LaunchSpeed(wa, js.strength), work);
-          // Unhurt with a margin, and well out of the water: a jump is only as sure as its take-off.
+          // Unhurt with a margin (or hurt a little, and that counted), well out of the
+          // water: a jump is only as sure as its take-off.
           float ms = f.time * 1000 + 1500 + std::fabs(from.x - me.pos.x) / world.walk_speed * 1000;
-          if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || ms > world.MoveMs() || !dry(f.pos) ||
+          int hurt = f.impact_speed > world.safe_fall - 3 ? FallDamage(world, f) + 2 : 0;
+          float price = HurtPrice(world, me, hurt);
+          if (f.end != Flight::GROUND || price < 0 || ms > world.MoveMs() || !dry(f.pos) ||
               f.pos.Dist(from) < 20)
             continue;
           Plan p;
-          p.tactic = "reach-jump";
+          p.tactic = hurt ? "reach-jump-down" : "reach-jump";
           p.ends_turn = false;
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x);
           p.Face(right).Jump(kJumps[j]);
-          offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos)) - here - std::fabs(from.x - me.pos.x) * kWalkCost, from);
+          offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos) + price) - here - std::fabs(from.x - me.pos.x) * kWalkCost, from);
         }
+    // Or just stepping off the edge where a walk stops (a drop too deep to walk down).
+    for (size_t k = 1; k < froms.size(); k++) {
+      Vec from = froms[k];
+      float dir = from.x > me.pos.x ? 1.f : -1.f;
+      Flight f = Knock(world, who, from + Vec(dir * 4, 0), Vec(dir * 1.5f, 0), work);
+      int hurt = FallDamage(world, f);
+      float price = HurtPrice(world, me, hurt);
+      if (f.end != Flight::GROUND || price < 0 || !dry(f.pos) || f.pos.y < from.y + 60 ||
+          f.time * 1000 + 1500 + std::fabs(from.x - me.pos.x) / world.walk_speed * 1000 > world.MoveMs())
+        continue;
+      Plan p;
+      p.tactic = "reach-step-off";
+      p.ends_turn = false;
+      p.Walk((f.pos.x - from.x) * dir > 12 ? f.pos.x : from.x + dir * 12); // on past the edge, to where it lands
+      offer(p, f.pos, worth(f.pos, Peril(world, me, f.pos) + price) - here - std::fabs(from.x - me.pos.x) * kWalkCost, from);
+    }
     return;
   }
 
@@ -370,6 +425,18 @@ void Planner::Reach(int who, int part)
 }
 
 
+int Nav::Near(Vec p, float* d) const
+{
+  int c = int(p.x) / kCol, best = -1;
+  *d = 1e9f;
+  for (int k = std::max(0, c - 1); k <= c + 1 && k < (int)cols.size(); k++)
+    for (int n : cols[k]) {
+      float dn = at[n].Dist(p);
+      if (std::fabs(at[n].y - p.y) < 30 && dn < *d) { *d = dn; best = n; }
+    }
+  return best;
+}
+
 float Nav::MsFrom(Vec p, float walk_speed) const
 {
   int c = int(p.x) / kCol, best = -1;
@@ -380,6 +447,20 @@ float Nav::MsFrom(Vec p, float walk_speed) const
       if (std::fabs(at[n].y - p.y) < 30 && d < bd && ms[n] < 1e8f) { bd = d; best = n; }
     }
   return best < 0 ? -1.f : ms[best] + bd / walk_speed * 1000;
+}
+
+float Nav::GapFrom(Vec p) const
+{
+  float d;
+  int n = Near(p, &d);
+  if (n >= 0 && n < (int)gap.size())
+    return gap[n] < 0 ? -1.f : gap[n] + d;
+  // On no spot (a palm's crown, a ledge too narrow to stand on twice): from p itself.
+  float g = -1;
+  for (int m : linked)
+    if (g < 0 || at[m].Dist(p) < g)
+      g = at[m].Dist(p);
+  return g;
 }
 
 // The way to the enemies, in slices (Reach's first tasks): standing spots a
@@ -450,15 +531,19 @@ void Planner::NavLinks(int who, int i)
       continue;
     }
     // Walking stops here: what else goes on.
+    // A jump or a step off the edge: one that hurts a little (a palm's crown to the
+    // sand) priced as the hurt.
     for (int j = 0; j < 3; j++) {
       const World::JumpSpec& js = world.jumps[j];
       Flight f = Knock(world, who, there.pos, LaunchSpeed(dir > 0 ? js.angle : kPi - js.angle, js.strength), work);
-      if (f.end == Flight::GROUND && f.impact_speed <= world.safe_fall - 3)
-        link(f.pos, f.time * 1000 + kJumpWindup);
+      float price = f.impact_speed <= world.safe_fall - 3 ? 0 : HurtPrice(world, me, FallDamage(world, f) + 2);
+      if (f.end == Flight::GROUND && price >= 0)
+        link(f.pos, f.time * 1000 + kJumpWindup + kHurtMs * price);
     }
     Flight off = Knock(world, who, there.pos + Vec(dir * 4, 0), Vec(dir * 1.5f, 0), work);
-    if (off.end == Flight::GROUND && off.impact_speed <= world.safe_fall)
-      link(off.pos, off.time * 1000 + 500);
+    float off_price = HurtPrice(world, me, FallDamage(world, off));
+    if (off.end == Flight::GROUND && off_price >= 0)
+      link(off.pos, off.time * 1000 + 500 + kHurtMs * off_price);
     Vec out, girder;
     if (Usable(BLOWTORCH) && Tunnel(world, me, there.pos, dir, &out))
       link(out, 3000 + 1000 * AmmoCost(BLOWTORCH));
@@ -515,6 +600,26 @@ void Planner::NavWays(int who)
   ms.resize(n);
   nav.ms = ms;
   nav.back.clear();
+  // Cut off: how near a spot that is not the place gets (a bridge, a tunnel, a box's
+  // tool may close the gap in a turn or two).
+  std::vector<int>& linked = nav.linked;
+  linked.clear();
+  nav.far = 0;
+  for (size_t i = 0; i < n; i++)
+    if (ms[i] < 1e8f) {
+      linked.push_back(int(i));
+      nav.far = std::max(nav.far, ms[i]);
+    }
+  nav.gap.assign(n, -1.f);
+  if (!linked.empty())
+    for (size_t i = 0; i < n; i++)
+      if (ms[i] >= 1e8f) {
+        float g = 1e9f;
+        for (int m : linked)
+          g = std::min(g, nav.at[i].Dist(nav.at[m]));
+        nav.gap[i] = g;
+        work.Spend(int(linked.size() / 64));
+      }
 }
 
 } // namespace ai

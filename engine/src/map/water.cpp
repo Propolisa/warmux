@@ -36,7 +36,6 @@
 #include "tool/string_tools.h"
 
 #define GO_UP_TIME 1  // min
-#define GO_UP_STEP 15 // pixels
 #define GO_UP_OSCILLATION_TIME  30 // seconds
 #define GO_UP_OSCILLATION_NBR  30 // amplitude
 #define MS_BETWEEN_SHIFTS  20

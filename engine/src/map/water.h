@@ -29,6 +29,7 @@
 #define WATER_INITIAL_HEIGHT 100
 #define WAVE_COUNT             3
 #define PATTERN_WIDTH        180
+#define GO_UP_STEP            15 // pixels the water rises at each step (sudden death)
 
 // Forward declaration
 class Color;
@@ -63,6 +64,9 @@ public:
   bool IsActive() const { return water_type != "no"; }
   int GetHeight(int x) const;
   uint GetSelfHeight() const { return water_height + height_mvt; }
+  // The highest it gets within `ms` from `now`: a rise (sudden death) under way or
+  // due sways up to twice its step before it settles a step higher.
+  uint GetHeightWithin(uint now, uint ms) const { return time_raise < now + ms ? water_height + 2 * GO_UP_STEP : GetSelfHeight(); }
   const Color* GetColor() const { return type_color; }
 
   void Splash(const Point2i& pos) const;
