@@ -449,6 +449,9 @@ msgstr "A szél ereje és iránya."
 msgid "Yes"
 msgstr "Igen"
 
+msgid "You are now the host"
+msgstr "Most te vagy a házigazda"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Kiszavaztak. Semmi harag!"
 

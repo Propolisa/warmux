@@ -449,6 +449,9 @@ msgstr "Siła i kierunek wiatru."
 msgid "Yes"
 msgstr "Tak"
 
+msgid "You are now the host"
+msgstr "Teraz ty jesteś hostem"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Zostałeś wyrzucony w głosowaniu. Bez urazy!"
 

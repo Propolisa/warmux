@@ -10,7 +10,8 @@
 // top of the screen: held under its top edge and under the controls and
 // panels there (the minimap, the pause and top buttons, the notices:
 // [data-label-avoid]) while their character is below them, faded out while
-// it is behind them; the game messages and the chat are held under them too.
+// it is behind them; the game messages, the chat and the author are held
+// under them too.
 // The rest is screen UI, sized like the HUD (--u).
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { art, catalog } from '../store'
@@ -27,6 +28,7 @@ const strength = ref<HTMLElement>()
 const safeProbe = ref<HTMLElement>()
 const messages = ref<HTMLElement>()
 const chat = ref<HTMLElement>()
+const author = ref<HTMLElement>()
 const ov = computed(() => hud.overlay)
 const helpIcon = computed(() => {
   const id = ov.value?.help?.id
@@ -56,7 +58,7 @@ function nameWidth(i: number, el: HTMLElement, name: string) {
   if (m?.key !== key) widths.set(i, (m = { key, w: (el.children[0] as HTMLElement).offsetWidth }))
   return m.w
 }
-// A list of lines (the messages, the chat), moved down under whatever control
+// A list of lines (the messages, the chat, the author), moved down under whatever control
 // or panel its text meets.
 function keepClear(list: HTMLElement) {
   const was = Number(list.dataset.dy ?? 0)
@@ -74,7 +76,7 @@ function update(d: Float32Array) {
   const els = labels.value?.children
   const max = hud.bar?.maxEnergy || 100
   obstacles(performance.now())
-  for (const list of [messages.value, chat.value]) if (list?.children.length) keepClear(list)
+  for (const list of [messages.value, chat.value, author.value]) if (list?.children.length) keepClear(list)
   if (els) for (let i = 0; i < els.length && i < d[F.characters]; i++) {
     const c = character(d, i), el = els[i] as HTMLElement
     const show = c.flags & (LABEL.name | LABEL.bar | LABEL.lost)
@@ -131,7 +133,7 @@ function update(d: Float32Array) {
       <ol ref="chat" class="chat" aria-live="polite">
         <li v-for="(l, i) in ov.chat" :key="`${i}-${l.text}`" :style="{ color: l.color }">{{ l.text }}</li>
       </ol>
-      <p v-if="ov.author" class="author">{{ ov.author[0] }}<br />{{ ov.author[1] }}</p>
+      <ol v-if="ov.author" ref="author" class="author"><li>{{ ov.author[0] }}</li><li>{{ ov.author[1] }}</li></ol>
       <p v-if="ov.fps" class="fps">{{ ov.fps }}</p>
       <p v-if="ov.waiting && !game.away" class="waiting" role="status">{{ ov.waiting }}</p>
       <Transition name="help">
@@ -196,7 +198,7 @@ function update(d: Float32Array) {
   margin: 0; padding: 0; list-style: none; font-size: calc(12 * var(--u)); line-height: calc(15 * var(--u));
 }
 /* --- the map's author: FONT_SMALL bold, white, at (100, 50) for 5 s --- */
-.author { top: calc(var(--safe-t) + 50 * var(--u)); left: calc(var(--safe-l) + 100 * var(--u)); margin: 0; color: #fff; font-size: calc(12 * var(--u)); line-height: 1.15; }
+.author { top: calc(var(--safe-t) + 50 * var(--u)); left: calc(var(--safe-l) + 100 * var(--u)); margin: 0; padding: 0; list-style: none; color: #fff; font-size: calc(12 * var(--u)); line-height: 1.15; }
 /* --- fps: the frame's top right corner, over the minimap --- */
 .fps { top: var(--safe-t); right: calc(var(--safe-r) + 4px); margin: 0; color: #fff; font-size: calc(12 * var(--u)); z-index: 6; }
 .waiting { top: 50%; left: 50%; translate: -50% -50%; margin: 0; color: #fff; font-size: calc(12 * var(--u)); }

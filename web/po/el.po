@@ -449,6 +449,9 @@ msgstr "Ένταση και κατεύθυνση του ανέμου."
 msgid "Yes"
 msgstr "Ναι"
 
+msgid "You are now the host"
+msgstr "Τώρα οικοδεσπότης είστε εσείς"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Αποβλήθηκες με ψηφοφορία. Χωρίς παρεξήγηση!"
 

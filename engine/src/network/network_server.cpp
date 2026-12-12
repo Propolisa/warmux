@@ -87,6 +87,8 @@ uint NetworkServer::NextPlayerId() const
   return player_id;
 }
 
+void NetworkServer::Keep() const { Seat::Keep(NextPlayerId()); }
+
 bool NetworkServer::HandShake(WSocket& client_socket,
                               std::string& nickname,
                               std::string& seat,

@@ -50,13 +50,17 @@ class AIMind
   ai::Director director;
   bool react = false;          // a turn ended: local AIs may react
   uint32_t seed = 1;           // Roll()'s state
-  std::vector<int> vowed;      // per character key: turn of its last vow
+  // Per character key: its last vow, on a character or a whole team.
+  struct Vowed { int turn = -100; ai::Who on; int team = -1; };
+  std::vector<Vowed> vowed;
   ai::Vec expected{-1, -1};    // where the last shot should go off (calibration)
   // Grave plans under way (local AIs'): who dug for whom, and when.
   struct Grave { ai::Who digger, victim; int turn; };
   std::vector<Grave> graves;
   ai::Who paid_digger;         // a grave that paid off, to be gloated over
   std::string paid_victim;
+  ai::Who kept_vower;          // a vow that came true, to be said so
+  std::string kept_victim;
   std::string expected_what;
   // Hands seen firing, per weapon type, by aim (see ai::HandSample).
   std::map<int, std::vector<ai::HandSample>> hands;

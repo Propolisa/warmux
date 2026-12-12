@@ -93,7 +93,8 @@ void AIMind::GameStarted()
   // WARMUX_AI_GAG=<id>,<id>... (native, for demos): those gags whenever they can happen.
   if (const char* gag = getenv("WARMUX_AI_GAG"))
     director.Force(gag);
-  vowed.assign(256, -100);
+  vowed.assign(256, Vowed());
+  kept_vower = paid_digger = ai::Who();
   react = false;
 }
 
@@ -122,6 +123,19 @@ void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, 
   memory.RecordHurt(ai::WhoIs(victim), ai::WhoIs(*dealer), amount, fatal);
   if (!fatal)
     return;
+  // A vow on the fallen (or its team) by one of the killer's side comes true.
+  ai::Who fallen = ai::WhoIs(victim), killer = ai::WhoIs(*dealer);
+  if (!memory.Allies(killer.team, fallen.team))
+    FOR_EACH_TEAM(t)
+      if ((*t)->IsLocalAI() && memory.Allies(int(t - GetTeamsList().playing_list.begin()), killer.team))
+        for (Character& c : **t) {
+          Vowed& v = vowed[Key(ai::WhoIs(c))];
+          if (!c.IsDead() && v.turn >= 0 && (v.on == fallen || v.team == fallen.team)) {
+            kept_vower = ai::WhoIs(c);
+            kept_victim = victim.GetName();
+            v = Vowed();
+          }
+        }
   for (size_t i = 0; i < graves.size(); i++)
     if (graves[i].victim == ai::WhoIs(victim) && memory.Turn() - graves[i].turn <= 3) {
       paid_digger = graves[i].digger;
@@ -168,6 +182,18 @@ void AIMind::React()
       return;
     }
   }
+  // A vow came true: its vower says so (if still standing).
+  if (kept_vower.Valid()) {
+    const ai::Who vower = kept_vower;
+    const Character* c = ai::FindCharacter(vower);
+    kept_vower = ai::Who();
+    if (c && !c->IsDead()) {
+      std::cout << "ai-vow-kept: " << c->GetName() << " over " << kept_victim << std::endl;
+      director.Mute("revenge-served", memory.Turn(), Key(vower));
+      Say(*c, ai::LineIndex(ai::kVowKeptLines[int(Roll() * ai::kVowKeptLineCount)]), kept_victim);
+      return;
+    }
+  }
   // At most one character reacts to a turn: a vow first, else a gag.
   FOR_EACH_TEAM(t) {
     if (!(*t)->IsLocalAI())
@@ -200,7 +226,7 @@ bool AIMind::Vow(const ai::World& world, int i)
 {
   const ai::Fighter& me = world.fighters[i];
   const ai::TurnRecord* last = memory.LastTurn();
-  if (!me.alive || !last || memory.Turn() - vowed[Key(me.who)] < kVowCooldown)
+  if (!me.alive || !last || memory.Turn() - vowed[Key(me.who)].turn < kVowCooldown)
     return false;
   int hurt = 0;
   for (const ai::Hurt& h : memory.Ledger())
@@ -226,7 +252,10 @@ bool AIMind::Vow(const ai::World& world, int i)
   } else {
     return false;
   }
-  vowed[Key(me.who)] = memory.Turn();
+  Vowed& v = vowed[Key(me.who)];
+  v.turn = memory.Turn();
+  v.on = t.nemesis >= 0 ? world.fighters[t.nemesis].who : ai::Who();
+  v.team = t.nemesis < 0 ? t.nemesis_team : -1;
   std::cout << "ai-vow: " << me.name << " against " << subject << std::endl;
   Say(*ai::FindCharacter(me.who), line, subject);
   return true;
@@ -499,11 +528,15 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
       fuse = float(s.i);
   const float steps = 3500.f / 20.f; // MAX_TIME_LOADING, in steps
   int k0 = int(std::ceil(std::sqrt(strength / spec.max_strength) * steps));
-  float best = strength, best_miss = 1e9f;
-  ai::Vec at = p.impact;
+  // Each charge step's landing, then the one whose neighbours land near too: a
+  // charge where a step more or less bounces elsewhere (an edge, a wall's
+  // corner) is one the engine may not follow either.
+  const int kSpan = 6;
+  std::vector<float> miss(2 * kSpan + 3, 1e9f);
+  std::vector<ai::Vec> lands(miss.size());
   ai::Work work;
-  for (int d = 0; d <= 12; d++) {
-    int k = k0 + (d % 2 ? (d + 1) / 2 : -d / 2);
+  for (int d = -kSpan - 1; d <= kSpan + 1; d++) {
+    int k = k0 + d;
     if (k < 1 || k > int(steps))
       continue;
     // Just under the step, so the charge stops on it (Charged, WaitForStrength).
@@ -511,11 +544,22 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
     ai::Flight f = ai::Shot(world, spec, p.actor, right, angle, s, fuse, work);
     if (f.end == ai::Flight::WATER || f.end == ai::Flight::OUTSIDE)
       continue;
-    float miss = f.pos.Dist(p.impact);
-    if (miss < best_miss - 0.5f) {
-      best_miss = miss;
-      best = s;
-      at = f.pos;
+    miss[d + kSpan + 1] = f.pos.Dist(p.impact);
+    lands[d + kSpan + 1] = f.pos;
+  }
+  float best = strength, best_miss = 1e9f, best_risk = 1e9f;
+  ai::Vec at = p.impact;
+  for (int d = 0; d <= 2 * kSpan; d++) { // nearest first, as before
+    int o = d % 2 ? (d + 1) / 2 : -d / 2, i = o + kSpan + 1;
+    if (miss[i] >= 1e9f)
+      continue;
+    float risk = std::max(miss[i], 0.5f * std::max(miss[i - 1], miss[i + 1]));
+    if (risk < best_risk - 0.5f) {
+      best_risk = risk;
+      best_miss = miss[i];
+      int k = k0 + o;
+      best = spec.max_strength * (k / steps) * (k / steps) * 0.9999f;
+      at = lands[i];
     }
   }
   if (best_miss < 1e9f)

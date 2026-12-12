@@ -449,6 +449,9 @@ msgstr "Nerth ha fordh an gwyns."
 msgid "Yes"
 msgstr "Ya"
 
+msgid "You are now the host"
+msgstr "Ty yw an ost lemmyn"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Ty re beu pellhes gans pysadow. Heb sorr!"
 

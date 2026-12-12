@@ -57,6 +57,10 @@ bool Admits(const std::string& digest, uint& left);
 void Kicked(uint player);
 // The host: sends the game to the player it took in (before anything else).
 void Welcome(DistantComputer* client, uint player, uint left);
+// The host, at each turn's start: the relay keeps the game, as a newcomer
+// (`player`, its id) would get it, so that the first one back resumes it once
+// everyone left (docs/ARCHITECTURE.md, "Paused rooms").
+void Keep(uint player);
 
 void Received(Action* a);  // ACTION_GAME_JOIN_RUNNING {SETUP|HISTORY|END, ...}
 void Caught(Action* a);    // ACTION_GAME_JOINED: the history has run

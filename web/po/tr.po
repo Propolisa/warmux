@@ -449,6 +449,9 @@ msgstr "Rüzgârın gücü ve yönü."
 msgid "Yes"
 msgstr "Evet"
 
+msgid "You are now the host"
+msgstr "Artık sunucu sensin"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Oylamayla çıkarıldın. Kırgınlık yok!"
 

@@ -761,6 +761,28 @@ static float FragmentFactor(Tool t)
 // One ballistic shot: fly, explode, score.
 struct BallisticShot { bool right; float angle, strength; int fuse; };
 
+// Whether a drawn fragment (its generations hopping on) may come down on us or
+// a friend: inside the envelope of every throw at the top speed from `at`
+// (a fall from high up reaches far), whatever the angle.
+static const int kReachAngles = 7, kReachSpeeds = 3;
+static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int who)
+{
+  const ToolSpec::Split& sp = spec.split;
+  float v2 = sp.max_speed * sp.max_speed * kPixelPerMeter * kPixelPerMeter * sp.depth;
+  float g = world.gravity * spec.body.gravity_factor * kPixelPerMeter;
+  if (g <= 0)
+    return true;
+  const Fighter& me = world.fighters[who];
+  for (const Fighter& f : world.fighters) {
+    if (!f.alive || world.Enemies(me, f))
+      continue;
+    float dx = std::max(0.f, std::fabs(f.pos.x - at.x) - spec.blast.range), dy = f.pos.y - at.y;
+    if (dy >= g * dx * dx / (2 * v2) - v2 / (2 * g))
+      return true;
+  }
+  return false;
+}
+
 // A splitting projectile's fragments (the footbomb's, the cluster bomb's): the
 // damage each fighter can expect from them, all generations of them, judged
 // from a few of the first, flown from `at` across the angles and speeds the
@@ -779,10 +801,15 @@ static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Ve
     for (int i = 0; i < sp.count; i++)
       for (float v : { 0.25f, 0.75f })
         samples.push_back({ 2 * sp.spread * i / sp.count - sp.spread, v, 0.5f });
-  } else { // FootBomb: angles and speeds both drawn
+  } else if (!FragmentsReach(world, spec, at, who)) { // FootBomb: angles and speeds both drawn
     static const float kAngle[] = { -0.75f, -0.25f, 0.25f, 0.75f }, kSpeed[] = { 0.75f, 0.25f, 0.25f, 0.75f };
     for (int k = 0; k < 4; k++)
       samples.push_back({ sp.spread * kAngle[k], kSpeed[k], total / 4.f });
+  } else { // ... and they may come down on us: a finer grid over the draws
+    for (int a = 0; a < kReachAngles; a++)
+      for (int v = 0; v < kReachSpeeds; v++)
+        samples.push_back({ sp.spread * ((2 * a + 1.f) / kReachAngles - 1), (v + 0.5f) / kReachSpeeds,
+                            float(total) / (kReachAngles * kReachSpeeds) });
   }
   std::vector<float> hurt(world.fighters.size(), 0.f);
   const Fighter& me = world.fighters[who];
@@ -2057,9 +2084,9 @@ void Planner::Setups(int who)
           p.tactic = gravity > 0 || lit ? "hop-lowgrav" : "hop";
           p.impact = f.pos; // where it lands (the log checks it)
           p.ends_turn = false;
-          // From the end of a walk: walk there first (no worse off there either),
-          // and jump from where it really stops.
-          if (from.Dist(me.pos) > 6 && Peril(world, me, from) + PathPeril(world, me, from) >= risk)
+          // From the end of a walk: walk there first (no worse off there either,
+          // nor on the way down), and jump from where it really stops.
+          if (from.Dist(me.pos) > 6 && Peril(world, me, from) + PathPeril(world, me, from, drop) >= risk)
             continue;
           if (from.Dist(me.pos) > 6)
             p.Walk(from.x), p.impact = from;

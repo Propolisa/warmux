@@ -119,6 +119,9 @@ int LineIndex(const char* line);
 // Revenge vows are said apart from gags (they tell the player what is going on).
 extern const char* const kVowLines[];
 extern const int kVowLineCount;
+// Said by the vower when its vow's subject falls to its side; %s: the fallen.
+extern const char* const kVowKeptLines[];
+extern const int kVowKeptLineCount;
 // Said when a plan goes wrong mid-move and the AI improvises (tricksters and show-offs more).
 extern const char* const kReplanLines[];
 extern const int kReplanLineCount;
@@ -148,6 +151,8 @@ public:
   // Forced (tests): the gag if its trigger holds and it is not rate limited.
   bool Ready(const Gag& g, const Situation& s, int character_key) const;
   void Fired(const Gag& g, int turn, int character_key);
+  // Said otherwise (a vow come true): the gag waits its cooldown for this character.
+  void Mute(const char* id, int turn, int character_key);
 };
 
 // Builds the gag's plan or flavour for the situation (false: impossible now).
