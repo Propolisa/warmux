@@ -210,11 +210,20 @@ What no 3D part covers stays 2D: its layer's image, as always.
     wide, tilted, its surface pushed by a few waves. In front of 1 px behind
     the plane it is clipped to the dig's cylinder, so nothing of the plane
     outside the engine's circle is ever cut.
+  - Behind, a crater reaches at most half the solid's depth at each point:
+    a bowl whose back wall stands however thin the solid (never a stencil
+    through to the sky). Only within 24 px below the part's top does it cut
+    through, so the bowl's back rim sits below the old skyline. What remains
+    stands behind the plane, where the engine has no ground: it is scenery.
   - Once carved, the material cuts only the plane (2 px deep) inside the
     circle, so the plane stays exactly the mask, and the crater's walls show
-    through it. They are lit by their own normals, darkened as dug earth with
-    depth, and outlined where they meet the solid's surface (the worker marks
-    those vertices).
+    through it. They are burnt: as dark as the engine's band (its ground ×
+    0.42) within the band's width of the hole's edge, so the 2D band goes on
+    into the bowl, and lighter further in. They are faceted and lit by their
+    own faces' normals, a little darker with depth, and outlined where they
+    meet the solid's surface (the worker marks those vertices). A later crater
+    through burnt walls shows burnt walls of its own: the burn is on the
+    walls a carve leaves.
   - Manifold's wasm comes with the build (a Vite `?url` asset next to the
     worker), never from a CDN. If the worker fails, the cut stays the
     material's cylinder. A new renderer (a lost context) carves again from the

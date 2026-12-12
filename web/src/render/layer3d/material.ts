@@ -46,8 +46,8 @@ const WALL = 16
 const LIGHT = [-0.45, -0.75, -0.5].map((v, _, a) => v / Math.sqrt(a.reduce((s, x) => s + x * x, 0)))
 /** The light's bands: N·L above which each starts, its colour's factor; below both, DARK. Facing the viewer is lit full. */
 const LIT = [[0.3, 1], [-0.25, 0.84]] as const, DARK = 0.68
-/** A crater's walls (digs.ts CRATER: their inset): darkened from NEAR at the plane to FAR at DEEP pixels behind it, as dug earth; outlined (CRATER_EDGE: by `edge`) where they meet the solid's surface. */
-const DUG = { near: 0.9, far: 0.7, deep: 100, edge: 0.45 }
+/** A crater's walls (digs.ts CRATER: their inset): burnt, by `burnt` (the engine's band: its ground × 0.42) at the rim (its width of the hole's edge), `scorch` further in, lit as the rest; darkened from `near` at the plane to `far` `deep` pixels behind it; outlined (CRATER_EDGE: by `edge`) where they meet the solid's surface. */
+const DUG = { burnt: 0.42, scorch: 0.72, near: 1, far: 0.8, deep: 60, edge: 0.45 }
 /** The rim: N·V below which the solid turns away, and its factor. */
 const RIM = [0.2, 0.55] as const
 /** How far blobs merge, a share of the cell (the smooth minimum's reach): radii stay under (½ − MERGE) cells. */
@@ -131,7 +131,7 @@ const f = (v: number) => v.toFixed(4)
 export const CONSTANTS: Record<string, string> = {
   WALL: f(WALL), PLANE: f(PLANE), FIELD: f(FIELD), MERGE: f(MERGE), LIGHT: LIGHT.map(f).join(', '), DECODE: `${f(255 / STEPS)} - ${f(NEAR)}`,
   DARK: f(DARK), STEP1: f(LIT[1][1] - DARK), STEP0: f(LIT[0][1] - LIT[1][1]), LIT1: f(LIT[1][0]), LIT0: f(LIT[0][0]),
-  RIMF: f(RIM[1]), RIM: f(RIM[0]), DUG: f(CRATER), DUGNEAR: f(DUG.near), DUGFAR: f(DUG.far), DUGDEEP: f(DUG.deep), EDGEF: f(DUG.edge),
+  RIMF: f(RIM[1]), RIM: f(RIM[0]), DUG: f(CRATER), BURNT: f(DUG.burnt), SCORCH: f(DUG.scorch), DUGNEAR: f(DUG.near), DUGFAR: f(DUG.far), DUGDEEP: f(DUG.deep), EDGEF: f(DUG.edge),
 }
 
 /** The shader's code in a language: material.glsl's sections, its constants filled in. */
@@ -164,5 +164,6 @@ export function toWgsl(code: string): string {
     .replace(/^(\s*)(float|vec2|vec3|vec4|bool) (\w+) =/gm, (_, s, t, n) => s + 'let ' + n + ': ' + T[t] + ' =')
     .replace(/\bvec2\(/g, 'vec2f(').replace(/\bvec3\(/g, 'vec3f(').replace(/\bvec4\(/g, 'vec4f(').replace(/\bfloat\(/g, 'f32(')
     .replace(/\bmod\(([^,]+), 2\.\)/g, '(($1) % 2.)')
+    .replace(/\bdFd([xy])\(/g, 'dpd$1(')
     .replace(/(\w+) \+= /g, '$1 = $1 + ')
 }
