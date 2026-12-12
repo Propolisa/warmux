@@ -34,10 +34,16 @@ try {
     b.onResolve({ filter: /\?raw$/ }, (a) => ({ path: path.resolve(a.resolveDir, a.path.slice(0, -4)), namespace: 'raw' }))
     b.onLoad({ filter: /.*/, namespace: 'raw' }, (a) => ({ contents: fs.readFileSync(a.path, 'utf8'), loader: 'text' }))
   } }
+  // (Vite's `?url` imports: the file's path from here; manifold.js's Node branch is not taken in a page)
+  const url = { name: 'url', setup(b) {
+    b.onResolve({ filter: /\?url$/ }, (a) => ({ path: require.resolve(a.path.slice(0, -4)), namespace: 'url' }))
+    b.onLoad({ filter: /.*/, namespace: 'url' }, (a) => ({ contents: `export default ${JSON.stringify(`/${path.relative(root, a.path)}`)}` }))
+  } }
   const build = (entry, out) => require('esbuild').build({ entryPoints: [`${root}/web/src/render/${entry}`], bundle: true, format: 'esm',
-    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error', plugins: [raw] })
+    minify: true, outfile: `${root}/engine/build-web/${out}`, logLevel: 'error', plugins: [raw, url], external: ['module'] })
   await build('index.ts', 'render.js')
-  await build('layer3d/worker.ts', 'worker.ts') // (the 3D layer's worker, by its source's name beside the bundle)
+  await build('layer3d/worker.ts', 'worker.ts') // (the 3D layer's workers, by their sources' names beside the bundle)
+  await build('layer3d/carve-worker.ts', 'carve-worker.ts')
   await build('art-worker.ts', 'art-worker.ts') // (the world art's, alike)
   await build('quality.ts', 'quality.mjs') // Auto's judgement, run here on the frame times measured
   render = '?render=/engine/build-web/render.js'

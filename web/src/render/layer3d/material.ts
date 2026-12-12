@@ -14,9 +14,12 @@
 //    border and which way, pillow.ts profileField's; the part's share of the
 //    depth), smooth whatever the mesh, and so the band's edge; a file's
 //    model's, its own normals;
-//  - the holes dug (a cylinder through z per circle, digs.ts: discarded, no
-//    remeshing) and their rims darkened as in 2D; seen through a hole, the
-//    solid's inside as a wall in the border's colour.
+//  - the holes dug (a cylinder through z per circle, digs.ts: discarded) and
+//    their rims darkened as in 2D; seen through a hole, the solid's inside as
+//    a wall in the border's colour. Once a hole's crater is carved out of the
+//    meshes (carve.ts), only the plane is cut there: its walls are lit by
+//    their own normals (no rim: concave), darkened as dug earth deeper in,
+//    outlined where they meet the solid's surface.
 // The code is material.glsl. The pattern costs 8 cells × (2 hashes, a length,
 // a smooth minimum, 2 sines) ≈ 200 ALU ops a pixel, the rest ≈ 50; two
 // texture fetches (the holes', the profile's).
@@ -25,7 +28,7 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
 import type { Material } from '@babylonjs/core/Materials/material.js'
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer.js'
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js'
-import { NEAR, SCALE, STEPS } from './digs'
+import { CRATER, NEAR, PLANE, SCALE, STEPS } from './digs'
 import SOURCE from './material.glsl?raw'
 import { FIELD } from './pillow'
 import type { Part, PatternKind } from './contract'
@@ -36,6 +39,8 @@ const WALL = 16
 const LIGHT = [-0.45, -0.75, -0.5].map((v, _, a) => v / Math.sqrt(a.reduce((s, x) => s + x * x, 0)))
 /** The light's bands: N·L above which each starts, its colour's factor; below both, DARK. Facing the viewer is lit full. */
 const LIT = [[0.3, 1], [-0.25, 0.84]] as const, DARK = 0.68
+/** A crater's walls (digs.ts CRATER: their inset): darkened from NEAR at the plane to FAR at DEEP pixels behind it, as dug earth; outlined (CRATER_EDGE: by `edge`) where they meet the solid's surface. */
+const DUG = { near: 0.9, far: 0.7, deep: 100, edge: 0.45 }
 /** The rim: N·V below which the solid turns away, and its factor. */
 const RIM = [0.2, 0.55] as const
 /** How far blobs merge, a share of the cell (the smooth minimum's reach): radii stay under (½ − MERGE) cells. */
@@ -109,9 +114,9 @@ export class Layer3dPlugin extends MaterialPluginBase {
 
 const f = (v: number) => v.toFixed(4)
 const CONSTANTS: Record<string, string> = {
-  WALL: f(WALL), FIELD: f(FIELD), MERGE: f(MERGE), LIGHT: LIGHT.map(f).join(', '), DECODE: `${f(255 / STEPS)} - ${f(NEAR)}`,
+  WALL: f(WALL), PLANE: f(PLANE), FIELD: f(FIELD), MERGE: f(MERGE), LIGHT: LIGHT.map(f).join(', '), DECODE: `${f(255 / STEPS)} - ${f(NEAR)}`,
   DARK: f(DARK), STEP1: f(LIT[1][1] - DARK), STEP0: f(LIT[0][1] - LIT[1][1]), LIT1: f(LIT[1][0]), LIT0: f(LIT[0][0]),
-  RIMF: f(RIM[1]), RIM: f(RIM[0]),
+  RIMF: f(RIM[1]), RIM: f(RIM[0]), DUG: f(CRATER), DUGNEAR: f(DUG.near), DUGFAR: f(DUG.far), DUGDEEP: f(DUG.deep), EDGEF: f(DUG.edge),
 }
 
 /** The shader's code in a language: material.glsl's sections, its constants filled in. */

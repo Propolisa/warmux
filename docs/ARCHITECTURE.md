@@ -193,9 +193,32 @@ What no 3D part covers stays 2D: its layer's image, as always.
     - the 2D border colour as a band.
   - Normals come from a 16-bit profile field texture, so they stay smooth
     whatever the mesh.
-- **Craters are shader-only**. `GROUND_DIG` records go into a distance field
-  texture (`digs.ts`). The material discards inside a crater and draws its
-  rim wall as the 2D border is drawn. The mesh is never rebuilt.
+- **Craters** are cut twice: at once by the material, then carved out of the
+  meshes with Babylon's CSG2 (Manifold).
+  - The engine's 2D mask stays the truth for play. `GROUND_DIG` records go
+    into a distance field texture (`digs.ts`). Until a crater is carved, the
+    material discards inside its circle at every depth (a cylinder), with its
+    rim darkened as in 2D.
+  - Each part on the play plane is carved in a worker
+    (`carve-worker.ts`, `carve.ts`). The part is split once into closed
+    chunks of 512 px, so a dig remeshes only the chunks its crater reaches.
+    The digs of a frame, and those sent while the worker is busy, are carved
+    together. The chunks' meshes replace the part as they come back.
+  - A crater is a rough, faceted ellipsoid behind the plane, its own shape
+    seeded by the dig's centre and radius (no engine state, nothing sent
+    between peers): its centre behind the plane, deeper or shallower than
+    wide, tilted, its surface pushed by a few waves. In front of 1 px behind
+    the plane it is clipped to the dig's cylinder, so nothing of the plane
+    outside the engine's circle is ever cut.
+  - Once carved, the material cuts only the plane (2 px deep) inside the
+    circle, so the plane stays exactly the mask, and the crater's walls show
+    through it. They are lit by their own normals, darkened as dug earth with
+    depth, and outlined where they meet the solid's surface (the worker marks
+    those vertices).
+  - Manifold's wasm comes with the build (a Vite `?url` asset next to the
+    worker), never from a CDN. If the worker fails, the cut stays the
+    material's cylinder. A new renderer (a lost context) carves again from the
+    digs the engine sends again.
 - **Load cost**:
   - Making a solid is about 1 s for a big map. It runs in a worker
     (`layer3d/worker.ts`), which receives the shapes and returns the glb and

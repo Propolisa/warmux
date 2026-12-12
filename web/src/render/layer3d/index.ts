@@ -9,6 +9,8 @@
 import type { Scene } from '@babylonjs/core/scene.js'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { Color3 } from '@babylonjs/core/Maths/math.color.js'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
@@ -19,6 +21,8 @@ import { readLook, readParts, sideOf, type Generator, type Part, type Side } fro
 import { DigField } from './digs'
 import { Layer3dPlugin, type Band, type Profile } from './material'
 import type { Job, Made } from './generators'
+import type { Dig, Geometry } from './carve'
+import type { CarveReply, CarveRequest } from './carve-worker'
 
 /** What the layer needs of the engine's Module. */
 export type Layer3dModule = {
@@ -32,7 +36,7 @@ export type PlacedLayer = { name: string; m: ArrayLike<number> }
 export type Layer3d = {
   /** A new ground, `width` × `height`, its image's pixel (0, 0) at (x, y) in it: the map's parts are made (async). */
   ground(width: number, height: number, x: number, y: number): void
-  /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z. */
+  /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z, then carved (carve.ts). */
   dig(x: number, y: number, radius: number, border: number): void
   /** Where `layer` is this frame, its depth in the world at `worldZ`: its parts follow it. */
   place(layer: PlacedLayer, worldZ: number): void
@@ -47,6 +51,9 @@ export type Layer3d = {
   dispose(): void
 }
 
+/** A part's mesh being carved: its chunks' meshes, once made (null: carved away). */
+type Carving = { mesh: Mesh; side: Side; node: TransformNode; chunks: (Mesh | null)[] }
+
 /** The thing a part's model is placed by: its layer, its offset in it. */
 type Placed = { part: Part; node: TransformNode }
 /** What a glb's material says of its look (glb.ts writes it). */
@@ -57,6 +64,9 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
   let placed: Placed[] = [], origin = [0, 0], serial = 0
   let digs: DigField | null = null, digTexture: RawTexture | null = null, dirty = false
   const plugins: Layer3dPlugin[] = [], fields: RawTexture[] = []
+  // The craters' carving (carve-worker.ts): its worker, the parts it has, the digs not yet sent, those seen.
+  let carver: Worker | null = null, digging: Dig[] = []
+  const carvings: Carving[] = [], dug = new Set<string>()
 
   const clear = () => {
     serial++
@@ -67,6 +77,49 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
     digTexture?.dispose()
     digs = digTexture = null
     for (const t of fields.splice(0)) t.dispose()
+    carver?.terminate()
+    carver = null
+    carvings.length = digging.length = 0
+    dug.clear()
+  }
+
+  /** Carves `mesh` (one with a mask: on the play plane) as digs come; its chunks then drawn instead. */
+  const carve = (mesh: Mesh, side: Side, node: TransformNode) => {
+    carver ??= startCarver()
+    if (!carver) return
+    const part = carvings.push({ mesh, side, node, chunks: [] }) - 1
+    const v = VertexData.ExtractFromMesh(mesh)
+    v.transform(mesh.computeWorldMatrix(true)) // (its part's pixels: the part not placed yet)
+    const f = (a: ArrayLike<number> | null) => Float32Array.from(a ?? [])
+    const geometry: Geometry = { positions: f(v.positions), normals: f(v.normals), uvs: f(v.uvs), uvs2: f(v.uvs2), indices: Uint32Array.from(v.indices ?? []) }
+    carver.postMessage({ part, geometry } satisfies CarveRequest, [geometry.positions.buffer, geometry.normals.buffer, geometry.uvs.buffer, geometry.uvs2.buffer, geometry.indices.buffer])
+  }
+
+  const startCarver = () => {
+    if (typeof Worker === 'undefined') return null
+    const worker = new Worker(new URL('./carve-worker.ts', import.meta.url), { type: 'module' })
+    worker.onerror = (e) => console.warn('[warmux] 3D craters:', e.message)
+    worker.onmessage = (e: MessageEvent<CarveReply>) => {
+      if (worker !== carver) return
+      for (const { part, count, chunks } of e.data.parts) {
+        const c = carvings[part], list = meshes[c.side]
+        if (!c.chunks.length) { // its chunks drawn instead of it (as it is, till they are)
+          c.chunks = Array.from({ length: count }, (_, k) => Object.assign(new Mesh(`${c.mesh.name} ${k}`, scene), {
+            parent: c.node, material: c.mesh.material, isPickable: false, alwaysSelectAsActiveMesh: true }))
+          list.splice(list.indexOf(c.mesh), 1, ...(c.chunks as Mesh[]))
+          c.mesh.dispose(false, false)
+        }
+        for (const { index, geometry: g } of chunks) {
+          const chunk = c.chunks[index]
+          if (!chunk) continue
+          if (!g.indices.length) { list.splice(list.indexOf(chunk), 1); chunk.dispose(); c.chunks[index] = null; continue }
+          Object.assign(new VertexData(), g).applyToMesh(chunk)
+        }
+      }
+      for (const [x, y, radius] of e.data.digs) digs?.carve(x, y, radius)
+      dirty = true
+    }
+    return worker
   }
 
   return {
@@ -78,7 +131,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
       if (!at) return
       origin = [x, y]
       digs = new DigField(width, height)
-      digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RG, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+      digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
       digTexture.wrapU = digTexture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
       const mine = serial
       void (async () => {
@@ -104,7 +157,9 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
             plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
             plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
             plugins.push(plugin)
-            meshes[side(part, mesh)].push(mesh)
+            const at = side(part, mesh)
+            meshes[at].push(mesh)
+            if (part.mask && mesh instanceof Mesh) carve(mesh, at, loaded)
           }
           placed.push({ part, node: loaded })
         }
@@ -114,9 +169,12 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
       if (!digs) return
       digs.dig(x - origin[0], y - origin[1], radius, border) // (in the image's pixels, as the parts' models)
       dirty = true
+      const key = `${x} ${y} ${radius}`
+      if (!dug.has(key)) { dug.add(key); digging.push([x - origin[0], y - origin[1], radius]) } // (sent again: carved once)
     },
     place(layer, worldZ) {
       if (dirty && digs && digTexture) { digTexture.update(digs.data); dirty = false }
+      if (digging.length && carver) { carver.postMessage({ digs: digging } satisfies CarveRequest); digging = [] } // (a frame's together)
       const m = layer.m
       for (const { part, node } of placed) {
         if (part.layer !== layer.name) continue

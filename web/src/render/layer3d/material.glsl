@@ -75,15 +75,16 @@ var layer3dDigTexture: texture_2d<f32>;
 var layer3dFieldSampler: sampler;
 var layer3dField: texture_2d<f32>;
 //// fragment-begin glsl
-vec2 layer3dCut = vec2(1e4);
-if (layer3dDigInfo.w > 0.) layer3dCut = texture2D(layer3dDigTexture, (vLayer3d.xy / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).rg * $DECODE;
-if (layer3dCut.x < 0.) discard;
+vec3 layer3dCut = vec3(1e4);
+if (layer3dDigInfo.w > 0.) layer3dCut = texture2D(layer3dDigTexture, (vLayer3d.xy / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).rgb * $DECODE;
+// (in a hole: all of it till its crater is carved, then only the plane: the crater's walls stay)
+if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || vLayer3d.z <= $PLANE)) discard;
 //// fragment-begin wgsl
-var layer3dCut = vec2f(1e4);
+var layer3dCut = vec3f(1e4);
 if (uniforms.layer3dDigInfo.w > 0.) {
-  layer3dCut = textureSample(layer3dDigTexture, layer3dDigTextureSampler, (fragmentInputs.vLayer3d.xy / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).rg * $DECODE;
+  layer3dCut = textureSample(layer3dDigTexture, layer3dDigTextureSampler, (fragmentInputs.vLayer3d.xy / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).rgb * $DECODE;
 }
-if (layer3dCut.x < 0.) { discard; }
+if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || fragmentInputs.vLayer3d.z <= $PLANE)) { discard; }
 //// blobs
 fn3 layer3dHash(vec3 q) {
   mut vec3 p = fract(q * vec3(.1031, .1030, .0973));
@@ -141,13 +142,20 @@ fn2 layer3dBlobs(vec3 q) {
     c = mix(U(layer3dDot).rgb, c, smoothstep(-w.x, w.x, d.x));
   }
   if (inset < U(layer3dBand).w) { c = U(layer3dBand).rgb; }
+  bool dug = inset >= $DUG; // a crater's walls (carve.ts): dug earth, darker deeper, outlined where they meet the solid's surface
+  if (dug) { c = c * mix($DUGNEAR, $DUGFAR, clamp(V(vLayer3d).z / $DUGDEEP, 0., 1.)); }
   float l = dot(n, vec3($LIGHT));
-  float wl = min(fwidth(l), 0.03);
+  float wl = clamp(fwidth(l), 0.006, 0.03); // (at least a little: a flat facet on a band's edge is not speckled)
   c = c * ($DARK + $STEP1 * smoothstep($LIT1 - wl, $LIT1 + wl, l) + $STEP0 * smoothstep($LIT0 - wl, $LIT0 + wl, l));
   float r = dot(n, v);
-  float wr = min(fwidth(r), 0.03);
-  c = c * mix($RIMF, 1., smoothstep($RIM - wr, $RIM + wr, r));
-  if (layer3dCut.y < 0.) { c = c * 0.5; }
+  float wr = clamp(fwidth(r), 0.006, 0.03);
+  if (!dug) { c = c * mix($RIMF, 1., smoothstep($RIM - wr, $RIM + wr, r)); } // (a crater's concave walls have no silhouette)
+  if (dug) {
+    float e = (inset - $DUG) / $DUG;
+    float we = fwidth(e);
+    c = c * mix(1., $EDGEF, smoothstep(1. - 2. * we, 1. - we, e));
+  }
+  if (layer3dCut.y < 0. && layer3dCut.x >= 0.) { c = c * 0.5; } // (the rim, on the plane: not a crater's walls)
   if (wall) { c = U(layer3dBand).rgb * 0.45; }
   color = vec4(c, 1.);
 }
