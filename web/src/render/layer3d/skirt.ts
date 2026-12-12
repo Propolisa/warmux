@@ -1,9 +1,11 @@
 // The relief in front of the play plane (docs/3D-MAPS.md "In front of the
 // plane"), its skirt: where a generated solid's front faces up, a low shelf
 // out of it below the skyline (a ledge), and further down here and there a
-// broad mound, much nearer; both continuous with the plane, their look the
-// plane's (the script draws them with the ground's material, holes cut
-// alike), lit as it is (no shaded bands: clean sand, not a second skyline).
+// broad mound, much nearer; both continuous with the plane. Of them only a
+// mound's top is drawn (in a sand of its own: the script's skin made with
+// `top`, holes cut as the plane's): elsewhere, lit as the plane (no shaded
+// bands: clean sand, not a second skyline), the skirt would look as the
+// plane does, its pixels shaded twice for nothing.
 // On the ledge grow grass and bushes; on a mound a few large pieces (a big
 // bush, grass clumps, a rock) that frame the view's bottom and pass by
 // faster as it pans. Every plant's top stays below the skyline. Pure,
@@ -92,32 +94,31 @@ export class Skirt {
   }
 
   /**
-   * The skirt's mesh: the grid's cells, clipped where it leaves the plane
-   * (there exactly on it: no steps of the grid's); normals the plane's (lit
-   * as it is: no shaded bands, its relief seen in what grows on it and as the
-   * view pans); `uvs2`: under 1 where a mound faces up (its top: the band
-   * of a skin made with `top`, a shade of its own), no profile.
+   * The skirt's mesh, its mounds' tops (where one faces up and juts out):
+   * the grid's cells, clipped there (no steps of the grid's); normals the
+   * plane's (lit as it is: its relief seen in what grows on it and as the
+   * view pans).
    */
   geometry(): { positions: number[]; normals: number[]; uvs2: number[]; indices: number[] } {
     const { columns: c, rows: r, z } = this, g = this.ledge.grid
     const positions: number[] = [], normals: number[] = [], uvs2: number[] = [], indices: number[] = [], index = new Int32Array(c * r).fill(-1)
-    // A vertex: x y z, normal, inset (past the band), how far it is off the plane, its node (−1: made by a clip).
+    // A vertex: x y z, normal, how far inside the top, its node (−1: made by a clip).
     type V = number[]
     const node = (i: number, j: number): V => {
       const k = j * c + i, up = (z[Math.max(0, j - 1) * c + i] - z[Math.min(r - 1, j + 1) * c + i]) / (2 * g) // (how much it faces up)
-      return [i * g, j * g, z[k], 0, 0, -1, 1 + (TOP - up) / 0.1 + Math.max(0, z[k] + TOP_Z) / RAMP, -z[k] - OFF, k]
+      return [i * g, j * g, z[k], 0, 0, -1, (up - TOP) / 0.1 - Math.max(0, z[k] + TOP_Z) / RAMP, k]
     }
     const emit = (v: V) => {
-      if (v[8] >= 0 && index[v[8]] >= 0) return index[v[8]]
+      if (v[7] >= 0 && index[v[7]] >= 0) return index[v[7]]
       const n = positions.length / 3
-      positions.push(v[0], v[1], v[2]); normals.push(v[3], v[4], v[5]); uvs2.push(v[6], 0)
-      if (v[8] >= 0) index[v[8]] = n
+      positions.push(v[0], v[1], v[2]); normals.push(v[3], v[4], v[5]); uvs2.push(0, 0)
+      if (v[7] >= 0) index[v[7]] = n
       return n
     }
     for (let j = 0; j + 1 < r; j++) for (let i = 0; i + 1 < c; i++) {
-      const k = j * c + i
-      if (Math.min(z[k], z[k + 1], z[k + c], z[k + c + 1]) > -OFF) continue
-      const poly = clip([node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)])
+      const quad = [node(i, j), node(i + 1, j), node(i + 1, j + 1), node(i, j + 1)]
+      if (quad.every((v) => v[6] < 0)) continue
+      const poly = clip(quad)
       const ids = poly.map(emit)
       for (let t = 1; t + 1 < ids.length; t++) indices.push(ids[0], ids[t], ids[t + 1])
     }
@@ -126,23 +127,20 @@ export class Skirt {
 }
 
 /** Its top: where it faces up at least this much (its depth's change by y, down), and juts this far (a mound's: the ledge,
- *  thin, has none, no line along the skyline). */
+ *  thin, has none, no line along the skyline; drawn, the rest is not). */
 const TOP = 0.25, TOP_Z = 30
-/** Over how much depth (pixels) its top band fades in at TOP_Z: a smooth edge, not the grid's steps. */
+/** Over how much depth (pixels) its top starts at TOP_Z: a smooth edge, not the grid's steps. */
 const RAMP = 2
-/** Nearer than the plane by less than this (pixels), the skirt is not drawn: there it is on the plane. */
-const OFF = 0.3
 
-/** A polygon's part off the plane (its vertices' field 7 ≥ 0), its new corners between on it (z 0). */
+/** A polygon's part in the top (its vertices' field 6 ≥ 0), its new corners on the edge. */
 function clip(poly: number[][]): number[][] {
   const out: number[][] = []
   poly.forEach((a, n) => {
     const b = poly[(n + 1) % poly.length]
-    if (a[7] >= 0) out.push(a)
-    if ((a[7] >= 0) !== (b[7] >= 0)) {
-      const t = a[7] / (a[7] - b[7]), v = a.map((x, m) => x + (b[m] - x) * t)
-      v[8] = -1
-      v[2] = 0
+    if (a[6] >= 0) out.push(a)
+    if ((a[6] >= 0) !== (b[6] >= 0)) {
+      const t = a[6] / (a[6] - b[6]), v = a.map((x, m) => x + (b[m] - x) * t)
+      v[7] = -1
       out.push(v)
     }
   })
