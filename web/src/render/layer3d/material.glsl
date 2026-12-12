@@ -133,8 +133,11 @@ fn2 layer3dBlobs(vec3 q) {
   vec3 vn = normalize(V(vLayer3dNormal).xyz);
   vec3 v = normalize(EYE.xyz - V(vLayer3dWorld)); // toward the eye, from this pixel
   bool wall = layer3dCut.x < $WALL && dot(vn, v) < 0.;
-  mut vec3 n = vn;
   mut float inset = V(vLayer3d).w;
+  bool dug = inset >= 0.5 * $DUG; // a crater's walls (carve.ts, half: their insets come interpolated, a hair under): burnt, darker deeper, outlined where they meet the solid's surface
+  vec3 facet = normalize(cross(dFdx(V(vLayer3d).xyz), dFdy(V(vLayer3d).xyz))); // (a crater's walls faceted as rock: each face its own normal)
+  mut vec3 n = vn;
+  if (dug) { n = facet; }
   float share = V(vLayer3dNormal).w;
   if (U(layer3dFieldInfo).w > 0. && share > 0.) {
     vec4 t = TEX(layer3dField, (V(vLayer3d).xy / U(layer3dFieldInfo).z + 0.5) / U(layer3dFieldInfo).xy);
@@ -153,19 +156,21 @@ fn2 layer3dBlobs(vec3 q) {
     c = mix(U(layer3dDot).rgb, c, smoothstep(-w.x, w.x, d.x));
   }
   if (inset < U(layer3dBand).w) { c = U(layer3dBand).rgb; }
-  bool dug = inset >= 0.5 * $DUG; // a crater's walls (carve.ts, half: their insets come interpolated, a hair under): dug earth, darker deeper, outlined where they meet the solid's surface
-  if (dug) { c = c * mix($DUGNEAR, $DUGFAR, clamp(V(vLayer3d).z / $DUGDEEP, 0., 1.)); }
+  if (dug) {
+    // Burnt: as dark as the engine's band within its width of the hole's edge (the rim, the band's width: the hole's distance less the rim's), lighter further in.
+    float band = max(layer3dCut.x - layer3dCut.y, 1.);
+    c = c * mix($SCORCH, $BURNT, 1. - smoothstep(0.6 * band, band, -layer3dCut.x));
+    c = c * mix($DUGNEAR, $DUGFAR, clamp(V(vLayer3d).z / $DUGDEEP, 0., 1.));
+  }
   float l = dot(n, vec3($LIGHT));
   float wl = clamp(fwidth(l), 0.006, 0.03); // (at least a little: a flat facet on a band's edge is not speckled)
   c = c * ($DARK + $STEP1 * smoothstep($LIT1 - wl, $LIT1 + wl, l) + $STEP0 * smoothstep($LIT0 - wl, $LIT0 + wl, l));
   float r = dot(n, v);
   float wr = clamp(fwidth(r), 0.006, 0.03);
   if (!dug) { c = c * mix($RIMF, 1., smoothstep($RIM - wr, $RIM + wr, r)); } // (a crater's concave walls have no silhouette)
-  if (dug) {
-    float e = (inset - $DUG) / $DUG;
-    float we = fwidth(e);
-    c = c * mix(1., $EDGEF, smoothstep(1. - 2. * we, 1. - we, e));
-  }
+  float e = (inset - $DUG) / $DUG;
+  float we = fwidth(e);
+  if (dug) { c = c * mix(1., $EDGEF, smoothstep(1. - 2. * we, 1. - we, e)); }
   if (layer3dCut.y < 0. && layer3dCut.x >= 0.) { c = c * 0.5; } // (the rim, on the plane: not a crater's walls)
   if (wall) { c = U(layer3dBand).rgb * 0.45; }
   color = vec4(c, color.a); // (its alpha the mesh's visibility: faint, x-rayed)

@@ -5,7 +5,9 @@
 // its centre behind the plane, deeper or shallower than wide, tilted. In
 // front of the plane (z < CLIP) it is clipped to the dig's cylinder, so no
 // part of the plane outside the engine's circle is touched; the material's
-// cut (digs.ts) is what makes the plane exactly the circle. A part is cut in
+// cut (digs.ts) is what makes the plane exactly the circle. Behind, it reaches
+// at most WALL of the solid's depth there: a bowl, its back wall standing
+// however thin the solid, its rim LIP below the old skyline. A part is cut in
 // chunks (CHUNK pixels square, each closed): a dig remeshes only the chunks
 // its crater reaches.
 import { CSG2 } from '@babylonjs/core/Meshes/csg2.js'
@@ -20,13 +22,18 @@ import { CLIP, CRATER, CRATER_EDGE } from './digs'
 /** A chunk's side, pixels. */
 export const CHUNK = 512
 const FAR = 4096 // (further than any part reaches, pixels)
+/** The share of the solid's depth (at each point) a crater may reach: the rest is its back wall. */
+const WALL = 0.5
+/** How far below the part's top a crater may cut through, pixels: its back wall's rim. */
+const LIP = 24
 
 /** A mesh's arrays as sent to and from the worker: positions, normals, uvs (the texture's), uvs2 (inset, share: material.ts). */
 export type Geometry = { positions: Float32Array; normals: Float32Array; uvs: Float32Array; uvs2: Float32Array; indices: Uint32Array }
 /** A dig, in the parts' pixels: x, y, radius. */
 export type Dig = [number, number, number]
 
-type Chunk = { csg: CSG2; box: [number, number, number, number] }
+/** A chunk: its solid, what of it craters may reach (its depth × WALL), its extent. */
+type Chunk = { csg: CSG2; reach: CSG2; box: [number, number, number, number] }
 
 /** A part's chunks, carved as digs come. */
 export class Carved {
@@ -41,7 +48,17 @@ export class Carved {
     this.uv = [part.uvs[2 * k] / (part.positions[3 * k] || 1), part.uvs[2 * k + 1] / (part.positions[3 * k + 1] || 1)]
     const { minimum, maximum } = bounds(part.positions)
     this.outer = [minimum.x, minimum.y, maximum.x, maximum.y]
-    this.split(solid(part), this.outer)
+    // What craters may reach: the part's depth × WALL, and all of it within LIP below its top (the bowl's back rim lower
+    // than the old skyline). As crater walls, their normals the part's own (facing out of it, whatever its winding),
+    // scaled in z by the inverse.
+    const copy = (k: number, dy: number) => {
+      const positions = part.positions.map((v, i) => (i % 3 === 2 ? v * k : i % 3 === 1 ? v + dy : v)), normals = part.normals.map((v, i) => (i % 3 === 2 ? v / k : v))
+      for (let i = 0; i < normals.length; i += 3) { const l = Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1; normals[i] /= l; normals[i + 1] /= l; normals[i + 2] /= l }
+      return solid(withAttributes(Object.assign(new VertexData(), { positions, normals, indices: part.indices }), this.uv))
+    }
+    const [whole, below, shallow] = [copy(1, 0), copy(1, LIP), copy(WALL, 0)], top = whole.subtract(below), reach = shallow.add(top)
+    for (const c of [whole, below, shallow, top]) c.dispose()
+    this.split(solid(part), reach, this.outer)
   }
 
   /** Carves `digs` out of the chunks they reach: those chunks' indices. */
@@ -51,15 +68,14 @@ export class Carved {
     this.chunks.forEach((chunk, index) => {
       const reaching = craters.filter((c) => overlap(c.box, chunk.box))
       if (!reaching.length) return
-      let volume = reaching[0].csg
+      let volume = chunk.reach.intersect(reaching[0].csg)
       for (const c of reaching.slice(1)) {
-        const both = volume.add(c.csg)
-        if (volume !== reaching[0].csg) volume.dispose()
+        const both = volume.add(chunk.reach.intersect(c.csg))
+        volume.dispose()
         volume = both
       }
       const carved = chunk.csg.subtract(volume)
-      chunk.csg.dispose()
-      if (volume !== reaching[0].csg) volume.dispose()
+      chunk.csg.dispose(); volume.dispose()
       chunk.csg = carved
       changed.push(index)
     })
@@ -84,18 +100,18 @@ export class Carved {
     return g
   }
 
-  dispose() { for (const c of this.chunks.splice(0)) c.csg.dispose() }
+  dispose() { for (const c of this.chunks.splice(0)) { c.csg.dispose(); c.reach.dispose() } }
 
   // Halves along the longer side (at a chunk's edge) till a chunk's size: each piece closed.
-  private split(csg: CSG2, box: [number, number, number, number]) {
+  private split(csg: CSG2, reach: CSG2, box: [number, number, number, number]) {
     const [x0, y0, x1, y1] = box, alongX = x1 - x0 >= y1 - y0, [a, b] = alongX ? [x0, x1] : [y0, y1]
-    if (b - a <= CHUNK) return void this.chunks.push({ csg, box })
+    if (b - a <= CHUNK) return void this.chunks.push({ csg, reach, box })
     const at = a + CHUNK * Math.round((b - a) / CHUNK / 2)
     const half = solid(withAttributes(boxVertexData(alongX ? [x0 - 1, y0 - 1, at, y1 + 1] : [x0 - 1, y0 - 1, x1 + 1, at]), this.uv))
-    const [first, second] = [csg.intersect(half), csg.subtract(half)]
-    csg.dispose(); half.dispose()
-    this.split(first, alongX ? [x0, y0, at, y1] : [x0, y0, x1, at])
-    this.split(second, alongX ? [at, y0, x1, y1] : [x0, at, x1, y1])
+    const [first, second] = [csg, reach].map((s) => [s.intersect(half), s.subtract(half)])
+    csg.dispose(); reach.dispose(); half.dispose()
+    this.split(first[0], second[0], alongX ? [x0, y0, at, y1] : [x0, y0, x1, at])
+    this.split(first[1], second[1], alongX ? [at, y0, x1, y1] : [x0, at, x1, y1])
   }
 }
 
@@ -105,7 +121,7 @@ export function crater([x, y, r]: Dig, uv: [number, number] = [0, 0]): { csg: CS
   const seed = Math.round(x * 2) * 73856093 ^ Math.round(y * 2) * 19349663 ^ Math.round(r * 2) * 83492791
   const u = (k: number) => hash01(seed + k * 0x632be5ab)
   const behind = r * (0.05 + 0.2 * u(1)) // its centre, behind the plane
-  const deep = Math.max(r * (0.55 + 0.4 * u(2)), 1.4 * behind) // its half-depth: a bowl, through only where the solid is thin
+  const deep = Math.max(r * (0.55 + 0.4 * u(2)), 1.4 * behind) // its half-depth (bounded by the solid: Carved)
   const wide = (1.25 * r) / Math.sqrt(1 - (behind / deep) ** 2) // its half-width: wider than the circle at the plane (rough, tilted)
   const turn = 2 * Math.PI * u(3), tilt = 0.25 * u(4), tiltAxis = 2 * Math.PI * u(5)
   // Rough: its points pushed in or out by a few waves over the sphere.
