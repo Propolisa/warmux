@@ -35,8 +35,12 @@ void RandomSyncGen::InitRandom()
 #ifndef __EMSCRIPTEN__
     // WARMUX_SEED=<n> (native, for headless AI-vs-AI measurements): a fixed seed
     // other than --unrandom's, so that runs differ yet can be replayed.
+    // It wins over --unrandom, which otherwise makes SetRand a no-op.
     if (const char* seed = getenv("WARMUX_SEED")) {
+      const bool was = unrandom;
+      unrandom = false;
       RandomGenerator::SetRand(uint(atoi(seed)));
+      unrandom = was;
       return;
     }
 #endif
