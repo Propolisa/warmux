@@ -274,16 +274,19 @@ public:
   bool Spent(uint now, uint start);
 };
 
-// Sets the walker off (second press) once it is next to its target, or when
-// time runs out, and waits for the launcher to be done with it.
+// Sets the walker off (second press) once it is next to its target (and not
+// nearer one of us), or when time runs out with none of us within `blast` of
+// it; then waits for the launcher to be done with it.
 class DetonateNearCommand : public AICommand
 {
   const Character * target;
   uint duration, start;
+  float blast;
   bool set_off;
   ShotWatch watch;
 public:
-  DetonateNearCommand(const Character * target, uint ms) : target(target), duration(ms), start(0), set_off(false) { }
+  DetonateNearCommand(const Character * target, uint ms, float blast) :
+    target(target), duration(ms), start(0), blast(blast), set_off(false) { }
   virtual bool Execute();
 };
 

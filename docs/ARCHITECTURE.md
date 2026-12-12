@@ -915,7 +915,7 @@ dropped.
 | AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
 | AI runner's link drops (silent) | Held up to 30 s like any silent link (its frames may be in flight), then it has left; the next present device takes over. |
 | everyone away | No device runs the game loop, so nothing is played and nobody's clock runs: the match pauses; the first one back resumes it (with stand-ins, playing the others' turns). |
-| everyone left (all devices offline) | Planned: the match pauses in durable room state until someone returns (below). Today the room ends. |
+| everyone left (all devices offline) | The relay keeps the match, sealed, for seven days; the first one back hosts it again from the start of its last turn, the others rejoin by their seats ("Paused rooms", below). |
 | the last human leaves, AI teams remain | The game master's AI teams keep playing only while a device runs; a match with no human left ends with its results (nobody to watch or resume it). |
 | vote kick against a stand-in | The vote is between present players (`vote.ts` already excludes the target); `kicked` is heard by every engine (`ACTION_VOTE`), so the kicked player's teams are abandoned when its link closes, never kept for the AI. |
 | settings changed mid-game | `room.*` is the lobby's and only changes there (the Game tab is not shown in a match). `player.ai` may change in the pause menu: it travels at once and applies from the next decision of the turn master; an ongoing stand-in turn or sit-out is not undone by it, only the next. |
@@ -1011,8 +1011,20 @@ the token, and the host passes every player's on to all
 over the match for a few seconds (`hostNews`, GameView.vue); the others see
 it while they rejoin.
 
-Planned: if every device is offline, the room's replay is kept on the relay
-(below) and the first one back hosts it again from there.
+**Paused rooms.** At each turn's start the host hands the relay its match
+as a newcomer would get it (`Seat::Keep`, `NetworkServer::Keep`: the
+handshake's answers, everyone's seat digests, then the game and its history
+as `Seat::Welcome` sends them), in parts of 96 KiB (a Durable Object value
+holds 128 KiB at most); only parts that changed go again. All but the first
+(the version) are sealed with AES-GCM under SHA-256 of the room and its
+password, so the relay keeps what it cannot read. When the host of a running
+match leaves with no one else online, the room stays listed for seven days
+with no one online; the first to come back by the invite link gets the
+parts, unseals them, joins as if the host were there, and finds the host gone
+with itself as heir: it hosts the room again (as above) and plays on from the
+start of the last turn. The others come back by their seats. A wrong
+password fails to unseal and is told so as any join. The Worker keeps the
+parts in its storage (`kept:<i>`), the Node relay in memory.
 
 **Room list.** The host tells the relay its match's state, the only text
 message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`
@@ -1041,8 +1053,10 @@ its turn in sync. Host continuation: the smoke's host closes its tab
 mid-game, its heir plays on to the results (the AI playing the host's
 teams); by hand (a scratch script), three players, the host closes its tab:
 the heir plays on, the other guest rejoins it within seconds, caught up and
-in sync, and the old host comes back by its seat to its teams. Planned:
-durable paused rooms.
+in sync, and the old host comes back by its seat to its teams. Paused
+rooms, by hand (a scratch script): a guest leaves, then the host; the room is
+listed with no one online; the guest comes back by its link and hosts the
+match on, the old host comes back by its seat, both in sync.
 
 ## Computer opponent (`engine/src/ai/`)
 

@@ -449,6 +449,9 @@ msgstr "Сила и посока на вятъра."
 msgid "Yes"
 msgstr "Да"
 
+msgid "You are now the host"
+msgstr "Сега ти си домакинът"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Беше изгонен с гласуване. Без лоши чувства!"
 

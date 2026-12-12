@@ -60,6 +60,7 @@
 #include "network/seat.h"
 #include "network/network.h"
 #include "network/randomsync.h"
+#include "network/network_server.h"
 #include "object/objbox.h"
 #include "object/bonus_box.h"
 #include "object/medkit.h"
@@ -819,11 +820,12 @@ bool Game::Run()
 
 #ifdef __EMSCRIPTEN__
     // A client without its server (it left, or the network failed): nobody
-    // drives the frames any more. When the room goes on under an heir, the
-    // heir hosts the game as it runs and the others come back to it
-    // (network/seat.h); else the page says so and leaves, or shows the
-    // standings and the lobby of its host, back.
-    if (Network::GetInstance()->IsClient() && !Network::IsConnected()) {
+    // drives the frames any more, once those it sent have run. When the room
+    // goes on under an heir, the heir hosts the game as it runs and the
+    // others come back to it (network/seat.h); else the page says so and
+    // leaves, or shows the standings and the lobby of its host, back.
+    if (Network::GetInstance()->IsClient() && !Network::IsConnected()
+        && !ActionHandler::GetInstance()->GetQueuedFrames()) {
       int migration = web::HostMigration();
       if (migration == 2 && web::HostAgain())
         continue;
@@ -1010,7 +1012,8 @@ void Game::MainLoop()
 
   // Steps a spectator's catch-up owes are due now
   uint owed = 0;
-  if (Network::IsConnected() && !replay->IsPlaying())
+  bool online = !Network::GetInstance()->IsLocal() && !replay->IsPlaying(); // (a client may run what its lost host sent)
+  if (online)
     owed = PaceSpectator(!Network::GetInstance()->IsTurnMaster());
   if (owed)
     time->Resynch(owed * time->GetDelta());
@@ -1026,7 +1029,7 @@ void Game::MainLoop()
     if (!Step())
       break; // waiting for the network: try again next frame
   }
-  if (Network::IsConnected() && !replay->IsPlaying())
+  if (online)
     SpectatorStepped(!Network::GetInstance()->IsTurnMaster());
   // Too slow to keep up: slow the game down rather than fall further behind
   if (!time->IsWaiting() && time->CanBeIncreased())
@@ -1311,6 +1314,10 @@ void Game::SetState(game_loop_state_t new_state, bool begin_game)
   MSG_DEBUG("game", "Ask for state %d", new_state);
 
   state = new_state;
+#ifdef __EMSCRIPTEN__
+  if (state == PLAYING && Network::GetInstance()->IsServer() && !Replay::GetConstInstance()->IsPlaying())
+    static_cast<const NetworkServer*>(Network::GetInstance())->Keep();
+#endif
 
   Interface *interf = Interface::GetInstance();
   interf->weapons_menu.Hide();

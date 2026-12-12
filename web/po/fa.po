@@ -449,6 +449,9 @@ msgstr "قدرت و جهت باد."
 msgid "Yes"
 msgstr "بله"
 
+msgid "You are now the host"
+msgstr "اکنون شما میزبان هستید"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "با رأی بیرون شدی. به دل نگیر!"
 

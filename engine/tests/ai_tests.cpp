@@ -492,7 +492,7 @@ static void TestPlanner() {
       total_ms += ms;
     }
     CHECK(planner.WorkUsed() <= planner.Budget() + 20000, "%s: within budget (%ld)", s, planner.WorkUsed());
-    CHECK(long_turn == (planner.Budget() > SkillFor(s).budget), "%s: more to think with only on a long turn (%ld)", s,
+    CHECK(long_turn == (planner.Budget() > SkillFor(s).budget + planner.ReachBudget()), "%s: more to think with only on a long turn (%ld)", s,
           planner.Budget());
     CHECK(worst <= 2500 + 12000, "%s: a slice overshoots by one small task at most (%ld)", s, worst);
     std::printf("  %s: %d slices, %ld work units; slowest slice %ld units, %.2f ms here; %.1f ms in all\n",
@@ -536,7 +536,9 @@ static void TestLowGrav() {
   p = Think(g, 0);
   jumps = false;
   for (const Step& s : p.steps) jumps |= s.kind == Step::JUMP;
-  CHECK(p.tactic == "hop-lowgrav" && p.tool != LOWGRAV && jumps && p.impact.x > 500, "lit: %s to %.0f", p.tactic.c_str(), p.impact.x);
+  // (A hop, or Reach's jump off a place cut off from the enemy: either way, not lit again.)
+  CHECK((p.tactic == "hop-lowgrav" || p.tactic == "reach-jump") && p.tool != LOWGRAV && jumps && p.impact.x > 500,
+        "lit: %s to %.0f", p.tactic.c_str(), p.impact.x);
 }
 
 // The gnu and the polecat as captured from the engine (classic mode, default_objects.xml).
@@ -1056,6 +1058,28 @@ static void TestRearm() {
   CHECK(!through && end.x < 400 - 10, "stopped by the barrel at %f", end.x);
 }
 
+static void TestDropDown() {
+  // On a pillar's top (a palm's crown), 540 px over the ground the enemy stands on:
+  // down, the fall's hurt counted (there is no other way); under a parachute when
+  // there is one; never a fall that could kill.
+  for (int k = 0; k < 3; k++) {
+    TestGame g;
+    Only(g, k == 1 ? std::initializer_list<Tool>{ BASEBALL, PARACHUTE } : std::initializer_list<Tool>{ BASEBALL });
+    for (int x = 270; x < 330; x++) g.terrain.ground[x] = 160;
+    Fighter& ada = g.world.fighters[0];
+    ada.pos.y = 160 - ada.h / 2;
+    if (k == 2) ada.energy = 12;
+    g.world.fighters[1].alive = false;
+    Plan p = Think(g, 0);
+    bool down = p.impact.y > 600 || (p.tool == PARACHUTE);
+    Vec goal;
+    if (MoveGoal(p, &goal) && goal.y < 0) down = down || std::fabs(goal.x - 300) > 40;
+    if (k == 0) CHECK(down && p.tool != PARACHUTE, "off the pillar, hurt: %s to %.0f,%.0f", p.tactic.c_str(), p.impact.x, p.impact.y);
+    if (k == 1) CHECK(p.tool == PARACHUTE, "off the pillar under the parachute: %s", p.tactic.c_str());
+    if (k == 2) CHECK(!down, "on 12 energy, stays: %s to %.0f,%.0f", p.tactic.c_str(), p.impact.x, p.impact.y);
+  }
+}
+
 int main() {
   TestPersonality();
   TestDispositions();
@@ -1075,6 +1099,7 @@ int main() {
   TestObserve();
   TestGagBudget();
   TestRearm();
+  TestDropDown();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures ? 1 : 0;
 }

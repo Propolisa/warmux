@@ -377,6 +377,11 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
     tasks.push_back([=] { Setups(actor); });
   if (nested)
     return;
+  // Reach (when no blow is worth playing, a move toward one): its own share on top,
+  // so that a long search for a shot that is not there never leaves the turn idle.
+  reach_from = tasks.size();
+  reach_budget = skill.budget / 3;
+  budget += reach_budget;
   for (int k = 0; k < ReachParts(world); k++)
     tasks.push_back([=] { Reach(actor, k); });
   // A long turn's spare time: think again from spots in walking reach, walk to
@@ -429,8 +434,12 @@ bool Planner::Think(long slice)
       next = finish_from; // the rest of the budget for graves, refinement and setups
       continue;
     }
-    if (next < positions_from && work.used >= skill.budget) {
-      next = positions_from; // the skill's own budget spent: the rest is a long turn's
+    if (reach_from && next < reach_from && work.used >= skill.budget) {
+      next = reach_from; // the skill's own budget spent: Reach's share
+      continue;
+    }
+    if (next < positions_from && work.used >= skill.budget + reach_budget) {
+      next = positions_from; // and Reach's: the rest is a long turn's
       continue;
     }
     tasks[next++]();
@@ -513,6 +522,13 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   // a few pixels nearer hurts a lot more.
   if (tool != SUICIDE && who < (int)o.harm.size() &&
       (o.harm[who].killed || (o.harm[who].damage > 0 && o.harm[who].damage * 1.6f + 8 >= me.energy)))
+    return -1e9f;
+  // Nor a third of our life for a blow that kills nobody: what hurts us that
+  // much hurts us more for a few pixels' error, and the enemy has a turn to come.
+  bool kills = false;
+  for (size_t i = 0; i < o.harm.size(); i++)
+    kills = kills || (o.harm[i].killed && int(i) != who && world.Enemies(me, world.fighters[i]));
+  if (tool != SUICIDE && who < (int)o.harm.size() && !kills && o.harm[who].damage * 3 > me.energy)
     return -1e9f;
   float u = 0;
   for (size_t i = 0; i < o.harm.size(); i++) {
@@ -1917,6 +1933,7 @@ void Planner::Follow(const Plan& f)
   Tool t = f.tool;
   tasks.insert(tasks.begin() + searched_from, [=] { Consider(ScoreBallistic(world, *this, work, actor, t, shot)); });
   finish_from++;
+  if (reach_from) reach_from++;
   if (positions_from) positions_from++;
 }
 

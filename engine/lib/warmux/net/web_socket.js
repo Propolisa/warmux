@@ -30,6 +30,13 @@
 // relay socket drops hosts its room again with the room's token: the relay
 // keeps it and its clients meanwhile (`host-lost`, then `host-back`).
 //
+// At each turn's start a host's engine gives its match as a newcomer would
+// get it (wx_net_keep): its parts that changed go to the relay, sealed with
+// the room's password (AES-GCM, the key: SHA-256 of room and password), but
+// for the first (the version: a wrong password reads as the engine's own
+// refusal). When everyone left, the relay plays them to the first one back
+// (`welcome` with `paused`), then makes it the heir (server/protocol.js).
+//
 // A join that fails says why (wx_net_failure, see `why` below).
 //
 // Handles are small positive ints (0 = none). wx_net_status(h) is the number of
@@ -40,7 +47,8 @@ addToLibrary({
   // 1001 anyway, but not always before the page is gone).
   $WxNet__postset: "WxNet.makeCertificate(); globalThis.addEventListener?.('pagehide', () => WxNet.leave());",
   $WxNet: {
-    OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, HEADER_SIZE: 5,
+    OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, KEEP: 5, HEADER_SIZE: 5,
+    KEEP_PART: 96 * 1024, // bytes of the match a part holds (the relay's limit: protocol.js)
     OPENED: 0, CLOSED: -1, CONNECTING: -2,
     RTC_TIMEOUT_MS: 10000,
     HEARTBEAT_MS: 1000, HEARTBEAT_TIMEOUT_MS: 5000, RELAY_GRACE_MS: 2000,
@@ -52,6 +60,8 @@ addToLibrary({
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome, token, version, droppedAt }
     heirToken: '', // to host again the room whose host left us as its heir
     status: null, // our match for the room list: { running, seats } (wx_net_room_status)
+    kept: [], // the parts of our match the relay has (wx_net_keep)
+    keeping: null, // a promise of the parts on their way (keep)
 
     // A binary WebSocket, or null if the address is not a valid URL
     open(url) {
@@ -343,6 +353,53 @@ addToLibrary({
       if (WxNet.status && WxNet.room?.ws.readyState === 1) WxNet.room.ws.send(JSON.stringify({ type: 'status', ...WxNet.status }));
     },
 
+    // The key a room's match is sealed with, for the relay to keep (see the top).
+    async key(address) {
+      const [, room] = WxNet.parse(address);
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${room}\n${Module.netPassword ?? ''}`));
+      return crypto.subtle.importKey('raw', digest, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    },
+    async seal(key, bytes) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes));
+      const all = new Uint8Array(iv.length + sealed.length);
+      all.set(iv);
+      all.set(sealed, iv.length);
+      return all;
+    },
+    unseal: async (key, bytes) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12) }, key, bytes.subarray(12))),
+
+    // Our match, for the relay to keep: the parts it does not have yet.
+    keep(bytes) {
+      const room = WxNet.room;
+      const head = 4 + new DataView(bytes.buffer).getUint32(0); // the version (WNet::Server_HandShake)
+      const parts = [bytes.subarray(0, head)];
+      for (let at = head; at < bytes.length; at += WxNet.KEEP_PART) parts.push(bytes.subarray(at, at + WxNet.KEEP_PART));
+      const same = (a, b) => a?.length === b.length && a.every((x, i) => x === b[i]);
+      WxNet.keeping = Promise.resolve(WxNet.keeping).then(async () => {
+        if (room !== WxNet.room || room.ws.readyState !== 1) return;
+        const key = await WxNet.key(Module.netHost?.address ?? '');
+        for (const [i, part] of parts.entries())
+          if (!same(WxNet.kept[i], part)) WxNet.hostSend(room, WxNet.KEEP, i, i ? await WxNet.seal(key, part) : part);
+        room.ws.send(JSON.stringify({ type: 'kept', parts: parts.length }));
+        WxNet.kept = parts;
+      }).catch((e) => console.warn(`[warmux] keeping the match: ${e}`));
+    },
+
+    // A paused room's match, from the relay, in order: unsealed, or a refusal
+    // (the version, then "wrong password") if the password is not the room's.
+    resumed(conn, address, bytes) {
+      if (!conn.paused.key) {
+        conn.paused.key = WxNet.key(address);
+        return conn.push(bytes); // the version
+      }
+      if (conn.paused.wrong) return;
+      return conn.paused.key.then((key) => WxNet.unseal(key, bytes)).then((part) => conn.push(part), () => {
+        conn.paused.wrong = true;
+        conn.push(new Uint8Array([0, 0, 0, 1]));
+      });
+    },
+
     // A host leaves on purpose: its room closes before its links (see the top).
     leave() {
       const room = WxNet.room;
@@ -392,6 +449,7 @@ addToLibrary({
       const room = { listening: true, pending: [], peers: new Map(), state: WxNet.CONNECTING,
         version: UTF8ToString(version), token: WxNet.heirToken };
       WxNet.heirToken = '';
+      WxNet.kept = []; // (an heir's relay has the old host's parts, sealed alike: they may as well go again)
       if (!WxNet.hostRoom(room)) return 0;
       WxNet.room = room;
     }
@@ -407,10 +465,18 @@ addToLibrary({
     if (!ws) return 0;
     const conn = WxNet.stream();
     conn.returnMs = WxNet.HOST_RETURN_MS;
-    ws.onmessage = (e) => {
-      if (typeof e.data !== 'string') return conn.push(new Uint8Array(e.data));
+    // A paused room's match is unsealed in order: what comes after it waits
+    const inTurn = (f) => (e) => (conn.paused ? (conn.paused.done = conn.paused.done.then(() => f(e))) : f(e));
+    ws.onmessage = inTurn((e) => {
+      if (typeof e.data !== 'string') return conn.paused ? WxNet.resumed(conn, address, new Uint8Array(e.data)) : conn.push(new Uint8Array(e.data));
       const msg = JSON.parse(e.data);
-      if (msg.type === 'welcome') WxNet.join(ws, conn, conn.welcome = msg).catch(() => ws.close());
+      if (msg.type === 'welcome' && msg.paused) {
+        conn.welcome = msg;
+        conn.paused = { done: Promise.resolve() };
+        conn.paused.playing = new Promise((run) => (conn.paused.run = run));
+        conn.connect({ send() {}, close: () => ws.close() });
+      }
+      else if (msg.type === 'welcome') WxNet.join(ws, conn, conn.welcome = msg).catch(() => ws.close());
       else if (msg.type === 'host-left') WxNet.heirToken = (conn.hostLeft = msg).token ?? '';
       else if (msg.type === 'host-lost' || msg.type === 'host-back') { // its relay socket dropped: it may be back
         console.warn(`[warmux] relay: ${msg.type}`);
@@ -421,11 +487,13 @@ addToLibrary({
         conn.pc?.setRemoteDescription(msg.sdp).catch(() => ws.close());
       }
       else if (msg.candidate) conn.pc?.addIceCandidate(msg.candidate).catch(() => {});
-    };
+    });
     // The host leaving closes the room ('host left'), or our link ('closed by
     // host'): no need to wait for its silence.
-    ws.onclose = ws.onerror = (e) => (!conn.welcome && conn.state === WxNet.CONNECTING ? conn.refusal ??= WxNet.refused(conn, address)
+    const closed = (e) => (!conn.welcome && conn.state === WxNet.CONNECTING ? conn.refusal ??= WxNet.refused(conn, address)
       : ['host left', 'closed by host'].includes(e.reason) ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn, e.code));
+    // A paused room's link closes for the engine once its game runs (wx_net_playing): we host it on
+    ws.onclose = ws.onerror = inTurn((e) => (conn.paused ? conn.paused.playing.then(() => closed(e)) : closed(e)));
     conn.ws = ws;
     WxNet.host = conn;
     WxNet.heirToken = '';
@@ -452,6 +520,14 @@ addToLibrary({
     WxNet.status = { running: !!running, seats };
     WxNet.sendStatus();
   },
+
+  // Our match, for the relay to keep (see the top).
+  wx_net_keep__deps: ['$WxNet'],
+  wx_net_keep: (ptr, len) => WxNet.keep(HEAPU8.slice(ptr, ptr + len)),
+
+  // Our game runs: a paused room our link resumed is ours to host now.
+  wx_net_playing__deps: ['$WxNet'],
+  wx_net_playing: () => WxNet.host?.paused?.run(),
 
   wx_net_leave__deps: ['$WxNet'],
   wx_net_leave: () => WxNet.leave(),

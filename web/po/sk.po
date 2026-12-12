@@ -449,6 +449,9 @@ msgstr "Sila a smer vetra."
 msgid "Yes"
 msgstr "Áno"
 
+msgid "You are now the host"
+msgstr "Teraz si hostiteľom ty"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Bol si vyhlasovaný z hry. Bez urážky!"
 

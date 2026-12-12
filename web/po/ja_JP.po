@@ -449,6 +449,9 @@ msgstr "風の強さと向き。"
 msgid "Yes"
 msgstr "はい"
 
+msgid "You are now the host"
+msgstr "あなたが新しいホストです"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "投票で退出になりました。恨みっこなし!"
 

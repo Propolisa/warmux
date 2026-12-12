@@ -80,10 +80,9 @@ watch(() => page.hidden && view.value === 'game' && game.phase === 'playing' && 
 export const hostNotice = computed(() => {
   const m = game.migration
   if (!m) return ''
-  const host = game.lobby?.players.find((p) => p.master)
-  return m.heir ? t('%s left; you are now the host', m.from)
-    : host ? t('%s left; %s is now the host', m.from, host.name)
-    : t('%s left; joining the new host...', m.from)
+  if (m.heir) return m.from ? t('%s left; you are now the host', m.from) : t('You are now the host') // (a paused room's)
+  const host = game.lobby?.players.find((p) => p.master), from = m.from || t('The host')
+  return host ? t('%s left; %s is now the host', from, host.name) : t('%s left; joining the new host...', from)
 })
 
 /** Engine-side catalog; filled once the engine runs (see useEngine). */
@@ -187,13 +186,13 @@ const JOIN_FAILURES: Record<string, () => string> = {
 // menu with a message, unless the player left or reads the results.
 function onNet({ state, message }: EngineEvents['net']) {
   console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
-  const name = hostPlayer()?.name
+  const host = hostPlayer(), name = host?.me ? undefined : host?.name // (us already, when we resume a paused room)
   game.hostAway = state === 'host-away' ? name ?? t('The host') : ''
   if (state === 'host-away' || state === 'host-back') return
   if (state === 'connected') return void (game.net = 'connected')
   if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
-    const from = name ?? game.migration?.from ?? t('The host')
+    const from = name ?? game.migration?.from ?? ''
     const heir = message === 'host', playing = game.phase === 'playing' || game.phase === 'paused'
     Object.assign(game, { migration: { from, heir, at: Date.now() }, net: 'connecting' })
     // The heir hosts the match as it runs; the others come back to it, caught up

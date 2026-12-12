@@ -57,7 +57,6 @@ struct Entry {
   uint back_at;    // when it said it is back
   std::string name;               // a left player's
   std::list<std::string> teams;   // a left player's
-  std::string seat;               // a left player's seat token (the host's only)
 };
 std::map<uint, Entry> away;     // by player id
 std::map<uint, bool> choice;    // each player's own stand-in choice, as heard
@@ -429,7 +428,6 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
     e.sent = -1;
     e.name = player.GetNickname();
     e.teams = teams;
-    e.seat = Seat::Of(id);
   } else {
     away.erase(id);
     Release(&teams); // abandoned (Game::AbandonLeftTeams)
@@ -570,7 +568,7 @@ void Away::Drive()
 bool Away::LeftWith(const std::string& seat, uint& left)
 {
   for (const std::pair<const uint, Entry>& a : away)
-    if (a.second.left && !seat.empty() && a.second.seat == seat) {
+    if (a.second.left && !seat.empty() && Seat::Of(a.first) == seat) {
       left = a.first;
       return true;
     }
@@ -614,8 +612,9 @@ void Away::Reseated(Action* a)
   e.sent = -1;
   e.name.clear();
   e.teams.clear();
-  e.seat.clear();
   away[player] = e;
+  if (player == Me())
+    handed_over = true; // our seat, back in a paused room (web::HostAgain)
   choice[player] = choice[left];
   Report();
 }
@@ -679,6 +678,9 @@ void Away::Pop(Action* a)
 // This player is let in as one back: its teams read as remote until then.
 void Away::Joined()
 {
+  for (const std::pair<const uint, Entry>& a : away)
+    if (a.second.left)
+      joined_away.insert(a); // left since: its host (HostLost)
   away.swap(joined_away);
   choice.swap(joined_choice);
   kicked.swap(joined_kicked);
