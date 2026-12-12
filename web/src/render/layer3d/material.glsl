@@ -142,7 +142,7 @@ fn2 layer3dBlobs(vec3 q) {
     c = mix(U(layer3dDot).rgb, c, smoothstep(-w.x, w.x, d.x));
   }
   if (inset < U(layer3dBand).w) { c = U(layer3dBand).rgb; }
-  bool dug = inset >= $DUG; // a crater's walls (carve.ts): dug earth, darker deeper, outlined where they meet the solid's surface
+  bool dug = inset >= 0.5 * $DUG; // a crater's walls (carve.ts, half: their insets come interpolated, a hair under): dug earth, darker deeper, outlined where they meet the solid's surface
   if (dug) { c = c * mix($DUGNEAR, $DUGFAR, clamp(V(vLayer3d).z / $DUGDEEP, 0., 1.)); }
   float l = dot(n, vec3($LIGHT));
   float wl = clamp(fwidth(l), 0.006, 0.03); // (at least a little: a flat facet on a band's edge is not speckled)
