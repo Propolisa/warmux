@@ -329,12 +329,13 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       void loading?.then((p) => p.dig(x, y, radius, border)) // (in order: after its ground)
     },
     draw(m: number[], depth: number) {
-      if (!parts?.meshes.plane.length) return
+      if (!parts?.meshes.plane.length) return false
       const z = (2 * depth - 1) * DEPTH
       parts.place({ name: 'ground', m: seenAt(m, z) }, z)
       drawn3d = true
       lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
+      return true
     },
   }
 

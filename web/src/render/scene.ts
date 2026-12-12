@@ -22,7 +22,7 @@ import earcut from 'earcut'
 import { DEPTHS, MESH_FLOATS, QUAD_FLOATS, type Backend, type Polygons, type Mesh, type Placement, type Texture } from './backend'
 import { Shelves } from './atlas'
 import type { WorldArt } from './art'
-import { compose, depth, look, order, readLayer, SCREEN, type Draw, type Effect, type Layer } from './layers'
+import { compose, depth, look, order, readLayer, SCREEN, STEPS, type Draw, type Effect, type Layer } from './layers'
 
 const FRAME = 1, TEXTURE = 2, RELEASE = 3, QUAD = 4, GROUND_SIZE = 5, GROUND_CELL = 6, GROUND = 7, GROUND_FILL = 8, GROUND_IMAGE = 9, GROUND_DIG = 10, LAYER = 11
 const WORDS = 16 // per record
@@ -146,9 +146,9 @@ export class WorldScene {
         case GROUND_CELL: this.cell(i[r + 1], i[r + 2], i[r + 3], i[r + 4]); break
         case LAYER: this.flush(); this.layer = readLayer(i, f, r); this.step = 0; break
         case QUAD: if (drawing) this.draw(i[r + 1], f, r + 2); break
-        // The ground, then its 3D parts (if ready) over it: what they do not cover (the images merged into it,
-        // trees, chests, the engine's to stand on) is the 2D ground's
-        case GROUND: if (drawing) { this.drawGround(); this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, this.step)) } break
+        // The ground's 3D parts (if ready), in front of its 2D ground: of that, only what the parts do not
+        // cover, the images merged into it (trees, chests: the engine's to stand on)
+        case GROUND: if (drawing) this.drawGround(!!this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, STEPS - 1))); break
       }
     }
     if (!drawing) return
@@ -180,10 +180,10 @@ export class WorldScene {
   // of those before (backend.ts DEPTHS): the polygons, one draw (kept);
   // their patterns' tiles in view, each only where its polygon is in front;
   // the images merged onto them, over what is behind, under what is in front.
-  private drawGround() {
+  private drawGround(images = false) {
     this.flush()
     this.paint()
-    const layered = this.vectors()
+    const layered = !images && this.vectors()
     if (layered && this.shapes.length) {
       this.polygons ??= this.backend.polygons(...this.corners())
       const polygons = this.polygons
@@ -204,7 +204,15 @@ export class WorldScene {
       this.marking = null
       this.z = 0
     }
+    // (`images`: under the 3D parts, only its tiles with images merged in, as the engine has them)
+    const boxes = this.shapes.flatMap((s) => {
+      if (!images || !('image' in s)) return []
+      const { width, height } = this.images.get(s.image) ?? { width: 0, height: 0 }
+      return [[this.origin[0] + s.x, this.origin[1] + s.y, width, height]]
+    })
     this.tiles(this.ground, new Float32Array([0, 0, this.ground.width, this.ground.height, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1]), 0, (tile, part, t) => {
+      const x0 = (t % this.ground.columns) * TILE, y0 = Math.floor(t / this.ground.columns) * TILE
+      if (images && !boxes.some(([x, y, w, h]) => x < x0 + tile.width && x0 < x + w && y < y0 + tile.height && y0 < y + h)) return
       const quad = new Float32Array(QUAD_FLOATS), mask = this.mask.tiles[t]
       instance(quad, 0, part, 0, 0, 0, 0)
       this.add(false, (p) => this.backend.drawGround(p, tile, mask, quad, layered))
