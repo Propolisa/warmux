@@ -44,6 +44,14 @@ attribute normal: vec3f;
 varying vLayer3d: vec4f;
 varying vLayer3dNormal: vec4f;
 varying vLayer3dWorld: vec3f;
+//// vertex-position glsl
+#ifdef LAYER3D_ON_PLANE
+positionUpdated.z = max(positionUpdated.z, 0.); // (in front of the play plane: onto it)
+#endif
+//// vertex-position wgsl
+#ifdef LAYER3D_ON_PLANE
+positionUpdated.z = max(positionUpdated.z, 0.);
+#endif
 //// vertex-main glsl
 vLayer3d = vec4(position, uv2.x);
 vLayer3dNormal = vec4(mat3(finalWorld) * normal, uv2.y);

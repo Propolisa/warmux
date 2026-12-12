@@ -170,7 +170,13 @@ What no 3D part covers stays 2D: its layer's image, as always.
   wholly in front of the plane or behind it needs no mask. Each part sorts
   itself by its z range (`sideOf`):
   - **behind** and **plane**: drawn with the ground, before the depth is
-    cleared. They never hide the play plane's objects.
+    cleared. They never hide the play plane's objects. A part with a mask
+    has nothing in front of the plane: its front half is flattened onto it
+    in the vertex shader (`onPlane`), its look unchanged. The plane is then
+    exactly the mask whatever the perspective, and the solid lies behind it.
+    The 2D ground is drawn under it, so what the part does not cover stays
+    as the engine has it: the images merged into the ground (trees, chests)
+    that the fighters stand on.
   - **front**: depth-tested against the objects, so it can occlude them
     (for example, the reeds of Amoebas 3D).
 - **Generated solids**:

@@ -146,7 +146,9 @@ export class WorldScene {
         case GROUND_CELL: this.cell(i[r + 1], i[r + 2], i[r + 3], i[r + 4]); break
         case LAYER: this.flush(); this.layer = readLayer(i, f, r); this.step = 0; break
         case QUAD: if (drawing) this.draw(i[r + 1], f, r + 2); break
-        case GROUND: if (drawing && !this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, 0))) this.drawGround(); break // (its 3D parts, if ready)
+        // The ground, then its 3D parts (if ready) over it: what they do not cover (the images merged into it,
+        // trees, chests, the engine's to stand on) is the 2D ground's
+        case GROUND: if (drawing) { this.drawGround(); this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, this.step)) } break
       }
     }
     if (!drawing) return

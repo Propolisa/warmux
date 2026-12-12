@@ -62,15 +62,18 @@ export class Layer3dPlugin extends MaterialPluginBase {
   pattern: (NonNullable<Part['pattern']> & { seed: number }) | null = null
   /** The profile and its field's texture (null: the model's own normals). */
   profile: { profile: Profile; texture: BaseTexture; width: number; height: number } | null = null
+  /** In front of the play plane, flattened onto it (a part of the play plane: the plane its front, exactly its
+   *  mask, the solid behind it), its look as it was. Set before it is first drawn. */
+  onPlane = false
 
   constructor(material: Material) {
-    super(material, 'Layer3d', 200, { LAYER3D: false })
+    super(material, 'Layer3d', 200, { LAYER3D: false, LAYER3D_ON_PLANE: false })
     this._enable(true)
   }
 
   override getClassName() { return 'Layer3dPlugin' }
   override isCompatible() { return true }
-  override prepareDefines(defines: Record<string, unknown>) { defines.LAYER3D = true }
+  override prepareDefines(defines: Record<string, unknown>) { defines.LAYER3D = true; defines.LAYER3D_ON_PLANE = this.onPlane }
   override getAttributes(attributes: string[]) { for (const a of ['uv2', 'normal']) if (!attributes.includes(a)) attributes.push(a) }
   override getSamplers(samplers: string[]) { samplers.push('layer3dDigTexture', 'layer3dField') }
 
@@ -98,7 +101,7 @@ export class Layer3dPlugin extends MaterialPluginBase {
 
   override getCustomCode(shaderType: string, language: ShaderLanguage = ShaderLanguage.GLSL): Record<string, string> | null {
     const c = code(language)
-    if (shaderType === 'vertex') return { CUSTOM_VERTEX_DEFINITIONS: c.vertexDefinitions, CUSTOM_VERTEX_MAIN_END: c.vertexMain }
+    if (shaderType === 'vertex') return { CUSTOM_VERTEX_DEFINITIONS: c.vertexDefinitions, CUSTOM_VERTEX_UPDATE_POSITION: c.vertexPosition, CUSTOM_VERTEX_MAIN_END: c.vertexMain }
     if (shaderType !== 'fragment') return null
     return { CUSTOM_FRAGMENT_DEFINITIONS: c.fragmentDefinitions, CUSTOM_FRAGMENT_MAIN_BEGIN: c.fragmentBegin, CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: c.main }
   }
@@ -118,7 +121,7 @@ function code(language: ShaderLanguage) {
   for (const [, name, body] of SOURCE.matchAll(/^\/\/\/\/ ([\w -]+)\n([\s\S]*?)(?=^\/\/\/\/ |(?![\s\S]))/gm)) sections.set(name.trim(), body.replace(/\$([A-Z0-9]+)/g, (_, k) => CONSTANTS[k]))
   const own = (name: string) => sections.get(`${name} ${lang}`)!
   return {
-    uniforms: own('uniforms'), vertexDefinitions: own('vertex-definitions'), vertexMain: own('vertex-main'),
+    uniforms: own('uniforms'), vertexDefinitions: own('vertex-definitions'), vertexPosition: own('vertex-position'), vertexMain: own('vertex-main'),
     fragmentDefinitions: own('fragment-definitions') + spell(sections.get('blobs')!), fragmentBegin: own('fragment-begin'),
     main: spell(sections.get('main')!),
   }

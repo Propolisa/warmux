@@ -314,8 +314,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   await build()
 
   // The map's 3D parts: the layer3d module loaded with the first map that has
-  // some; the ground's, drawn in place of its 2D ground once made (behind the
-  // play plane and across it with the ground, in front of it with the objects).
+  // some; the ground's, drawn over its 2D ground once made (behind the play
+  // plane and on it with the ground, in front of it with the objects).
   let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN, drawn3d = false
   const layer3d = module && {
     ground(ground: number, width: number, height: number, x: number, y: number) {
@@ -329,13 +329,12 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       void loading?.then((p) => p.dig(x, y, radius, border)) // (in order: after its ground)
     },
     draw(m: number[], depth: number) {
-      if (!parts?.meshes.plane.length) return false
+      if (!parts?.meshes.plane.length) return
       const z = (2 * depth - 1) * DEPTH
       parts.place({ name: 'ground', m: seenAt(m, z) }, z)
       drawn3d = true
       lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
-      return true
     },
   }
 

@@ -101,6 +101,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
             const plugin = flat(mesh, look)
             plugin.pattern = part.pattern && { ...part.pattern, seed: look.profile?.seed ?? 0 }
             plugin.profile = profile
+            plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
             plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
             plugins.push(plugin)
             meshes[side(part, mesh)].push(mesh)
