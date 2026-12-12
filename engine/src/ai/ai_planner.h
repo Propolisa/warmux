@@ -61,6 +61,9 @@ Targets Assess(const World& world, const Memory& memory, int actor);
 
 const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 const float kSetupThreshold = 12; // below this, a setup beats a feeble attack
+const float kShotWorth = 30;      // a clear shot next turn, in damage
+// What being seen at a place costs, in damage: the hurt that comes back through its lines.
+inline float SeenHurt(float exposure, float fear) { return 8 * (0.5f + fear) * exposure; }
 
 typedef std::function<float()> Roll; // uniform in [0, 1)
 

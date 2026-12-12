@@ -2181,18 +2181,20 @@ void Planner::Setups(int who)
     const float kPxPerJolt = 9, kJoltMs = 100;
     float feet = me.pos.y + me.h / 2, depth = me.h;
     bool rock = feet + depth + 30 < world.water_y - 40;
-    for (float y = feet; rock && y < feet + depth + 30; y += 2)
+    for (float y = feet + 4; rock && y < feet + depth + 30; y += 2) // (the feet's own row may be a slope's)
       for (float dx : { -me.w / 4, 0.f, me.w / 4 })
         rock = rock && world.Solid(int(me.pos.x + dx), int(y));
     Vec head = me.pos + Vec(0, depth - me.h / 2);
+    // (Not from one a short walk away: it looks down into the pit from its rim.)
     bool hidden = rock;
     for (const Fighter& o : world.fighters)
-      if (hidden && o.alive && world.Enemies(me, o) && world.ClearLine(o.pos, head))
+      if (hidden && o.alive && world.Enemies(me, o) && (world.ClearLine(o.pos, head) || o.pos.Dist(me.pos) < 150))
         hidden = false;
     if (hidden) {
       Plan p;
       p.actor = who; p.tool = AIR_HAMMER;
-      p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
+      // Worth the hurt it hides from, on the scale of a move (Reach's).
+      p.utility = std::min(kSetupThreshold - 1, SeenHurt(Exposure(world, me, me.pos), fear)) - AmmoCost(AIR_HAMMER);
       p.tactic = "dig-in";
       p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
       Consider(p);
@@ -2203,7 +2205,9 @@ void Planner::Setups(int who)
     bool right = e.pos.x > me.pos.x;
     Plan p;
     p.actor = who; p.tool = BLOWTORCH; p.victim = goal;
-    p.utility = 2 + 5 * me.traits[CUNNING] - AmmoCost(BLOWTORCH);
+    // Worth the shot it opens for next turn (half sure, surer to the cunning), on the
+    // scale of a move (Reach's).
+    p.utility = std::min(kSetupThreshold - 1, (0.5f + 0.5f * me.traits[CUNNING]) * kShotWorth * worth) - AmmoCost(BLOWTORCH);
     p.tactic = "tunnel";
     // The torch digs as its bearer walks: lit, walked on through the wall, put out; then think again.
     float through = std::min(std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 4, 150.f);

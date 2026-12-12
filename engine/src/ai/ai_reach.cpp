@@ -24,7 +24,6 @@
 
 namespace ai {
 
-static const float kShotWorth = 30;    // a clear shot next turn, in damage
 static const float kMinGain = 2;       // a move must gain this much to beat staying
 static const float kMinIdleGain = 0.5f; // a turn with nothing better: a smaller gain will do
 static const int kTeleportStrip = 800; // px of map a task weighs teleports over
@@ -207,7 +206,7 @@ void Planner::Reach(int who, int part)
     float prospect = melee_only && way >= 0 ? std::max(0.f, 1.2f - way / 1000)
                      : melee_only && gap >= 0 ? 0.f // a bat cannot reach across
                      : Prospect(world, me, at, melee_only);
-    return kShotWorth * prospect - 8 * (0.5f + fear) * Exposure(world, me, at) - peril - closer;
+    return kShotWorth * prospect - SeenHurt(Exposure(world, me, at), fear) - peril - closer;
   };
   const float here = worth(me.pos, Peril(world, me, me.pos));
   if (part == WALKS) {
