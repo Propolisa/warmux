@@ -146,6 +146,9 @@ msgstr "Dvojité klepnutí"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Dvojitým klepnutím shodíš padající bonusovou bednu"
 
+msgid "Download debug snapshot"
+msgstr "Stáhnout ladicí snímek"
+
 msgid "Drag"
 msgstr "Tažení"
 

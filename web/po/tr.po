@@ -146,6 +146,9 @@ msgstr "Çift dokunma"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Düşen bir bonus kutusunu bırakmak için iki kez dokun"
 
+msgid "Download debug snapshot"
+msgstr "Hata ayıklama anlık görüntüsünü indir"
+
 msgid "Drag"
 msgstr "Sürükleme"
 

@@ -146,6 +146,9 @@ msgstr "Topeltpuudutus"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Puuduta kaks korda, et kukkuv boonuskast alla visata"
 
+msgid "Download debug snapshot"
+msgstr "Laadi alla silumise hetktõmmis"
+
 msgid "Drag"
 msgstr "Lohistamine"
 

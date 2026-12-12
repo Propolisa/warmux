@@ -146,6 +146,9 @@ msgstr "ダブルタップ"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "ダブルタップで落下中のボーナス箱を落とす"
 
+msgid "Download debug snapshot"
+msgstr "デバッグ用スナップショットをダウンロード"
+
 msgid "Drag"
 msgstr "ドラッグ"
 

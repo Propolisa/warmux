@@ -146,6 +146,9 @@ msgstr "Double tape"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Tape deux coups pou larg' in caisse bonus k'i tombe"
 
+msgid "Download debug snapshot"
+msgstr "Téléchajé on kliché pou débogaj"
+
 msgid "Drag"
 msgstr "Glisser"
 

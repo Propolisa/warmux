@@ -146,6 +146,9 @@ msgstr "Dupli dodir"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Dodirni dvaput da baciš bonus kutiju koja pada"
 
+msgid "Download debug snapshot"
+msgstr "Preuzmi snimak za otklanjanje grešaka"
+
 msgid "Drag"
 msgstr "Prevlačenje"
 

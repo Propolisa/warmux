@@ -146,6 +146,9 @@ msgstr "Tap dewblek"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Tap diwweyth rag droppya kyst bonus ow koedha"
 
+msgid "Download debug snapshot"
+msgstr "Iskarga skeusen rag diskudha gwallow"
+
 msgid "Drag"
 msgstr "Tenna"
 

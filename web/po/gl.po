@@ -146,6 +146,9 @@ msgstr "Dobre toque"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Toca dúas veces para soltar unha caixa de bonificación que cae"
 
+msgid "Download debug snapshot"
+msgstr "Descargar unha instantánea de depuración"
+
 msgid "Drag"
 msgstr "Arrastrar"
 

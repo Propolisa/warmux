@@ -146,6 +146,9 @@ msgstr "Atingere dublă"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Atinge de două ori pentru a lăsa să cadă o ladă cu bonus"
 
+msgid "Download debug snapshot"
+msgstr "Descarcă instantaneul de depanare"
+
 msgid "Drag"
 msgstr "Tragere"
 

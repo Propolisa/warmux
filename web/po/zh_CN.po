@@ -146,6 +146,9 @@ msgstr "双击"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "双击可投下正在下落的奖励箱"
 
+msgid "Download debug snapshot"
+msgstr "下载调试快照"
+
 msgid "Drag"
 msgstr "拖动"
 

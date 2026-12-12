@@ -146,6 +146,9 @@ msgstr "Dubbeltryck"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Dubbeltryck för att släppa en fallande bonuslåda"
 
+msgid "Download debug snapshot"
+msgstr "Ladda ner felsökningsögonblicksbild"
+
 msgid "Drag"
 msgstr "Dra"
 

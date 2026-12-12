@@ -146,6 +146,9 @@ msgstr "Dubultpieskāriens"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Pieskaries divreiz, lai nomestu krītošu bonusa kasti"
 
+msgid "Download debug snapshot"
+msgstr "Lejupielādēt atkļūdošanas momentuzņēmumu"
+
 msgid "Drag"
 msgstr "Vilkšana"
 

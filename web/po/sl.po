@@ -146,6 +146,9 @@ msgstr "Dvojni dotik"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Dvakrat se dotakni, da odvržeš padajoči zaboj z bonusom"
 
+msgid "Download debug snapshot"
+msgstr "Prenesi posnetek za razhroščevanje"
+
 msgid "Drag"
 msgstr "Vlečenje"
 

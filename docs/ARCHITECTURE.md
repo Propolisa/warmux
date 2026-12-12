@@ -174,9 +174,11 @@ What no 3D part covers stays 2D: its layer's image, as always.
     has nothing in front of the plane: its front half is flattened onto it
     in the vertex shader (`onPlane`), its look unchanged. The plane is then
     exactly the mask whatever the perspective, and the solid lies behind it.
-    The 2D ground's tiles holding images merged into it (trees, chests) are
-    drawn under it, so what the part does not cover stays as the engine has
-    it: the fighters stand on those images too.
+    The images merged into the ground (trees, chests) are drawn under it,
+    with the 2D ground's tiles holding them (with art, the images through
+    the shapes' layer, as the tiles alone do not show them), so what the
+    part does not cover stays as the engine has it: the fighters stand on
+    those images too.
   - **front**: depth-tested against the objects, so it can occlude them
     (for example, the reeds of Amoebas 3D).
 - **Generated solids**:
@@ -339,7 +341,7 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, aim, shoot-at, fuse, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, aim, shoot-at, fuse, wheel, weapons-menu, cycle-weapon, chat, replay, answer, snapshot, seek, view; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
@@ -347,7 +349,7 @@ Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 (results; `recorded` when its replay can be saved), `quit`, `error`, `net`
 (`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `away` (who the game waits for, see "Away players"), `vote`,
-`question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
+`question`, `replay-saved`, `snapshot`, `pointer`, `turn` (whose turn, weapon, weapons menu
 open, bottom bar size, the active character's facing, the weapon's firing angles when it aims, its fuse when it may be set, and whether it charges, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
@@ -435,6 +437,29 @@ comment and answers `replay-saved`. `wx_replays` lists them;
 once the page mounted its map's pack, with the same page HUD; the replay's
 version and map are checked first (the engine exits on either error).
 Its end, its stop button or Quit lead back to the replays.
+
+**Debug snapshots** (`web/src/engine/snapshot.ts`). "Download debug
+snapshot" (the pause menu, the touch controls' "more" sheet) saves one JSON
+file (`warmux-<map>-<m>m<ss>s-<date>.json`) for a bug report: the game as a
+replay so far (`wx_command` `snapshot`: `Replay::SaveReplay` mid-game into
+`/tmp/snapshot.wrf`, read by the page; version, map, teams, rules, seed and
+every action run, base64), its game time and view (centre in world pixels,
+zoom); the settings (but name and relay) and the "Quality" level in effect;
+the page's size, pixel ratio, touch, user agent, GPU and renderer caps; the
+session's log; and a JPEG of the canvases, read in the task that drew the
+next frame. `?snapshot=<url>`, or the file dropped on the page out of a game,
+opens one: its drawing settings and level are applied (and kept), its replay
+plays (`wx_start_game` {snapshot}), `seek` {time} runs its steps at once
+(`Game::RequestTime`) and pauses there (a paused replay waits at its end
+instead of ending), `view` {x, y, zoom} frames the view (the camera no longer
+follows), then `<html data-snapshot="ready">`. The engine is deterministic,
+so the state is the frame the snapshot was taken at, exactly (its game time,
+to the 20 ms step); what differs is the page around it: the replay toolbar
+in place of the bar, the device's own renderer and size unless matched.
+`node web/scripts/snapshot.mjs <file> [out.png]` opens one in headless
+Chromium at its page size, pixel ratio and touch (serving `web/dist`, or
+`BASE`), screenshots it and writes the snapshot's own beside it; as a
+module, `openSnapshot(file)` gives the page to drive further.
 
 **Canvas resolution.** The canvas' backing store is its displayed size in
 device pixels (ResizeObserver `devicePixelContentBoxSize`, else CSS size ×

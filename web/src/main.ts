@@ -6,6 +6,7 @@ import App from './App.vue'
 import './pwa'
 import './wake'
 import { useEngine } from './engine/session'
+import './engine/snapshot' // ?snapshot=<url>, or a file dropped on the page
 
 createApp(App).mount('#app')
 // Boot the engine while the player looks at the menu, so a game starts in a second or two.

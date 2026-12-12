@@ -146,6 +146,9 @@ msgstr "Kaksoisnapautus"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Napauta kahdesti pudottaaksesi putoavan bonuslaatikon"
 
+msgid "Download debug snapshot"
+msgstr "Lataa vianetsinnän tilannevedos"
+
 msgid "Drag"
 msgstr "Vedä"
 

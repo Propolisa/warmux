@@ -146,6 +146,9 @@ msgstr "Двойно докосване"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Докосни два пъти, за да пуснеш падаща кутия с бонус"
 
+msgid "Download debug snapshot"
+msgstr "Изтегляне на моментна снимка за отстраняване на грешки"
+
 msgid "Drag"
 msgstr "Плъзгане"
 

@@ -146,6 +146,9 @@ msgstr "دو بار لمس"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "برای انداختن جعبه‌ی جایزه‌ی در حال سقوط دو بار لمس کنید"
 
+msgid "Download debug snapshot"
+msgstr "دریافت تصویر لحظه‌ای اشکال‌زدایی"
+
 msgid "Drag"
 msgstr "کشیدن"
 

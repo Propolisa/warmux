@@ -146,6 +146,9 @@ msgstr "Двойное касание"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Коснитесь дважды, чтобы сбросить падающий ящик с бонусом"
 
+msgid "Download debug snapshot"
+msgstr "Скачать отладочный снимок"
+
 msgid "Drag"
 msgstr "Перетаскивание"
 

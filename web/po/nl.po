@@ -146,6 +146,9 @@ msgstr "Dubbeltikken"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Dubbeltik om een vallende bonuskist te laten vallen"
 
+msgid "Download debug snapshot"
+msgstr "Debug-momentopname downloaden"
+
 msgid "Drag"
 msgstr "Slepen"
 

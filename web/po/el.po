@@ -146,6 +146,9 @@ msgstr "Διπλό πάτημα"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Πατήστε δύο φορές για να ρίξετε ένα κουτί μπόνους που πέφτει"
 
+msgid "Download debug snapshot"
+msgstr "Λήψη στιγμιότυπου αποσφαλμάτωσης"
+
 msgid "Drag"
 msgstr "Σύρσιμο"
 

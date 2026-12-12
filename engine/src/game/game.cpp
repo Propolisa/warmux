@@ -811,7 +811,9 @@ bool Game::Run()
     ask_for_end = false;
     MainLoop();
 
-    if (Replay::GetConstInstance()->IsPlaying() && ActionHandler::GetConstInstance()->IsEmpty())
+    // A replay ends with its actions; paused, it waits at its end (a debug snapshot's frame)
+    if (Replay::GetConstInstance()->IsPlaying() && ActionHandler::GetConstInstance()->IsEmpty()
+        && !GameTime::GetConstInstance()->IsPaused())
       break;
 
     if (ask_for_end) {
@@ -955,6 +957,7 @@ void Game::MainLoop()
         start_skip = now;
       }
 
+      time->Resynch(time->GetDelta()); // the skipped steps are due now (CanBeIncreased)
       time->Increase();
 
       // Refresh clock value

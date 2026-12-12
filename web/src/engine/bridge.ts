@@ -72,6 +72,8 @@ export interface GameSetup {
   map: string; mode: string; rules?: GameRules & { weapons?: WeaponRules }; teams: TeamSetup[]; network?: NetworkSetup
   /** A saved replay (ReplayFile.file) to play instead; `map` is then its map. */
   replay?: string
+  /** Or a debug snapshot's replay (engine/snapshot.ts), base64. */
+  snapshot?: string
 }
 /** A saved replay (wx_replays, ReplayMenu): `date` in seconds since 1970, `duration` in ms;
  *  `playable`: recorded by this engine version (LoadReplay refuses others). */
@@ -161,7 +163,11 @@ export interface EngineEvents {
   'replay-saved': { status: 'saved' | 'failed' | 'invalid'; name: string }
   /** The pointer over the world (Mouse): a cursors.xml name, '' standard, 'none' hidden. */
   pointer: { name: string }
+  /** After `snapshot` (handled here: Engine.snapshot). */
+  snapshot: { file: string | null } & SnapshotView
 }
+/** A debug snapshot's moment (web/bridge.cpp SaveSnapshot): its map, game time (ms), the view's centre (world pixels) and zoom. */
+export interface SnapshotView { map: string; time: number; x: number; y: number; zoom: number }
 /** Interface::DrawReplayInfo: `toolbar` shown (else the normal bar), paused,
  *  speed 1-8, `progress` 0-1 of the replay's duration. */
 export interface ReplayState { toolbar: boolean; paused: boolean; speed: number; progress: number }
@@ -239,6 +245,8 @@ export type Command =
   | { type: 'join'; count: number }
   // Our own choice: the AI plays for us while we are away from a network game (unless the room's `ai` decides).
   | { type: 'stand-in'; on: boolean }
+  // Debug snapshots (Engine.snapshot, seek): the game so far; a replay to a game time, paused; the view.
+  | { type: 'snapshot' } | { type: 'seek'; time: number } | { type: 'view'; x: number; y: number; zoom: number }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.
@@ -254,7 +262,16 @@ export interface Engine {
   replays(): ReplayFile[]
   /** Mounts a map's pack (a network game's map, chosen by its master). */
   mountMap(map: string): Promise<void>
+  /** The game so far as a replay file, its moment and the "Quality" level drawing it (null when not recorded: a replay watched). */
+  snapshot(): Promise<(SnapshotView & { replay: Uint8Array; quality: Config['graphics'] | null }) | null>
+  /** Resolves once the next frame is drawn, before the browser shows it (its canvases can be read). */
+  frame(): Promise<void>
+  /** A snapshot's replay runs to its time, paused there, and shows its view: the game time shown (ms). */
+  seek(view: SnapshotView): Promise<number>
 }
+
+/** Where a debug snapshot's replay is written and read (web/bridge.cpp SNAPSHOT). */
+const SNAPSHOT_FILE = '/tmp/snapshot.wrf'
 
 /** Device pixels under which a canvas size is a page going away, not a screen. */
 const MIN_PIXELS = 64
@@ -320,6 +337,9 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     if (next != null) apply(next)
     else if (policy?.level === 0 && economy === 1) apply(0) // the frame's size is known now
   }
+  // Who waits for the next frame drawn (Engine.frame), and for the engine's `snapshot` event.
+  const framed: (() => void)[] = [], snapshotTaken: ((s: EngineEvents['snapshot']) => void)[] = []
+  const frame = () => new Promise<void>((resolve) => framed.push(resolve))
   let resolveReady!: () => void
   const ready = new Promise<void>((resolve) => (resolveReady = resolve))
   const preloaded = new Map<string, ArrayBuffer>()
@@ -337,12 +357,13 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     locateFile: (path: string) => engineUrl(path),
     getPreloadedPackage: (url: string) => preloaded.get(url.slice(url.lastIndexOf('/') + 1)),
     // The page draws what moves over the world from these (hud/frame.ts).
-    onFrame: (d: Float32Array) => { tick(d); sink.frame(d) },
+    onFrame: (d: Float32Array) => { tick(d); sink.frame(d); framed.splice(0).forEach((f) => f()) },
     onMinimap: sink.minimap,
     seatDigest,
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
       if (type === 'need-music') return fetchTrack(JSON.parse(json!).file)
+      if (type === 'snapshot') return snapshotTaken.splice(0).forEach((f) => f(JSON.parse(json!)))
       emit(type, json ? JSON.parse(json) : undefined)
     },
   })])
@@ -426,7 +447,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   let caps = ''
   const report = (c: RendererCaps) => { if (JSON.stringify(c) !== caps) emit('renderer', c); caps = JSON.stringify(c) }
   const apply = (level: Level) => {
-    const zoom = level === 0 ? Math.max(1, Math.floor(Math.min(device[0] / frameSize[0], device[1] / frameSize[1])) || 1) : 1
+    const zoom = level === 0 && frameSize[0] ? Math.max(1, Math.floor(Math.min(device[0] / frameSize[0], device[1] / frameSize[1])) || 1) : 1 // (no frame yet: tick applies it)
     if (zoom !== economy) {
       economy = zoom
       fit()
@@ -477,15 +498,39 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       void setQuality(graphics, remastered) // once the display's refresh rate is known
     },
     async startGame(setup) {
-      const map = setup.replay ? setup.map : await resolveMap(setup.map)
-      if (!setup.replay) drawn = ''
+      const watch = setup.replay || setup.snapshot
+      const map = watch ? setup.map : await resolveMap(setup.map)
+      if (!watch) drawn = ''
       await mount(`map-${map}`)
-      send('wx_start_game', setup.replay ? { replay: setup.replay } : { ...setup, map })
+      if (setup.snapshot) module.FS.writeFile(SNAPSHOT_FILE, Uint8Array.from(atob(setup.snapshot), (c) => c.charCodeAt(0)))
+      send('wx_start_game', setup.snapshot ? { snapshot: true } : setup.replay ? { replay: setup.replay } : { ...setup, map })
     },
     command: (cmd) => send('wx_command', cmd),
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
     replays: () => JSON.parse(call('wx_replays', '')),
     mountMap: (map) => mount(`map-${map}`),
+    async snapshot() {
+      const taken = new Promise<EngineEvents['snapshot']>((resolve) => snapshotTaken.push(resolve))
+      send('wx_command', { type: 'snapshot' })
+      const { file, ...view } = await taken
+      return file ? { ...view, replay: module.FS.readFile(file) as Uint8Array, quality: policy ? LEVELS[policy.level] : null } : null
+    },
+    frame,
+    async seek(view) {
+      // The engine runs the replay's steps at once (Game::RequestTime), drawing
+      // once a second meanwhile; the frame at its time ends it. A replay that
+      // stops short (it ended) gets there no more: shown as it is.
+      send('wx_command', { type: 'seek', time: view.time })
+      await frame() // (Module.gameTime was the last game's until then)
+      for (let shown = -1, since = performance.now(); (module.gameTime ?? 0) < view.time - 20 && performance.now() - since < 5000;) {
+        if (module.gameTime !== shown) [shown, since] = [module.gameTime, performance.now()]
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      send('wx_command', { type: 'view', x: view.x, y: view.y, zoom: view.zoom })
+      await frame()
+      await frame()
+      return module.gameTime
+    },
   }
 }

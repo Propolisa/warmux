@@ -158,7 +158,7 @@ static void FitVideoToCanvas()
 
 // --- engine hooks -------------------------------------------------------------
 static bool game_requested = false;
-static std::string replay_requested; // a replay file of the personal data dir, to play instead of a game
+static std::string replay_requested; // a replay file to play instead of a game
 static uint32_t seed_requested = 0; // the game's random seed (a test's, for the same map), else 0: a random one
 static bool game_reported = true; // game-over (or nothing to report) was sent
 
@@ -435,7 +435,7 @@ bool web::WaitForGame()
   game_requested = false;
   game_reported = false;
   if (!replay_requested.empty()) { // ReplayMenu::signal_ok
-    std::string file = Config::GetInstance()->GetPersonalDataDir() + replay_requested;
+    std::string file = replay_requested;
     replay_requested.clear();
     StartPlaying(file);
     return WaitForGame();
@@ -453,6 +453,7 @@ void web::GameStarted() { web::HudReset(); web::OverlayReset(); wx_net_playing()
 // (the recorder is reset once the results are up): saved again under the
 // player's name and comment by wx_command save-replay.
 static const char* LAST_REPLAY = "/tmp/last-game.wrf";
+static const char* SNAPSHOT = "/tmp/snapshot.wrf"; // a debug snapshot's replay, saved or to play (SaveSnapshot)
 static bool last_replay = false;
 
 void web::GameOver()
@@ -708,6 +709,25 @@ static void SendVote(const char* json)
   net->UnlockRemoteHosts();
 }
 
+// --- debug snapshots (web/src/engine/snapshot.ts) ----------------------------
+// The game so far as a replay (its seed, rules, teams and every action run),
+// and the view: another page plays it to the same game time, paused there
+// (wx_command seek), and frames the same view (view). A `snapshot` event
+// {file: this file, or null when the game is not recorded (a replay), map,
+// time, x, y (the view's centre, world pixels), zoom}; then a paused game
+// draws once more, for the page's screenshot.
+static void SaveSnapshot()
+{
+  Replay* replay = Replay::GetInstance();
+  bool saved = replay->IsRecording() && replay->SaveReplay(SNAPSHOT);
+  Camera* camera = Camera::GetInstance();
+  Point2i centre = camera->GetPosition() + camera->GetSize() / 2;
+  char view[96];
+  snprintf(view, sizeof view, ",\"time\":%u,\"x\":%d,\"y\":%d,\"zoom\":%.4f", GameTime::GetInstance()->Read(), centre.x, centre.y, camera->GetZoom());
+  emit("snapshot", ("{\"file\":" + (saved ? Quote(SNAPSHOT) : std::string("null")) + ",\"map\":" + Quote(ActiveMap()->GetRawName()) + view + "}").c_str());
+  redraw = true;
+}
+
 // --- exports ------------------------------------------------------------------
 
 extern "C" {
@@ -847,11 +867,13 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 EMSCRIPTEN_KEEPALIVE void wx_start_game(const char* json)
 {
   PageCall call;
-  // {replay: a file of wx_replays}: plays it (its map's pack mounted) instead.
-  replay_requested = Str(json, "replay");
+  // {replay: a file of wx_replays}, or {snapshot: true} (the debug snapshot
+  // the page wrote, below): plays it (its map's pack mounted) instead.
+  std::string replay = Str(json, "replay");
+  replay_requested = Bool(json, "snapshot", false) ? SNAPSHOT
+                   : replay.empty() || replay.find('/') != std::string::npos ? "" : ReplayDir() + replay;
   if (!replay_requested.empty()) {
-    if (replay_requested.find('/') != std::string::npos) replay_requested.clear();
-    else game_requested = true;
+    game_requested = true;
     return;
   }
   seed_requested = uint32_t(json_num(json, "seed", 0));
@@ -943,6 +965,19 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   // The view (web/src/camera): {zoom, x, y} zooms about frame pixel x, y; a pinch takes the press over
   if (type == "zoom") return Camera::GetInstance()->SetZoom(json_num(json, "zoom", 1), Point2f(json_num(json, "x", 0), json_num(json, "y", 0)));
   if (type == "cancel-press") return Mouse::GetInstance()->CancelPress();
+  if (type == "snapshot") return SaveSnapshot();
+  if (type == "seek") { // {time}: a replay (a debug snapshot's) runs to that game time at once, paused there
+    if (!Replay::GetConstInstance()->IsPlaying()) return;
+    Game::GetInstance()->RequestPause(true);
+    return Game::GetInstance()->RequestTime(uint(json_num(json, "time", 0)));
+  }
+  if (type == "view") { // {x, y, zoom}: the view's centre (world pixels) and zoom; the camera no longer follows this turn
+    Camera* camera = Camera::GetInstance();
+    Point2i frame = GetMainWindow().GetSize();
+    camera->SetZoom(json_num(json, "zoom", 1), Point2f(frame.x / 2.0f, frame.y / 2.0f));
+    camera->SetXYabs(Point2i(int(json_num(json, "x", 0)), int(json_num(json, "y", 0))) - camera->GetSize() / 2);
+    return camera->Override();
+  }
   // The page's HUD (web/hud.cpp): hud-click|hud-long-click {target}, hud-rect {bottom}, pick-weapon {id}, close-weapons-menu
   if (web::HudCommand(type, Str(json, type == "pick-weapon" ? "id" : type == "replay" ? "action" : "target"), json_num(json, type == "minimap" ? "x" : "bottom", 0), json_num(json, "y", 0))) return;
   if (type == "resize") { // the canvas changed size (rotation)

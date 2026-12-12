@@ -146,6 +146,9 @@ msgstr "Duobla tuŝeto"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Tuŝetu dufoje por faligi falantan bonuskeston"
 
+msgid "Download debug snapshot"
+msgstr "Elŝuti sencimigan momentkopion"
+
 msgid "Drag"
 msgstr "Treni"
 

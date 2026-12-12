@@ -167,6 +167,9 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
     catalog: () => ({ gameModes: catalog.value?.gameModes.map((m) => m.id) ?? [], customTeams: [...customTeams], keys: keyBindings }),
     gameMode: () => null,
     replays: () => [],
+    snapshot: async () => null, // nothing recorded
+    frame: () => new Promise((resolve) => requestAnimationFrame(() => resolve())),
+    seek: async () => 0,
     command(cmd) {
       if (cmd.type === 'pause' || cmd.type === 'resume') paused = cmd.type === 'pause'
       if (cmd.type === 'pause') emit('menu', { name: 'pause' })

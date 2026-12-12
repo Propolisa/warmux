@@ -146,6 +146,9 @@ msgstr "Dupla koppintás"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Koppints duplán egy zuhanó bónuszláda ledobásához"
 
+msgid "Download debug snapshot"
+msgstr "Hibakeresési pillanatkép letöltése"
+
 msgid "Drag"
 msgstr "Húzás"
 

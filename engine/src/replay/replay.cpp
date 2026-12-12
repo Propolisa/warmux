@@ -151,12 +151,10 @@ bool Replay::SaveReplay(const std::string& name, const char *comment)
             pos, MemUsed(), name.c_str(), seed);
 #endif
 
-  fwrite(buf, 1, MemUsed(), out);
-  if (count) {
-    count--;
-    MSG_DEBUG("replay", "Storing final calculate frames: %u\n", count);
-    Write32(out, count);
-  }
+  // As recorded so far, the last frame's repeats in 16 bits as RefillActions
+  // reads them; the recording goes on (a debug snapshot saves mid-game)
+  std::string recorded = Recorded();
+  fwrite(recorded.data(), 1, recorded.size(), out);
 
   bool good = !ferror(out);
   fclose(out);

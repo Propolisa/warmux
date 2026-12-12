@@ -85,8 +85,9 @@ export function addTeam(player: PlayerKind = 'ai') {
 export const network = ref<NetworkSetup | undefined>()
 /** An invite link just opened (invite.ts), for the Online screen to join. */
 export const invite = ref<Invite | undefined>()
-/** The saved replay to watch instead of a game (set by the Replay screen): its file and map. */
-export const replayToWatch = ref<{ file: string; map: string } | undefined>()
+/** The saved replay to watch instead of a game (set by the Replay screen): its file and map;
+ *  or a debug snapshot's replay (engine/snapshot.ts, base64). */
+export const replayToWatch = ref<{ file?: string; snapshot?: string; map: string } | undefined>()
 
 // ---- navigation -------------------------------------------------------------
 const fromHash = (): View => {

@@ -19,6 +19,7 @@ import { did, gameEnded, input, offerWalkthrough, startWalkthrough, watchHesitat
 import { Axis, split } from '../input/axis'
 import { moreSheet as sheet, pad } from '../input/gamepad'
 import { command, game } from '../engine/session'
+import { downloadSnapshot } from '../engine/snapshot'
 import { hud } from '../hud/hud'
 import { art, catalog, network, settings } from '../store'
 import { t } from '../i18n'
@@ -228,6 +229,7 @@ onBeforeUnmount(() => {
       <button type="button" class="item" @click="tap('toggle_interface')"><img :src="art('menu/resolution.png')" alt="" />{{ t('Toggle interface') }}</button>
       <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ pad.inUse ? t('Controller') : t('Touch controls') }}</button>
       <button type="button" class="item" @click="sheet = false; tap('help')"><img :src="art('menu/i_help.png')" alt="" />{{ t('Help') }}</button>
+      <button v-if="!game.watching" type="button" class="item" @click="sheet = false; downloadSnapshot()"><img :src="art('menu/save.png')" alt="" />{{ t('Download debug snapshot') }}</button>
       <form v-if="network" class="row" @submit.prevent="sendChat">
         <input v-model="chat" class="wx-input" :placeholder="t('Chat')" enterkeyhint="send" />
         <button type="submit" class="step" :aria-label="t('Send')"><img :src="art('menu/send_txt.png')" alt="" /></button>

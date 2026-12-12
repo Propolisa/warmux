@@ -146,6 +146,9 @@ msgstr "הקשה כפולה"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "הקש פעמיים כדי להפיל ארגז בונוס נופל"
 
+msgid "Download debug snapshot"
+msgstr "הורדת תמונת מצב לניפוי באגים"
+
 msgid "Drag"
 msgstr "גרירה"
 

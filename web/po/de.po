@@ -146,6 +146,9 @@ msgstr "Doppeltippen"
 msgid "Double-tap to drop a falling bonus box"
 msgstr "Doppelt tippen, um eine fallende Bonuskiste abzuwerfen"
 
+msgid "Download debug snapshot"
+msgstr "Debug-Schnappschuss herunterladen"
+
 msgid "Drag"
 msgstr "Ziehen"
 

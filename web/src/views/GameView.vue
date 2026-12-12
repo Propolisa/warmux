@@ -20,6 +20,7 @@ import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
 import JoinPanel from '../components/JoinPanel.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
+import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
@@ -38,7 +39,7 @@ let detachZoom = () => {}
 onMounted(() => {
   canvas().focus()
   detachZoom = attachZoom(canvas())
-  startGame(watching ? { ...setup, map: watching.map, replay: watching.file, network: undefined } : { ...setup, network: network.value })
+  startGame(watching ? { ...setup, map: watching.map, replay: watching.file, snapshot: watching.snapshot, network: undefined } : { ...setup, network: network.value })
 })
 // After a replay (its end, its stop button, Quit): back to the replays;
 // after a network game, to the Online menu.
@@ -194,6 +195,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
             <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
           </nav>
           <WxCheckbox v-if="game.network && !game.lobby?.room.ai" v-model="settings.aiStandIn" class="stand-in wx-box" :label="t('The AI plays for me when I am away')" />
+          <button v-if="!game.watching" type="button" class="snapshot wx-box small bold" @click="downloadSnapshot">{{ t('Download debug snapshot') }}</button>
         </div>
       </div>
     </div>
@@ -260,6 +262,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pause h2 { margin: 0; line-height: 0; }
 .pause .stand-in { padding: 0 var(--gap); font-weight: var(--bold); }
+.pause .snapshot { min-height: var(--hit); padding: 2px var(--gap); color: var(--c-text); } /* a bug report's, out of the way */
+.pause .snapshot:hover, .pause .snapshot:focus-visible { border-color: var(--c-hover-frame); outline: none; }
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 /* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
