@@ -1123,9 +1123,16 @@ Outcome Explode(const World& world, Vec at, const Blast& blast, Work& work, bool
   out.Resize(world.fighters.size());
   ExplodeOnce(world, at, blast, out, work, dig);
   // Chain reactions: what goes off sets off what is near it, each thing once.
-  std::vector<char> gone(world.things.size(), 0);
+  std::vector<char> gone(world.things.size(), 0), died(world.fighters.size(), 0);
   std::vector<std::pair<Vec, const Blast*>> queue(1, std::make_pair(at, &blast));
   for (size_t q = 0; q < queue.size(); q++) {
+    // The killed go off where they stand (Character::Die), at once.
+    for (size_t i = 0; i < world.fighters.size() && world.death_blast.damage + world.death_blast.blast_force > 0; i++)
+      if (world.fighters[i].alive && !died[i] && out.harm[i].killed && !out.harm[i].drowned) {
+        died[i] = 1;
+        ExplodeOnce(world, world.fighters[i].pos, world.death_blast, out, work, false);
+        queue.push_back(std::make_pair(world.fighters[i].pos, &world.death_blast));
+      }
     for (size_t k = 0; k < world.things.size(); k++) {
       const Thing& t = world.things[k];
       if (!gone[k] && SetsOff(*queue[q].second, queue[q].first, t)) {

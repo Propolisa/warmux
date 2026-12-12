@@ -239,10 +239,10 @@ int ReachParts(const World& world);
 
 // A melee tool's reach (px), and whether `me`'s swing from `stand`, facing right or left,
 // at `angle` (relative to the facing, negative is up) touches fighter `e`.
-float MeleeReach(const World& world, Tool t);
+float MeleeReach(const ToolSpec& spec);
 // The aim (relative to the facing, clamped to the tool's range) from `stand` at `target`.
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec);
-bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, float reach, const Fighter& e);
+bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, const ToolSpec& spec, const Fighter& e);
 
 } // namespace ai
 

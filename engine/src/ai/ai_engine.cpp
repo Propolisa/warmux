@@ -121,6 +121,7 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
   spec.strength = Setting(settings, type == Weapon::WEAPON_GRAPPLE ? "push_force" : "strength");
   spec.damage = int(Setting(settings, "damage"));
   spec.turns = int(Setting(settings, "turns"));
+  spec.shape.hands = HandsFor(Tool(type), AIMind::Get().Hands(int(type))); // where it was fired or swung from
   if (type == Weapon::WEAPON_FOOTBOMB) {
     spec.split.count = int(Setting(settings, "nb_fragments"));
     spec.split.depth = int(Setting(settings, "nb_recursions"));
@@ -146,7 +147,6 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
       sh.on_ground = pr->ExplodesOnGround();
       sh.on_object = pr->ExplodesOnObject();
       sh.whole = type == Weapon::WEAPON_SUPERTUX;
-      sh.hands = HandsFor(Tool(type), AIMind::Get().Hands(int(type)));
       // As each projectile's Refresh turns its image.
       switch (type) {
       case Weapon::WEAPON_FOOTBOMB: sh.turn = Shape::SPIN; sh.spin = 4; break;
@@ -185,6 +185,7 @@ void Capture(World& w, const Team& team)
   w.gravity = float(mode->gravity);
   w.wind = Wind::GetRef().GetStrength().tofloat();
   w.safe_fall = float(mode->safe_fall);
+  w.death_blast = BlastOf(mode->death_explosion_cfg);
   w.fall_damage = float(mode->damage_per_fall_unit);
   w.turn_ms = 1000.f * float(mode->duration_turn);
   w.after_fire_ms = 1000.f * float(mode->duration_move_player);

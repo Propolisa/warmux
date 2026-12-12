@@ -255,7 +255,7 @@ static bool SlapMate(const Situation& s, Plan& p)
     return false;
   const Fighter& mate = s.world->fighters[who];
   const ToolSpec& spec = s.world->tools[SLAP];
-  float reach = MeleeReach(*s.world, SLAP);
+  float reach = MeleeReach(spec);
   bool right;
   Vec stand;
   if (!WalkUpTo(s, who, p, &right, reach, &stand))
@@ -264,7 +264,7 @@ static bool SlapMate(const Situation& s, Plan& p)
   for (int k = 0; k <= 6; k++) {
     float angle = k == 0 ? AimAt(s.Me(), stand, right, mate.pos, spec)
                          : -spec.max_angle + (spec.max_angle - spec.min_angle) * (k - 1) / 5;
-    if (SwingHits(s.Me(), stand, right, angle, reach, mate)) {
+    if (SwingHits(s.Me(), stand, right, angle, spec, mate)) {
       p.tool = SLAP;
       p.Select(SLAP).Face(right).Aim(angle).Fire(0);
       return true;

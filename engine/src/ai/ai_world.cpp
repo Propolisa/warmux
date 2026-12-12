@@ -206,6 +206,11 @@ static const HandSample kKickHands[] = {
   { -0.48f, { 10, 36 } }, { -0.12f, { 11, 37 } }, { 0.60f, { 8, 36 } },
 };
 
+// The slap's and the bat's swings start low, by the hip.
+static const HandSample kSwingHands[] = {
+  { -0.80f, { 12, 37 } }, { -0.20f, { 10, 36 } }, { 0.15f, { 10, 37 } }, { 0.79f, { 8, 37 } },
+};
+
 // The supertux is held still, whatever the aim.
 static const HandSample kTuxHands[] = { { -1.55f, { 20, 20 } }, { 1.55f, { 20, 20 } } };
 
@@ -220,6 +225,8 @@ std::vector<HandSample> HandsFor(Tool t, const std::vector<HandSample>& seen)
     stock = kThrowHands; n = sizeof(kThrowHands) / sizeof(*kThrowHands); break;
   case FOOTBOMB:
     stock = kKickHands; n = sizeof(kKickHands) / sizeof(*kKickHands); break;
+  case SLAP: case BASEBALL:
+    stock = kSwingHands; n = sizeof(kSwingHands) / sizeof(*kSwingHands); break;
   case SUPERTUX:
     stock = kTuxHands; n = sizeof(kTuxHands) / sizeof(*kTuxHands); break;
   default: break;
