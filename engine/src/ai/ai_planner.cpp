@@ -1400,6 +1400,16 @@ void Planner::Walker(int who, Tool t)
     if (!there)
       continue;
     Outcome o = Explode(world, f.pos, spec.blast, work);
+    // Its random hops may set it off anywhere that near its target: each of ours
+    // is hurt as if it went off on the side toward them.
+    for (size_t k = 0; k < world.fighters.size(); k++) {
+      const Fighter& c = world.fighters[k];
+      float d = c.pos.Dist(e.pos);
+      if (!c.alive || world.Enemies(me, c) || d > std::max(spec.blast.range, spec.blast.blast_range) + kWalkerNear)
+        continue;
+      Outcome w = Explode(world, e.pos + (c.pos - e.pos) * std::min(1.f, kWalkerNear / std::max(1.f, d)), spec.blast, work);
+      o.harm[k] = std::max(o.harm[k], w.harm[k], [](const Harm& a, const Harm& b) { return a.damage < b.damage; });
+    }
     for (Harm& h : o.harm) { h.damage = int(h.damage * 0.75f); h.killed = h.killed && h.drowned; }
     // Set off next to it, the polecat farts every half second till its fuse: a
     // whiff poisons anyone for good, 5 a turn (PolecatFart::Refresh); say half
