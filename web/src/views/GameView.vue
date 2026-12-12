@@ -244,7 +244,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause-btn {
   position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px);
   width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: 1px solid var(--c-touch-edge); border-radius: 50%;
-  background: var(--c-touch); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
+  background: var(--c-touch-solid); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
 }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; filter: drop-shadow(0 0.5em 1.5em rgb(0 0 0 / 0.5)); }
 /* The scene (quit.png; its HD copy without the title) is a card's backdrop at

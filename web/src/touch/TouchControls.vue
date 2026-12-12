@@ -247,11 +247,11 @@ onBeforeUnmount(() => {
 }
 .touch > * { position: fixed; z-index: var(--z-touch); }
 
-/* A round button on the translucent white of the original bar. */
+/* A round button in the white of the original bar, solid. */
 .ctl {
   display: grid; place-items: center; width: var(--b); height: var(--b); padding: 0; overflow: hidden;
   border: 1px solid var(--c-touch-edge); border-radius: 50%; touch-action: none;
-  background: var(--c-touch); box-shadow: var(--touch-shadow);
+  background: var(--c-touch-solid); box-shadow: var(--touch-shadow);
   color: var(--c-text); font-weight: var(--bold); transition: scale var(--dur), background-color var(--dur);
 }
 .ctl:active, .ctl.on { background-color: var(--c-touch-on); scale: 0.94; }

@@ -510,8 +510,8 @@ middle, nothing. Both are network actions, so other players and replays see
 the shot as it was. While drawing, the weapons' loading sound is made with Web
 Audio (`sound.ts` `drawSound`: a filtered square wave, as `load.ogg`) so that
 its pitch follows the draw as the original's follows the charging time. A
-weapon that doesn't aim (`turn.aim` null) makes the stick a fire button (hold,
-release), and gives up and down back to the walking stick (jet pack, ninja
+weapon that doesn't aim (`turn.aim` null) turns the stick into a launch button
+(the original fire tile; hold, release), and gives up and down back to the walking stick (jet pack, ninja
 rope). The weapon button opens the weapons menu; held, it steps the fuse
 (`fuse`: `ACTION_WEAPON_SET_TIMEOUT`, round from the longest to 1 s, shown on
 the button) or else the girder's angle (`wheel`). Keyboard and controller charge by time, as natively; Esc while a shot

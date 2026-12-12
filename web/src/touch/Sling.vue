@@ -4,8 +4,9 @@
 // the other way as it goes, its flight drawn dotted from the anchor, and
 // fires on release at the draw's strength if it charges; pulled back into the
 // middle, nothing. The band's colour and the ring around the anchor show the
-// draw, as the loading sound's pitch does (sound.ts drawSound). A weapon that
-// doesn't aim fires as the fire button did: held, then released.
+// draw, as the loading sound's pitch does (sound.ts drawSound). For a weapon
+// that doesn't aim, the stick turns into a launch button (the original fire
+// tile), pressed and released as the fire button was: held, it charges.
 // Everything goes to the engine as actions (session.ts command), for all.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DEAD, REACH, draw, flight, type Draw } from './sling'
@@ -47,9 +48,9 @@ function down(e: PointerEvent) {
   zone.value!.setPointerCapture(e.pointerId)
   const r = zone.value!.getBoundingClientRect()
   origin = [e.clientX, e.clientY]
-  anchor.value = [e.clientX - r.left, e.clientY - r.top]
-  pull.value = [0, 0]
   mode.value = aims.value ? 'aim' : 'fire'
+  anchor.value = mode.value === 'aim' ? [e.clientX - r.left, e.clientY - r.top] : [r.width / 2, r.height / 2] // the button stays put
+  pull.value = [0, 0]
   navigator.vibrate?.(8)
   if (mode.value === 'fire') { key(true); did('fire') }
   else if (charges.value) sound = drawSound()
@@ -127,7 +128,7 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
 
 <template>
   <div
-    ref="zone" class="zone" :class="{ on: anchor, aims, drawn, idle: !anchor }"
+    ref="zone" class="zone" :class="{ on: anchor, aims, button: !aims, drawn, idle: !anchor }"
     :style="{ '--power': power }"
     @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up"
   >
@@ -147,19 +148,22 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
           <circle v-for="([x, y], i) in prongs" :key="`p${i}`" class="prong" :cx="x" :cy="y" r="4" />
         </template>
       </svg>
-      <span class="knob" :style="{ left: `${pouch[0]}px`, top: `${pouch[1]}px` }"><i v-if="!aims" class="tile" /></span>
+      <span class="knob" :style="{ left: `${pouch[0]}px`, top: `${pouch[1]}px` }"><i class="tile" /></span>
     </div>
   </div>
 </template>
 
 <style scoped>
-.zone { --tension: color-mix(in srgb, var(--c-title) calc(var(--power) * 100%), var(--c-orange)); width: var(--sling); height: var(--sling); touch-action: none; }
+.zone { --morph: 260ms cubic-bezier(0.3, 1.4, 0.5, 1); --tension: color-mix(in srgb, var(--c-title) calc(var(--power) * 100%), var(--c-orange)); width: var(--sling); height: var(--sling); touch-action: none; }
 .pin { position: absolute; inset: 0; pointer-events: none; }
 .pin svg { width: 100%; height: 100%; overflow: visible; }
 /* At rest, the anchor (0, 0) waits in the middle. */
 .idle .pin { translate: calc(var(--sling) / 2) calc(var(--sling) / 2); }
 /* The socket, as the joystick's: the original touch bar's translucent white. */
-.socket { fill: var(--c-touch); stroke: var(--c-touch-edge); stroke-width: 2; opacity: 0.7; filter: drop-shadow(var(--touch-shadow)); transition: opacity var(--dur); }
+.socket {
+  fill: var(--c-touch); stroke: var(--c-touch-edge); stroke-width: 2; opacity: 0.7; filter: drop-shadow(var(--touch-shadow));
+  transform-box: fill-box; transform-origin: center; transition: opacity var(--dur), scale var(--morph);
+}
 .on .socket { opacity: 1; }
 .dead { fill: none; stroke: var(--c-touch-edge); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0; }
 .on.aims .dead { opacity: 0.8; }
@@ -171,18 +175,25 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
 .band { stroke: var(--tension); stroke-width: calc(5px - 2.5px * var(--power)); stroke-linecap: round; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4)); }
 .on:not(.drawn) .band { stroke: var(--c-touch-edge); }
 .prong { fill: var(--c-hud-border); }
-/* The pouch: the joystick's knob, orange once drawn; the fire tile when the weapon doesn't aim. */
+/* The pouch: the joystick's knob, orange once drawn. */
 .knob {
-  position: absolute; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
-  display: grid; place-items: center;
+  --k: 40px;
+  position: absolute; width: var(--k); height: var(--k); translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center; overflow: hidden;
   border: 2px solid var(--c-touch-edge); background: radial-gradient(circle at 40% 35%, white, var(--c-touch-knob));
-  box-shadow: var(--touch-shadow);
+  box-shadow: var(--touch-shadow); transition: width var(--morph), height var(--morph), scale var(--dur), background-color var(--dur);
 }
 .drawn .knob { background: radial-gradient(circle at 40% 35%, white, var(--tension)); }
-.on:not(.aims) .knob { background: radial-gradient(circle at 40% 35%, white, var(--c-orange)); }
+/* A weapon that doesn't aim: the socket shrinks away and the knob grows into a
+   launch button, as the weapon and jump buttons (TouchControls.vue .ctl). */
+.button .socket { scale: 0; opacity: 0; }
+.button .knob { --k: var(--fire); border-width: 1px; background: var(--c-touch-solid); }
+.button.on .knob { background: var(--c-touch-on); scale: 0.94; }
+/* The fire tile of the original bar (the HD art, its panel cut away). */
 .tile {
-  --t: 32px;
-  width: var(--t); height: var(--t);
+  --t: calc(var(--k) * 0.8);
+  width: var(--t); height: var(--t); opacity: 0; transition: opacity var(--morph);
   background: var(--art) calc(546 * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
 }
+.button .tile { opacity: 1; }
 </style>
