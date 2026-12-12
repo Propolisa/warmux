@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-if="game.phase === 'playing'" class="touch" :class="{ landscape }" @contextmenu.prevent
-    :style="{ '--art': `url(${art('interface/not_skin/background_control_interface.png')})`, '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--sling': `${SLING}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
+    :style="{ '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--sling': `${SLING}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
   >
     <template v-if="shown">
       <nav class="top" data-coach="top" data-label-avoid>

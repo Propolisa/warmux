@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Feil versjon: %s != %s"
 
+msgid "Call in"
+msgstr "Tilkall"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Får ikkje kontakt med verten: nettverket ditt eller vertens blokkerer direkte sambindingar mellom spelarar. Prøv eit anna nettverk, eller be eigaren av tenaren slå på TURN."
 
@@ -140,6 +143,9 @@ msgstr "Minsk"
 msgid "Delete team"
 msgstr "Slett lag"
 
+msgid "Detonate"
+msgstr "Detoner"
+
 msgid "Double-tap"
 msgstr "Dobbelttrykk"
 
@@ -157,6 +163,9 @@ msgstr "Dra slagmarka for å sjå deg rundt"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Dra slagmarka for å sjå deg rundt, trykk på ho for å velja eit mål"
+
+msgid "Drop"
+msgstr "Slepp"
 
 msgid "Dumb AI"
 msgstr "Dum AI"
@@ -399,6 +408,9 @@ msgstr "Dei røystar over deg!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Dette spelet finst ikkje lenger: verten forlét eller lukka det."
 
+msgid "Throw"
+msgstr "Kast"
+
 msgid "Touch and hold"
 msgstr "Trykk og hald"
 
@@ -417,6 +429,9 @@ msgstr "Kan ikkje kontakte reléserveren %s."
 
 msgid "Unpacking data"
 msgstr "Pakkar ut data"
+
+msgid "Use"
+msgstr "Bruk"
 
 #, c-format
 msgid "Vote to kick %s"

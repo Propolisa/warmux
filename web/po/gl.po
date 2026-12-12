@@ -85,6 +85,9 @@ msgstr "Automático"
 msgid "Bad version: %s != %s"
 msgstr "Versión incorrecta: %s != %s"
 
+msgid "Call in"
+msgstr "Chamar"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Non se pode chegar ao anfitrión: a túa rede ou a do anfitrión bloquea as conexións directas entre xogadores. Proba outra rede ou pídelle ao propietario do servidor que active TURN."
 
@@ -140,6 +143,9 @@ msgstr "Diminuír"
 msgid "Delete team"
 msgstr "Eliminar o equipo"
 
+msgid "Detonate"
+msgstr "Detonar"
+
 msgid "Double-tap"
 msgstr "Dobre toque"
 
@@ -157,6 +163,9 @@ msgstr "Arrastra o campo de batalla para mirar arredor"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Arrastra o campo de batalla para mirar arredor, tócao para escoller un obxectivo"
+
+msgid "Drop"
+msgstr "Soltar"
 
 msgid "Dumb AI"
 msgstr "IA parva"
@@ -399,6 +408,9 @@ msgstr "Están votando sobre ti!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Esta partida xa non existe: o seu anfitrión deixouna ou pechouna."
 
+msgid "Throw"
+msgstr "Lanzar"
+
 msgid "Touch and hold"
 msgstr "Toque longo"
 
@@ -417,6 +429,9 @@ msgstr "Non se pode contactar co servidor de retransmisión %s."
 
 msgid "Unpacking data"
 msgstr "Descomprimindo os datos"
+
+msgid "Use"
+msgstr "Usar"
 
 #, c-format
 msgid "Vote to kick %s"

@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Versiune greșită: %s != %s"
 
+msgid "Call in"
+msgstr "Cheamă"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Gazda nu poate fi contactată: rețeaua ta sau a gazdei blochează conexiunile directe între jucători. Încearcă altă rețea sau roagă proprietarul serverului să activeze TURN."
 
@@ -140,6 +143,9 @@ msgstr "Micșorează"
 msgid "Delete team"
 msgstr "Șterge echipa"
 
+msgid "Detonate"
+msgstr "Detonează"
+
 msgid "Double-tap"
 msgstr "Atingere dublă"
 
@@ -157,6 +163,9 @@ msgstr "Trage câmpul de bătălie ca să privești în jur"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Trage câmpul de bătălie ca să privești în jur, atinge-l ca să alegi o țintă"
+
+msgid "Drop"
+msgstr "Lasă"
 
 msgid "Dumb AI"
 msgstr "IA proastă"
@@ -399,6 +408,9 @@ msgstr "Se votează despre tine!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Acest joc nu mai există: gazda lui l-a părăsit sau l-a închis."
 
+msgid "Throw"
+msgstr "Aruncă"
+
 msgid "Touch and hold"
 msgstr "Atingere lungă"
 
@@ -417,6 +429,9 @@ msgstr "Nu se poate contacta serverul releu %s."
 
 msgid "Unpacking data"
 msgstr "Despachetare date"
+
+msgid "Use"
+msgstr "Folosește"
 
 #, c-format
 msgid "Vote to kick %s"

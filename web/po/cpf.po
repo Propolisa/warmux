@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Mauvaise version : %s != %s"
 
+msgid "Call in"
+msgstr "Kriyé"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Nou gaingne pas rejoind l'hôte : out réseau ou réseau l'hôte i bloque bann connexion direct ant bann zoueur. Essay in ot réseau, ou domann lo propriétaire le serveur mète TURN en marche."
 
@@ -140,6 +143,9 @@ msgstr "Diminuer"
 msgid "Delete team"
 msgstr "Efface l'équipe"
 
+msgid "Detonate"
+msgstr "Pété"
+
 msgid "Double-tap"
 msgstr "Double tape"
 
@@ -157,6 +163,9 @@ msgstr "Glisse le champ de bataille pou guète alentour"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Glisse le champ de bataille pou guète alentour, tape dessus pou choisi in cible"
+
+msgid "Drop"
+msgstr "Mété"
 
 msgid "Dumb AI"
 msgstr "IA kouyon"
@@ -399,6 +408,9 @@ msgstr "Yo ka voté asou'w!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Jé-tala pa ka egzisté ankò: moun ki té ka risivwè-y kité-y oben fèmé-y."
 
+msgid "Throw"
+msgstr "Voyé"
+
 msgid "Touch and hold"
 msgstr "Toucher longtemps"
 
@@ -417,6 +429,9 @@ msgstr "Pa pé kontakté sèvè relè %s."
 
 msgid "Unpacking data"
 msgstr "Décompression bann données"
+
+msgid "Use"
+msgstr "Sèvi"
 
 #, c-format
 msgid "Vote to kick %s"

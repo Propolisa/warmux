@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Rossz verzió: %s != %s"
 
+msgid "Call in"
+msgstr "Behívás"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "A gazda nem érhető el: a te hálózatod vagy a gazdáé letiltja a játékosok közötti közvetlen kapcsolatot. Próbálj másik hálózatot, vagy kérd meg a szerver tulajdonosát, hogy kapcsolja be a TURN-t."
 
@@ -140,6 +143,9 @@ msgstr "Csökkentés"
 msgid "Delete team"
 msgstr "Csapat törlése"
 
+msgid "Detonate"
+msgstr "Robbantás"
+
 msgid "Double-tap"
 msgstr "Dupla koppintás"
 
@@ -157,6 +163,9 @@ msgstr "Húzd a csatateret a körülnézéshez"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Húzd a csatateret a körülnézéshez, koppints rá a célpont kiválasztásához"
+
+msgid "Drop"
+msgstr "Lerakás"
 
 msgid "Dumb AI"
 msgstr "Buta MI"
@@ -399,6 +408,9 @@ msgstr "Rólad szavaznak!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ez a játék már nem létezik: a gazdája kilépett belőle vagy bezárta."
 
+msgid "Throw"
+msgstr "Dobás"
+
 msgid "Touch and hold"
 msgstr "Hosszú érintés"
 
@@ -417,6 +429,9 @@ msgstr "Nem sikerült kapcsolódni a közvetítő szerverhez: %s."
 
 msgid "Unpacking data"
 msgstr "Adatok kicsomagolása"
+
+msgid "Use"
+msgstr "Használat"
 
 #, c-format
 msgid "Vote to kick %s"

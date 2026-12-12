@@ -85,6 +85,9 @@ msgstr "Automaattinen"
 msgid "Bad version: %s != %s"
 msgstr "Väärä versio: %s != %s"
 
+msgid "Call in"
+msgstr "Kutsu"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Isäntään ei saada yhteyttä: sinun tai isännän verkko estää suorat yhteydet pelaajien välillä. Kokeile toista verkkoa tai pyydä palvelimen omistajaa ottamaan TURN käyttöön."
 
@@ -140,6 +143,9 @@ msgstr "Vähennä"
 msgid "Delete team"
 msgstr "Poista joukkue"
 
+msgid "Detonate"
+msgstr "Räjäytä"
+
 msgid "Double-tap"
 msgstr "Kaksoisnapautus"
 
@@ -157,6 +163,9 @@ msgstr "Vedä taistelukenttää katsellaksesi ympärillesi"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Vedä taistelukenttää katsellaksesi ympärillesi, napauta sitä valitaksesi kohteen"
+
+msgid "Drop"
+msgstr "Pudota"
 
 msgid "Dumb AI"
 msgstr "Tyhmä tekoäly"
@@ -399,6 +408,9 @@ msgstr "Sinusta äänestetään!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Tätä peliä ei enää ole: sen isäntä poistui tai sulki sen."
 
+msgid "Throw"
+msgstr "Heitä"
+
 msgid "Touch and hold"
 msgstr "Pitkä painallus"
 
@@ -417,6 +429,9 @@ msgstr "Välityspalvelimeen %s ei saada yhteyttä."
 
 msgid "Unpacking data"
 msgstr "Puretaan tietoja"
+
+msgid "Use"
+msgstr "Käytä"
 
 #, c-format
 msgid "Vote to kick %s"

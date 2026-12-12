@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Zła wersja: %s != %s"
 
+msgid "Call in"
+msgstr "Wezwij"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Nie można połączyć się z hostem: twoja sieć lub sieć hosta blokuje bezpośrednie połączenia między graczami. Spróbuj innej sieci albo poproś właściciela serwera o włączenie TURN."
 
@@ -140,6 +143,9 @@ msgstr "Zmniejsz"
 msgid "Delete team"
 msgstr "Usuń drużynę"
 
+msgid "Detonate"
+msgstr "Zdetonuj"
+
 msgid "Double-tap"
 msgstr "Podwójne dotknięcie"
 
@@ -157,6 +163,9 @@ msgstr "Przeciągnij pole bitwy, by się rozejrzeć"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Przeciągnij pole bitwy, by się rozejrzeć, dotknij je, by wybrać cel"
+
+msgid "Drop"
+msgstr "Połóż"
 
 msgid "Dumb AI"
 msgstr "Głupia SI"
@@ -399,6 +408,9 @@ msgstr "Głosują nad tobą!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ta gra już nie istnieje: jej gospodarz ją opuścił lub zamknął."
 
+msgid "Throw"
+msgstr "Rzuć"
+
 msgid "Touch and hold"
 msgstr "Dotknij i przytrzymaj"
 
@@ -417,6 +429,9 @@ msgstr "Nie można połączyć się z serwerem pośredniczącym %s."
 
 msgid "Unpacking data"
 msgstr "Rozpakowywanie danych"
+
+msgid "Use"
+msgstr "Użyj"
 
 #, c-format
 msgid "Vote to kick %s"

@@ -85,6 +85,9 @@ msgstr "Αυτόματα"
 msgid "Bad version: %s != %s"
 msgstr "Λάθος έκδοση: %s != %s"
 
+msgid "Call in"
+msgstr "Κλήση"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Ο οικοδεσπότης δεν είναι προσβάσιμος: το δίκτυό σας ή του οικοδεσπότη μπλοκάρει τις άμεσες συνδέσεις μεταξύ παικτών. Δοκιμάστε άλλο δίκτυο ή ζητήστε από τον ιδιοκτήτη του διακομιστή να ενεργοποιήσει το TURN."
 
@@ -140,6 +143,9 @@ msgstr "Μείωση"
 msgid "Delete team"
 msgstr "Διαγραφή ομάδας"
 
+msgid "Detonate"
+msgstr "Πυροδότηση"
+
 msgid "Double-tap"
 msgstr "Διπλό πάτημα"
 
@@ -157,6 +163,9 @@ msgstr "Σύρετε το πεδίο της μάχης για να κοιτάξ�
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Σύρετε το πεδίο της μάχης για να κοιτάξετε γύρω, πατήστε το για να διαλέξετε στόχο"
+
+msgid "Drop"
+msgstr "Τοποθέτηση"
 
 msgid "Dumb AI"
 msgstr "Χαζή ΤΝ"
@@ -399,6 +408,9 @@ msgstr "Ψηφίζουν για εσένα!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Αυτό το παιχνίδι δεν υπάρχει πια: ο οικοδεσπότης του έφυγε ή το έκλεισε."
 
+msgid "Throw"
+msgstr "Ρίψη"
+
 msgid "Touch and hold"
 msgstr "Παρατεταμένο πάτημα"
 
@@ -417,6 +429,9 @@ msgstr "Αδύνατη η επικοινωνία με τον διακομιστ�
 
 msgid "Unpacking data"
 msgstr "Αποσυμπίεση δεδομένων"
+
+msgid "Use"
+msgstr "Χρήση"
 
 #, c-format
 msgid "Vote to kick %s"

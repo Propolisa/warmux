@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Nesprávna verzia: %s != %s"
 
+msgid "Call in"
+msgstr "Privolať"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Hostiteľ je nedostupný: vaša sieť alebo sieť hostiteľa blokuje priame spojenia medzi hráčmi. Skúste inú sieť alebo požiadajte vlastníka servera, aby zapol TURN."
 
@@ -140,6 +143,9 @@ msgstr "Znížiť"
 msgid "Delete team"
 msgstr "Zmazať tím"
 
+msgid "Detonate"
+msgstr "Odpáliť"
+
 msgid "Double-tap"
 msgstr "Dvojité ťuknutie"
 
@@ -157,6 +163,9 @@ msgstr "Ťahaj bojisko a rozhliadni sa"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Ťahaj bojisko a rozhliadni sa, ťuknutím naň vyber cieľ"
+
+msgid "Drop"
+msgstr "Položiť"
 
 msgid "Dumb AI"
 msgstr "Hlúpa AI"
@@ -399,6 +408,9 @@ msgstr "Hlasuje sa o tebe!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Táto hra už neexistuje: jej hostiteľ ju opustil alebo zatvoril."
 
+msgid "Throw"
+msgstr "Hodiť"
+
 msgid "Touch and hold"
 msgstr "Dlhé podržanie"
 
@@ -417,6 +429,9 @@ msgstr "Nie je možné kontaktovať prenosový server %s."
 
 msgid "Unpacking data"
 msgstr "Rozbaľovanie dát"
+
+msgid "Use"
+msgstr "Použiť"
 
 #, c-format
 msgid "Vote to kick %s"

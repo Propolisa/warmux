@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Fel version: %s != %s"
 
+msgid "Call in"
+msgstr "Kalla in"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Det går inte att nå värden: ditt eller värdens nätverk blockerar direkta anslutningar mellan spelare. Prova ett annat nätverk, eller be serverns ägare att slå på TURN."
 
@@ -140,6 +143,9 @@ msgstr "Minska"
 msgid "Delete team"
 msgstr "Ta bort lag"
 
+msgid "Detonate"
+msgstr "Detonera"
+
 msgid "Double-tap"
 msgstr "Dubbeltryck"
 
@@ -157,6 +163,9 @@ msgstr "Dra slagfältet för att se dig omkring"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Dra slagfältet för att se dig omkring, tryck på det för att välja ett mål"
+
+msgid "Drop"
+msgstr "Släpp"
 
 msgid "Dumb AI"
 msgstr "Dum AI"
@@ -399,6 +408,9 @@ msgstr "De röstar om dig!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Det här spelet finns inte längre: värden lämnade eller stängde det."
 
+msgid "Throw"
+msgstr "Kasta"
+
 msgid "Touch and hold"
 msgstr "Tryck och håll"
 
@@ -417,6 +429,9 @@ msgstr "Kan inte kontakta reläservern %s."
 
 msgid "Unpacking data"
 msgstr "Packar upp data"
+
+msgid "Use"
+msgstr "Använd"
 
 #, c-format
 msgid "Vote to kick %s"

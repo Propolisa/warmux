@@ -103,3 +103,18 @@ sprite's pixels only when no better depiction exists.
 A picture a drawing names by file name (`<image href="sky.jpg">`) is the
 shipped image of that folder; the pipeline inlines it to check and ships it
 beside the SVG as WebP.
+
+## UI pictures (`ui/`)
+
+Pictures of the page's own controls that the game never had, drawn by hand in
+its GUI style (the menu and weapon icons: chunky shapes, a dark outline about
+2.5 px in a 64 px box, a darker shade of the fill or near-black, round joins,
+a radial or linear light from the top left and a white highlight; the
+validate check's green `#52d40b` on dark green for motion arrows, apart from
+the jump buttons' blue arcs beside them; the HUD's navy `#2b356c` for speed
+lines). Bundled by Vite as SVG
+files, so crisp at any pixel ratio; not part of the world art pipeline.
+
+| Pictures | Use |
+|---|---|
+| `launch-{throw,drop,use,call,detonate}.svg` | the touch launch button (`web/src/touch/launch.ts` maps the weapons to them): a ball and its arc; a lit dynamite stick set down; a red push button; a bomb falling on a target; a detonator's plunger |

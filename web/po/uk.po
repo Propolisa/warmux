@@ -85,6 +85,9 @@ msgstr "Авто"
 msgid "Bad version: %s != %s"
 msgstr "Неправильна версія: %s != %s"
 
+msgid "Call in"
+msgstr "Викликати"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Не вдається з'єднатися з хостом: ваша мережа або мережа хоста блокує прямі з'єднання між гравцями. Спробуйте іншу мережу або попросіть власника сервера ввімкнути TURN."
 
@@ -140,6 +143,9 @@ msgstr "Зменшити"
 msgid "Delete team"
 msgstr "Видалити команду"
 
+msgid "Detonate"
+msgstr "Підірвати"
+
 msgid "Double-tap"
 msgstr "Подвійний дотик"
 
@@ -157,6 +163,9 @@ msgstr "Перетягніть поле бою, щоб роззирнутися"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Перетягніть поле бою, щоб роззирнутися, торкніться його, щоб вибрати ціль"
+
+msgid "Drop"
+msgstr "Покласти"
 
 msgid "Dumb AI"
 msgstr "Дурний ШІ"
@@ -399,6 +408,9 @@ msgstr "За тебе голосують!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Цієї гри більше немає: її хост вийшов або закрив її."
 
+msgid "Throw"
+msgstr "Кинути"
+
 msgid "Touch and hold"
 msgstr "Довгий дотик"
 
@@ -417,6 +429,9 @@ msgstr "Не вдається зв'язатися з сервером-ретра
 
 msgid "Unpacking data"
 msgstr "Розпакування даних"
+
+msgid "Use"
+msgstr "Використати"
 
 #, c-format
 msgid "Vote to kick %s"

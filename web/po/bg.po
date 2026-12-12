@@ -85,6 +85,9 @@ msgstr "Автоматично"
 msgid "Bad version: %s != %s"
 msgstr "Грешна версия: %s != %s"
 
+msgid "Call in"
+msgstr "Повикай"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Хостът е недостъпен: вашата мрежа или тази на хоста блокира преките връзки между играчите. Опитайте друга мрежа или помолете собственика на сървъра да включи TURN."
 
@@ -140,6 +143,9 @@ msgstr "Намали"
 msgid "Delete team"
 msgstr "Изтрий отбора"
 
+msgid "Detonate"
+msgstr "Взриви"
+
 msgid "Double-tap"
 msgstr "Двойно докосване"
 
@@ -157,6 +163,9 @@ msgstr "Плъзни бойното поле, за да се огледаш"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Плъзни бойното поле, за да се огледаш, докосни го, за да избереш цел"
+
+msgid "Drop"
+msgstr "Пусни"
 
 msgid "Dumb AI"
 msgstr "Глупав ИИ"
@@ -399,6 +408,9 @@ msgstr "Гласуват за теб!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Тази игра вече не съществува: домакинът ѝ е излязъл или я е затворил."
 
+msgid "Throw"
+msgstr "Хвърли"
+
 msgid "Touch and hold"
 msgstr "Задържане с пръст"
 
@@ -417,6 +429,9 @@ msgstr "Неуспешна връзка със сървъра-посредник
 
 msgid "Unpacking data"
 msgstr "Разархивиране на данните"
+
+msgid "Use"
+msgstr "Използвай"
 
 #, c-format
 msgid "Vote to kick %s"

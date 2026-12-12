@@ -5,12 +5,14 @@
 // fires on release at the draw's strength if it charges; pulled back into the
 // middle, nothing. The band's colour and the ring around the anchor show the
 // draw, as the loading sound's pitch does (sound.ts drawSound). For a weapon
-// that doesn't aim, the stick turns into a launch button (the original fire
-// tile), pressed and released as the fire button was: held, it charges.
+// that doesn't aim, the stick turns into a launch button, its picture and name
+// what pressing it does (launch.ts: throw, drop, use...), pressed and released
+// as the fire button was: held, it charges.
 // Everything goes to the engine as actions (session.ts command), for all.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DEAD, REACH, draw, flight, type Draw } from './sling'
 import { did } from './coach'
+import { launchIcon, launchKind, launchLabel } from './launch'
 import { command, game } from '../engine/session'
 import { drawSound } from '../sound'
 
@@ -124,11 +126,13 @@ const dots = computed(() => {
   return d ? flight(d, charges.value).map(([x, y]) => [at.value[0] + x, at.value[1] + y]) : []
 })
 const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
+const launch = computed(() => launchKind(game.turn?.weapon))
 </script>
 
 <template>
   <div
     ref="zone" class="zone" :class="{ on: anchor, aims, button: !aims, drawn, idle: !anchor }"
+    :role="aims ? undefined : 'button'" :aria-label="aims ? undefined : launchLabel(launch)" :title="aims ? undefined : launchLabel(launch)"
     :style="{ '--power': power }"
     @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up"
   >
@@ -148,7 +152,7 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
           <circle v-for="([x, y], i) in prongs" :key="`p${i}`" class="prong" :cx="x" :cy="y" r="4" />
         </template>
       </svg>
-      <span class="knob" :style="{ left: `${pouch[0]}px`, top: `${pouch[1]}px` }"><i class="tile" /></span>
+      <span class="knob" :style="{ left: `${pouch[0]}px`, top: `${pouch[1]}px` }"><img class="glyph" :src="launchIcon(launch)" alt="" /></span>
     </div>
   </div>
 </template>
@@ -189,11 +193,12 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
 .button .socket { scale: 0; opacity: 0; }
 .button .knob { --k: var(--fire); border-width: 1px; background: var(--c-touch-solid); }
 .button.on .knob { background: var(--c-touch-on); scale: 0.94; }
-/* The fire tile of the original bar (the HD art, its panel cut away). */
-.tile {
-  --t: calc(var(--k) * 0.8);
-  width: var(--t); height: var(--t); opacity: 0; transition: opacity var(--morph);
-  background: var(--art) calc(546 * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
+/* What pressing it does (launch.ts), drawn in the game's GUI style; it gives
+   a little under the thumb and springs back. */
+.glyph {
+  width: 74%; height: 74%; opacity: 0; scale: 0.6; pointer-events: none;
+  transition: opacity var(--morph), scale var(--morph);
 }
-.button .tile { opacity: 1; }
+.button .glyph { opacity: 1; scale: 1; }
+.button.on .glyph { scale: 0.86; transition-duration: 90ms; }
 </style>

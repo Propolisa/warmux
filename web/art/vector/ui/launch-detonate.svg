@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Detonate: a plunger pushed into its box, the spark at its wire (the sound options' BOOM yellow). -->
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2553a"/>
+      <stop offset="1" stop-color="#8d2410"/>
+    </linearGradient>
+    <linearGradient id="rod" x1="0" x2="1">
+      <stop offset="0" stop-color="#f2f4f7"/>
+      <stop offset="1" stop-color="#7d838c"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b7079"/>
+      <stop offset="1" stop-color="#1d1f23"/>
+    </linearGradient>
+  </defs>
+  <path d="M10 33l6-6h32l6 6z" fill="#f08a62" stroke="#4a1306" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="10" y="33" width="44" height="24" rx="3" fill="url(#front)" stroke="#4a1306" stroke-width="2.6" stroke-linejoin="round"/>
+  <rect x="14" y="36.5" width="36" height="3" rx="1.5" fill="#fff" opacity="0.45"/>
+  <rect x="28.5" y="13" width="7" height="18" fill="url(#rod)" stroke="#24272c" stroke-width="2.2"/>
+  <rect x="15" y="7" width="34" height="9" rx="4.5" fill="url(#grip)" stroke="#111" stroke-width="2.6"/>
+  <rect x="19" y="9" width="16" height="2.4" rx="1.2" fill="#fff" opacity="0.5"/>
+  <path d="M32 41.5l3.2 4.6 5.4-1.4-2.5 5 4.6 3.1-5.5.6-.4 5.6-4-3.9-4 3.9-.4-5.6-5.5-.6 4.6-3.1-2.5-5 5.4 1.4z" fill="#ffe14d" stroke="#d26a00" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>

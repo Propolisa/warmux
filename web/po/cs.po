@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Špatná verze: %s != %s"
 
+msgid "Call in"
+msgstr "Přivolat"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Hostitel je nedostupný: vaše síť nebo síť hostitele blokuje přímá spojení mezi hráči. Zkuste jinou síť nebo požádejte vlastníka serveru, aby zapnul TURN."
 
@@ -140,6 +143,9 @@ msgstr "Snížit"
 msgid "Delete team"
 msgstr "Smazat tým"
 
+msgid "Detonate"
+msgstr "Odpálit"
+
 msgid "Double-tap"
 msgstr "Dvojité klepnutí"
 
@@ -157,6 +163,9 @@ msgstr "Táhni bojištěm a rozhlédni se"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Táhni bojištěm a rozhlédni se, klepnutím na něj vyber cíl"
+
+msgid "Drop"
+msgstr "Položit"
 
 msgid "Dumb AI"
 msgstr "Hloupá AI"
@@ -399,6 +408,9 @@ msgstr "Hlasuje se o tobě!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Tato hra už neexistuje: její hostitel ji opustil nebo zavřel."
 
+msgid "Throw"
+msgstr "Hodit"
+
 msgid "Touch and hold"
 msgstr "Dlouhé podržení"
 
@@ -417,6 +429,9 @@ msgstr "Nelze kontaktovat přenosový server %s."
 
 msgid "Unpacking data"
 msgstr "Rozbalování dat"
+
+msgid "Use"
+msgstr "Použít"
 
 #, c-format
 msgid "Vote to kick %s"

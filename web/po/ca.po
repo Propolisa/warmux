@@ -85,6 +85,9 @@ msgstr "Automàtic"
 msgid "Bad version: %s != %s"
 msgstr "Versió incorrecta: %s != %s"
 
+msgid "Call in"
+msgstr "Crida"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "No es pot arribar a l'amfitrió: la vostra xarxa o la de l'amfitrió bloqueja les connexions directes entre jugadors. Proveu una altra xarxa o demaneu al propietari del servidor que activi TURN."
 
@@ -140,6 +143,9 @@ msgstr "Disminueix"
 msgid "Delete team"
 msgstr "Esborra l'equip"
 
+msgid "Detonate"
+msgstr "Detona"
+
 msgid "Double-tap"
 msgstr "Doble toc"
 
@@ -157,6 +163,9 @@ msgstr "Arrossega el camp de batalla per mirar al voltant"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Arrossega el camp de batalla per mirar al voltant, toca'l per triar un objectiu"
+
+msgid "Drop"
+msgstr "Deixa"
 
 msgid "Dumb AI"
 msgstr "IA ximple"
@@ -399,6 +408,9 @@ msgstr "Estan votant sobre tu!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Aquesta partida ja no existeix: el seu amfitrió l'ha deixada o tancada."
 
+msgid "Throw"
+msgstr "Llança"
+
 msgid "Touch and hold"
 msgstr "Toc llarg"
 
@@ -417,6 +429,9 @@ msgstr "No es pot contactar amb el servidor de retransmissió %s."
 
 msgid "Unpacking data"
 msgstr "Descomprimint les dades"
+
+msgid "Use"
+msgstr "Fes servir"
 
 #, c-format
 msgid "Vote to kick %s"
