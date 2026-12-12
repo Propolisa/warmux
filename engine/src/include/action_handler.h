@@ -50,6 +50,10 @@ public:
   void NewRequestTeamAction(const ConfigTeam & team);
 
   void ExecFrameLessActions();
+  // The page's input (wx_command, between frames), held back as the engine's
+  // own input is until Game::RefreshInput: so after the turn master's random
+  // seed check, which must come first in a frame (Game::Step).
+  void ReleaseHeld();
   // A game starts: frames of the last one that came after it ended go.
   void DropFrames();
   // A running game joined (network/seat.h): its history, before what came since.
@@ -59,6 +63,9 @@ public:
   bool ExecActionsForOneFrame();
   uint GetQueuedFrames(); // complete frames ready to run
   void AddActionsFrames(uint nb, DistantComputer* cpu);
+
+private:
+  std::list<std::pair<Action*, bool>> held; // with repeat_to_network
 };
 
 void Action_Handler_Init();

@@ -1167,6 +1167,7 @@ bool Game::Step()
   }
   StatStart("Game:RefreshInput()");
   RefreshInput();
+  ah->ReleaseHeld();
   StatStop("Game:RefreshInput()");
   AIMind::Get().Refresh();
   ActiveTeam().RefreshAI();
