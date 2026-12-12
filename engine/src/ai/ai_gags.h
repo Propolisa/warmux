@@ -151,6 +151,8 @@ public:
   // Forced (tests): the gag if its trigger holds and it is not rate limited.
   bool Ready(const Gag& g, const Situation& s, int character_key) const;
   void Fired(const Gag& g, int turn, int character_key);
+  // Said otherwise (a vow come true): the gag waits its cooldown for this character.
+  void Mute(const char* id, int turn, int character_key);
 };
 
 // Builds the gag's plan or flavour for the situation (false: impossible now).

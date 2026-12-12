@@ -184,10 +184,12 @@ void AIMind::React()
   }
   // A vow came true: its vower says so (if still standing).
   if (kept_vower.Valid()) {
-    const Character* c = ai::FindCharacter(kept_vower);
+    const ai::Who vower = kept_vower;
+    const Character* c = ai::FindCharacter(vower);
     kept_vower = ai::Who();
     if (c && !c->IsDead()) {
       std::cout << "ai-vow-kept: " << c->GetName() << " over " << kept_victim << std::endl;
+      director.Mute("revenge-served", memory.Turn(), Key(vower));
       Say(*c, ai::LineIndex(ai::kVowKeptLines[int(Roll() * ai::kVowKeptLineCount)]), kept_victim);
       return;
     }

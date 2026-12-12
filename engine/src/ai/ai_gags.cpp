@@ -707,6 +707,13 @@ void Director::Fired(const Gag& g, int turn, int key)
   next_turn = turn + kGagSpacing;
 }
 
+void Director::Mute(const char* id, int turn, int key)
+{
+  for (int i = 0; i < kGagCount; i++)
+    if (std::string(kGags[i].id) == id)
+      last[i][Key(key)] = turn;
+}
+
 bool Director::Shown(const char* id) const
 {
   return !forced.empty() && ("," + forced + ",").find("," + std::string(id) + ",") != std::string::npos;
