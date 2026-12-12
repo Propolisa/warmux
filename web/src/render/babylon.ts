@@ -64,7 +64,7 @@ export const DEPTH = 1024
  * it (parallax, sizes and input as they were): only what has depth in it shows
  * the perspective.
  */
-const EYE = 1
+const EYE = 0.75
 
 const ATTRIBUTES: Record<ProgramName, string[]> = { image: ['position'], ground: ['position'], paint: ['position', 'paint', 'paintU', 'paintV', 'focal'], flat: ['position', 'color'] }
 const SAMPLERS: Record<ProgramName, string[]> = { image: ['image'], ground: ['image', 'mask', 'layer'], paint: ['ramps', 'picture'], flat: [] }
