@@ -26,6 +26,7 @@
 #define AI_PLANNER_H
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 #include "ai/ai_ballistics.h"
@@ -80,8 +81,9 @@ class Planner {
 public:
   // `field`: the turn's distance field, shared by its moves (built here if need be);
   // none: the planner builds its own.
+  // `nested`: a search from another spot for Positions (no moves of its own).
   Planner(const World& world, const Memory& memory, const Skill& skill, int actor, Roll roll,
-          DistanceField* field = nullptr);
+          DistanceField* field = nullptr, bool nested = false);
   ~Planner();
   // Runs search tasks until `slice` work units are spent; true when done.
   bool Think(long slice);
@@ -94,6 +96,7 @@ public:
   const std::vector<Plan>& Best() const { return best; }
   const Targets& GetTargets() const { return targets; }
   long WorkUsed() const { return work.used; }
+  long Budget() const { return budget; }
   // The utility a plan needs to be kept among the best so far.
   float Bar() const;
   // Bias the utility of plans using these tools (a gag's whim: pyromania...).
@@ -107,6 +110,8 @@ public:
   const std::string& SkipWhy() const { return skip_why; } // why Choose() passed (logs)
   // Where moves got stuck this turn: plans heading there again are dropped.
   void Blocked(const std::vector<Vec>& goals) { blocked = goals; }
+  // The shot a move was made for (Plan::then): scored again first, from here.
+  void Follow(const Plan& shot);
 
   // Utility of an outcome for `actor` using `tool` (exposed for tests).
   float Utility(const Outcome& o, int actor, Tool tool) const;
@@ -135,6 +140,21 @@ private:
   std::vector<Vec> blocked;
   DistanceField own_field;
   DistanceField* field;
+  long budget;                // the skill's, and more for Positions when the turn is long
+  size_t positions_from = 0;  // its tasks: past the skill's own budget
+  size_t searched_from = 0;   // the first search task (once the field is ready)
+  // Positions: the same search from spots in walking reach, each in its world.
+  struct Spot {
+    Vec at;
+    Plan move;                // the way there (a walk, a jump)
+    World world;
+    Skill skill;
+    std::unique_ptr<Planner> planner;
+  };
+  std::vector<std::unique_ptr<Spot>> spots;
+  void PositionSpots();
+  void PositionThink(size_t k, long slice);
+  void Positions();
 
   void Consider(Plan p);
   bool Usable(Tool t) const { return world.tools[t].usable; }

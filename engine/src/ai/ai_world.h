@@ -128,10 +128,12 @@ struct ToolSpec {
   float speed = 0;         // air attack: the plane's (m/s); supertux: its push (force units)
   int count = 1;           // air attack: bombs dropped
   int turns = 0;           // syringe: turns its poison lasts
-  struct Split {           // footbomb: at each explosion, `count` more fly up, `depth` times over
+  struct Split {           // footbomb, cluster bomb: at each explosion, `count` more fly up, `depth` times over
     int count = 0, depth = 0;
     float spread = 0;      // rad either side of straight up
     float min_speed = 0, max_speed = 0; // m/s
+    bool fixed = false;    // evenly across the spread (else at random angles)
+    bool on_contact = false; // they go off on what they touch (else on the fuse)
   } split;
 };
 

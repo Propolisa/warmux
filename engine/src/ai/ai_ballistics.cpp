@@ -557,6 +557,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
           int x = px(x0), y = px(y0);
           Double norm = Point2d(vx, vy).Norm(), sa = SpeedAngle(vx, vy);
           if (hit == 1) {
+            if (f.first_bounce < 0) f.first_bounce = t, f.bounced = center();
             // Rebound on the chord at the contact point (or straight back without one).
             int cx, cy;
             Double ca = Contact(world, x, y, body, &cx, &cy) ? Tangent(world, cx, cy) : -sa;
@@ -726,10 +727,14 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
 }
 
 Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
-                Work& work)
+                bool on_contact, Work& work)
 {
   Motion m = Thrown(spec);
   m.objects = false; // SetCollisionModel(true, true, false): spawned together, they would meet each other
+  if (on_contact) { // a cluster: off on what it touches, never on a fuse (Cluster::SignalTimeout)
+    m.on_ground = m.on_object = true;
+    fuse = 0;
+  }
   m.x0 = Double(Round(center.x - spec.shape.w / 2.f)) / kPPM;
   m.y0 = Double(Round(center.y - spec.shape.h / 2.f)) / kPPM;
   Double a = world_angle, v = speed;

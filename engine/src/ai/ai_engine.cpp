@@ -127,6 +127,13 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     spec.split.spread = Setting(settings, "nb_angle_dispersion") * 3.14159265f / 180;
     spec.split.min_speed = Setting(settings, "nb_min_speed");
     spec.split.max_speed = Setting(settings, "nb_max_speed");
+  } else if (type == Weapon::WEAPON_CLUSTER_BOMB) { // ClusterBomb::DoExplosion's own numbers
+    spec.split.count = int(Setting(settings, "nb_fragments"));
+    spec.split.depth = 1;
+    spec.split.spread = 3.14159265f / 4;
+    spec.split.min_speed = 10;
+    spec.split.max_speed = 25;
+    spec.split.fixed = spec.split.on_contact = true;
   }
   WeaponLauncher* launcher = dynamic_cast<WeaponLauncher*>(&weapon);
   if (launcher) {

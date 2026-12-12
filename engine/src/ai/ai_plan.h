@@ -17,6 +17,7 @@
 #ifndef AI_PLAN_H
 #define AI_PLAN_H
 
+#include <memory>
 #include <string>
 #include <vector>
 #include "ai/ai_world.h"
@@ -62,6 +63,7 @@ struct Plan {
   std::string tactic;        // for logs and tests: "bazooka", "bat-into-water", "gag:..."
   std::vector<Vec> route;    // the supertux's waypoints (STEER)
   std::vector<Step> steps;
+  std::shared_ptr<const Plan> then; // a move's shot from where it goes (Positions): tried first there
 
   bool Empty() const { return steps.empty(); }
   Plan& Walk(float x) { return Add(Step::WALK_TO, x); }

@@ -468,9 +468,15 @@ static void TestPlanner() {
   CHECK(t.focus == 2, "focus on the nemesis: %d", t.focus);
 
   // Every skill finishes thinking within its budget, in even slices.
-  for (const char* s : { "dumb", "default", "strong" }) {
+  // A long turn thinks more (other spots: Positions), in the same even slices.
+  for (const char* s : { "dumb", "default", "strong", "strong-150s" }) {
     TestGame k;
     k.world.can_choose_character = true;
+    bool long_turn = std::string(s) == "strong-150s";
+    if (long_turn) {
+      k.world.turn_ms = k.world.time_left_ms = 150000;
+      s = "strong";
+    }
     TestRoll roll(3);
     Planner planner(k.world, k.memory, SkillFor(s), 0, [&] { return roll(); });
     int slices = 0;
@@ -485,7 +491,9 @@ static void TestPlanner() {
       worst_ms = std::max(worst_ms, ms);
       total_ms += ms;
     }
-    CHECK(planner.WorkUsed() <= SkillFor(s).budget + 20000, "%s: within budget (%ld)", s, planner.WorkUsed());
+    CHECK(planner.WorkUsed() <= planner.Budget() + 20000, "%s: within budget (%ld)", s, planner.WorkUsed());
+    CHECK(long_turn == (planner.Budget() > SkillFor(s).budget), "%s: more to think with only on a long turn (%ld)", s,
+          planner.Budget());
     CHECK(worst <= 2500 + 12000, "%s: a slice overshoots by one small task at most (%ld)", s, worst);
     std::printf("  %s: %d slices, %ld work units; slowest slice %ld units, %.2f ms here; %.1f ms in all\n",
                 s, slices, planner.WorkUsed(), worst, worst_ms, total_ms);
