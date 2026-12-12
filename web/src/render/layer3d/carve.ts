@@ -32,6 +32,7 @@ type Chunk = { csg: CSG2; box: [number, number, number, number] }
 export class Carved {
   readonly chunks: Chunk[] = []
   private readonly uv: [number, number]
+  private readonly outer: [number, number, number, number]
 
   constructor(part: Geometry) {
     // The texture's uvs are the positions scaled (pillow.ts): the craters' walls take them alike.
@@ -39,7 +40,8 @@ export class Carved {
     for (let i = 1; i < part.positions.length / 3; i++) if (Math.abs(part.positions[3 * i]) + Math.abs(part.positions[3 * i + 1]) > Math.abs(part.positions[3 * k]) + Math.abs(part.positions[3 * k + 1])) k = i
     this.uv = [part.uvs[2 * k] / (part.positions[3 * k] || 1), part.uvs[2 * k + 1] / (part.positions[3 * k + 1] || 1)]
     const { minimum, maximum } = bounds(part.positions)
-    this.split(solid(part), [minimum.x, minimum.y, maximum.x, maximum.y])
+    this.outer = [minimum.x, minimum.y, maximum.x, maximum.y]
+    this.split(solid(part), this.outer)
   }
 
   /** Carves `digs` out of the chunks they reach: those chunks' indices. */
@@ -65,11 +67,17 @@ export class Carved {
     return changed
   }
 
-  /** A chunk's mesh (its normals rebuilt: the craters' walls face out of them; where they meet the solid's surface, marked CRATER_EDGE). */
+  /**
+   * A chunk's mesh (its normals rebuilt: the craters' walls face out of them; where they meet the solid's surface, marked
+   * CRATER_EDGE), without its faces on the cuts between chunks (inside the solid: its neighbour's alike, carved alike).
+   */
   geometry(index: number): Geometry {
-    const v = this.chunks[index].csg.toVertexData({ rebuildNormals: true })
-    const g: Geometry = { positions: f32(v.positions), normals: f32(v.normals), uvs: f32(v.uvs), uvs2: f32(v.uvs2), indices: Uint32Array.from(v.indices ?? []) }
-    const p = g.positions, at = (k: number) => `${p[3 * k]} ${p[3 * k + 1]} ${p[3 * k + 2]}`
+    const v = this.chunks[index].csg.toVertexData({ rebuildNormals: true }), ix = v.indices ?? []
+    const p = f32(v.positions), at = (k: number) => `${p[3 * k]} ${p[3 * k + 1]} ${p[3 * k + 2]}`
+    const box = this.chunks[index].box, cuts = [0, 1, 2, 3].filter((i) => box[i] !== this.outer[i])
+    const onCut = (t: number) => cuts.some((i) => [0, 1, 2].every((j) => Math.abs(p[3 * ix[t + j] + (i % 2)] - box[i]) < 1e-3))
+    const kept = Array.from({ length: ix.length / 3 }, (_, t) => 3 * t).filter((t) => !onCut(t))
+    const g: Geometry = { positions: p, normals: f32(v.normals), uvs: f32(v.uvs), uvs2: f32(v.uvs2), indices: Uint32Array.from(kept.flatMap((t) => [ix[t], ix[t + 1], ix[t + 2]])) }
     const surface = new Set<string>()
     for (let k = 0; k < p.length / 3; k++) if (g.uvs2[2 * k] < CRATER) surface.add(at(k))
     for (let k = 0; k < p.length / 3; k++) if (g.uvs2[2 * k] >= CRATER && surface.has(at(k))) g.uvs2[2 * k] = CRATER_EDGE
