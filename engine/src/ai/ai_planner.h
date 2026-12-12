@@ -62,6 +62,11 @@ Targets Assess(const World& world, const Memory& memory, int actor);
 const float kPressureReach = 250; // px from an enemy a harmless shot may land to be played
 const float kSetupThreshold = 12; // below this, a setup beats a feeble attack
 const float kShotWorth = 30;      // a clear shot next turn, in damage
+// The air hammer digs 15 px a jolt, one as it is pressed and then one each 220 ms
+// it is held (MIN_TIME_BETWEEN_JOLT and the swing between): held this long for so
+// many jolts (measured: 19 jolts in 4 s, 285 px down).
+const float kHammerJoltPx = 15;
+inline int HammerHoldMs(float jolts) { return int(std::max(0.f, jolts - 1) * 220 + 110); }
 // What being seen at a place costs, in damage: the hurt that comes back through its lines.
 inline float SeenHurt(float exposure, float fear) { return 8 * (0.5f + fear) * exposure; }
 

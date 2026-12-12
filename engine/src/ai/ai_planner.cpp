@@ -2200,12 +2200,10 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
-  // A pit as deep as we are tall, jolt by jolt (one each 100 ms digs some 9 px:
-  // AIR_HAMMER's held 20 went 180 px down), in rock all the way and a floor under
+  // A pit as deep as we are tall, jolt by jolt, in rock all the way and a floor under
   // it, above the water, and out of the sights we are in: not a shaft deeper each
   // turn, down into a cave or the sea.
   if (exposed && me.energy < 50 && Usable(AIR_HAMMER)) {
-    const float kPxPerJolt = 9, kJoltMs = 100;
     float feet = me.pos.y + me.h / 2, depth = me.h;
     bool rock = feet + depth + 30 < world.water_y - 40;
     for (float y = feet + 4; rock && y < feet + depth + 30; y += 2) // (the feet's own row may be a slope's)
@@ -2223,7 +2221,7 @@ void Planner::Setups(int who)
       // Worth the hurt it hides from, on the scale of a move (Reach's).
       p.utility = std::min(kSetupThreshold - 1, SeenHurt(Exposure(world, me, me.pos), fear)) - AmmoCost(AIR_HAMMER);
       p.tactic = "dig-in";
-      p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
+      p.Select(AIR_HAMMER).Hold(HammerHoldMs(std::ceil(depth / kHammerJoltPx)));
       Consider(p);
     }
   }
