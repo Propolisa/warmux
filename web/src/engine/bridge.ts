@@ -189,8 +189,13 @@ export interface HudTime { turn: number | null; total: number; emergency: boolea
 /** category: 1 heavy, 2 rifle, 3 throw, 4 special, 5 duel, 6 move, 7 tool; `wait`: turns before a weapon with no ammo comes. */
 export interface MenuWeapon { id: string; name: string; category: number; ammo: number; wait: number | null }
 export type WeaponsMenuState = { open: false } | { open: true; current: string; usable: boolean; weapons: MenuWeapon[] }
-/** facing: the active character's (-1 left, 1 right); jumps: the game mode's (touch/jumps.ts). */
-export interface Turn { mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number]; facing: -1 | 1; jumps: Record<JumpAction, Jump> }
+/** facing: the active character's (-1 left, 1 right); aim: the weapon's firing
+ *  angles when it aims (degrees facing right, y down; touch/sling.ts), else null;
+ *  charge: it charges a strength; jumps: the game mode's (touch/jumps.ts). */
+export interface Turn {
+  mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number]; facing: -1 | 1
+  aim: [lowest: number, highest: number, current: number] | null; charge: boolean; jumps: Record<JumpAction, Jump>
+}
 export type EngineEvent = keyof EngineEvents
 export type Listener = <K extends EngineEvent>(type: K, data: EngineEvents[K]) => void
 
@@ -203,6 +208,8 @@ export type Command =
   // key), the mouse wheel's weapon setting, the weapons menu, a chat line.
   | { type: 'key'; action: string; pressed: boolean } | { type: 'wheel'; up: boolean }
   | { type: 'weapons-menu' } | { type: 'chat'; text: string }
+  // The touch slingshot (touch/sling.ts): face and aim, fire at a strength (0-1).
+  | { type: 'aim'; angle: number; facing: -1 | 1 } | { type: 'shoot-at'; strength: number }
   // Controller bumpers: the next (1) or previous (-1) weapon the team can use.
   | { type: 'cycle-weapon'; step: 1 | -1 }
   // The HUD: its buttons (a click or a long click on the character, the weapon,

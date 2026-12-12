@@ -11,7 +11,7 @@
 //   D-pad        up/down: the weapon's timer or angle; left/right: careful steps
 //   L3 / R3      center the camera
 //   LT (hold)    zoom out toward the whole map, by how far it is pressed; back once released
-//   Start        pause (resume in the pause menu);  View  the "more" sheet
+//   Start        pause (resume in the pause menu), or cancels a charging shot;  View  the "more" sheet
 //   LT           while a vote to kick runs (VotePrompt): to the vote, A votes, B back to the game
 // The touch controls hide while a controller is in use (pad.inUse), until the
 // screen is touched again.
@@ -149,7 +149,8 @@ function play(gp: Gamepad, down: boolean[], pressed: (b: number) => boolean, rel
   if (pressed(BUTTON.UP)) command({ type: 'wheel', up: true })
   if (pressed(BUTTON.DOWN)) command({ type: 'wheel', up: false })
   if (pressed(BUTTON.L3) || pressed(BUTTON.R3)) { key('center', true); key('center', false) }
-  if (pressed(BUTTON.START)) command({ type: 'pause' })
+  if (pressed(BUTTON.START) && charging) { charging = 0; key('quit', true); key('quit', false) } // as Esc: the charging shot cancelled
+  else if (pressed(BUTTON.START)) command({ type: 'pause' })
   if (pressed(BUTTON.VIEW)) moreSheet.value = true
   if (pressed(BUTTON.LT) && vote.current) vote.focused = true
   peek(vote.current ? 0 : gp.buttons[BUTTON.LT]?.value ?? 0)

@@ -14,13 +14,13 @@ export interface Mark { target: string; caption: string; gesture: Gesture; glyph
 type PadMark = Omit<Mark, 'target' | 'gesture'>
 
 /** Bump when a walkthrough changes: players who saw an older one see it again. */
-export const WALKTHROUGH_VERSION = 2
+export const WALKTHROUGH_VERSION = 3
+const SLING = () => t('Pull back to aim, further for more power, and let go to fire; back to the middle cancels')
 export const touchWalkthrough = (): Mark[] => [
   { target: 'move', caption: t('Push the stick sideways to walk: a little for small careful steps, fully to run'), gesture: 'drag' },
-  { target: 'aim', caption: t('Push it up or down to aim: a little for fine aim'), gesture: 'drag' },
-  { target: 'fire', caption: t('Hold to charge, release to fire'), gesture: 'hold' },
-  { target: 'jump', caption: t('Jump, high jump and back jump'), gesture: 'tap' },
+  { target: 'aim', caption: SLING(), gesture: 'drag' },
   { target: 'weapon', caption: t('Choose a weapon; − and + set its timer or angle'), gesture: 'tap' },
+  { target: 'jump', caption: t('Jump, high jump and back jump'), gesture: 'tap' },
   { target: 'field', caption: t('Drag the battlefield to look around, tap it to pick a target'), gesture: 'drag' },
   { target: 'field', caption: t('Touch and hold the battlefield to open the weapons menu'), gesture: 'long-press' },
   { target: 'field', caption: t('Double-tap to drop a falling bonus box'), gesture: 'double-tap' },
@@ -50,8 +50,8 @@ export type Deed = 'move' | 'aim' | 'fire' | 'weapon' | 'pan'
 const hints = (): (Mark & { deed: Deed; after?: Deed; pad: PadMark | ((twoSticks: boolean) => PadMark) })[] => [
   { deed: 'move', target: 'move', caption: t('Push the stick sideways to walk'), gesture: 'drag', pad: { glyphs: ['LS'], caption: t('Push the stick sideways to walk') } },
   { deed: 'weapon', target: 'field', caption: t('Touch and hold the battlefield to choose a weapon'), gesture: 'long-press', pad: { glyphs: ['Y'], caption: t('Choose a weapon') } },
-  { deed: 'aim', target: 'aim', caption: t('Push the stick up or down to aim'), gesture: 'drag', pad: (two) => ({ glyphs: [two ? 'RS' : 'LS'], caption: t('Push the stick up or down to aim') }) },
-  { deed: 'fire', after: 'aim', target: 'fire', caption: t('Hold to charge, release to fire'), gesture: 'hold', pad: { glyphs: ['RT'], caption: t('Hold to charge, release to fire') } },
+  { deed: 'aim', target: 'aim', caption: SLING(), gesture: 'drag', pad: (two) => ({ glyphs: [two ? 'RS' : 'LS'], caption: t('Push the stick up or down to aim') }) },
+  { deed: 'fire', after: 'aim', target: 'aim', caption: SLING(), gesture: 'drag', pad: { glyphs: ['RT'], caption: t('Hold to charge, release to fire') } },
   { deed: 'pan', target: 'field', caption: t('Drag the battlefield to look around'), gesture: 'drag', pad: (two) => (two ? { glyphs: ['L3'], caption: t('Center the camera') } : { glyphs: ['RS'], caption: t('Look around') }) },
 ]
 const HESITATION_MS = 6000

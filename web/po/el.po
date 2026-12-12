@@ -290,8 +290,8 @@ msgstr "Προηγούμενη προσαρμοσμένη ομάδα"
 msgid "Previous tab"
 msgstr "Προηγούμενη καρτέλα"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Σπρώξτε τον πάνω ή κάτω για να σημαδέψετε: λίγο για ακριβές σημάδι"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Τραβήξτε πίσω για σημάδι, πιο μακριά για περισσότερη δύναμη, και αφήστε για βολή· επιστροφή στη μέση ακυρώνει"
 
 msgid "Push the stick sideways to walk"
 msgstr "Σπρώξτε τον μοχλό στο πλάι για να περπατήσετε"

@@ -290,8 +290,8 @@ msgstr "Forrige egne lag"
 msgid "Previous tab"
 msgstr "Forrige fane"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Skyv den opp eller ned for å sikte: litt for fin sikting"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Trekk bakover for å sikte, lenger for mer kraft, og slipp for å skyte; tilbake til midten avbryter"
 
 msgid "Push the stick sideways to walk"
 msgstr "Skyv spaken til siden for å gå"

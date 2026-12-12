@@ -290,8 +290,8 @@ msgstr "Попередня власна команда"
 msgid "Previous tab"
 msgstr "Попередня вкладка"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Нахиліть його вгору чи вниз, щоб цілитися: трохи — для точного прицілювання"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Відтягніть назад, щоб прицілитися, далі — для більшої сили, і відпустіть, щоб вистрілити; повернення в центр скасовує"
 
 msgid "Push the stick sideways to walk"
 msgstr "Нахиліть стік убік, щоб іти"

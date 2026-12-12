@@ -157,7 +157,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
         if (++step > labels.length) {
           clearInterval(tick)
           emit('game-started', undefined)
-          emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0], facing: 1, jumps: DEFAULT_JUMPS })
+          emit('turn', { mine: true, weapon: 'bazooka', menu: false, bar: [0, 0], facing: 1, aim: [-90, 60, -45], charge: true, jumps: DEFAULT_JUMPS })
           hudState(s)
           return
         }

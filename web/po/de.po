@@ -290,8 +290,8 @@ msgstr "Vorheriges eigenes Team"
 msgid "Previous tab"
 msgstr "Vorheriger Reiter"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Nach oben oder unten drücken zum Zielen: ein wenig für feines Zielen"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Zum Zielen zurückziehen, weiter für mehr Kraft, loslassen zum Schießen; zurück zur Mitte bricht ab"
 
 msgid "Push the stick sideways to walk"
 msgstr "Stick zur Seite drücken zum Gehen"

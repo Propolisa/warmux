@@ -290,8 +290,8 @@ msgstr "Vorig eigen team"
 msgid "Previous tab"
 msgstr "Vorig tabblad"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Duw hem omhoog of omlaag om te richten: een beetje om nauwkeurig te richten"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Trek terug om te richten, verder voor meer kracht, en laat los om te vuren; terug naar het midden annuleert"
 
 msgid "Push the stick sideways to walk"
 msgstr "Duw de stick opzij om te lopen"

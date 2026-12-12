@@ -290,8 +290,8 @@ msgstr "Prethodni vlastiti tim"
 msgid "Previous tab"
 msgstr "Prethodna kartica"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Gurni je gore ili dolje za nišanjenje: malo za precizno nišanjenje"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Povucite nazad da nišanite, dalje za više snage, i pustite da pucate; povratak u sredinu poništava"
 
 msgid "Push the stick sideways to walk"
 msgstr "Gurni palicu u stranu za hodanje"

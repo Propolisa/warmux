@@ -290,8 +290,8 @@ msgstr "Poprzednia własna drużyna"
 msgid "Previous tab"
 msgstr "Poprzednia karta"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Wychyl ją w górę lub w dół, by celować: lekko, by celować precyzyjnie"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Odciągnij, aby celować, dalej dla większej siły, i puść, aby strzelić; powrót na środek anuluje"
 
 msgid "Push the stick sideways to walk"
 msgstr "Wychyl gałkę w bok, by iść"

@@ -290,8 +290,8 @@ msgstr "Équipe perso précédente"
 msgid "Previous tab"
 msgstr "Onglet précédent"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Pousse a li en haut ou en bas pou viser : in pé pou viser bien fin"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Tiré an aryè pou viza, pli lwen pou plis fòs, épi lagé pou tiré; rovini an mitan ka anilé"
 
 msgid "Push the stick sideways to walk"
 msgstr "Pousse le stick su le côté pou marcher"

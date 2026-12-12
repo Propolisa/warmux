@@ -290,8 +290,8 @@ msgstr "Prejšnja ekipa po meri"
 msgid "Previous tab"
 msgstr "Prejšnji zavihek"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Potisni jo gor ali dol za merjenje: malo za natančno merjenje"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Povlecite nazaj za merjenje, dlje za več moči, in spustite za strel; vrnitev na sredino prekliče"
 
 msgid "Push the stick sideways to walk"
 msgstr "Potisni palico vstran za hojo"

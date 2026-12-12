@@ -290,8 +290,8 @@ msgstr "Predchádzajúci vlastný tím"
 msgid "Previous tab"
 msgstr "Predchádzajúca karta"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Zatlač ju hore alebo dole na mierenie: trochu pre jemné mierenie"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Potiahnite späť na mierenie, ďalej pre väčšiu silu, a pustite na výstrel; návrat do stredu ruší"
 
 msgid "Push the stick sideways to walk"
 msgstr "Zatlač páčku do strany na chôdzu"

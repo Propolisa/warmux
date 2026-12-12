@@ -290,8 +290,8 @@ msgstr "הצוות המותאם הקודם"
 msgid "Previous tab"
 msgstr "הלשונית הקודמת"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "דחוף אותו למעלה או למטה כדי לכוון: מעט לכיוון עדין"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "משכו לאחור כדי לכוון, רחוק יותר לעוצמה רבה יותר, ושחררו כדי לירות; חזרה למרכז מבטלת"
 
 msgid "Push the stick sideways to walk"
 msgstr "דחוף את הסטיק הצידה כדי ללכת"

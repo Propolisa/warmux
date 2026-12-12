@@ -290,8 +290,8 @@ msgstr "Föregående egna lag"
 msgid "Previous tab"
 msgstr "Föregående flik"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Tryck den uppåt eller nedåt för att sikta: lite för fin sikte"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Dra bakåt för att sikta, längre för mer kraft, och släpp för att skjuta; tillbaka till mitten avbryter"
 
 msgid "Push the stick sideways to walk"
 msgstr "Tryck spaken åt sidan för att gå"

@@ -290,8 +290,8 @@ msgstr "Antaŭa propra teamo"
 msgid "Previous tab"
 msgstr "Antaŭa langeto"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Puŝu ĝin supren aŭ malsupren por celi: iomete por preciza celado"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Tiru malantaŭen por celi, pli for por pli da forto, kaj lasu por pafi; reveno al la mezo nuligas"
 
 msgid "Push the stick sideways to walk"
 msgstr "Puŝu la stirstangon flanken por marŝi"

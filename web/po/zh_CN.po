@@ -290,8 +290,8 @@ msgstr "上一个自定义队伍"
 msgid "Previous tab"
 msgstr "上一个标签页"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "上下推动来瞄准：轻推可精细瞄准"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "向后拉以瞄准，拉得越远力量越大，松开即发射；拉回中间则取消"
 
 msgid "Push the stick sideways to walk"
 msgstr "左右推动摇杆来行走"

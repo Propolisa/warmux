@@ -290,8 +290,8 @@ msgstr "Equip personalitzat anterior"
 msgid "Previous tab"
 msgstr "Pestanya anterior"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Empeny-la amunt o avall per apuntar: una mica per apuntar amb precisió"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Estira enrere per apuntar, més lluny per a més potència, i deixa anar per disparar; tornar al mig ho cancel·la"
 
 msgid "Push the stick sideways to walk"
 msgstr "Empeny la palanca cap al costat per caminar"

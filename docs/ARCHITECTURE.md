@@ -339,7 +339,7 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, aim, shoot-at, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
@@ -348,7 +348,7 @@ Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 (`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `away` (who the game waits for, see "Away players"), `vote`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
-open, bottom bar size, the active character's facing, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
+open, bottom bar size, the active character's facing, the weapon's firing angles when it aims and whether it charges, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
 `Config` setters the native Options menu uses; teams become the
@@ -499,6 +499,23 @@ hint at what they never did when they hesitate. The jump buttons draw each
 jump's flight (`jumps.ts`: the game mode's strength and angle, a parabola under
 gravity, one scale for the three), mirrored while the character faces left.
 
+The aim stick (`Sling.vue`, `sling.ts`) is a slingshot: the thumb lands (the
+anchor) and pulls back; the character faces and aims the other way, the pull's
+length is the draw. Aiming goes through a frame-bound action of its own,
+`ACTION_CHARACTER_AIM` (absolute firing angle and facing, `wx_command` `aim`,
+a few a second while drawing), and the release fires through
+`ACTION_WEAPON_SHOOT_AT` (a share of the weapon's maximum strength, `shoot-at`)
+for a weapon that charges, the shoot key otherwise; pulled back into the
+middle, nothing. Both are network actions, so other players and replays see
+the shot as it was. While drawing, the weapons' loading sound is made with Web
+Audio (`sound.ts` `drawSound`: a filtered square wave, as `load.ogg`) so that
+its pitch follows the draw as the original's follows the charging time. A
+weapon that doesn't aim (`turn.aim` null) makes the stick a fire button (hold,
+release), and gives up and down back to the walking stick (jet pack, ninja
+rope). Keyboard and controller charge by time, as natively; Esc while a shot
+charges cancels it (`ACTION_WEAPON_CANCEL_SHOOTING`, its release opening no
+menu), and so does a controller's Start.
+
 **Analog input** (`web/src/input`). The engine walks and aims at two speeds
 (normal, and the "slowly" actions at a tenth), so the touch joysticks
 (floating: the thumb's landing point is the center) and controller sticks
@@ -507,8 +524,9 @@ grows with its square, and the axis holds the slow and the normal action in
 turn for their share of a 240 ms period (below the slow speed, for fine aim,
 the slow action pulses). Changes press the new action before releasing the
 old one; being ordinary actions, network games and replays are unaffected.
-One stick walks (sideways) and aims (up/down); the two-joystick setting
-(Options → Misc, web only) splits them. `gamepad.ts` polls the Gamepad API
+On a controller, one stick walks (sideways) and aims (up/down); the
+two-joystick setting (Options → Misc, web only) splits them. On touch the
+walking stick only walks, the aim stick aims. `gamepad.ts` polls the Gamepad API
 (standard mapping) for play, rumble (`dual-rumble`: charge, fire, turn
 start, hurt through the `energy` event; `navigator.vibrate` on touch) and
 the menus, which `spatial.ts` navigates by geometry: focus moves to the

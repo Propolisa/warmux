@@ -290,8 +290,8 @@ msgstr "Echipa personalizată anterioară"
 msgid "Previous tab"
 msgstr "Fila anterioară"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Împinge-l în sus sau în jos pentru a ținti: puțin pentru o țintire fină"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Trage înapoi pentru a ținti, mai departe pentru mai multă putere, și eliberează pentru a trage; revenirea la mijloc anulează"
 
 msgid "Push the stick sideways to walk"
 msgstr "Împinge stickul lateral pentru a merge"

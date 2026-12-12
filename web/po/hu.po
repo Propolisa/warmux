@@ -290,8 +290,8 @@ msgstr "Előző saját csapat"
 msgid "Previous tab"
 msgstr "Előző fül"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Nyomd fel vagy le a célzáshoz: kicsit a finom célzáshoz"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Húzd hátra a célzáshoz, messzebb a nagyobb erőért, és engedd el a lövéshez; a középre visszahúzás megszakítja"
 
 msgid "Push the stick sideways to walk"
 msgstr "Nyomd oldalra a kart a járáshoz"

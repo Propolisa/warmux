@@ -290,8 +290,8 @@ msgstr "Eelmine oma meeskond"
 msgid "Previous tab"
 msgstr "Eelmine kaart"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Lükka seda üles või alla sihtimiseks: natuke täpseks sihtimiseks"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Tõmba tagasi, et sihtida, kaugemale suurema jõu jaoks, ja lase lahti, et tulistada; keskele tagasi tühistab"
 
 msgid "Push the stick sideways to walk"
 msgstr "Lükka kangi küljele kõndimiseks"

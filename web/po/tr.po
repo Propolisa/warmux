@@ -290,8 +290,8 @@ msgstr "Önceki özel takım"
 msgid "Previous tab"
 msgstr "Önceki sekme"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Nişan almak için yukarı veya aşağı it: ince nişan için biraz"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Nişan almak için geri çekin, daha fazla güç için daha uzağa, ateş etmek için bırakın; ortaya geri dönmek iptal eder"
 
 msgid "Push the stick sideways to walk"
 msgstr "Yürümek için çubuğu yana it"

@@ -290,8 +290,8 @@ msgstr "Предишен собствен отбор"
 msgid "Previous tab"
 msgstr "Предишен раздел"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Бутни го нагоре или надолу, за да се прицелиш: леко за точно прицелване"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Дръпнете назад, за да се прицелите, по-далеч за повече сила, и пуснете, за да стреляте; връщане в средата отменя"
 
 msgid "Push the stick sideways to walk"
 msgstr "Бутни лоста встрани, за да вървиш"

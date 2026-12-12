@@ -290,8 +290,8 @@ msgstr "Equipo personalizado anterior"
 msgid "Previous tab"
 msgstr "Pestaña anterior"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Muévelo arriba o abajo para apuntar: un poco para apuntar con precisión"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Tira hacia atrás para apuntar, más lejos para más potencia, y suelta para disparar; volver al centro cancela"
 
 msgid "Push the stick sideways to walk"
 msgstr "Mueve el stick a los lados para caminar"

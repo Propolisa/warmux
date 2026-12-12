@@ -19,7 +19,7 @@ export function persisted<T extends object>(key: string, defaults: T): T {
 
 // Defaults of the engine's Config (game/config.cpp), except the "Quality"
 // (graphics: Auto) and "Remastered" (render/quality.ts).
-// Web only: the relay, two joysticks (move, aim) instead of one, keeping the
+// Web only: the relay, a controller's two sticks (move, aim) instead of one, keeping the
 // screen awake (wake.ts), and whether the AI plays for us while we are away
 // from a network game (network/away.h).
 export const settings = persisted<Config & { relay: string; twoSticks: boolean; nickname: string; awake: boolean; aiStandIn: boolean }>('warmux.settings', {

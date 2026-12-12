@@ -290,8 +290,8 @@ msgstr "تیم سفارشی قبلی"
 msgid "Previous tab"
 msgstr "زبانه‌ی قبلی"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "آن را بالا یا پایین ببرید تا نشانه بگیرید: کمی برای نشانه‌گیری دقیق"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "برای نشانه‌گیری به عقب بکشید، بیشتر برای قدرت بیشتر، و برای شلیک رها کنید؛ بازگشت به وسط لغو می‌کند"
 
 msgid "Push the stick sideways to walk"
 msgstr "اهرم را به پهلو ببرید تا راه بروید"

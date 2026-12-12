@@ -290,8 +290,8 @@ msgstr "Iepriekšējā pašu komanda"
 msgid "Previous tab"
 msgstr "Iepriekšējā cilne"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Spied to uz augšu vai uz leju, lai tēmētu: nedaudz precīzai tēmēšanai"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Velciet atpakaļ, lai tēmētu, tālāk – lielākam spēkam, un atlaidiet, lai šautu; atgriešana centrā atceļ"
 
 msgid "Push the stick sideways to walk"
 msgstr "Spied sviru uz sāniem, lai ietu"

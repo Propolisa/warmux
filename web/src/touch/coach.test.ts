@@ -57,7 +57,8 @@ describe('hesitation hints', () => {
     expect(coach.hint?.glyphs).toEqual(['RS'])
     coach.pad = false
     did('aim')
-    expect(hesitate()).toBe('fire')
+    expect(hesitate()).toBe('aim') // fire: on the aim stick too
+    expect(coach.hint?.caption).toContain('let go to fire')
     expect(hesitate()).toBeUndefined() // all hinted
   })
 })

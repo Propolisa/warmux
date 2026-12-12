@@ -290,8 +290,8 @@ msgstr "Forrige eget hold"
 msgid "Previous tab"
 msgstr "Forrige faneblad"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Skub den op eller ned for at sigte: lidt for fint sigte"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Træk tilbage for at sigte, længere for mere kraft, og slip for at skyde; tilbage til midten annullerer"
 
 msgid "Push the stick sideways to walk"
 msgstr "Skub pinden til siden for at gå"

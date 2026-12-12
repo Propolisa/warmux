@@ -290,8 +290,8 @@ msgstr "Para personel kyns"
 msgid "Previous tab"
 msgstr "Tab kyns"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "Herdh e yn-bann po yn-nans rag medra: nebes rag medra yn kompes"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "Tenn war-dhelergh dhe amkana, pella rag moy a nerth, ha gas dhe denna; dehweles dhe'n kres a hedh"
 
 msgid "Push the stick sideways to walk"
 msgstr "Herdh an lorgh a-denewen rag kerdhes"

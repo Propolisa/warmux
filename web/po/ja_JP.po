@@ -290,8 +290,8 @@ msgstr "前のカスタムチーム"
 msgid "Previous tab"
 msgstr "前のタブ"
 
-msgid "Push it up or down to aim: a little for fine aim"
-msgstr "上下に倒して照準：少し倒すと細かく狙えます"
+msgid "Pull back to aim, further for more power, and let go to fire; back to the middle cancels"
+msgstr "後ろに引いて狙い、大きく引くほど強く、離すと発射。中央に戻すと取り消し"
 
 msgid "Push the stick sideways to walk"
 msgstr "スティックを横に倒して歩く"

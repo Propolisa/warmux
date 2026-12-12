@@ -28,3 +28,27 @@ function updateMusic() {
 }
 addEventListener('pointerdown', updateMusic, { once: true })
 watch([view, () => game.phase, () => page.hidden, () => settings.music, () => settings.musicOn], () => music && updateMusic())
+
+// The touch slingshot's draw (touch/Sling.vue): the weapons' loading sound
+// (sound/default/weapons/load.ogg), made here so that its pitch follows the
+// draw. That sound is a square wave, its fundamental filtered away, rising
+// from 21 to 91 Hz while a shot charges (MAX_TIME_LOADING, weapon.cpp), its
+// log-frequency as time^1.5; the energy charges as time², so the pitch at an
+// energy e is 21 × (91/21)^(e^0.75).
+let audio: AudioContext | null = null
+export function drawSound() {
+  if (!settings.effectsOn || !settings.effects) return null
+  audio ??= new AudioContext()
+  void audio.resume()
+  const now = audio.currentTime
+  const tone = new OscillatorNode(audio, { type: 'square', frequency: 21 })
+  const gain = new GainNode(audio, { gain: 0 })
+  gain.gain.setTargetAtTime(0.3 * (settings.effects / 100), now, 0.08) // its fade in
+  tone.connect(new BiquadFilterNode(audio, { type: 'highpass', frequency: 400 }))
+    .connect(new BiquadFilterNode(audio, { type: 'lowpass', frequency: 1200 })).connect(gain).connect(audio.destination)
+  tone.start()
+  return {
+    energy(e: number) { tone.frequency.setTargetAtTime(21 * (91 / 21) ** (e ** 0.75), audio!.currentTime, 0.02) },
+    stop() { gain.gain.setTargetAtTime(0, audio!.currentTime, 0.02); tone.stop(audio!.currentTime + 0.1) },
+  }
+}
