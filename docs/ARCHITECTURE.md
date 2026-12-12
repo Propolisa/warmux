@@ -745,11 +745,9 @@ joining it (for up to 20 s), and the page gets `net` `migrating` {message:
 host|join}, then `connected` and the new lobby. The page tells everyone, as
 a banner and the first chat line of the lobby: "Alice left; you are now the
 host" or "Alice left; Bob is now the host" (`hostNotice`, session.ts). Mid
-game, the match ends for the remaining players: lockstep has no master to
-take over (the new host would need the game's whole state, and every
-client a new connection to it), so each shows the results so far
-(`web::GameOver` from `Game::Run`) with the same banner, then the lobby under
-the new host. A guest whose link to a host
+game, the match goes on under the heir (see "Host continuation" below). A
+client's lost link to its host is no "just disconnected" chat line
+(`WARMUX_DisconnectHost`): the page tells of it. A guest whose link to a host
 that dropped fails meanwhile waits for the relay's word (`wx_net_migration`
 -2): the host back, it rejoins the room (`net` `migrating` `rejoin`); handed
 over, it migrates. A host silent for 2 min with no word from the relay ends
@@ -912,7 +910,7 @@ dropped.
 | back while waited for | `BACK` at once: they play their own turn where it stood. |
 | back after sitting out | `BACK` at the next frame; skipped turns are not given back. |
 | host away (paused, hidden) | Its page still forwards frames (`CheckInactive` polls the network); the runner moves to the next present device; its own teams follow the table like anyone's. |
-| host left or dropped for good | The relay migrates the room (heir: earliest joined). Today the match then ends with its results; the planned continuation is below. |
+| host left or dropped for good | The relay migrates the room (heir: earliest joined); the heir hosts the match as it runs, its old host's teams kept as a left player's; the others come back to it (below). |
 | AI runner away mid-turn | Its last frames are flushed before its news; the next present device takes over from the last frame everyone executed and plans again. |
 | AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
 | AI runner's link drops (silent) | Held up to 30 s like any silent link (its frames may be in flight), then it has left; the next present device takes over. |
@@ -963,8 +961,11 @@ picked; never mid-turn), from the same state:
 
 The history a joiner replays is every peer's replay record, so it records
 only what runs, where it runs: a box drop asked by a player who is not the
-turn master is not recorded (it drops nothing); the turn master's drop is,
-where it drops (`Game::RequestBonusBoxDrop`).
+turn master is not recorded (it drops nothing); the turn master drops it by
+an action of the next frame, run and recorded as any (`Game::RequestBonusBoxDrop`).
+Dropped at once, on a peer's request run mid-frame, it fell a frame earlier
+on the turn master than elsewhere, its turn ended a frame earlier, and each
+side then waited for the other's frames.
 
 **Returning after leaving** (`network/seat.h`). Every page keeps a seat
 token per relay and room (`invite.ts` `seatToken`, the 50 latest rooms) and
@@ -992,16 +993,26 @@ A version mismatch is refused as any join is
 pieces (a data channel's message, the relay's frame and an engine packet
 all have size limits).
 
-**Host continuation (planned).** Every peer runs the same frames, so the heir
-already holds the match: it hosts the room again (relay migration) and stays
-in the game instead of ending it; the others rejoin and say how many frames
-they executed; whoever is ahead (only the turn master can be, with frames it
-sent that the old host never forwarded) sends the tail, from its replay
-buffer, to everyone, and play goes on. If every device is offline, the pages
-keep the match's replay (saved at each turn's end), the room stays listed
-on the Durable Object as paused (`players` online of `seats`, a few storage
-writes per change, no duration while hibernating: within the free-plan
-budget above), and the first one back hosts it again from its replay.
+**Host continuation.** Every peer runs the same frames, so the heir
+already holds the match: its `Game::Run`, its link to the host lost, hosts
+the room again (`web::HostAgain`, `Network::ServerTakeOver`: a server with
+the same player, id and teams, the lobby kept) and plays on. Losing its host
+link, a client keeps everyone it heard of as left players (`Away::HostLost`:
+their teams kept, played by the AI or sitting out per the table, the host's
+included), so the others come back as returning players: they leave the
+match (no results), rejoin the heir, and are sent the game and its history
+by it (`Seat::Welcome`), its replay being the match from then on (frames the
+old host forwarded to some only are forgotten: everyone starts again from the
+heir's). The old host comes back the same way, by its seat. The heir knows
+the seats it must take back from digests: each page tells its host
+base64url(SHA-256(token)) (`Seat::Digest`, `invite.ts` `seatDigest`), never
+the token, and the host passes every player's on to all
+(`ACTION_SEAT_DIGEST`). The page shows "Alice left; you are now the host"
+over the match for a few seconds (`hostNews`, GameView.vue); the others see
+it while they rejoin.
+
+Planned: if every device is offline, the room's replay is kept on the relay
+(below) and the first one back hosts it again from there.
 
 **Room list.** The host tells the relay its match's state, the only text
 message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`
@@ -1026,8 +1037,12 @@ on; a guest closing its tab and coming back by its invite link to the same
 game, caught up, its teams its own again and played in sync; a newcomer
 opening the invite link of a running match, caught up, joining it with two
 teams that share one averaged share (the same on every page), and playing
-its turn in sync. Planned (design above, not built yet): host continuation
-and durable paused rooms.
+its turn in sync. Host continuation: the smoke's host closes its tab
+mid-game, its heir plays on to the results (the AI playing the host's
+teams); by hand (a scratch script), three players, the host closes its tab:
+the heir plays on, the other guest rejoins it within seconds, caught up and
+in sync, and the old host comes back by its seat to its teams. Planned:
+durable paused rooms.
 
 ## Computer opponent (`engine/src/ai/`)
 

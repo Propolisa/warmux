@@ -10,6 +10,7 @@ import { AUTO, LEVELS, quality, refreshRate, type Level, type Quality } from '..
 import type { Jump, JumpAction } from '../touch/jumps'
 import { capsOf, NO_CAPS, type RendererCaps } from '../render/layer3d/caps'
 import { onLifecycle, page } from '../lifecycle'
+import { seatDigest } from '../invite'
 
 export interface Team { id: string; name: string; characters: string[]; flag: string | null }
 export interface MapInfo {
@@ -329,6 +330,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     // The page draws what moves over the world from these (hud/frame.ts).
     onFrame: (d: Float32Array) => { tick(d); sink.frame(d) },
     onMinimap: sink.minimap,
+    seatDigest,
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
       if (type === 'need-music') return fetchTrack(JSON.parse(json!).file)

@@ -541,6 +541,37 @@ connection_state_t Network::ServerStart(const std::string& port, const std::stri
   return error;
 }
 
+// The game goes on (web: Game::Run), hosted by us: the same player and
+// lobby; the players of the old link left, their teams kept (Away::HostLost)
+// until they come back by their seat (network/seat.h).
+connection_state_t Network::ServerTakeOver(const std::string& port, const std::string& game_name, const std::string& password)
+{
+  Network* prev = singleton;
+  NetworkServer* net = new NetworkServer(game_name, password);
+  Player& me = net->GetPlayer();
+  me.SetId(prev->player.GetId());
+  me.SetNickname(prev->player.GetNickname());
+  for (const ConfigTeam& team : prev->player.GetTeams())
+    me.AddTeam(team);
+  singleton = net;
+  const connection_state_t error = net->StartServer(port, GameMode::GetInstance()->max_teams);
+  // Whichever player goes keeps our teams in the game (~Player would abandon them)
+  Player& gone = error == CONNECTED ? prev->player : me;
+  while (gone.GetNbTeams())
+    gone.RemoveTeam(gone.GetTeams().front().id);
+  if (error != CONNECTED) {
+    singleton = prev;
+    delete net;
+    return error;
+  }
+  net->network_menu = prev->network_menu;
+  net->SetState(WNet::NETWORK_PLAYING);
+  delete prev->socket_set;
+  prev->socket_set = NULL;
+  delete prev;
+  return CONNECTED;
+}
+
 //-----------------------------------------------------------------------------
 
 void Network::SetState(WNet::net_game_state_t _state)

@@ -102,6 +102,9 @@ void Vote(int voter, const std::string& kind, int target);
 // dropped to come back): 0 no, 1 under its heir, 2 with us as the heir, 3
 // under its host, back.
 int HostMigration();
+// The heir of a client's host that left mid-game hosts the room again, and
+// the game goes on (the others come back by their seat): false if it cannot.
+bool HostAgain();
 
 }
 

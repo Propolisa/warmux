@@ -60,7 +60,6 @@
 #include "network/seat.h"
 #include "network/network.h"
 #include "network/randomsync.h"
-#include "network/network_server.h"
 #include "object/objbox.h"
 #include "object/bonus_box.h"
 #include "object/medkit.h"
@@ -820,10 +819,15 @@ bool Game::Run()
 
 #ifdef __EMSCRIPTEN__
     // A client without its server (it left, or the network failed): nobody
-    // drives the frames any more. The page says so and leaves, or, when the
-    // room goes on under an heir, shows the standings and the heir's lobby.
+    // drives the frames any more. When the room goes on under an heir, the
+    // heir hosts the game as it runs and the others come back to it
+    // (network/seat.h); else the page says so and leaves, or shows the
+    // standings and the lobby of its host, back.
     if (Network::GetInstance()->IsClient() && !Network::IsConnected()) {
-      if (web::HostMigration())
+      int migration = web::HostMigration();
+      if (migration == 2 && web::HostAgain())
+        continue;
+      if (migration == 3)
         web::GameOver();
       break;
     }
@@ -1286,26 +1290,17 @@ bool Game::NewBox()
   return true;
 }
 
+// The turn master drops the box by an action of the next frame, as any
+// other: run in the middle of a frame (a peer's request), a drop of its own
+// would land a frame before the others' (its pack of frames goes first).
 void Game::RequestBonusBoxDrop()
 {
-  ObjBox* current_box = Game::GetInstance()->GetCurrentBox();
-  if (current_box) {
-    Action a(Action::ACTION_DROP_BONUS_BOX);
-    Replay *replay = Replay::GetInstance();
-
-    if (Network::GetInstance()->IsTurnMaster()) {
-      // Recorded where it drops: here, as the others record it as they run it
-      // (a request drops nothing: Replay::StoreAction skips it)
-      if (replay->IsRecording())
-        replay->StoreAction(&a);
-      Network::GetInstance()->SendActionToAll(a);
-
-      current_box->DropBox();
-    } else {
-      Action b(Action::ACTION_REQUEST_BONUS_BOX_DROP);
-      Network::GetInstance()->SendActionToAll(b);
-    }
-  }
+  if (!GetCurrentBox())
+    return;
+  if (Network::GetInstance()->IsTurnMaster())
+    ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_DROP_BONUS_BOX));
+  else
+    Network::GetInstance()->SendActionToAll(Action(Action::ACTION_REQUEST_BONUS_BOX_DROP));
 }
 
 void Game::SetState(game_loop_state_t new_state, bool begin_game)

@@ -54,9 +54,12 @@ void SetStandIn(bool on);
 void Announced(Action* a);   // ACTION_ANNOUNCE_PAUSE {player, away, self, stand-in (-1: not said)}
 void Framed(Action* a);      // ACTION_PLAYER_AWAY {player, SITS_OUT|BACK|STANDS_IN, team ids}
 void Forget(const Player& player); // it left the game: its teams are kept, or abandoned
+// A client lost its host: every player of that link left, their teams kept
+// whatever the room says, for the heir that may go on with the game.
+void HostLost();
 void Kicked(uint player);    // voted out: its teams are never kept
 bool Keeps(const std::string& team); // a left player's team, kept
-// The host: the left player whose seat this is (false: none, or not kept).
+// The host: the left player whose seat (digest) this is (false: none, or not kept).
 bool LeftWith(const std::string& seat, uint& left);
 // The host: a player took the seat of one who left: its teams are its own
 // again, from the frame that says it is back; everyone hears it (ACTION_PLAYER_SEAT {player, left}).

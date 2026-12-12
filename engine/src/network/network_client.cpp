@@ -38,6 +38,7 @@
 #include "include/app.h"
 #include "include/constant.h"
 #include "network/network_client.h"
+#include "network/away.h"
 #include "network/seat.h"
 #include "network/net_error_msg.h"
 #include "tool/string_tools.h"
@@ -61,6 +62,7 @@ void NetworkClient::CloseConnection(std::list<DistantComputer*>::iterator closed
 {
   printf("- client disconnected: %s\n", (*closed)->ToString().c_str());
 
+  Away::HostLost(); // its players' teams stay, for the heir (Game::Run)
   RemoveRemoteHost(closed);
 }
 
