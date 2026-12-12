@@ -971,7 +971,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     Game::GetInstance()->RequestPause(true);
     return Game::GetInstance()->RequestTime(uint(json_num(json, "time", 0)));
   }
-  if (type == "view") { // {x, y, zoom}: the view's centre (world pixels) and zoom; the camera no longer follows this turn
+  if (type == "view") { // {x, y, zoom}: the view's centre (world pixels) and zoom; the camera stops following (until a new object or turn)
     Camera* camera = Camera::GetInstance();
     Point2i frame = GetMainWindow().GetSize();
     camera->SetZoom(json_num(json, "zoom", 1), Point2f(frame.x / 2.0f, frame.y / 2.0f));
