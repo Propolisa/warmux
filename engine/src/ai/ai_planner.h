@@ -95,7 +95,8 @@ struct Nav {
   // Whether a way leads on from `to` (to an enemy) or back to `from`: not a pocket
   // it cannot leave (true when either is on no spot).
   bool Leaves(Vec to, Vec from) const;
-private:
+  // The spots a way leads to from p's (empty when p is on no spot).
+  std::vector<bool> Region(Vec p) const;
   int Near(Vec p, float* d) const; // the spot nearest p (a column either side, 30 px up or down), -1: none
 };
 
@@ -244,6 +245,10 @@ bool TeleportSpot(const World& world, const Fighter& f, Vec* spot);
 // Can `f` walk from its place to x? Gives the place reached (as far as it got,
 // when it cannot) and the largest drop on the way: any, under a parachute.
 bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* drop, bool parachute = false);
+// A splitting projectile's fragments set off at `at`: the damage each fighter may
+// expect from them; `worst`: the most one may do to fighter `who`.
+std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, Vec corner, float fuse,
+                             Work& work, int who, int* worst);
 
 // What ending up at `at` may cost `me`, in expected damage: barrels and mines
 // that may go off by it, an edge over the water or the void a blast would put

@@ -818,8 +818,8 @@ static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int
 // from a few of the first, flown from `at` across the angles and speeds the
 // engine draws from. `worst`: the most one of them may do to fighter `who`
 // (a later generation's taken where the first's would send it on).
-static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, Vec corner, float fuse,
-                                    Work& work, int who, int* worst)
+std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, Vec corner, float fuse,
+                             Work& work, int who, int* worst)
 {
   const ToolSpec::Split& sp = spec.split;
   struct Sample { float angle, speed; }; // rad off straight up; fraction of the speed range

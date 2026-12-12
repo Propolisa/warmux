@@ -171,7 +171,7 @@ static bool Bridge(const World& world, const Fighter& me, Vec stop, float dir, V
 
 // The tasks: the way to the enemies, walks, jumps, a jetpack flight, a rope swing, then teleports strip by strip.
 static const int kNavLinkSlices = 8;
-enum { NAV, WALKS = NAV + kNavLinkSlices + 2, JUMPS, JETPACK_FLIGHT, ROPE_SWING, TELEPORTS };
+enum { NAV, WALKS = NAV + kNavLinkSlices + 2, JUMPS, JETPACK_FLIGHT, ROPE_SWING, BLAST_OUT, TELEPORTS };
 int ReachParts(const World& world) { return TELEPORTS + world.width / kTeleportStrip + 1; }
 
 void Planner::Reach(int who, int part)
@@ -388,6 +388,147 @@ void Planner::Reach(int who, int part)
     return;
   }
 
+  // Cut off in a pit: a crater that opens a walk or a jump out of it. The bazooka
+  // fired at the wall where the walk stops, a grenade or a footbomb lobbed at it,
+  // dynamite dropped there and fled from; judged by the walks and jumps from where
+  // the blast leaves us, over the crater, to a spot beyond the pit nearer the enemy.
+  if (part == BLAST_OUT && nav.MsFrom(me.pos, world.walk_speed) < 0 && nav.GapFrom(me.pos) >= 0) {
+    const std::vector<bool> pit = nav.Region(me.pos);
+    const float gap = nav.GapFrom(me.pos), walk = world.WalkReach(world.MoveMs());
+    auto beyond = [&](Vec at) {
+      float d;
+      int k = nav.Near(at, &d);
+      return k >= 0 && (pit.empty() || !pit[k]) && dry(at) &&
+             (nav.MsFrom(at, world.walk_speed) >= 0 || nav.GapFrom(at) < gap);
+    };
+    // The best place beyond the pit `from` is, or the walks and jumps from where a
+    // walk stops reach, twice over (down into a crater, then up and out of it).
+    auto out = [&](Vec from, Vec* best) {
+      float top = -1e9f;
+      std::vector<Vec> at(1, from), next;
+      for (int round = 0; round <= 2; round++) {
+        for (Vec a : at) {
+          if (beyond(a)) {
+            float w = worth(a, Peril(world, me, a));
+            if (w > top) {
+              top = w;
+              *best = a;
+            }
+          }
+          if (round == 2)
+            continue;
+          Fighter there = me;
+          there.pos = a;
+          for (float dir : { -1.f, 1.f }) {
+            Vec end;
+            float drop;
+            Walkable(world, there, a.x + dir * walk, &end, &drop);
+            if (end.Dist(a) > Nav::kCol)
+              next.push_back(end);
+            for (int j = 0; j < 3; j++) {
+              const World::JumpSpec& js = world.jumps[j];
+              Flight f = Knock(world, who, end, LaunchSpeed(dir > 0 ? js.angle : kPi - js.angle, js.strength), work);
+              if (f.end == Flight::GROUND && FallDamage(world, f) == 0 && f.pos.Dist(end) > Nav::kCol)
+                next.push_back(f.pos);
+            }
+          }
+        }
+        at.swap(next);
+        next.clear();
+      }
+      return top;
+    };
+    // `at`: where it goes off; `stand`: where we are then.
+    auto judge = [&](Tool t, Plan p, Vec at, Vec stand, Vec corner) {
+      const ToolSpec& spec = world.tools[t];
+      World then = world;
+      then.fighters[who].pos = stand;
+      Outcome o = Explode(then, at, spec.blast, work);
+      int hurt = o.harm[who].damage, worst = 0;
+      if (spec.split.count > 0 && spec.split.depth > 0) {
+        std::vector<float> frags = Fragments(then, spec, at, corner, spec.timeout, work, who, &worst);
+        for (size_t k = 0; k < frags.size(); k++)
+          if (world.fighters[k].alive)
+            o.Add(world, int(k), int(frags[k] + 0.5f), false);
+        hurt = std::max(o.harm[who].damage, worst);
+      }
+      for (size_t k = 0; k < o.harm.size(); k++)
+        if (int(k) != who && o.harm[k].damage > 0 && !world.Enemies(me, world.fighters[k]))
+          return; // not through one of ours
+      // As the shots judge our life: as if a little nearer (the model is not the engine there).
+      float price = HurtPrice(world, me, std::max(hurt, int(spec.blast.DamageAt(std::max(0.f, at.Dist(stand) - 20)))));
+      if (price < 0 || 3 * hurt > me.energy || o.harm[who].killed || o.harm[who].drowned)
+        return; // at most a third of our life, as a blow that kills no one
+      Vec after = o.rest.empty() ? stand : o.rest[who], best;
+      Dug crater(world, at, spec.blast.range);
+      float top = out(after, &best);
+      if (top <= -1e9f)
+        return;
+      p.tool = t;
+      p.tactic = "blast-out";
+      p.self_harm = hurt;
+      offer(p, at, top - here + kShotWorth - price - AmmoCost(t), me.pos); // out: a turn not sat out
+    };
+    for (float dir : { -1.f, 1.f }) {
+      Vec wall;
+      float drop;
+      Walkable(world, me, me.pos.x + dir * walk, &wall, &drop);
+      bool right = dir > 0;
+      // Fired from here, or from as far back from the wall as a walk gets.
+      Vec back;
+      Walkable(world, me, me.pos.x - dir * walk, &back, &drop);
+      std::vector<Vec> stands(1, me.pos);
+      if (back.Dist(me.pos) > 6)
+        stands.push_back(back);
+      for (Vec stand : stands) {
+        World there = world;
+        there.fighters[who].pos = stand;
+        for (Tool t : { BAZOOKA, GRENADE, FOOTBOMB }) {
+          if (!Usable(t))
+            continue;
+          const ToolSpec& spec = world.tools[t];
+          // The bazooka at the wall, at the feet, chest and head high; the lobs gently up at it.
+          std::vector<std::pair<float, float>> shots;
+          if (t == BAZOOKA)
+            for (float up : { 0.f, 0.5f, 1.f }) {
+              Vec hand = me.Hand(stand, right), aim = wall + Vec(dir * me.w, -up * me.h);
+              float wa = std::atan2(aim.y - hand.y, aim.x - hand.x);
+              shots.push_back({ right ? wa : kPi - wa, spec.max_strength });
+            }
+          else
+            for (float a : { -0.3f, -0.7f, -1.1f })
+              for (float k : { 0.2f, 0.4f })
+                shots.push_back({ a, spec.max_strength * k });
+          for (const auto& s : shots) {
+            float angle = s.first > kPi ? s.first - 2 * kPi : s.first;
+            if (-angle < spec.min_angle || -angle > spec.max_angle)
+              continue;
+            Flight f = Shot(there, spec, who, right, angle, s.second, spec.timeout, work);
+            if (f.end == Flight::WATER || f.end == Flight::OUTSIDE || (spec.timeout <= 0 && f.end == Flight::TIMEOUT))
+              continue;
+            Plan p;
+            if (stand.Dist(me.pos) > 6)
+              p.Walk(stand.x);
+            p.Shoot(t, right, angle, s.second);
+            judge(t, p, f.pos, stand, f.corner.x >= 0 ? f.corner : f.pos);
+          }
+        }
+      }
+      if (Usable(DYNAMITE)) { // dropped at the wall, then away from it as far as the time after allows
+        Fighter there = me;
+        there.pos = wall;
+        Vec fled;
+        Walkable(world, there, wall.x - dir * world.WalkReach(world.after_fire_ms), &fled, &drop);
+        Plan p;
+        if (wall.Dist(me.pos) > 6)
+          p.Walk(wall.x);
+        p.Select(DYNAMITE).Face(right).Fire(0).Walk(fled.x);
+        judge(DYNAMITE, p, wall, fled, wall);
+      }
+    }
+    return;
+  }
+
   // Teleporting anywhere on the map.
   if (part >= TELEPORTS && Usable(TELEPORTATION))
     for (float x = 20 + (part - TELEPORTS) * kTeleportStrip; x < std::min(world.width - 20, (part - TELEPORTS + 1) * kTeleportStrip); x += 60) {
@@ -462,26 +603,37 @@ float Nav::GapFrom(Vec p) const
   return g;
 }
 
-bool Nav::Leaves(Vec to, Vec from) const
+std::vector<bool> Nav::Region(Vec p) const
 {
   float d;
-  int a = Near(to, &d), b = Near(from, &d);
-  if (a < 0 || b < 0 || out.empty())
-    return true;
+  int a = Near(p, &d);
+  if (a < 0 || out.empty())
+    return std::vector<bool>();
   std::vector<bool> seen(out.size());
   std::vector<int> open(1, a);
   seen[a] = true;
   while (!open.empty()) {
     int i = open.back();
     open.pop_back();
-    if (i == b || (i < (int)ms.size() && ms[i] < 1e8f))
-      return true;
     for (int j : out[i])
       if (!seen[j]) {
         seen[j] = true;
         open.push_back(j);
       }
   }
+  return seen;
+}
+
+bool Nav::Leaves(Vec to, Vec from) const
+{
+  float d;
+  int b = Near(from, &d);
+  std::vector<bool> region = Region(to);
+  if (region.empty() || b < 0 || region[b])
+    return true;
+  for (int m : linked)
+    if (region[m])
+      return true;
   return false;
 }
 
