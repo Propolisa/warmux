@@ -48,9 +48,9 @@ export const game = reactive({
   joinMax: 0,
   /** What ended the network game, shown wherever the player is (App.vue). */
   netMessage: '',
-  /** The host left the network game (`from`, its name) and the room went
-   *  on, hosted by us (`heir`) or another player, until the next game. */
-  migration: null as { from: string; heir: boolean } | null,
+  /** The host left the network game (`from`, its name; `at`: when, ms) and
+   *  the room went on, hosted by us (`heir`) or another player, until the next game. */
+  migration: null as { from: string; heir: boolean; at: number } | null,
   /** The host's name while its link is silent (it dropped: it may come back), else ''. */
   hostAway: '',
   /** Who is away from the match (`at`: when we heard, ms), null when nobody. */
@@ -194,7 +194,10 @@ function onNet({ state, message }: EngineEvents['net']) {
   if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
     const from = name ?? game.migration?.from ?? t('The host')
-    Object.assign(game, { migration: { from, heir: message === 'host' }, net: 'connecting', lobby: null })
+    const heir = message === 'host', playing = game.phase === 'playing' || game.phase === 'paused'
+    Object.assign(game, { migration: { from, heir, at: Date.now() }, net: 'connecting' })
+    // The heir hosts the match as it runs; the others come back to it, caught up
+    if (!heir || !playing) Object.assign(game, { lobby: null, phase: playing ? 'lobby' : game.phase })
     return
   }
   const wasMaster = game.lobby?.master

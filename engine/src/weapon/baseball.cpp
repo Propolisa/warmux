@@ -21,6 +21,7 @@
 
 #include "weapon/baseball.h"
 #include "weapon/weapon_cfg.h"
+#include "ai/ai_brain.h"
 #include "character/character.h"
 #include "game/game_time.h"
 #include "graphic/sprite.h"
@@ -65,6 +66,9 @@ bool Baseball::p_Shoot()
   JukeBox::GetInstance()->Play ("default","weapon/baseball");
 
   Double limit = cfg().range;
+  Point2i hand;
+  ActiveCharacter().GetHandPosition(hand);
+  AIMind::Get().Fired(ActiveCharacter(), int(GetType()), hand.x, hand.y); // where the swing starts, for the AI
   do {
     // Did we have finished the computation
     rayon += ONE;

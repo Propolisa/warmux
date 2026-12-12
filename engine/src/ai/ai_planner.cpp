@@ -707,7 +707,7 @@ float Exposure(const World& world, const Fighter& me, Vec at)
   return e;
 }
 
-float MeleeReach(const World& world, Tool t) { return std::max(20.f, world.tools[t].range); }
+float MeleeReach(const ToolSpec& spec) { return std::max(20.f, spec.range); }
 
 float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec& spec)
 {
@@ -718,10 +718,11 @@ float AimAt(const Fighter& me, Vec stand, bool right, Vec target, const ToolSpec
   return std::min(-spec.min_angle, std::max(-spec.max_angle, angle));
 }
 
-bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, float reach, const Fighter& e)
+bool SwingHits(const Fighter& me, Vec stand, bool right, float angle, const ToolSpec& spec, const Fighter& e)
 {
-  // The weapon checks points along its range, from the hand.
-  Vec hand = me.Hand(stand, right);
+  // The weapon checks points along its range, from the hand (where it swings from).
+  float reach = MeleeReach(spec);
+  Vec hand = me.Hand(stand, right, spec.shape, angle);
   float wa = WorldAngle(right, angle);
   // The engine's test: a point of the swing inside the victim's test rectangle.
   // A grazing swing counts as a miss: the hand moves with the body's animation.
@@ -1005,7 +1006,7 @@ void Planner::Melee(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
   const Fighter& me = world.fighters[who];
-  float reach = MeleeReach(world, t);
+  float reach = MeleeReach(spec);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e) || std::fabs(e.pos.y - me.pos.y) > 400)
@@ -1018,24 +1019,31 @@ void Planner::Melee(int who, Tool t)
     float x = e.pos.x + (right ? -1 : 1) * ((me.w + e.w) / 2 + 2);
     Vec stand = me.pos;
     float drop = 0;
-    if (std::fabs(x - me.pos.x) > world.WalkReach(world.MoveMs()) + 6 ||
-        (std::fabs(x - me.pos.x) > 6 && !Walkable(world, me, x, &stand, &drop)))
-      continue; // too far to walk before the swing, in the time left
-    if (drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) { // level with it, after the walk
-      if (me.pos.Dist(e.pos) > reach + me.w) // else from here, up or down a pit's side (the swing's reach checks it)
+    bool walks = std::fabs(x - me.pos.x) <= 6 ||
+                 (std::fabs(x - me.pos.x) <= world.WalkReach(world.MoveMs()) + 6 && // in the time left
+                  Walkable(world, me, x, &stand, &drop));
+    if (!walks || drop > 60 || std::fabs(stand.x - x) > 8 || std::fabs(e.pos.y - stand.y) > 40) { // level with it, after the walk
+      // Else from here: no room to step back, or up or down a pit's side (the swing's reach checks it).
+      if (me.pos.Dist(e.pos) > reach + me.w)
         continue;
       stand = me.pos;
       drop = 0;
     }
     work.Spend(20);
-    Fighter moved = me;
-    moved.pos = stand;
-    int angles = t == SYRINGE ? 1 : 6;
-    for (int k = 0; k < angles; k++) {
-      float angle = angles == 1 ? AimAt(me, stand, right, e.pos, spec)
-                                : -spec.max_angle + (spec.max_angle - spec.min_angle) * k / (angles - 1);
+    // A walk stops within a few pixels of its mark: the swing must land from either side of it.
+    float slack = stand.Dist(me.pos) > 1 ? 3 : 0;
+    auto lands = [&](float angle) {
+      for (float dx : { -slack, 0.f, slack })
+        if (!SwingHits(me, stand + Vec(dx, 0), right, angle, spec, e))
+          return false;
+      return true;
+    };
+    std::vector<float> angles(1, AimAt(me, stand, right, e.pos, spec)); // through its middle
+    for (int k = 0; t != SYRINGE && k < 6; k++)
+      angles.push_back(-spec.max_angle + (spec.max_angle - spec.min_angle) * k / 5);
+    for (float angle : angles) {
       float wa = WorldAngle(right, angle);
-      if (!SwingHits(me, stand, right, angle, reach, e))
+      if (!lands(angle))
         continue;
       World moved_world; // the outcome is judged from where we will stand
       const World* w = &world;
@@ -1099,14 +1107,14 @@ void Planner::Flamer(int who)
       o.Resize(world.fighters.size());
       for (size_t k = 0; k < met.size(); k++)
         if (met[k])
-          o.Add(world, int(k), int(std::lround(spec.damage * spec.units * met[k] / float(kRays))), false);
+          o.Add(world, int(k), int(std::lround(spec.damage * spec.left * met[k] / float(kRays))), false);
       Plan plan;
       plan.actor = who;
       plan.tool = FLAMETHROWER;
       plan.utility = Utility(o, who, FLAMETHROWER);
       Tally(world, me, o, plan);
       plan.tactic = "flame";
-      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.units * kEveryMs + 300);
+      plan.Select(FLAMETHROWER).Face(right).Aim(angle).Hold(spec.left * kEveryMs + 300);
       Consider(plan);
     }
   }
@@ -1417,20 +1425,38 @@ void Planner::Penguin(int who, int target)
 void Planner::Kamikaze(int who)
 {
   const Fighter& me = world.fighters[who];
-  Outcome o = Explode(world, me.pos, world.tools[SUICIDE].blast, work);
-  Outcome others = o;
-  o.Add(world, who, me.energy, false);
-  others.harm[who] = Harm();
-  Plan plan;
-  plan.actor = who;
-  plan.tool = SUICIDE;
-  // A last stand: the doomed (and the dramatic, the reckless) count their own life as spent.
-  float doom = me.energy < 30 ? std::min(1.f, 0.4f + me.traits[DRAMA] + 0.5f * me.traits[RECKLESSNESS]) : 0.f;
-  plan.utility = doom * 0.8f * Utility(others, who, SUICIDE) + (1 - doom) * Utility(o, who, SUICIDE);
-  Tally(world, me, o, plan);
-  plan.tactic = "kamikaze";
-  plan.Select(SUICIDE).Fire(0).Wait(FuseWait(world, SUICIDE));
-  Consider(plan);
+  // Where it stands, or walked up against an enemy first, in the time left.
+  std::vector<Vec> stands(1, me.pos);
+  for (const Fighter& e : world.fighters) {
+    if (!e.alive || !world.Enemies(me, e))
+      continue;
+    float x = e.pos.x + (e.pos.x >= me.pos.x ? -1 : 1) * ((me.w + e.w) / 2 + 2);
+    Vec stand;
+    float drop = 0;
+    if (std::fabs(x - me.pos.x) > 6 && std::fabs(x - me.pos.x) <= world.WalkReach(world.MoveMs()) &&
+        Walkable(world, me, x, &stand, &drop))
+      stands.push_back(stand);
+  }
+  for (Vec stand : stands) {
+    work.Spend(20);
+    Outcome o = Explode(world, stand, world.tools[SUICIDE].blast, work);
+    Outcome others = o;
+    o.Add(world, who, me.energy, false);
+    others.harm[who] = Harm();
+    Plan plan;
+    plan.actor = who;
+    plan.tool = SUICIDE;
+    // A last stand: the doomed (and the dramatic, the reckless) count their own life as spent.
+    float doom = me.energy < 30 ? std::min(1.f, 0.4f + me.traits[DRAMA] + 0.5f * me.traits[RECKLESSNESS]) : 0.f;
+    plan.utility = doom * 0.8f * Utility(others, who, SUICIDE) + (1 - doom) * Utility(o, who, SUICIDE) -
+                   0.02f * std::fabs(stand.x - me.pos.x);
+    Tally(world, me, o, plan);
+    plan.tactic = "kamikaze";
+    if (stand.Dist(me.pos) > 1)
+      plan.Walk(stand.x);
+    plan.Select(SUICIDE).Fire(0).Wait(FuseWait(world, SUICIDE));
+    Consider(plan);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -2130,13 +2156,30 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
+  // A pit as deep as we are tall, jolt by jolt (one each 100 ms digs some 9 px:
+  // AIR_HAMMER's held 20 went 180 px down), in rock all the way and a floor under
+  // it, above the water, and out of the sights we are in: not a shaft deeper each
+  // turn, down into a cave or the sea.
   if (exposed && me.energy < 50 && Usable(AIR_HAMMER)) {
-    Plan p;
-    p.actor = who; p.tool = AIR_HAMMER;
-    p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
-    p.tactic = "dig-in";
-    p.Select(AIR_HAMMER).Hold(2500);
-    Consider(p);
+    const float kPxPerJolt = 9, kJoltMs = 100;
+    float feet = me.pos.y + me.h / 2, depth = me.h;
+    bool rock = feet + depth + 30 < world.water_y - 40;
+    for (float y = feet; rock && y < feet + depth + 30; y += 2)
+      for (float dx : { -me.w / 4, 0.f, me.w / 4 })
+        rock = rock && world.Solid(int(me.pos.x + dx), int(y));
+    Vec head = me.pos + Vec(0, depth - me.h / 2);
+    bool hidden = rock;
+    for (const Fighter& o : world.fighters)
+      if (hidden && o.alive && world.Enemies(me, o) && world.ClearLine(o.pos, head))
+        hidden = false;
+    if (hidden) {
+      Plan p;
+      p.actor = who; p.tool = AIR_HAMMER;
+      p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
+      p.tactic = "dig-in";
+      p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
+      Consider(p);
+    }
   }
   // A thin wall between us: torch through it, shoot through the hole next time.
   if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 40 && std::fabs(e.pos.x - me.pos.x) < 300) {
@@ -2197,6 +2240,8 @@ Plan Planner::Choose()
                             : "best " + best.front().tactic + " at " + std::to_string(int(best.front().utility));
     if (!pressure.Empty())
       skip_why += ", pressure " + std::to_string(int(pressure_distance)) + " px off";
+    if (!reach_note.empty())
+      skip_why += ", " + reach_note;
     return Usable(SKIP_TURN) ? skip : Plan();
   }
   // A blunder: one of the next best (still a sensible plan).

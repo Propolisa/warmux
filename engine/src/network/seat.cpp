@@ -11,6 +11,9 @@
 
 #include <map>
 #include <set>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <WARMUX_action.h>
 #include <WARMUX_distant_cpu.h>
 #include <WARMUX_player.h>
@@ -33,8 +36,8 @@ enum { SETUP, HISTORY, END }; // ACTION_GAME_JOIN_RUNNING
 const uint CHUNK = 60000;     // history bytes per action (a string holds 64 KiB)
 
 std::string mine;                    // this player's token
-std::map<uint, std::string> tokens;  // the host: every connected player's
-std::set<std::string> kicked;        // the host: those voted out
+std::map<uint, std::string> digests; // every player's seat, by player id
+std::set<std::string> kicked;        // the seats of those voted out
 std::string history;                 // a joiner: received so far
 bool joining = false;
 bool catching_up = false;
@@ -107,6 +110,18 @@ void RunHistory(DistantComputer* host)
   Network::GetInstance()->SetState(WNet::NETWORK_PLAYING);
 }
 
+void PushDigest(Action& a, uint player)
+{
+  a.Push(int(player));
+  a.Push(digests[player]);
+}
+
+#ifdef __EMSCRIPTEN__
+EM_JS(char*, seat_digest, (const char* token), {
+  return stringToNewUTF8(Module.seatDigest?.(UTF8ToString(token)) ?? '');
+});
+#endif
+
 } // namespace
 
 void Seat::SetMine(const std::string& token)
@@ -114,34 +129,75 @@ void Seat::SetMine(const std::string& token)
   mine = token;
   joining = false;
   history.clear();
+  digests.clear(); // another room's
+  kicked.clear();
 }
 
 const std::string& Seat::Mine() { return mine; }
 
-void Seat::Connected(uint player, const std::string& token) { tokens[player] = token; }
+std::string Seat::Digest(const std::string& token)
+{
+#ifdef __EMSCRIPTEN__
+  if (token.empty())
+    return "";
+  char* digest = seat_digest(token.c_str());
+  std::string d = digest;
+  free(digest);
+  return d;
+#else
+  return token;
+#endif
+}
+
+void Seat::Connected(DistantComputer* client, uint player, const std::string& digest)
+{
+  digests[player] = digest;
+  if (!client)
+    return;
+  Network* net = Network::GetInstance();
+  Action theirs(Action::ACTION_SEAT_DIGEST);
+  theirs.Push(1);
+  PushDigest(theirs, player);
+  net->SendActionToAllExceptOne(theirs, client);
+  Action all(Action::ACTION_SEAT_DIGEST);
+  all.Push(int(digests.size()));
+  for (const std::pair<const uint, std::string>& d : digests)
+    PushDigest(all, d.first);
+  net->SendActionToOne(all, client);
+}
+
+void Seat::Digests(Action* a)
+{
+  if (Network::GetInstance()->IsServer())
+    return;
+  for (int n = a->PopInt(); n > 0; n--) {
+    uint player = a->PopInt();
+    digests[player] = a->PopString();
+  }
+}
 
 std::string Seat::Of(uint player)
 {
-  std::map<uint, std::string>::const_iterator it = tokens.find(player);
-  return it == tokens.end() ? "" : it->second;
+  std::map<uint, std::string>::const_iterator it = digests.find(player);
+  return it == digests.end() ? "" : it->second;
 }
 
-bool Seat::Taken(uint player) { return tokens.count(player); }
+bool Seat::Taken(uint player) { return digests.count(player); }
 
-bool Seat::Admits(const std::string& token, uint& left)
+bool Seat::Admits(const std::string& digest, uint& left)
 {
-  if (!GameIsRunning() || kicked.count(token))
+  if (!GameIsRunning() || kicked.count(digest))
     return false;
-  if (!Away::LeftWith(token, left))
+  if (!Away::LeftWith(digest, left))
     left = NEWCOMER;
   return true;
 }
 
 void Seat::Kicked(uint player)
 {
-  std::string token = Of(player);
-  if (!token.empty())
-    kicked.insert(token);
+  std::string digest = Of(player);
+  if (!digest.empty())
+    kicked.insert(digest);
 }
 
 void Seat::Welcome(DistantComputer* client, uint player, uint left)

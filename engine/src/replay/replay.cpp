@@ -225,7 +225,7 @@ void Replay::StoreAction(const Action* a)
       type == Action::ACTION_NETWORK_VERIFY_RANDOM_SYNC ||
       type == Action::ACTION_TIME_VERIFY_SYNC ||
       type == Action::ACTION_RULES_SET_GAME_MODE ||
-      type == Action::ACTION_REQUEST_BONUS_BOX_DROP || // the box drops by ACTION_DROP_BONUS_BOX (Game::RequestBonusBoxDrop)
+      type == Action::ACTION_REQUEST_BONUS_BOX_DROP || // the turn master's ACTION_DROP_BONUS_BOX drops it
       type == Action::ACTION_GAME_JOINED)
     return;
 

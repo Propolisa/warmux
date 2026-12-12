@@ -216,6 +216,17 @@ int web::HostMigration()
 // the others retry joining it meanwhile.
 static const double MIGRATE_MS = 20000;
 
+bool web::HostAgain()
+{
+  set_net_host(net.address.c_str(), !net.password.empty());
+  if (Network::ServerTakeOver(WARMUX_NETWORK_PORT, net.room, net.password) != CONNECTED)
+    return false;
+  net.role = "host";
+  NetEvent("migrating", "host");
+  NetEvent("connected");
+  return true;
+}
+
 static connection_state_t Connect(bool host, bool rejoin)
 {
   if (host) {
@@ -269,6 +280,7 @@ static void RunNetworkGame()
       }
       Network::GetInstance()->network_menu = NULL;
     }
+    host = net.role == "host"; // (the heir of a host that left mid-game hosts it now)
     migration = host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
     if (!migration) {

@@ -573,7 +573,7 @@ static void TestFlamer() {
   TestGame g;
   Only(g, { FLAMETHROWER });
   ToolSpec& s = g.world.tools[FLAMETHROWER];
-  s.min_angle = -1.571f; s.max_angle = 1.571f; s.damage = 3; s.units = 25;
+  s.min_angle = -1.571f; s.max_angle = 1.571f; s.damage = 3; s.units = s.left = 25;
   s.body.mass = 5; s.body.wind_factor = 0.8f; s.body.gravity_factor = 0.2f;
   s.shape.known = true; s.shape.w = s.shape.h = 6; s.shape.on_ground = s.shape.on_object = true;
   g.world.fighters[1].alive = false;

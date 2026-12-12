@@ -26,7 +26,6 @@ export function readInvite(hash: string, defaultRelay: string): Invite | undefin
   return { room, key: params.get('key') || undefined, password: params.get('password') || undefined, relay: params.get('relay') || defaultRelay }
 }
 
-/** The key of `room` locked by `password`: base64url(SHA-256("warmux:<room>:<password>")), 22 characters (132 bits). */
 /** This player's seat token in a room of a relay, kept by the page: one who
  *  left a running game comes back to its teams with it (engine network/seat.h). */
 export function seatToken(relay: string, room: string, storage: Storage = localStorage): string {
@@ -41,12 +40,18 @@ export function seatToken(relay: string, room: string, storage: Storage = localS
   return seat
 }
 
+/** What the others know a seat by, never its token (engine network/seat.h): base64url(SHA-256(token)). */
+export const seatDigest = (token: string) => base64url(sha256(new TextEncoder().encode(token)))
+
+/** The key of `room` locked by `password`: base64url(SHA-256("warmux:<room>:<password>")), 22 characters (132 bits). */
 export async function roomKey(room: string, password: string): Promise<string> {
   const text = new TextEncoder().encode(`warmux:${room}:${password}`)
   // crypto.subtle only exists in secure contexts: a LAN page over http hashes by itself.
-  const hash = new Uint8Array(crypto.subtle ? await crypto.subtle.digest('SHA-256', text) : sha256(text))
-  return btoa(String.fromCharCode(...hash)).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22)
+  return base64url(crypto.subtle ? await crypto.subtle.digest('SHA-256', text) : sha256(text))
 }
+
+// A digest's first 132 bits, as 22 base64url characters.
+const base64url = (hash: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22)
 
 // SHA-256 (FIPS 180-4), for pages without crypto.subtle. Its constants: the
 // fractional parts of the first primes' cube and square roots.

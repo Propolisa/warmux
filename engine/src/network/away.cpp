@@ -73,6 +73,7 @@ int told = -1;              // what we last told of it (-1: nothing yet this gam
 Team* driven = NULL;        // the away player's team whose turn the runner plays
 bool changed = false;       // the page has yet to hear of a player who left
 bool playing = false;       // a game runs (Reset)
+bool host_lost = false;     // a client lost its host: those who leave now are kept
 
 Network* Net() { return Network::GetInstance(); }
 uint Me() { return Net()->GetPlayer().GetId(); }
@@ -340,6 +341,7 @@ void Away::Reset(bool starting)
   announced = false;
   told = -1;
   driven = NULL;
+  host_lost = false;
   Report();
 }
 
@@ -417,7 +419,7 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
   std::list<std::string> teams;
   for (const ConfigTeam& t : player.GetTeams())
     teams.push_back(t.id);
-  if (Online() && !kicked.count(id) && !teams.empty() && (StandsIn(id, teams) || wait)) {
+  if (Online() && !kicked.count(id) && !teams.empty() && (host_lost || StandsIn(id, teams) || wait)) {
     std::map<uint, Entry>::iterator it = away.find(id);
     Entry& e = away[id];
     if (it == away.end())
@@ -434,6 +436,8 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
   }
   changed = true;
 }
+
+void Away::HostLost() { host_lost = true; }
 
 void Away::Kicked(uint player)
 {
