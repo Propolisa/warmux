@@ -52,9 +52,13 @@ can draw the image's vector art instead. Records are in view pixels; the
 id, a z, a transform): the sky's layers (parallax: each its whole image,
 moved and scaled), the wind, the ground, the objects, their labels, the water,
 the interface. The page draws them as a 2.5D scene: each layer's draws at its
-depth under an orthographic camera, opaque ones front to back writing depth,
-the rest back to front testing it, the interface over it all (`layers.ts`,
-free of any GPU API).
+depth, opaque ones front to back writing depth, the rest back to front testing
+it, the interface over it all (`layers.ts`, free of any GPU API). The camera
+is in perspective, its eye over the view's centre (`babylon.ts` EYE), each
+layer scaled about the eye as far as its depth so that its plane looks exactly
+as it would orthographically: parallax, sizes and input are the engine's, and
+only what has depth in it (a map's 3D parts) shows the perspective, its sides
+as the view pans.
 
 **Page** (`web/src/render/`, Babylon.js core, tree-shaken, loaded only when
 used):

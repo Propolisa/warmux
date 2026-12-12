@@ -8,11 +8,12 @@
 //    else the model's own colour and texture;
 //  - the border colour's band, flat as drawn in 2D, inside the border;
 //  - light in three crisp bands from N·L of one fixed light (upper left, in
-//    front, as the 2D art's), and a dark rim where the solid turns away (N·V),
-//    every edge antialiased with fwidth. A generated solid's N is its
-//    profile's, per pixel (how far inside the border and which way,
-//    pillow.ts profileField's; the part's share of the depth), smooth
-//    whatever the mesh, and so the band's edge; a file's model's, its own normals;
+//    front, as the 2D art's), and a dark rim where the solid turns away (N·V,
+//    V toward the eye from each pixel), every edge antialiased with fwidth.
+//    A generated solid's N is its profile's, per pixel (how far inside the
+//    border and which way, pillow.ts profileField's; the part's share of the
+//    depth), smooth whatever the mesh, and so the band's edge; a file's
+//    model's, its own normals;
 //  - the holes dug (a cylinder through z per circle, digs.ts: discarded, no
 //    remeshing) and their rims darkened as in 2D; seen through a hole, the
 //    solid's inside as a wall in the border's colour.
@@ -24,8 +25,6 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
 import type { Material } from '@babylonjs/core/Materials/material.js'
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer.js'
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js'
-import type { Scene } from '@babylonjs/core/scene.js'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { NEAR, SCALE, STEPS } from './digs'
 import SOURCE from './material.glsl?raw'
 import { FIELD } from './pillow'
@@ -76,11 +75,11 @@ export class Layer3dPlugin extends MaterialPluginBase {
   override getSamplers(samplers: string[]) { samplers.push('layer3dDigTexture', 'layer3dField') }
 
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
-    const ubo = ['layer3dBand', 'layer3dDigInfo', 'layer3dBase', 'layer3dDot', 'layer3dDot2', 'layer3dMore', 'layer3dView', 'layer3dFieldInfo', 'layer3dProfile']
+    const ubo = ['layer3dBand', 'layer3dDigInfo', 'layer3dBase', 'layer3dDot', 'layer3dDot2', 'layer3dMore', 'layer3dFieldInfo', 'layer3dProfile']
     return { ubo: ubo.map((name) => ({ name, size: 4, type: 'vec4' })), fragment: code(language).uniforms }
   }
 
-  override bindForSubMesh(ubo: UniformBuffer, scene: Scene) {
+  override bindForSubMesh(ubo: UniformBuffer) {
     const rgb = (c: [number, number, number]) => c.map((v) => v / 255) as [number, number, number]
     ubo.updateFloat4('layer3dBand', ...rgb(this.band.color), this.band.width)
     const d = this.digs
@@ -95,9 +94,6 @@ export class Layer3dPlugin extends MaterialPluginBase {
     ubo.updateFloat4('layer3dFieldInfo', f?.width ?? 1, f?.height ?? 1, SCALE, f ? 1 : 0)
     ubo.updateFloat4('layer3dProfile', f?.profile.halfDepth ?? 0, f?.profile.round ?? 1, 0, 0)
     if (f) ubo.setTexture('layer3dField', f.texture)
-    // Toward the viewer: the camera's backward (an orthographic view's, everywhere).
-    const to = scene.activeCamera?.getDirection(Vector3.Forward()) ?? Vector3.Forward()
-    ubo.updateFloat4('layer3dView', -to.x, -to.y, -to.z, 0)
   }
 
   override getCustomCode(shaderType: string, language: ShaderLanguage = ShaderLanguage.GLSL): Record<string, string> | null {
@@ -130,7 +126,7 @@ function code(language: ShaderLanguage) {
 
 /** The common subset as GLSL. */
 function toGlsl(code: string): string {
-  return code.replace(/U\((\w+)\)/g, '$1').replace(/V\((\w+)\)/g, '$1').replace(/\bmut /g, '')
+  return code.replace(/U\((\w+)\)/g, '$1').replace(/V\((\w+)\)/g, '$1').replace(/\bmut /g, '').replace(/\bEYE\b/g, 'vEyePosition')
     .replace(/fn([123]) (\w+)\(vec3 (\w+)\)/g, (_, n, f, a) => ['float', 'vec2', 'vec3'][n - 1] + ' ' + f + '(vec3 ' + a + ')')
     .replace('for (LOOP)', 'for (int i = 0; i < 8; i++)').replace(/TEX\((\w+), /g, 'texture2D($1, ')
 }
@@ -138,7 +134,7 @@ function toGlsl(code: string): string {
 /** The common subset as WGSL. */
 function toWgsl(code: string): string {
   const T: Record<string, string> = { float: 'f32', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', bool: 'bool' }
-  return code.replace(/U\((\w+)\)/g, 'uniforms.$1').replace(/V\((\w+)\)/g, 'fragmentInputs.$1')
+  return code.replace(/U\((\w+)\)/g, 'uniforms.$1').replace(/\bEYE\b/g, 'scene.vEyePosition').replace(/V\((\w+)\)/g, 'fragmentInputs.$1')
     .replace(/fn([123]) (\w+)\(vec3 (\w+)\)/g, (_, n, f, a) => 'fn ' + f + '(' + a + ': vec3f) -> ' + ['f32', 'vec2f', 'vec3f'][n - 1])
     .replace('for (LOOP)', 'for (var i = 0; i < 8; i++)').replace(/TEX\((\w+), ([^;]*)\);/g, 'textureSampleLevel($1, $1Sampler, $2, 0.);')
     .replace(/\bmut (float|vec2|vec3|vec4|bool) (\w+)/g, (_, t, n) => 'var ' + n + ': ' + T[t])

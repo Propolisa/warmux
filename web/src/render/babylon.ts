@@ -1,6 +1,6 @@
 // The world as a Babylon scene (backend.ts), on WebGPU or WebGL2 alike: what
 // scene.ts draws becomes meshes at their layer's depth (layers.ts) under an
-// orthographic camera, their materials the shaders of shaders.ts, a frame
+// perspective camera, their materials the shaders of shaders.ts, a frame
 // rendered by a frame graph of tasks, where Babylon's own effects can go
 // between them (?debug=glow puts a glow layer there):
 //   shapes  the generated ground's shapes, into the ground's layer (a texture),
@@ -56,6 +56,15 @@ type Slot = { mesh: Mesh; program: ProgramName; data: Float32Array | null; drawn
 
 /** World units (view pixels) from the scene's back (depth 1) to its middle. */
 export const DEPTH = 1024
+/**
+ * The eye's distance from the play plane, in the view's diagonals, over the
+ * view's centre: a modest perspective, the map's 3D parts showing their sides
+ * as the view pans. Each layer is scaled about the eye as far as its depth
+ * (`seenAt`), so that its plane is seen exactly as an orthographic camera saw
+ * it (parallax, sizes and input as they were): only what has depth in it shows
+ * the perspective.
+ */
+const EYE = 0.75
 
 const ATTRIBUTES: Record<ProgramName, string[]> = { image: ['position'], ground: ['position'], paint: ['position', 'paint', 'paintU', 'paintV', 'focal'], flat: ['position', 'color'] }
 const SAMPLERS: Record<ProgramName, string[]> = { image: ['image'], ground: ['image', 'mask', 'layer'], paint: ['ramps', 'picture'], flat: [] }
@@ -80,7 +89,7 @@ export async function createBabylon(canvas: HTMLCanvasElement, { antialias = fal
       // (the frame graph's clear names the canvas's colour buffer as a texture's: WebGL2 wants BACK)
       const bind = gl.bindAttachments.bind(gl), context = gl._gl as WebGL2RenderingContext
       gl.bindAttachments = (a) => bind(gl._currentRenderTarget ? a : a.map((x) => (x === context.COLOR_ATTACHMENT0 ? context.BACK : x)))
-      engine = gl
+      engine = gl; if ((window as any).novao) gl.disableVertexArrayObjects = true
     }
   } catch (err) {
     console.warn('[warmux] no', webgpu ? 'WebGPU' : 'WebGL2', err)
@@ -97,10 +106,18 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   Object.assign(scene, { autoClear: false, autoClearDepthAndStencil: false, skipPointerMovePicking: true, skipFrustumClipping: true, blockMaterialDirtyMechanism: true })
   scene.detachControl?.()
   // View pixels, y down; the layers' depths DEPTH pixels apart from back to
-  // front (room for 3D in a layer), the camera looking at +z from in front.
-  const view = (name: string) => Object.assign(new FreeCamera(name, new Vector3(0, 0, -2 * DEPTH), scene), { mode: Camera.ORTHOGRAPHIC_CAMERA, minZ: DEPTH / 2, maxZ: 3.5 * DEPTH })
-  const camera = view('view'), layerCamera = view('layer') // (the layer's: the view and its margin, as last drawn)
+  // front (room for 3D in a layer), the cameras looking at +z from in front:
+  // the view's in perspective (its eye placed each frame: `begin`), the
+  // layer's orthographic (the view and its margin, as last drawn).
+  const camera = new FreeCamera('view', new Vector3(), scene)
+  const layerCamera = Object.assign(new FreeCamera('layer', new Vector3(0, 0, -2 * DEPTH), scene), { mode: Camera.ORTHOGRAPHIC_CAMERA, minZ: DEPTH / 2, maxZ: 3.5 * DEPTH })
   // (looking along +z unrotated: z alone makes depth, exactly, as the shapes' equal test needs)
+  // A layer's transform at z, so the eye sees its plane where an orthographic camera saw it: scaled about the eye.
+  let eye = 1 // (its distance from the play plane)
+  const seenAt = (m: ArrayLike<number>, z: number) => {
+    const s = 1 + z / eye, [cx, cy] = [seen.view[0] / 2, seen.view[1] / 2]
+    return [s * m[0], s * m[1], s * m[2], s * m[3], cx + s * (m[4] - cx), cy + s * (m[5] - cy)]
+  }
 
   const texture = (pixels: Uint8Array, width: number, height: number, mipmaps = false) => {
     const raw = new RawTexture(pixels, width, height, Constants.TEXTUREFORMAT_RGBA, scene, mipmaps, false,
@@ -174,10 +191,11 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     const m = material(program, p.opaque, p.shapes)
     if (mesh.material !== m) mesh.material = m
     const z = (p.screen ? 0 : 2 * p.depth - 1) * DEPTH // the back at DEPTH, the front at -DEPTH
-    const placed = [...p.m, z]
-    if (!equal(placed, s.placed, 7)) {
+    const placed = [...p.m, z, ...seen.view] // (the eye's place, by the view)
+    if (!equal(placed, s.placed, 9)) {
       s.placed = placed
-      mesh.freezeWorldMatrix(Matrix.FromValues(p.m[0], p.m[1], 0, 0, p.m[2], p.m[3], 0, 0, 0, 0, 1, 0, p.m[4], p.m[5], z, 1))
+      const [a, b, c, d, x, y] = p.shapes ? p.m : seenAt(p.m, z) // (the shapes: by the layer's orthographic camera)
+      mesh.freezeWorldMatrix(Matrix.FromValues(a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, x, y, z, 1))
     }
     mesh.alphaIndex = p.order
     uniform(s, 'tint', p.look.tint)
@@ -307,7 +325,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     },
     draw(m: number[], depth: number) {
       if (!parts?.meshes.plane.length) return false
-      parts.place({ name: 'ground', m }, (2 * depth - 1) * DEPTH)
+      const z = (2 * depth - 1) * DEPTH
+      parts.place({ name: 'ground', m: seenAt(m, z) }, z)
       drawn3d = true
       lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
@@ -340,7 +359,13 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       }
       const [w, h] = [Math.round(frame[0] * zoom), Math.round(frame[1] * zoom)]
       seen = { view: [frame[0] / scale, frame[1] / scale], pixels: [w, h], at: [Math.floor((size[0] - w) / 2), Math.floor((size[1] - h) / 2)] }
-      Object.assign(camera, { orthoLeft: 0, orthoRight: seen.view[0], orthoTop: 0, orthoBottom: seen.view[1] })
+      // The eye over the view's centre, the plane z = 0 filling the view (y down: flipped); what is seen
+      // from halfway to it (the 3D parts in front of the play plane) to past the back (the skies)
+      const [width, height] = seen.view
+      eye = EYE * Math.hypot(width, height)
+      camera.position.set(width / 2, height / 2, -eye)
+      camera.freezeProjectionMatrix(Matrix.Scaling(1, -1, 1).multiply(Matrix.PerspectiveFovLH(2 * Math.atan(height / 2 / eye), width / height,
+        eye / 2, eye + 1.5 * DEPTH, engine.isNDCHalfZRange)))
       camera.viewport = new Viewport(seen.at[0] / size[0], seen.at[1] / size[1], w / size[0], h / size[1])
       used.clear()
       drawn3d = false

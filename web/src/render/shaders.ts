@@ -1,7 +1,7 @@
 // The world's materials' shaders (babylon.ts), in GLSL for WebGL2 and in WGSL
 // for WebGPU: the same programs, as Babylon's ShaderMaterial takes them.
 // Every mesh is placed by Babylon's `world` and `viewProjection` (the layer's
-// transform at its depth, under the orthographic camera) and shaded by its
+// transform at its depth, under the perspective camera) and shaded by its
 // layer's look (layers.ts: tint, then fog), the effects' slot.
 //   image   quads, thin instances: per instance the 16 floats of a quad
 //           (backend.ts QUAD_FLOATS) in the instance matrix
