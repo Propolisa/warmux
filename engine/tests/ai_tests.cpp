@@ -492,7 +492,7 @@ static void TestPlanner() {
       total_ms += ms;
     }
     CHECK(planner.WorkUsed() <= planner.Budget() + 20000, "%s: within budget (%ld)", s, planner.WorkUsed());
-    CHECK(long_turn == (planner.Budget() > SkillFor(s).budget), "%s: more to think with only on a long turn (%ld)", s,
+    CHECK(long_turn == (planner.Budget() > SkillFor(s).budget + planner.ReachBudget()), "%s: more to think with only on a long turn (%ld)", s,
           planner.Budget());
     CHECK(worst <= 2500 + 12000, "%s: a slice overshoots by one small task at most (%ld)", s, worst);
     std::printf("  %s: %d slices, %ld work units; slowest slice %ld units, %.2f ms here; %.1f ms in all\n",
