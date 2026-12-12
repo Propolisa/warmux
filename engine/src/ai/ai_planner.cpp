@@ -36,6 +36,11 @@ static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept 
 static const float kTrapSure = 0.5f;        // a mine on an enemy's way, as sure as a victim meets it at best
 static const float kMineFling = 20;        // what a mine's fling may add to its blast (fall damage)
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
+// Mid-turn switching: what a swap of fighters costs, what a walk to safety
+// must gain (Exposure and Peril, in damage), the time it may take, and the
+// time kept for the next fighter's thinking and acting.
+static const float kSwitchPrice = 10, kHandoverGain = 8;
+static const float kHandoverMs = 5000, kHandoverReserveMs = 20000, kSwitchMs = 1000;
 static const int kGraveSims = 4;           // grave setups simulated per turn
 static const long kFinisherWork = 7000;    // a finisher's blasts stop past this much work
 static const long kTuxCells = 4000;        // the supertux's map cells searched per task
@@ -443,11 +448,17 @@ std::vector<int> Planner::Actors() const
   std::vector<std::pair<float, int>> mates;
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& f = world.fighters[i];
-    if (int(i) == actor || !f.alive || f.who.team != me.who.team)
+    if (int(i) == actor || !f.alive || f.who.team != me.who.team ||
+        std::find(world.played.begin(), world.played.end(), int(i)) != world.played.end())
       continue;
     float d = targets.focus >= 0 ? f.pos.Dist(world.fighters[targets.focus].pos) : 0;
     mates.push_back(std::make_pair(d, int(i)));
   }
+  std::sort(mates.begin(), mates.end());
+  if (world.owed >= 0) // the fighter a handover made way for: first
+    for (auto& m : mates)
+      if (m.second == world.owed)
+        m.first = -1;
   std::sort(mates.begin(), mates.end());
   for (size_t i = 0; i < mates.size() && (int)list.size() < skill.actors; i++)
     list.push_back(mates[i].second);
@@ -621,6 +632,10 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  // A switch mid-turn has to be worth it: no fighter swapped in for a trifle.
+  // After a walk out of the way, the fighter it was made for is the one expected.
+  if (settled && p.actor != (world.owed >= 0 ? world.owed : actor))
+    p.utility -= kSwitchPrice;
   // A move that got stuck this turn: not the same way again (jump, fly, go elsewhere).
   Vec goal;
   if (!blocked.empty() && MoveGoal(p, &goal))
@@ -2009,10 +2024,11 @@ void Planner::PositionSpots()
 void Planner::Follow(const Plan& f)
 {
   BallisticShot shot;
-  if (f.actor != actor || f.tactic != "ballistic" || !ShotOf(f, &shot))
+  if ((f.actor != actor && f.actor != world.owed) || f.tactic != "ballistic" || !ShotOf(f, &shot))
     return;
   Tool t = f.tool;
-  tasks.insert(tasks.begin() + searched_from, [=] { Consider(ScoreBallistic(world, *this, work, actor, t, shot)); });
+  int who = f.actor;
+  tasks.insert(tasks.begin() + searched_from, [=] { Consider(ScoreBallistic(world, *this, work, who, t, shot)); });
   finish_from++;
   if (reach_from) reach_from++;
   if (positions_from) positions_from++;
@@ -2424,7 +2440,63 @@ Plan Planner::Choose()
       plan = chosen; // held still
   }
   Retreat(plan);
-  return plan;
+  Plan handover = Handover(plan);
+  return handover.Empty() ? plan : handover;
+}
+
+// When the mode lets us switch fighters at any time, a player gets the one
+// standing most exposed out of the way first (the active one, or a teammate
+// switched to), then plays the blow with its fighter: the walk leaves the turn
+// going, Begin() thinks again from there and that fighter is switched to free.
+Plan Planner::Handover(const Plan& next) const
+{
+  if (!world.switch_mid_turn || settled || next.actor < 0 || next.Empty() || !next.ends_turn)
+    return Plan(); // once a turn, at its start
+  const float ms = std::min(kHandoverMs, world.time_left_ms - kHandoverReserveMs);
+  if (ms <= 0)
+    return Plan();
+  const Fighter& shooter = world.fighters[next.actor];
+  float gain = kHandoverGain;
+  Plan p;
+  for (size_t k = 0; k < world.fighters.size(); k++) {
+    const Fighter& f = world.fighters[k];
+    if (!f.alive || int(k) == next.actor || f.who.team != shooter.who.team ||
+        std::find(world.played.begin(), world.played.end(), int(k)) != world.played.end())
+      continue;
+    const Traits& tr = f.traits;
+    auto cost = [&](Vec at, float drop, float travel) {
+      return travel / 60 + (3 + 4 * tr[CAUTION] + 3 * tr[COWARDICE]) * Exposure(world, f, at) + Peril(world, f, at) +
+             (travel > 0 ? PathPeril(world, f, at, drop) : 0.f);
+    };
+    const float stay = cost(f.pos, 0, 0);
+    if (stay < gain)
+      continue; // nothing to gain this much on
+    const float reach = world.WalkReach(ms - (int(k) == actor ? 0 : kSwitchMs));
+    for (float d = 20; d <= reach; d += 20)
+      for (float dir : { -1.f, 1.f }) {
+        Vec end;
+        float drop = 0;
+        Walkable(world, f, f.pos.x + dir * d, &end, &drop);
+        if (std::fabs(end.x - f.pos.x) < 10 || end.y > world.water_y - 40 || end.Dist(shooter.pos) < 40)
+          continue;
+        if (next.impact.x >= 0 && next.tool >= 0 && end.Dist(next.impact) < 1.5f * world.tools[next.tool].blast.range + 40)
+          continue; // not into the blow it makes way for
+        float g = stay - cost(end, drop, std::fabs(end.x - f.pos.x));
+        if (g > gain) {
+          gain = g;
+          p = Plan();
+          p.actor = int(k);
+          p.Walk(end.x);
+        }
+      }
+  }
+  if (p.Empty())
+    return p;
+  p.tactic = "handover";
+  p.utility = gain;
+  p.ends_turn = false;
+  p.then = std::make_shared<const Plan>(next); // who it makes way for
+  return p;
 }
 
 // ---------------------------------------------------------------------------

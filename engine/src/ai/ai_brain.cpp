@@ -317,6 +317,8 @@ void AIBrain::PrepareTurn()
   blocked.clear();
   visited.clear();
   follow.reset();
+  played.clear();
+  owed = ai::Who{ -1, -1 };
   replans = 0;
   intent = ai::NO_TOOL;
   planner.reset();
@@ -372,6 +374,12 @@ void AIBrain::Begin()
       actor = int(i);
   if (actor < 0)
     return;
+  for (size_t i = 0; i < world.fighters.size(); i++) { // this turn's switches so far
+    if (int(i) != actor && std::find(played.begin(), played.end(), world.fighters[i].who) != played.end())
+      world.played.push_back(int(i));
+    if (world.fighters[i].who == owed)
+      world.owed = int(i);
+  }
   planner.reset();
   planner.reset(new ai::Planner(world, mind.Memory(), skill, actor, AIMind::Roll, &field));
   std::vector<ai::Vec> no_go = blocked;
@@ -463,6 +471,8 @@ void AIBrain::Decide()
             << ", self " << p.self_harm << ", thought " << planner->WorkUsed() << " from " << me.pos.x << "," << me.pos.y
             << " impact " << p.impact.x << "," << p.impact.y
             << " wind " << world.wind << " fear " << planner->Fear() << " dare " << planner->Dare();
+  if (p.tactic == "handover" && p.then)
+    std::cout << " making way for " << world.fighters[p.then->actor].name << " (" << p.then->tactic << ")";
   if (p.tool == ai::SKIP_TURN)
     std::cout << " passing: " << (planner->SkipWhy().empty() ? "no valid plan" : planner->SkipWhy());
   std::cout << std::endl;
@@ -592,6 +602,14 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
 
 void AIBrain::Play(ai::Plan p)
 {
+  const ai::Who who = world.fighters[p.actor].who;
+  if (p.actor != actor) // as a player clicks another fighter (SelectCharacterCommand)
+    std::cout << "ai-switch: turn " << world.turn << " " << world.fighters[actor].name << " to "
+              << world.fighters[p.actor].name << " (" << p.tactic << ", " << (played.empty() ? "first" : "mid-turn")
+              << ")" << std::endl;
+  if (played.empty() || !(played.back() == who))
+    played.push_back(who);
+  owed = p.tactic == "handover" && p.then ? world.fighters[p.then->actor].who : ai::Who{ -1, -1 };
   plan = p;
   has_goal = ai::MoveGoal(p, &goal);
   command.reset(Compile(plan));

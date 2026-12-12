@@ -157,6 +157,8 @@ private:
   float pressure_distance = 1e9f;
   float favor[TOOL_COUNT];
   bool settled = false;
+  // The active fighter's walk to safety before another one acts (a mid-turn switch).
+  Plan Handover(const Plan& next) const;
   float fear = 0, dare = 0;
   Plan reposition;            // played first when temperament wants it enough
   Nav nav;                    // built by Reach's first task
