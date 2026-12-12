@@ -150,6 +150,16 @@ if (render) {
   await rates('gpu_', 'high')
   await page.screenshot({ path: `${out}/game-gpu.png` })
   await zoomRates('gpu_')
+  // Its WebGL context lost (phones drop them in the background): a new
+  // renderer, sent everything again, draws the world.
+  result.gpu_after_context_loss = await page.evaluate(async () => {
+    const stats = Module.sceneStats
+    document.querySelector('canvas.wx-world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()
+    for (const end = performance.now() + 5000; performance.now() < end; await new Promise((r) => setTimeout(r, 100)))
+      if (Module.sceneStats !== stats && Module.sceneStats.draws) return Module.sceneStats
+    return null
+  })
+  if (!result.gpu_after_context_loss?.quads) errors.push('no world drawn after a lost WebGL context')
   await page.evaluate(() => window.detachRenderer())
   await page.waitForTimeout(500)
 }

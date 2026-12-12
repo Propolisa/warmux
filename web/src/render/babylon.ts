@@ -89,7 +89,12 @@ export async function createBabylon(canvas: HTMLCanvasElement, { antialias = fal
       // (the frame graph's clear names the canvas's colour buffer as a texture's: WebGL2 wants BACK)
       const bind = gl.bindAttachments.bind(gl), context = gl._gl as WebGL2RenderingContext
       gl.bindAttachments = (a) => bind(gl._currentRenderTarget ? a : a.map((x) => (x === context.COLOR_ATTACHMENT0 ? context.BACK : x)))
-      engine = gl; if ((window as any).novao) gl.disableVertexArrayObjects = true
+      // (WebGL clears the depth only while it may be written: the frame
+      // graph's clears come after draws that may not write it, and the depth
+      // of earlier frames was left to hide sprites and the ground's shapes)
+      const clear = gl.clear.bind(gl)
+      gl.clear = (color, backBuffer, depth, ...rest) => { if (depth) gl.setDepthWrite(true); clear(color, backBuffer, depth, ...rest) }
+      engine = gl
     }
   } catch (err) {
     console.warn('[warmux] no', webgpu ? 'WebGPU' : 'WebGL2', err)
