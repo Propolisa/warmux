@@ -1947,13 +1947,30 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
+  // A pit as deep as we are tall, jolt by jolt (one each 100 ms digs some 9 px:
+  // AIR_HAMMER's held 20 went 180 px down), in rock all the way and a floor under
+  // it, above the water, and out of the sights we are in: not a shaft deeper each
+  // turn, down into a cave or the sea.
   if (exposed && me.energy < 50 && Usable(AIR_HAMMER)) {
-    Plan p;
-    p.actor = who; p.tool = AIR_HAMMER;
-    p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
-    p.tactic = "dig-in";
-    p.Select(AIR_HAMMER).Hold(2500);
-    Consider(p);
+    const float kPxPerJolt = 9, kJoltMs = 100;
+    float feet = me.pos.y + me.h / 2, depth = me.h;
+    bool rock = feet + depth + 30 < world.water_y - 40;
+    for (float y = feet; rock && y < feet + depth + 30; y += 2)
+      for (float dx : { -me.w / 4, 0.f, me.w / 4 })
+        rock = rock && world.Solid(int(me.pos.x + dx), int(y));
+    Vec head = me.pos + Vec(0, depth - me.h / 2);
+    bool hidden = rock;
+    for (const Fighter& o : world.fighters)
+      if (hidden && o.alive && world.Enemies(me, o) && world.ClearLine(o.pos, head))
+        hidden = false;
+    if (hidden) {
+      Plan p;
+      p.actor = who; p.tool = AIR_HAMMER;
+      p.utility = 2 + 6 * (me.traits[CAUTION] + me.traits[COWARDICE]) / 2 - AmmoCost(AIR_HAMMER);
+      p.tactic = "dig-in";
+      p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
+      Consider(p);
+    }
   }
   // A thin wall between us: torch through it, shoot through the hole next time.
   if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 40 && std::fabs(e.pos.x - me.pos.x) < 300) {
