@@ -1058,6 +1058,28 @@ static void TestRearm() {
   CHECK(!through && end.x < 400 - 10, "stopped by the barrel at %f", end.x);
 }
 
+static void TestDropDown() {
+  // On a pillar's top (a palm's crown), 540 px over the ground the enemy stands on:
+  // down, the fall's hurt counted (there is no other way); under a parachute when
+  // there is one; never a fall that could kill.
+  for (int k = 0; k < 3; k++) {
+    TestGame g;
+    Only(g, k == 1 ? std::initializer_list<Tool>{ BASEBALL, PARACHUTE } : std::initializer_list<Tool>{ BASEBALL });
+    for (int x = 270; x < 330; x++) g.terrain.ground[x] = 160;
+    Fighter& ada = g.world.fighters[0];
+    ada.pos.y = 160 - ada.h / 2;
+    if (k == 2) ada.energy = 12;
+    g.world.fighters[1].alive = false;
+    Plan p = Think(g, 0);
+    bool down = p.impact.y > 600 || (p.tool == PARACHUTE);
+    Vec goal;
+    if (MoveGoal(p, &goal) && goal.y < 0) down = down || std::fabs(goal.x - 300) > 40;
+    if (k == 0) CHECK(down && p.tool != PARACHUTE, "off the pillar, hurt: %s to %.0f,%.0f", p.tactic.c_str(), p.impact.x, p.impact.y);
+    if (k == 1) CHECK(p.tool == PARACHUTE, "off the pillar under the parachute: %s", p.tactic.c_str());
+    if (k == 2) CHECK(!down, "on 12 energy, stays: %s to %.0f,%.0f", p.tactic.c_str(), p.impact.x, p.impact.y);
+  }
+}
+
 int main() {
   TestPersonality();
   TestDispositions();
@@ -1077,6 +1099,7 @@ int main() {
   TestObserve();
   TestGagBudget();
   TestRearm();
+  TestDropDown();
   std::printf("%d checks, %d failures\n", checks, failures);
   return failures ? 1 : 0;
 }
