@@ -612,7 +612,8 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
     case ai::Step::GIRDER_ANGLE: list->Add(new GirderAngleCommand(s.a)); break;
     case ai::Step::HOLD_FIRE: list->Add(new HoldFireCommand(uint(s.a))); break;
     case ai::Step::DETONATE_NEAR:
-      list->Add(new DetonateNearCommand(ai::FindCharacter(world.fighters[s.i].who), uint(s.a)));
+      list->Add(new DetonateNearCommand(ai::FindCharacter(world.fighters[s.i].who), uint(s.a),
+                                        world.tools[p.tool].blast.range));
       break;
     case ai::Step::STEER: {
       ai::TuxRoute route;

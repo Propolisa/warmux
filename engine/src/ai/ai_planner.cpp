@@ -523,6 +523,13 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   if (tool != SUICIDE && who < (int)o.harm.size() &&
       (o.harm[who].killed || (o.harm[who].damage > 0 && o.harm[who].damage * 1.6f + 8 >= me.energy)))
     return -1e9f;
+  // Nor a third of our life for a blow that kills nobody: what hurts us that
+  // much hurts us more for a few pixels' error, and the enemy has a turn to come.
+  bool kills = false;
+  for (size_t i = 0; i < o.harm.size(); i++)
+    kills = kills || (o.harm[i].killed && int(i) != who && world.Enemies(me, world.fighters[i]));
+  if (tool != SUICIDE && who < (int)o.harm.size() && !kills && o.harm[who].damage * 3 > me.energy)
+    return -1e9f;
   float u = 0;
   for (size_t i = 0; i < o.harm.size(); i++) {
     const Harm& h = o.harm[i];

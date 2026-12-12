@@ -30,6 +30,7 @@
 #include "game/game_time.h"
 #include "include/action_handler.h"
 #include "object/objects_list.h"
+#include "team/macro.h"
 #include "team/team.h"
 #include "team/teams_list.h"
 #include "weapon/jetpack.h"
@@ -448,8 +449,16 @@ bool DetonateNearCommand::Execute()
   const PhysicalObj* walker = watch.Find();
   if (!walker)
     return watch.Spent(now, start);
-  bool near = !target->IsDead() && walker->GetCenter().Distance(target->GetCenter()) < ai::kWalkerNear;
-  if (!set_off && (near || now - start >= duration)) {
+  float to_target = float(walker->GetCenter().Distance(target->GetCenter()));
+  bool near = !target->IsDead() && to_target < ai::kWalkerNear;
+  // Not nearer one of us than its target, nor on time within its blast of one
+  // of us: a walker hops either way at random, and may have come back.
+  float to_us = 1e9f;
+  FOR_ALL_LIVING_CHARACTERS(team, c)
+    if ((*team)->GetGroup() == ActiveTeam().GetGroup())
+      to_us = std::min(to_us, float(walker->GetCenter().Distance(c->GetCenter())));
+  bool by_us = to_us < blast;
+  if (!set_off && ((near && to_us > to_target) || (now - start >= duration && !by_us))) {
     SetOff();
     set_off = true;
   }
