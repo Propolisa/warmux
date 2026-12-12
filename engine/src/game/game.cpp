@@ -60,7 +60,6 @@
 #include "network/seat.h"
 #include "network/network.h"
 #include "network/randomsync.h"
-#include "network/network_server.h"
 #include "object/objbox.h"
 #include "object/bonus_box.h"
 #include "object/medkit.h"
@@ -820,10 +819,15 @@ bool Game::Run()
 
 #ifdef __EMSCRIPTEN__
     // A client without its server (it left, or the network failed): nobody
-    // drives the frames any more. The page says so and leaves, or, when the
-    // room goes on under an heir, shows the standings and the heir's lobby.
+    // drives the frames any more. When the room goes on under an heir, the
+    // heir hosts the game as it runs and the others come back to it
+    // (network/seat.h); else the page says so and leaves, or shows the
+    // standings and the lobby of its host, back.
     if (Network::GetInstance()->IsClient() && !Network::IsConnected()) {
-      if (web::HostMigration())
+      int migration = web::HostMigration();
+      if (migration == 2 && web::HostAgain())
+        continue;
+      if (migration == 3)
         web::GameOver();
       break;
     }

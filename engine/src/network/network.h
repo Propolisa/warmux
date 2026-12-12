@@ -126,6 +126,10 @@ public:
   static connection_state_t ServerStart(const std::string &port,
                                         const std::string& game_name,
                                         const std::string& password);
+  // A client whose host left its running game hosts it, as the room's heir
+  static connection_state_t ServerTakeOver(const std::string &port,
+                                           const std::string& game_name,
+                                           const std::string& password);
 
   static void Disconnect();
   static bool IsConnected() { return !GetInstance()->IsLocal() && NetworkThread::Continue(); }

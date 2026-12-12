@@ -15,8 +15,10 @@
 //      ends normally and both return to the lobby, play again; the guest
 //      hides its page: the game waits for it (the host is told, its clock
 //      stands still) until it is back;
-//      the host closes its tab mid-game: the guest sees the results and is
-//      the host of the same room, still listed;
+//      the host, which chose that the AI plays for it when away, closes its
+//      tab mid-game: the guest hosts the match as it runs, the AI playing
+//      the host's teams, to its end; alone, back to the Online menu, it
+//      hosts the room again;
 //   3. two players join it (one with two teams: named once); the host starts
 //      a vote to kick one out, the other votes no: a tie, the host's way: out
 //      it goes, told so, and joins again; the host's OK
@@ -369,25 +371,27 @@ try {
     timings.awayBackMs = since(t)
     await until('the clock runs again', async () => (await clock(c)) > frozen, 10_000)
   })
+  await c.locator('.pause-btn').click()
+  await c.getByRole('checkbox', { name: 'The AI plays for me when I am away' }).check()
+  await c.getByRole('button', { name: 'Back to battle' }).click()
   const gone = Date.now()
   await c.context().close()
-  await step('host closes its tab mid-game: the guest sees the results, then hosts the room', async () => {
-    await d.getByText('Winner', { exact: true }).waitFor({ timeout: 20_000 })
-    const notice = await d.locator('.host-notice').innerText()
-    log(`results after ${since(gone)} ms: ${notice}`)
-    if (notice !== 'Carol left; you are now the host') throw new Error(`results notice: ${notice}`)
-    await shot(d, 'host-left-results-guest-phone')
-    await ok(d)
-    await migrated(d, 'Carol left; you are now the host')
+  await step('host closes its tab mid-game: the guest hosts the match to its end, then the room', async () => {
+    const notice = 'Carol left; you are now the host'
+    await d.locator('.left-notice .host-notice', { hasText: notice }).waitFor({ timeout: 20_000 })
     timings.midGameMigrationMs = since(gone)
     if (timings.midGameMigrationMs > 15_000) throw new Error('a host that closed its tab is waited for')
-    await until('the new host is the master', async () => /^Dave\s*\(host\)$/.test((await players(d)).join().trim()))
-    await shot(d, 'host-left-lobby-heir-phone')
+    await shot(d, 'host-left-heir-phone')
+    await play([d], 90, () => d.getByText('Winner', { exact: true }).isVisible())
+    if ((await d.locator('.host-notice').innerText()) !== notice) throw new Error('no host notice with the results')
+    await shot(d, 'host-left-results-heir-phone')
+    await ok(d)
+    await host(d, 'smoke-2')
   })
 
-  // --- round 3: the room goes on: two join, a failed start, its host leaves ------
+  // --- round 3: the room again: two join, a failed start, its host leaves --------
   const [e, g] = await Promise.all([player('Erin', DESKTOP), player('Gus', DESKTOP)])
-  await step('round 3: join the migrated room; two teams, one name', async () => {
+  await step('round 3: join the room; two teams, one name', async () => {
     await join(e, 'smoke-2')
     await join(g, 'smoke-2')
     await g.locator('.count').getByRole('button', { name: 'Increase' }).click()

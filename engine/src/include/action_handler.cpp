@@ -1228,11 +1228,10 @@ static void Action_Info_ClientDisconnect(Action *a)
 
 void WARMUX_DisconnectHost(DistantComputer& host)
 {
-  std::string host_info = host.ToString();
-
-  _Info_DisconnectHost(host_info);
-
+  // A client's link is to its host: the page tells of that (a new host, or the connection lost)
   if (Network::GetInstance()->IsServer()) {
+    std::string host_info = host.ToString();
+    _Info_DisconnectHost(host_info);
     Action a(Action::ACTION_INFO_CLIENT_DISCONNECT);
     a.Push(host_info);
     a.Push(int(host.GetPlayers().size()));
@@ -1347,6 +1346,7 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_GAME_JOINED, "GAME_joined", &Seat::Caught);
   ah->Register(Action::ACTION_GAME_JOIN_ASK, "GAME_join_ask", &Join::Asked);
   ah->Register(Action::ACTION_GAME_JOIN_TEAMS, "GAME_join_teams", &Join::Framed);
+  ah->Register(Action::ACTION_SEAT_DIGEST, "SEAT_digest", &Seat::Digests);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

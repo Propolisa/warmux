@@ -109,6 +109,7 @@ void NetworkServer::WaitActionSleep()
 
     if (!HandShake(*incoming, nickname, seat, player_id))
       return;
+    seat = Seat::Digest(seat);
 
     // A running game takes back only a player who left it (network/seat.h)
     uint left = 0;
@@ -125,9 +126,9 @@ void NetworkServer::WaitActionSleep()
 
     DistantComputer* client = new DistantComputer(incoming, nickname, player_id);
     AddRemoteHost(client);
-    Seat::Connected(player_id, seat);
     if (running)
       Seat::Welcome(client, player_id, left);
+    Seat::Connected(client, player_id, seat);
 
     if (GetNbPlayersConnected() >= max_nb_players)
       RejectIncoming();
@@ -205,7 +206,7 @@ connection_state_t NetworkServer::StartServer(const std::string &net_port, uint 
 
   NetworkThread::Start();
 
-  Seat::Connected(GetPlayer().GetId(), Seat::Mine());
+  Seat::Connected(NULL, GetPlayer().GetId(), Seat::Digest(Seat::Mine()));
   SetState(WNet::NETWORK_MENU_INIT);
   return CONNECTED;
 }

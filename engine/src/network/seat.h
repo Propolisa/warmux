@@ -18,6 +18,11 @@
  * history before whatever came since, and runs it at catch-up speed until it
  * is live (Game::PaceSpectator); its teams come back to it by frame
  * (Away::Reseat).
+ *
+ * Seats are known by their digest (SHA-256 of the token, from the page): the
+ * host tells every player's to everyone (ACTION_SEAT_DIGEST), so that the
+ * heir that hosts the running game after it (Away::HostLost) takes back the
+ * others, its old host included, without anyone knowing another's token.
  *****************************************************************************/
 #ifndef WARMUX_SEAT_H
 #define WARMUX_SEAT_H
@@ -33,18 +38,22 @@ namespace Seat {
 // This player's token (the page's, for this room).
 void SetMine(const std::string& token);
 const std::string& Mine();
+std::string Digest(const std::string& token);
 
-// The host: each connected player's token.
-void Connected(uint player, const std::string& token);
+// The host: each connected player's seat digest, told to everyone (the
+// newcomer hears every other one's).
+void Connected(DistantComputer* client, uint player, const std::string& digest);
+void Digests(Action* a); // ACTION_SEAT_DIGEST {n, (player, digest) × n}
 std::string Of(uint player);
 // The host: whether a player had this id (never given again: a left one's
 // teams are kept under it, network/away.h).
 bool Taken(uint player);
-// The host: whether a running game takes this player in: back, as the one
-// who left (`left`), or as a newcomer (NEWCOMER), who asks for teams once it
-// has caught up (network/join.h). Never one voted out.
+// The host: whether a running game takes this player in (by its seat
+// digest): back, as the one who left (`left`), or as a newcomer (NEWCOMER),
+// who asks for teams once it has caught up (network/join.h). Never one voted
+// out.
 const uint NEWCOMER = ~0u;
-bool Admits(const std::string& token, uint& left);
+bool Admits(const std::string& digest, uint& left);
 void Kicked(uint player);
 // The host: sends the game to the player it took in (before anything else).
 void Welcome(DistantComputer* client, uint player, uint left);

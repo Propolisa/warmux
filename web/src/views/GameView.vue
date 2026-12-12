@@ -134,7 +134,10 @@ function afterResults() {
 const clock = ref(Date.now())
 const ticking = setInterval(() => (clock.value = Date.now()), 1000)
 onBeforeUnmount(() => clearInterval(ticking))
-const leftNotice = computed(() => game.left.filter((p) => clock.value - p.at < 6000).map((p) => p.name))
+const recent = (at: number) => clock.value - at < 6000
+const leftNotice = computed(() => game.left.filter((p) => recent(p.at)).map((p) => p.name))
+// The host left lately: its heir hosts the match
+const hostNews = computed(() => game.migration && recent(game.migration.at) ? hostNotice.value : '')
 const connecting = computed(() => game.network && game.net === 'connecting' && game.progress.label === t('Initialisation'))
 </script>
 
@@ -159,8 +162,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
          messages keep clear of them. -->
     <div class="notices" data-label-avoid>
       <AwayBanner @quit="leaveLobby" />
-      <div v-if="leftNotice.length && !game.hostAway && game.phase !== 'lobby' && !hostNotice" class="left-notice wx-box wx-panel" role="alert">
+      <div v-if="(leftNotice.length || hostNews) && !game.hostAway && game.phase !== 'lobby'" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
+        <p v-if="hostNews" class="host-notice">{{ hostNews }}</p>
         <p v-for="name in leftNotice" :key="name">{{ t('%s left the game', name) }}</p>
       </div>
       <VotePrompt v-if="game.network" />

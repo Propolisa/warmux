@@ -155,6 +155,9 @@ public:
     // frame, from the next turn (network/join.h).
     ACTION_GAME_JOIN_ASK,
     ACTION_GAME_JOIN_TEAMS,
+    // The host tells every player's seat digest (frame-less): the heir that
+    // hosts a running game after it takes them back (network/seat.h).
+    ACTION_SEAT_DIGEST,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -231,7 +234,7 @@ public:
   {
     return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY
         || m_header.type == ACTION_GAME_JOIN_RUNNING || m_header.type == ACTION_PLAYER_SEAT
-        || m_header.type == ACTION_GAME_JOIN_ASK;
+        || m_header.type == ACTION_GAME_JOIN_ASK || m_header.type == ACTION_SEAT_DIGEST;
   }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }
