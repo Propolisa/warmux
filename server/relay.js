@@ -13,7 +13,7 @@ import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import {
   CLOSE, DATA, LIMITS, MAX_CLIENTS_PER_ROOM, MAX_FRAME, OPEN, RateLimiter, SIGNAL, STUN, WAIT_MS,
-  frame, hostBack, hostGone, newToken, parseFrame, parseRoute, parseStatus, roomInfo, welcome,
+  frame, hostBack, hostGone, keptPart, newToken, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, welcome,
 } from './protocol.js';
 
 const MAX_ROOMS = 1000;
@@ -27,12 +27,12 @@ const MIME = {
 
 // `relayData`: carry game data for peers whose WebRTC connection fails.
 // `stats`: log the messages and bytes received per second (to size hosting).
-// `waitMs`: { host, heir } to wait for (tests).
+// `waitMs`: { host, heir, resume } to wait for (tests).
 export function createRelay({ staticDir, relayData = true, iceServers = STUN, heartbeatMs = 30_000,
   stats = false, limits = LIMITS, waitMs } = {}) {
   const wait = { ...WAIT_MS, ...waitMs };
   // name -> { host (null while waiting for it or its heir), version, locked, peers, clients: Map<id, ws>, nextId,
-  //   token, waiting: null|'host'|'heir', expiry }
+  //   token, waiting: null|'host'|'heir'|'resume', expiry, running, seats, kept (parts), parts: [bytes] }
   const rooms = new Map();
   const listeners = new Set(); // sockets subscribed to the room list
   const limiters = Object.fromEntries(Object.entries(limits).map(([k, n]) => [k, new RateLimiter(n)]));
@@ -57,7 +57,7 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
     const status = !route ? 400
       : !limiters[route.role].allow(ip) ? 429
       : route.role === 'host' ? (room ? (route.token !== room.token ? 409 : 0) : rooms.size >= MAX_ROOMS ? 503 : 0)
-      : route.role === 'join' ? (!room?.host ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0)
+      : route.role === 'join' ? (!room?.host && room?.waiting !== 'resume' ? 404 : room.clients.size >= MAX_CLIENTS_PER_ROOM ? 503 : 0)
       : 0;
     if (status) return socket.end(`HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
     wss.handleUpgrade(req, socket, head, (ws) => {
@@ -70,6 +70,7 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
         return ws.send(listRooms());
       }
       if (route.role === 'host') host(ws, route);
+      else if (!room.host) resumeRoom(ws, route.name, room);
       else join(ws, room);
     });
   });
@@ -87,28 +88,46 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
       Object.assign(room, { host: ws, version, locked, waiting: null });
       old?.close(4000, 'replaced');
     } else {
-      rooms.set(name, room = { host: ws, version, locked, peers: 0, clients: new Map(), nextId: 1, token: newToken() });
+      rooms.set(name, room = { host: ws, version, locked, peers: 0, clients: new Map(), nextId: 1, token: newToken(), parts: [] });
     }
     ws.send(welcome(iceServers, relayData, room.token));
     roomsChanged();
     ws.on('message', (msg, isBinary) => {
       const status = !isBinary && parseStatus(msg.toString());
       if (status) return void (Object.assign(room, status), roomsChanged());
+      const kept = !isBinary && parseKept(msg.toString());
+      if (kept) return void (room.kept = kept);
       const f = isBinary && parseFrame(msg);
+      const part = keptPart(f);
+      if (part) return void (room.parts[f.id] = Buffer.from(part));
       const client = f && room.clients.get(f.id);
       if (!client) return;
       if (f.type === SIGNAL) client.send(Buffer.from(f.payload).toString());
       else if (f.type === DATA && relayData) client.send(f.payload);
       else if (f.type === CLOSE) client.close(1000, 'closed by host');
     });
-    const gone = (code) => {
-      room.host = null;
-      Object.assign(room, hostGone(room, openPeers(room), code));
-      if (!room.token) rooms.delete(name);
-      else room.expiry = setTimeout(() => (room.waiting === 'host' ? gone(1000) : (rooms.delete(name), roomsChanged())), wait[room.waiting]).unref();
-      roomsChanged();
-    };
-    ws.on('close', (code) => room.host === ws && gone(code));
+    ws.on('close', (code) => room.host === ws && gone(name, room, code));
+  }
+
+  function gone(name, room, code) {
+    room.host = null;
+    Object.assign(room, hostGone(room, openPeers(room), code));
+    keepWaiting(name, room);
+  }
+
+  // Until its host, its heir or anyone comes back (a paused room's heir that
+  // does not leaves it paused again), else it ends.
+  function keepWaiting(name, room) {
+    if (!room.token) rooms.delete(name);
+    else room.expiry = setTimeout(() => (room.waiting === 'host' ? gone(name, room, 1000)
+      : (Object.assign(room, room.waiting === 'heir' ? paused(room) : { token: null }), keepWaiting(name, room))), wait[room.waiting]).unref();
+    roomsChanged();
+  }
+
+  function resumeRoom(ws, name, room) {
+    clearTimeout(room.expiry);
+    Object.assign(room, { token: resume(ws, room.parts.slice(0, room.kept)), waiting: 'heir' });
+    keepWaiting(name, room);
   }
 
   function join(ws, room) {

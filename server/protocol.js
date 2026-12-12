@@ -24,15 +24,24 @@
 // A peer's CLOSE frame to the host carries its socket's close code (text), so
 // the host can tell a peer that left from one that dropped (and may be back).
 //
-// The host's only text message is its match's state for the room list,
+// The host's text messages are its match's state for the room list,
 // `{"type":"status","running":bool,"seats":n}` (sent when it changes and when
 // it hosts the room again): a running match, and how many seats it has
 // (players present, away or gone with their teams played by the AI), beside
-// `players`, how many are connected.
+// `players`, how many are connected; and `{"type":"kept","parts":n}`.
+//
+// Paused rooms: at each turn's start the host sends its match as a newcomer
+// would get it, sealed with the room's password (KEEP frames, id: the part's
+// index, KEPT_PART_MAX bytes at most; then `kept`: how many parts there are).
+// When the host of a running match leaves without peers, the room keeps it,
+// listed with no one online, for PAUSE_MS: the first one to join gets the
+// parts (`welcome` with `paused`, then each as binary), then `host-left` with
+// the room's new token: it hosts the room again, as an heir, and plays on.
 export const OPEN = 1;   // a peer joined
 export const DATA = 2;   // game bytes (relayed fallback when WebRTC fails)
 export const CLOSE = 3;  // a peer left, or the host drops it
 export const SIGNAL = 4; // text between host and peer
+export const KEEP = 5;   // a part of the host's match, kept for a paused room
 export const HEADER_SIZE = 5;
 
 export const MAX_CLIENTS_PER_ROOM = 15; // the engine allows 8 players
@@ -42,7 +51,10 @@ export const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 export const LIMITS = { host: 10, join: 60, rooms: 60 };
 export const MIGRATE_MS = 20_000;
 export const HOST_RETURN_MS = 120_000;
-export const WAIT_MS = { host: HOST_RETURN_MS, heir: MIGRATE_MS }; // a room waits that long for its host, or its heir
+export const PAUSE_MS = 7 * 24 * 3_600_000;
+export const WAIT_MS = { host: HOST_RETURN_MS, heir: MIGRATE_MS, resume: PAUSE_MS }; // a room waits that long for its host, its heir, or anyone
+export const KEPT_PARTS_MAX = 64;
+export const KEPT_PART_MAX = 120 * 1024; // a Durable Object's stored value holds 128 KiB
 
 // A socket closed on purpose (1000: a leave, 1001: the page went away), not
 // dropped (1006, or a test's own code).
@@ -98,19 +110,34 @@ export function migrate(peers) {
 
 // The room's host socket closed (`code`), or (code 1000) a dropped host did
 // not come back in time. Returns what the room does now: `token`, null when
-// it ends (no peers), and whom it is `waiting` for (WAIT_MS): its host or its heir.
+// it ends (no peers, no match kept), and whom it is `waiting` for (WAIT_MS):
+// its host, its heir, or anyone to resume its match.
 export function hostGone(room, peers, code) {
-  if (!peers.length) return { token: null, waiting: null };
+  if (!peers.length) return paused(room);
   if (leftOnPurpose(code)) return { token: migrate(peers), waiting: 'heir' };
   tell(peers, { type: 'host-lost' });
   return { token: room.token, waiting: 'host' };
 }
 
+// A room without host nor peers: paused if it keeps a running match, else it ends.
+export const paused = (room) => (room.running && room.kept ? { token: room.token, waiting: 'resume' } : { token: null, waiting: null });
+
+// The first one back to a paused room gets its match (`parts`, in order), and
+// the room as its heir: returns the room's new token.
+export function resume(ws, parts) {
+  const token = newToken();
+  ws.send(JSON.stringify({ type: 'welcome', paused: true }));
+  for (const part of parts) ws.send(part);
+  ws.send(JSON.stringify({ type: 'host-left', token }));
+  ws.close(1001, 'host left');
+  return token;
+}
+
 // The host is back (or its heir came): its peers may hear of it.
 export const hostBack = (room, peers) => room.waiting === 'host' && tell(peers, { type: 'host-back' });
 
-export const roomInfo = (name, room) =>
-  ({ name, version: room.version, locked: room.locked, players: 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers });
+export const roomInfo = (name, room) => ({ name, version: room.version, locked: room.locked,
+  players: room.waiting === 'resume' ? 0 : 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers });
 
 // { running, seats } of a host's status message, or null if it is none.
 export function parseStatus(text) {
@@ -119,6 +146,16 @@ export function parseStatus(text) {
   return s?.type === 'status' && typeof s.running === 'boolean' && Number.isInteger(s.seats) && s.seats >= 0 && s.seats <= MAX_CLIENTS_PER_ROOM + 1
     ? { running: s.running, seats: s.seats } : null;
 }
+
+// The part count of a host's `kept` message, or null if it is none.
+export function parseKept(text) {
+  let s = null;
+  try { s = JSON.parse(text); } catch {}
+  return s?.type === 'kept' && Number.isInteger(s.parts) && s.parts > 0 && s.parts <= KEPT_PARTS_MAX ? s.parts : null;
+}
+
+// A KEEP frame's part, or null if it is none (or too large).
+export const keptPart = (f) => (f?.type === KEEP && f.id < KEPT_PARTS_MAX && f.payload.length <= KEPT_PART_MAX ? f.payload : null);
 
 // Counts events per key over fixed one-minute windows.
 export class RateLimiter {

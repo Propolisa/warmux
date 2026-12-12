@@ -9,6 +9,7 @@
  * Joining a running network game: see seat.h.
  *****************************************************************************/
 
+#include <functional>
 #include <map>
 #include <set>
 #ifdef __EMSCRIPTEN__
@@ -20,6 +21,7 @@
 
 #include "network/seat.h"
 #include "game/game.h"
+#include "include/constant.h"
 #include "include/action_handler.h"
 #include "map/maps_list.h"
 #include "network/away.h"
@@ -117,10 +119,60 @@ void PushDigest(Action& a, uint player)
 }
 
 #ifdef __EMSCRIPTEN__
+extern "C" void wx_net_keep(const char* bytes, size_t len); // lib/warmux/net/web_socket.js
 EM_JS(char*, seat_digest, (const char* token), {
   return stringToNewUTF8(Module.seatDigest?.(UTF8ToString(token)) ?? '');
 });
 #endif
+
+// The game as a player joining it gets it: its map, setup and history.
+void Package(const std::function<void(const Action&)>& send)
+{
+  Network* net = Network::GetInstance();
+  Action map(Action::ACTION_GAME_SET_MAP);
+  MapsList::GetInstance()->FillActionMenuSetMap(map);
+  send(map);
+
+  Action setup(Action::ACTION_GAME_JOIN_RUNNING);
+  setup.Push(int(SETUP));
+  setup.Push(int(Replay::GetConstInstance()->GetSeed()));
+  Away::PushRules(setup);
+  std::vector<const Team*> teams; // as the game started: those who joined since come in by its history
+  for (const Team* team : GetTeamsList().playing_list)
+    if (!Join::Added(team->GetId()))
+      teams.push_back(team);
+  setup.Push(int(teams.size()));
+  for (const Team* team : teams) {
+    ConfigTeam t = team->GetConfig();
+    setup.Push(t.id);
+    setup.Push(t.player_name);
+    setup.Push(int(t.nb_characters));
+    setup.Push(t.ai);
+    setup.Push(int(t.group));
+  }
+  std::list<const Player*> players(1, &net->GetPlayer());
+  const std::list<DistantComputer*>& hosts = net->LockRemoteHosts();
+  for (const DistantComputer* host : hosts)
+    for (const Player& p : host->GetPlayers())
+      players.push_back(&p);
+  setup.Push(int(players.size()));
+  for (const Player* p : players)
+    PushPlayer(setup, *p);
+  net->UnlockRemoteHosts();
+  Away::Push(setup);
+  send(setup);
+
+  std::string recorded = Replay::GetConstInstance()->Recorded();
+  for (size_t at = 0; at < recorded.size(); at += CHUNK) {
+    Action part(Action::ACTION_GAME_JOIN_RUNNING);
+    part.Push(int(HISTORY));
+    part.Push(recorded.substr(at, CHUNK));
+    send(part);
+  }
+  Action end(Action::ACTION_GAME_JOIN_RUNNING);
+  end.Push(int(END));
+  send(end);
+}
 
 } // namespace
 
@@ -202,54 +254,43 @@ void Seat::Kicked(uint player)
 
 void Seat::Welcome(DistantComputer* client, uint player, uint left)
 {
-  Network* net = Network::GetInstance();
   if (left != NEWCOMER)
     Away::Reseat(player, left);
-
-  Action map(Action::ACTION_GAME_SET_MAP);
-  MapsList::GetInstance()->FillActionMenuSetMap(map);
-  net->SendActionToOne(map, client);
-
-  Action setup(Action::ACTION_GAME_JOIN_RUNNING);
-  setup.Push(int(SETUP));
-  setup.Push(int(Replay::GetConstInstance()->GetSeed()));
-  Away::PushRules(setup);
-  std::vector<const Team*> teams; // as the game started: those who joined since come in by its history
-  for (const Team* team : GetTeamsList().playing_list)
-    if (!Join::Added(team->GetId()))
-      teams.push_back(team);
-  setup.Push(int(teams.size()));
-  for (const Team* team : teams) {
-    ConfigTeam t = team->GetConfig();
-    setup.Push(t.id);
-    setup.Push(t.player_name);
-    setup.Push(int(t.nb_characters));
-    setup.Push(t.ai);
-    setup.Push(int(t.group));
-  }
-  std::list<const Player*> players(1, &net->GetPlayer());
-  const std::list<DistantComputer*>& hosts = net->LockRemoteHosts();
-  for (const DistantComputer* host : hosts)
-    for (const Player& p : host->GetPlayers())
-      players.push_back(&p);
-  setup.Push(int(players.size()));
-  for (const Player* p : players)
-    PushPlayer(setup, *p);
-  net->UnlockRemoteHosts();
-  Away::Push(setup);
-  net->SendActionToOne(setup, client);
-
-  std::string recorded = Replay::GetConstInstance()->Recorded();
-  for (size_t at = 0; at < recorded.size(); at += CHUNK) {
-    Action part(Action::ACTION_GAME_JOIN_RUNNING);
-    part.Push(int(HISTORY));
-    part.Push(recorded.substr(at, CHUNK));
-    net->SendActionToOne(part, client);
-  }
-  Action end(Action::ACTION_GAME_JOIN_RUNNING);
-  end.Push(int(END));
-  net->SendActionToOne(end, client);
+  Package([client](const Action& a) { Network::GetInstance()->SendActionToOne(a, client); });
   ActionHandler::GetInstance()->SendQueued(client); // received, not run yet: live for it too
+}
+
+// What the host would send a newcomer, from its handshake on (WNet::Server_HandShake):
+// the relay plays it to the first one back once everyone left.
+void Seat::Keep(uint player)
+{
+#ifdef __EMSCRIPTEN__
+  std::string bytes;
+  const auto put = [&bytes](const void* data, size_t len) { bytes.append((const char*)data, len); };
+  const auto putInt = [&put](uint n) { const char be[4] = { char(n >> 24), char(n >> 16), char(n >> 8), char(n) }; put(be, 4); };
+  const auto putStr = [&](const std::string& str) { putInt(str.size()); put(str.data(), str.size()); };
+  putStr(Constants::WARMUX_VERSION);
+  putInt(0); // the password is right (the relay keeps this sealed with it: web_socket.js)
+  putInt(0); // not the game master
+  putStr(Network::GetInstance()->GetGameName());
+  putInt(player);
+  const auto send = [&put](const Action& a) {
+    char* packet;
+    int size;
+    a.WriteToPacket(packet, size);
+    put(packet, size);
+    free(packet);
+  };
+  Action all(Action::ACTION_SEAT_DIGEST);
+  all.Push(int(digests.size()));
+  for (const std::pair<const uint, std::string>& d : digests)
+    PushDigest(all, d.first);
+  send(all);
+  Package(send);
+  wx_net_keep(bytes.data(), bytes.size());
+#else
+  (void)player;
+#endif
 }
 
 void Seat::Received(Action* a)
@@ -265,6 +306,8 @@ void Seat::Received(Action* a)
 
 void Seat::Caught(Action*)
 {
+  if (!catching_up)
+    return; // its host left first: we host the game now (web::HostAgain)
   catching_up = false;
   Away::Joined();
 }

@@ -194,8 +194,12 @@ void web::WaitForMapPack(const std::string& map)
 
 extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
 extern "C" char* wx_net_failure();
+extern "C" void wx_net_playing();
 EM_JS(void, set_net_host, (const char* address, int locked), {
   Module.netHost = { address: UTF8ToString(address), locked: !!locked }; // lib/warmux/net/web_socket.js
+});
+EM_JS(void, set_net_password, (const char* password), {
+  Module.netPassword = UTF8ToString(password); // what a paused room's match is sealed with (web_socket.js)
 });
 static void NetEvent(const std::string& state, const std::string& message = "")
 {
@@ -221,6 +225,11 @@ bool web::HostAgain()
   set_net_host(net.address.c_str(), !net.password.empty());
   if (Network::ServerTakeOver(WARMUX_NETWORK_PORT, net.room, net.password) != CONNECTED)
     return false;
+  if (Seat::CatchingUp())
+    Seat::Caught(NULL); // its history has run: only its end waited for a frame of the host
+  uint left; // back to a paused room (Seat::Keep), our teams kept as a left player's
+  if (Away::LeftWith(Seat::Digest(Seat::Mine()), left))
+    Away::Reseat(Network::GetInstance()->GetPlayer().GetId(), left);
   net.role = "host";
   NetEvent("migrating", "host");
   NetEvent("connected");
@@ -229,6 +238,7 @@ bool web::HostAgain()
 
 static connection_state_t Connect(bool host, bool rejoin)
 {
+  set_net_password(net.password.c_str());
   if (host) {
     set_net_host(net.address.c_str(), !net.password.empty());
     return Network::ServerStart(WARMUX_NETWORK_PORT, net.room, net.password);
@@ -420,7 +430,7 @@ bool web::WaitForGame()
 }
 
 uint32_t web::StartSeed() { return seed_requested; }
-void web::GameStarted() { web::HudReset(); web::OverlayReset(); emit("game-started", NULL); }
+void web::GameStarted() { web::HudReset(); web::OverlayReset(); wx_net_playing(); emit("game-started", NULL); }
 
 // The game just played, as ResultsMenu's "Save replay?" tab would save it
 // (the recorder is reset once the results are up): saved again under the

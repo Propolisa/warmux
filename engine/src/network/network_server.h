@@ -47,6 +47,8 @@ public:
 
   //virtual const bool IsConnected() const { return true; }
   virtual bool IsServer() const { return true; }
+  // At each turn's start: the game, for the relay to resume once everyone left (Seat::Keep)
+  void Keep() const;
 
   // Serveur specific methods
   connection_state_t StartServer(const std::string &port, uint max_nb_players);
