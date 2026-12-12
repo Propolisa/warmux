@@ -72,8 +72,17 @@ struct Nav {
   std::vector<float> ms;
   std::vector<std::vector<int>> cols; // spots by column
   std::vector<std::vector<std::pair<int, float>>> back; // while built: links into each spot (from, ms); last: a teleport's
+  // Spots no way leads from to an enemy: how far (px, as the crow flies) the nearest
+  // spot one does lead from is (-1: none does, or the spot does); `far`: the longest way (ms).
+  std::vector<float> gap;
+  std::vector<int> linked; // the spots a way leads from
+  float far = 0;
   // Time from p to an enemy's side; -1 when no spot is near p or none leads there.
   float MsFrom(Vec p, float walk_speed) const;
+  // From p (a spot cut off), the gap to the nearest spot a way leads from; -1 when none.
+  float GapFrom(Vec p) const;
+private:
+  int Near(Vec p, float* d) const; // the spot nearest p (a column either side, 30 px up or down), -1: none
 };
 
 class Planner {
@@ -132,6 +141,7 @@ private:
   Plan reposition;            // played first when temperament wants it enough
   Nav nav;                    // built by Reach's first task
   std::string skip_why;
+  std::string reach_note; // where Reach found us: the way to an enemy, or the gap (logs)
   std::vector<Vec> blocked;
   DistanceField own_field;
   DistanceField* field;

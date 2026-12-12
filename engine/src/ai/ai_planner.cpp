@@ -2031,6 +2031,8 @@ Plan Planner::Choose()
                             : "best " + best.front().tactic + " at " + std::to_string(int(best.front().utility));
     if (!pressure.Empty())
       skip_why += ", pressure " + std::to_string(int(pressure_distance)) + " px off";
+    if (!reach_note.empty())
+      skip_why += ", " + reach_note;
     return Usable(SKIP_TURN) ? skip : Plan();
   }
   // A blunder: one of the next best (still a sensible plan).
