@@ -94,7 +94,14 @@ const steer = await page.evaluate(async () => {
   const key = (action, pressed) => send({ type: 'key', action, pressed })
   const state = () => JSON.parse(Module.ccall('wx_active_character', 'string', [], []))
   send({ type: 'weapon', id: 'bazooka' })
-  await new Promise((r) => setTimeout(r, 500))
+  // Aiming waits for the character to stand still (Character::UpdateFiringAngle):
+  // the game's random start may drop it, or leave it sliding, for a while.
+  for (let s = state(), end = performance.now() + 10_000; performance.now() < end;) {
+    await new Promise((r) => setTimeout(r, 250))
+    const now = state()
+    if (now.movement === 'breathe' && now.x === s.x && now.y === s.y) break
+    s = now
+  }
   const samples = [state()]
   // Aim toward the side with room: the angle may start at a limit.
   const bases = ['move_right', samples[0].angle > 0 ? 'up' : 'down']

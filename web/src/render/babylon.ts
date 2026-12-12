@@ -508,6 +508,9 @@ function art(scene: Scene, data: MeshData, texture: (pixels: Uint8Array, width: 
       const mesh = new Mesh('art', scene)
       new Geometry(Geometry.RandomId(), scene, undefined, false, mesh)
       for (const b of buffers) mesh.geometry!.setVerticesBuffer(b, n, false)
+      // (a geometry disposed releases its index buffer: each holds a reference,
+      // else a run's mesh gone, long out of view, deleted the art's for all)
+      indices.references++
       mesh.geometry!.setIndexBuffer(indices, n, data.indices.length, true)
       return mesh
     },

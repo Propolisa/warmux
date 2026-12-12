@@ -1490,6 +1490,17 @@ void ActionHandler::DropFrames()
     it = queue.erase(it);
   }
   UnLock();
+  for (auto& h : held)
+    delete h.first;
+  held.clear();
+}
+
+void ActionHandler::ReleaseHeld()
+{
+  std::list<std::pair<Action*, bool>> actions;
+  actions.swap(held);
+  for (auto& h : actions)
+    NewAction(h.first, h.second);
 }
 
 void ActionHandler::QueueFirst(std::list<Action*>& actions)
@@ -1515,6 +1526,12 @@ void ActionHandler::NewAction(Action* a, bool repeat_to_network)
     delete a;
     return;
   }
+#ifdef __EMSCRIPTEN__
+  if (web::InPageCall() && GameIsRunning() && !a->IsFrameLess()) {
+    held.emplace_back(a, repeat_to_network);
+    return;
+  }
+#endif
   WActionHandler::NewAction(a);
 
   if (repeat_to_network)
