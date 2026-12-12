@@ -1438,6 +1438,16 @@ void Planner::Walker(int who, Tool t)
     if (!there)
       continue;
     Outcome o = Explode(world, f.pos, spec.blast, work);
+    // Its random hops may set it off anywhere that near its target: each of ours
+    // is hurt as if it went off on the side toward them.
+    for (size_t k = 0; k < world.fighters.size(); k++) {
+      const Fighter& c = world.fighters[k];
+      float d = c.pos.Dist(e.pos);
+      if (!c.alive || world.Enemies(me, c) || d > std::max(spec.blast.range, spec.blast.blast_range) + kWalkerNear)
+        continue;
+      Outcome w = Explode(world, e.pos + (c.pos - e.pos) * std::min(1.f, kWalkerNear / std::max(1.f, d)), spec.blast, work);
+      o.harm[k] = std::max(o.harm[k], w.harm[k], [](const Harm& a, const Harm& b) { return a.damage < b.damage; });
+    }
     for (Harm& h : o.harm) { h.damage = int(h.damage * 0.75f); h.killed = h.killed && h.drowned; }
     // Set off next to it, the polecat farts every half second till its fuse: a
     // whiff poisons anyone for good, 5 a turn (PolecatFart::Refresh); say half
@@ -2246,12 +2256,10 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
-  // A pit as deep as we are tall, jolt by jolt (one each 100 ms digs some 9 px:
-  // AIR_HAMMER's held 20 went 180 px down), in rock all the way and a floor under
+  // A pit as deep as we are tall, jolt by jolt, in rock all the way and a floor under
   // it, above the water, and out of the sights we are in: not a shaft deeper each
   // turn, down into a cave or the sea.
   if (exposed && me.energy < 50 && Usable(AIR_HAMMER)) {
-    const float kPxPerJolt = 9, kJoltMs = 100;
     float feet = me.pos.y + me.h / 2, depth = me.h;
     bool rock = feet + depth + 30 < world.water_y - 40;
     for (float y = feet + 4; rock && y < feet + depth + 30; y += 2) // (the feet's own row may be a slope's)
@@ -2269,7 +2277,7 @@ void Planner::Setups(int who)
       // Worth the hurt it hides from, on the scale of a move (Reach's).
       p.utility = std::min(kSetupThreshold - 1, SeenHurt(Exposure(world, me, me.pos), fear)) - AmmoCost(AIR_HAMMER);
       p.tactic = "dig-in";
-      p.Select(AIR_HAMMER).Hold(int(std::ceil(depth / kPxPerJolt) * kJoltMs) + 200);
+      p.Select(AIR_HAMMER).Hold(HammerHoldMs(std::ceil(depth / kHammerJoltPx)));
       Consider(p);
     }
   }

@@ -43,8 +43,6 @@ static float HurtPrice(const World& world, const Fighter& me, int hurt)
 }
 static const float kWalkCost = 0.0025f; // per px walked: nearer by a walk is a gain
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
-static const float kHammerReach = 60;  // px of floor an air hammer digs down through
-static const float kHammerJoltPx = 9, kHammerJoltMs = 100; // it digs this deep a jolt, a jolt this often
 static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
 static const float kPi = 3.14159265f;
@@ -224,7 +222,7 @@ void Planner::Reach(int who, int part)
     gain += 4 * box; // as a box run's utility
     if (box > 0 && p.tactic.find("+box") == std::string::npos)
       p.tactic += "+box";
-    if (gain < kMinIdleGain)
+    if (gain < kMinIdleGain || !nav.Leaves(at, me.pos))
       return;
     p.actor = who;
     p.utility = std::min(gain / 4, kSetupThreshold - 1); // a setup's: below a real blow
@@ -287,15 +285,16 @@ void Planner::Reach(int who, int part)
     }
     // Down through a thin floor, under the air hammer.
     if (Usable(AIR_HAMMER)) {
-      float feet = me.pos.y + me.h / 2, y = feet;
-      while (y - feet < kHammerReach && world.Solid(int(me.pos.x), int(y)))
+      // As deep as an ammo's jolts dig.
+      float feet = me.pos.y + me.h / 2, y = feet, reach = world.tools[AIR_HAMMER].units * kHammerJoltPx;
+      while (y - feet < reach && world.Solid(int(me.pos.x), int(y)))
         y += 2;
       Vec below;
       // Held just long enough to break through: a jolt more digs into the floor
       // below, so that must be thick enough to take it (not a shaft into a cave or the sea).
       float jolts = std::ceil((y - feet) / kHammerJoltPx);
       bool floor = false;
-      if (y - feet > 4 && y - feet < kHammerReach && StandAt(world, me.pos.x, y, me.h, &below) && dry(below)) {
+      if (y - feet > 4 && y - feet < reach && StandAt(world, me.pos.x, y, me.h, &below) && dry(below)) {
         floor = true;
         for (float d = 2; d <= 2 * kHammerJoltPx && floor; d += 2)
           floor = world.Solid(int(below.x), int(below.y + me.h / 2 + d));
@@ -305,7 +304,7 @@ void Planner::Reach(int who, int part)
         p.tool = AIR_HAMMER;
         p.tactic = "reach-hammer";
         p.ends_turn = false;
-        p.Select(AIR_HAMMER).Hold(jolts * kHammerJoltMs + 50);
+        p.Select(AIR_HAMMER).Hold(HammerHoldMs(jolts));
         offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER), me.pos);
       }
     }
@@ -463,6 +462,29 @@ float Nav::GapFrom(Vec p) const
   return g;
 }
 
+bool Nav::Leaves(Vec to, Vec from) const
+{
+  float d;
+  int a = Near(to, &d), b = Near(from, &d);
+  if (a < 0 || b < 0 || out.empty())
+    return true;
+  std::vector<bool> seen(out.size());
+  std::vector<int> open(1, a);
+  seen[a] = true;
+  while (!open.empty()) {
+    int i = open.back();
+    open.pop_back();
+    if (i == b || (i < (int)ms.size() && ms[i] < 1e8f))
+      return true;
+    for (int j : out[i])
+      if (!seen[j]) {
+        seen[j] = true;
+        open.push_back(j);
+      }
+  }
+  return false;
+}
+
 // The way to the enemies, in slices (Reach's first tasks): standing spots a
 // column apart (step 0); their links (steps 1..kNavLinkSlices): a walk to the
 // next column, and from where walking stops, the three jumps, a step off the
@@ -599,9 +621,11 @@ void Planner::NavWays(int who)
   }
   ms.resize(n);
   nav.ms = ms;
-  nav.back.clear();
-  // Cut off: how near a spot that is not the place gets (a bridge, a tunnel, a box's
-  // tool may close the gap in a turn or two).
+  // Cut off: how near a spot that is not the place gets to one that is (else to an
+  // enemy), as the crow flies: a bridge, a tunnel, a box's tool may close the gap in
+  // a turn or two. A box is as good: what it brings may. From the others, the walk
+  // to the nearest such spot, a px of walking as half a px of gap (Dijkstra): a
+  // walk along it gains more than it costs (kWalkCost).
   std::vector<int>& linked = nav.linked;
   linked.clear();
   nav.far = 0;
@@ -610,16 +634,45 @@ void Planner::NavWays(int who)
       linked.push_back(int(i));
       nav.far = std::max(nav.far, ms[i]);
     }
+  std::vector<Vec> near;
+  for (int m : linked)
+    near.push_back(nav.at[m]);
+  if (near.empty())
+    for (const Fighter& e : world.fighters)
+      if (e.alive && world.Enemies(me, e))
+        near.push_back(e.pos);
   nav.gap.assign(n, -1.f);
-  if (!linked.empty())
-    for (size_t i = 0; i < n; i++)
-      if (ms[i] >= 1e8f) {
-        float g = 1e9f;
-        for (int m : linked)
-          g = std::min(g, nav.at[i].Dist(nav.at[m]));
-        nav.gap[i] = g;
-        work.Spend(int(linked.size() / 64));
+  for (size_t i = 0; i < n && !near.empty(); i++)
+    if (ms[i] >= 1e8f) {
+      float g = 1e9f;
+      for (Vec v : near)
+        g = std::min(g, nav.at[i].Dist(v));
+      for (const Thing& b : world.things)
+        if ((b.kind == Thing::WEAPON_CRATE || b.kind == Thing::MEDKIT) && std::fabs(b.pos.x - nav.at[i].x) < Nav::kCol &&
+            std::fabs(b.pos.y - nav.at[i].y) < 30)
+          g = 0;
+      nav.gap[i] = g;
+      open.push(Item(g, int(i)));
+      work.Spend(int(near.size() / 64));
+    }
+  const float kGapPerMs = 0.5f * world.walk_speed / 1000;
+  while (!open.empty()) {
+    Item it = open.top();
+    open.pop();
+    work.Spend(1);
+    if (it.first > nav.gap[it.second])
+      continue;
+    for (const auto& l : nav.back[it.second])
+      if (size_t(l.first) < n && it.first + l.second * kGapPerMs < nav.gap[l.first]) {
+        nav.gap[l.first] = it.first + l.second * kGapPerMs;
+        open.push(Item(nav.gap[l.first], l.first));
       }
+  }
+  nav.out.assign(n + 1, std::vector<int>());
+  for (size_t j = 0; j <= n; j++)
+    for (const auto& l : nav.back[j])
+      nav.out[l.first].push_back(int(j));
+  nav.back.clear();
 }
 
 } // namespace ai
