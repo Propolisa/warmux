@@ -264,10 +264,23 @@ What no 3D part covers stays 2D: its layer's image, as always.
     wind and blast shakes in the vertex shader (per-instance impulse: way,
     strength, start). Half the grass on Medium, none on Low (software).
   - Blasts: dug from under them, plants shrink away; near, grass is
-    flattened and palms snap, their tops falling as small rigid bodies in
-    the view's plane (fixed 1/120 s steps of game time, at most 4 at once,
-    resting on the solid at their depth, lying 6 s, then gone); farther,
-    shaken. Palms keep clear of the images merged into the ground.
+    flattened and palms snap; farther, shaken. Palms keep clear of the
+    images merged into the ground.
+  - Falls (`layer3d/flora-fall.ts`, `physics.ts`): a snapped palm's top is
+    three Havok rigid bodies (two trunk capsules, the crown a box turning
+    only in the view's plane) joined by a lock and a ball joint that hard
+    knocks break. They land on static mesh patches of the solid's top
+    (sampled every 8 px for 400 px either side, made when needed, again
+    after a blast near a wreck) between a wall in front of the play plane
+    (z < 2 px) and one behind the solid; a floor under the image. The crown's
+    fronds crumple as it is knocked (vertex shader, per-instance) and shed
+    leaf flakes (up to 40, a simple integrator, no bodies). At most 4 wrecks
+    (12 bodies); stepped on game time in 1/60 s steps only while one moves;
+    at rest (or sunk under the water) a wreck lies 6 s, then shrinks away.
+    Havok's wasm (2 MB, precached by the service worker) loads as a 3D map
+    does, in parallel; without it (or past 4 wrecks) a top falls as before,
+    a small rigid body in the view's plane. Local and cosmetic: frame rates
+    differ, so wrecks may land differently on each page.
   - In front of the plane (`layer3d/skirt.ts`): a height field of relief: a
     low ledge (14 px) under up-facing stretches of the skyline (in stretches
     along it, only where the skyline is straight above) and, 240–420 px

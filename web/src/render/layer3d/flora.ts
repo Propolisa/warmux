@@ -191,21 +191,23 @@ const put = (g: Geometry, p: number[], n: number[], look: number[]) => {
 const norm = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l) }
 const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
-/** A palm's size: trunk height, and where it snaps (a blast): its top's first ring. */
-export const PALM = { height: 170, segments: 11, snap: 4, sides: 8, fronds: 9, frond: 100 }
+/** A palm's size: trunk height, and where it snaps (a blast): its top's first ring; where its top's trunk breaks in two
+ *  (a fall, flora-mesh.ts: rigid pieces). */
+export const PALM = { height: 170, segments: 11, snap: 4, split: 8, sides: 8, fronds: 9, frond: 100 }
 /** Sway at the trunk's top, at a frond's tip (pixels). */
 const SWAY = { top: 5, tip: 9, grass: 2.5 }
 
 /** The trunk's axis at t (0 … 1 up): a slight bow. */
-const spine = (t: number) => [5 * t * t, -PALM.height * t + 6 * (1 - t), 0]
+export const spine = (t: number) => [5 * t * t, -PALM.height * t + 6 * (1 - t), 0]
 
-/** A palm: its base (the trunk up to the snap) and its top (the rest, the crown), apart (a blast breaks it there). */
-export function palm(seed: number): { base: Geometry; top: Geometry } {
-  const base = geometry(), top = geometry()
+/** A palm: its base (the trunk up to the snap) and its top (the rest, the crown), apart (a blast breaks it there); and its
+ *  top in pieces that fall apart: the trunk to the split, the rest of it, the crown (about its foot, spine(1)). */
+export function palm(seed: number): { base: Geometry; top: Geometry; pieces: [Geometry, Geometry, Geometry] } {
+  const base = geometry(), top = geometry(), pieces: [Geometry, Geometry, Geometry] = [geometry(), geometry(), geometry()]
   const { segments, sides } = PALM
   // The trunk: stacked cups, each wider at its lip (the 2D art's), an outline at each lip.
-  for (let k = 0; k < segments; k++) {
-    const g = k < PALM.snap ? base : top
+  for (const g of [base, top, pieces[0], pieces[1]]) for (let k = 0; k < segments; k++) {
+    if ((g === base) !== (k < PALM.snap) || (g === pieces[0] && k >= PALM.split) || (g === pieces[1] && k < PALM.split)) continue
     const t0 = k / segments, t1 = (k + 1) / segments, r = (t: number) => 11 - 3 * t
     const rings = [[t0, 0.72 * r(t0), 0], [t1, 1.08 * r(t1), 1]]
     const first = g.positions.length / 3
@@ -219,7 +221,8 @@ export function palm(seed: number): { base: Geometry; top: Geometry } {
     }
   }
   fronds(top, spine(1), seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
-  return { base, top }
+  fronds(pieces[2], [0, 0, 0], seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
+  return { base, top, pieces }
 }
 
 /** Fronds from `at` (a crown's, a bush's): bent ribbons, up at first then hanging, folded along the midrib (two tones in the

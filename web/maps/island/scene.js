@@ -3,7 +3,8 @@
 // generated solid's crests, behind the play plane, and in front of it a
 // ledge out of the relief below the skyline with grass and bushes on it, in
 // the map's own palm's colours (layer3d/flora.ts, flora-mesh.ts, skirt.ts).
-// Blasts shake them, flatten the grass, break palms (their tops fall); what
+// Blasts shake them, flatten the grass, break palms (their tops fall apart,
+// rigid bodies in the script's physics: tumbling, rolling); what
 // is dug from under them goes, and the ledge is cut as the plane is; what the
 // water reaches goes.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
@@ -36,6 +37,8 @@ export function createScene(ctx) {
     ctx.front(front.meshes)
     layers.push(front)
   }
+  // Palms' tops fall apart as rigid bodies (Havok's) once its world is there (loaded with the map: before the first turn).
+  void ctx.physics().then((physics) => physics && layers.forEach((l) => l.usePhysics(physics)))
   ctx.on('merged', ({ x, y, width, height }) => layers.forEach((l) => l.avoid([x, y, width, height])))
   ctx.on('dig', ({ x, y, radius, replay }) => layers.forEach((l) => l.dig(x, y, radius, !replay)))
   ctx.on('wind', (strength) => layers.forEach((l) => l.wind(strength)))

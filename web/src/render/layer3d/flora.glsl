@@ -39,6 +39,19 @@ attribute floraKick: vec4f;
 varying vFlora: vec4f;
 varying vFloraNormal: vec3f;
 varying vFloraWorld: vec3f;
+//// vertex-position glsl
+// A fallen crown's crumple (floraInst.z, 0 to 1, flora-fall.ts): its fronds drawn in to its foot and folded down, the more toward their tips
+// (by their sway: flora.ts SWAY, 5 at the foot, 9 more at the tip).
+if (floraInst.z > 0. && floraLook.x > 0.5) {
+  float c = floraInst.z * clamp((floraLook.w - 5.) / 9., 0., 1.);
+  positionUpdated.xz *= 1. - 0.45 * c;
+  positionUpdated.y += 55. * c;
+}
+//// vertex-position wgsl
+if (vertexInputs.floraInst.z > 0. && vertexInputs.floraLook.x > 0.5) {
+  let c = vertexInputs.floraInst.z * clamp((vertexInputs.floraLook.w - 5.) / 9., 0., 1.);
+  positionUpdated = vec3f(positionUpdated.x * (1. - 0.45 * c), positionUpdated.y + 55. * c, positionUpdated.z * (1. - 0.45 * c));
+}
 //// vertex-worldpos glsl
 // Wind and a blast's impulse, along x and y in the world (never z), as far as the vertex's sway (0 at the root).
 {

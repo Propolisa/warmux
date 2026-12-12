@@ -11,10 +11,11 @@
 //  - A blast near (dig): palms shake and their fronds whip away from it,
 //    grass ripples outward (a per-instance impulse: way, strength, start,
 //    damped in the vertex shader). Nearer, grass is flattened and a palm
-//    snaps at its break: its top falls (a tiny rigid body in the plane of the
-//    view, gravity, spin, bounces, settling on the solid at its depth), lies
+//    snaps at its break: its top falls apart in the script's physics
+//    (flora-fall.ts); without it, as a tiny rigid body in the plane of the
+//    view (gravity, spin, bounces, settling on the solid at its depth), lies
 //    a while, then shrinks away. Dug from under them, plants shrink away.
-// Moves stay in x and y: nothing behind comes nearer than the plane.
+// Nothing behind comes nearer than the plane.
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
@@ -31,6 +32,8 @@ import SOURCE from './flora.glsl?raw'
 import { hash01 } from './generators'
 import type { DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
+import { createWrecks } from './flora-fall'
+import type { Physics } from './physics'
 import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
 export type FloraLayer = {
@@ -46,6 +49,8 @@ export type FloraLayer = {
   wind(strength: number): void
   /** The water's top (image pixels; it only rises): what it reaches goes. */
   water(y: number): void
+  /** The script's physics world (once there): palms' tops fall apart in it (else as before, in the view's plane). */
+  usePhysics(physics: Physics): void
   /** Each frame, at game time `t` (seconds): the wind, the falling tops (in fixed steps: the same on every page). */
   update(t: number): void
   dispose(): void
@@ -87,19 +92,27 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   let clock = 0, simulated = 0 // (game time, seconds: now, and how far the falls are integrated)
   const now = () => clock
 
-  const kind = (name: string, g: Geometry, plants: Plant[]): Kind => {
+  /** `g` drawn as `n` thin instances (none: the mesh not drawn, else it would be), each its matrix, its [phase, squash, …]
+   *  (`fixed`: never changed) and its blast's impulse; written by whoever made it, before it is drawn or then marked updated. */
+  const instanced = (name: string, g: Geometry, n: number, inst = new Float32Array(4 * Math.max(1, n)), fixed = false) => {
     const mesh = new Mesh(`flora ${name}`, scene)
     const data = Object.assign(new VertexData(), { positions: g.positions, normals: g.normals, indices: g.indices })
     data.applyToMesh(mesh, false)
     mesh.setVerticesData('floraLook', g.looks, false, 4)
     Object.assign(mesh, { material, isPickable: false, alwaysSelectAsActiveMesh: true })
-    const n = Math.max(1, plants.length), inst = new Float32Array(4 * n)
-    const k: Kind = { mesh, plants, matrices: new Float32Array(16 * n), kicks: new Float32Array(4 * n).fill(-1e4), shape: plants.map(() => ({ flat: 1, tilt: 0, gone: false })) }
-    plants.forEach((p, i) => { write(k, i); inst.set([p.phase, p.squash, 0, 0], 4 * i) })
-    mesh.thinInstanceSetBuffer('matrix', k.matrices, 16, false)
-    mesh.thinInstanceSetBuffer('floraInst', inst, 4, true)
-    mesh.thinInstanceSetBuffer('floraKick', k.kicks, 4, false)
-    mesh.setEnabled(plants.length > 0) // (no instances: the mesh itself would be drawn)
+    const matrices = new Float32Array(16 * Math.max(1, n)), kicks = new Float32Array(4 * Math.max(1, n)).fill(-1e4)
+    mesh.thinInstanceSetBuffer('matrix', matrices, 16, false)
+    mesh.thinInstanceSetBuffer('floraInst', inst, 4, fixed)
+    mesh.thinInstanceSetBuffer('floraKick', kicks, 4, false)
+    mesh.setEnabled(n > 0)
+    return { mesh, matrices, kicks, inst }
+  }
+  const kind = (name: string, g: Geometry, plants: Plant[]): Kind => {
+    const inst = new Float32Array(4 * Math.max(1, plants.length))
+    plants.forEach((p, i) => inst.set([p.phase, p.squash, 0, 0], 4 * i))
+    const k: Kind = { ...instanced(name, g, plants.length, inst, true), plants, shape: plants.map(() => ({ flat: 1, tilt: 0, gone: false })) }
+    plants.forEach((_, i) => write(k, i))
+    k.mesh.thinInstanceBufferUpdated('matrix')
     return k
   }
   /** A plant's matrix: its shape (shrunk by `shrink`), then `extra` (image pixels), into its kind's buffer. */
@@ -122,6 +135,9 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const low = [...grass, ...bushes] // (flattened, not broken)
   const stones = kind('rock', rocks, placed.rocks) // (only dug away)
   const kinds = [palmsBase, palmsTop, ...low, stones]
+  // (a palm's top falling apart in the script's physics, once it is there: flora-fall.ts)
+  const wrecks = placed.palms.length ? createWrecks((name, g, n) => instanced(name, g, n), palmParts.pieces,
+    (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.profile.halfDepth, surface.field.height * 2, seed) : null
   const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
   if (skirt) {
     let n = 0
@@ -155,8 +171,9 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     if (!animate || falling.length >= FALLING) return vanish(palmsTop, i, animate)
     const com = pointOf(i, [5, -0.85 * PALM.height, 0]), at = (k: number) => hash01(seed + 31 * i + k)
     const away = Math.sign(com.x - x) || 1, near = Math.max(0, 1 - Math.hypot(com.x - x, com.y - y) / 300)
-    falling.push({ i, from: now(), com, at: com.clone(), v: new Vector3(away * (60 + 160 * near + 60 * at(1)), -60 - 120 * near * at(2), 0),
-      angle: 0, spin: away * (0.8 + 1.6 * near + 0.6 * at(3)), still: 0, rest: 0 })
+    const v = new Vector3(away * (60 + 160 * near + 60 * at(1)), -60 - 120 * near * at(2), 0), spin = away * (0.8 + 1.6 * near + 0.6 * at(3))
+    if (wrecks?.fall(placed.palms[i], shapeOf(placed.palms[i], palmsTop.shape[i], 1), com, v, spin)) return vanish(palmsTop, i, false)
+    falling.push({ i, from: now(), com, at: com.clone(), v, angle: 0, spin, still: 0, rest: 0 })
   }
   const solid = (q: Vector3, z: number) => surface.solid(q.x, q.y, z) && digs.at(q.x, q.y)[0] > 0
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
@@ -167,6 +184,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     dig(x, y, radius, animate) { blast(x, y, radius, animate) },
     wind(strength) { plugin.wind = Math.max(-1, Math.min(1, strength / 100)) },
     water(y) {
+      wrecks?.water(y)
       for (const k of kinds) k.plants.forEach((p, i) => { if (p.y > y - WET) vanish(k, i, false) })
     },
     avoid([x, y, w, h]) {
@@ -175,8 +193,10 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
         if (cx + r > x && cx - r < x + w && p.y + 4 > y && top < y + h) { vanish(palmsBase, i, false); vanish(palmsTop, i, false) }
       })
     },
+    usePhysics(physics) { wrecks?.use(physics) },
     update(t) {
       clock = t
+      wrecks?.update(t)
       plugin.time = t
       vanishing = vanishing.filter((a) => {
         const s = Math.min(1, (t - a.from) / 0.35)
@@ -195,6 +215,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       dirty.clear(); kicked.clear()
     },
     dispose() {
+      wrecks?.dispose()
       for (const k of kinds) k.mesh.dispose()
       shadows?.mesh.dispose(false, true)
       material.dispose()
@@ -251,6 +272,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   /** A blast: `animate` false for those dug before the plants were made (their state, at once). */
   function blast(x: number, y: number, radius: number, animate: boolean) {
     const t = now()
+    if (animate) wrecks?.blast(x, y, radius)
     placed.palms.forEach((p, i) => {
       if (palmsBase.shape[i].gone) return
       const top = [p.x + p.lean * PALM.height * p.scale, p.y - PALM.height * p.scale]
@@ -349,7 +371,7 @@ class FloraPlugin extends MaterialPluginBase {
   }
   override getCustomCode(shaderType: string, language: ShaderLanguage = ShaderLanguage.GLSL): Record<string, string> | null {
     const lang = language === ShaderLanguage.WGSL ? 'wgsl' : 'glsl', own = (name: string) => SECTIONS.get(`${name} ${lang}`)!
-    if (shaderType === 'vertex') return { CUSTOM_VERTEX_DEFINITIONS: own('vertex-definitions'), CUSTOM_VERTEX_UPDATE_WORLDPOS: own('vertex-worldpos') }
+    if (shaderType === 'vertex') return { CUSTOM_VERTEX_DEFINITIONS: own('vertex-definitions'), CUSTOM_VERTEX_UPDATE_POSITION: own('vertex-position'), CUSTOM_VERTEX_UPDATE_WORLDPOS: own('vertex-worldpos') }
     if (shaderType !== 'fragment') return null
     return { CUSTOM_FRAGMENT_DEFINITIONS: own('fragment-definitions'), CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: (lang === 'wgsl' ? toWgsl : toGlsl)(SECTIONS.get('main')!) }
   }

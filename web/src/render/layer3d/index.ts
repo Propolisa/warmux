@@ -19,6 +19,7 @@ import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture
 import { Constants } from '@babylonjs/core/Engines/constants.js'
 import { readLook, readParts, readScene, sideOf, type Generator, type Part, type Side } from './contract'
 import { DigField } from './digs'
+import { preloadPhysics } from './physics'
 import { Layer3dPlugin, type Band, type Profile } from './material'
 import { make, type Job, type Made } from './generators'
 import { Surface, type Rect } from './flora'
@@ -174,6 +175,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
       clear()
       const at = module.ground3d
       if (!at) return
+      void preloadPhysics().catch(() => {}) // (in parallel with the map's parts: a script's physics there at once)
       origin = [x, y]
       digs = new DigField(width, height)
       digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)

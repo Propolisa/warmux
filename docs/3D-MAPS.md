@@ -93,6 +93,7 @@ ctx.front([fern])
 | `ctx.rng(...keys)` | a random stream (a function returning [0, 1)) from the map's seed and the keys |
 | `ctx.time` | the game's time, seconds |
 | `ctx.front(meshes, { xray })` | puts meshes in front of the plane (above) |
+| `ctx.physics()` | a promise of the script's physics world (below), or null if Havok cannot run |
 | `ctx.on(event, handler)` | the events below |
 
 Events (positions in the ground image's pixels):
@@ -112,6 +113,30 @@ Events (positions in the ground image's pixels):
 context, the Quality changed, a snapshot opened): the digs and merged images
 made before are sent again first, with `replay: true`. Apply their outcome
 at once, without motion, so the scene is as it was.
+
+## Physics
+
+`ctx.physics()` resolves to a Havok world of the script's own
+(`layer3d/physics.ts`), made on the first call. Havok's wasm starts loading
+as the 3D map does, in parallel, so ask for it in `createScene`: it is there
+before the first turn. Its frame is the image's, in metres (`UNIT` = 100
+pixels), y up; `world(x, y, z)` and `image(v)` convert points and
+velocities, `placed(node, local, from, out)` gives the matrix that draws a
+body's mesh (made at `from`, image pixels) where the body is now.
+
+- A static wall fills all in front of the play plane (z < `WALL`, 2 px):
+  nothing crosses it. A floor lies under the image.
+- `terrain(x0, x1, z0, z1, top, step)` adds a static mesh patch of a solid's
+  top (`top(x, z)`: its y, or null), made again with any it overlaps;
+  `box(...)` a static box.
+- `step(t, moving)` steps it to the game's time in 1/60 s steps; call it
+  each frame, `moving` false when nothing moves (then it costs nothing).
+- Bodies: Babylon's physics v2 (`PhysicsBody`, shapes, constraints) on
+  nodes of `physics.scene`, never drawn: draw your meshes from them.
+
+Keep it small (Island 3D's wrecks: at most 12 bodies, gone after resting)
+and cosmetic: frame rates differ, so a body may not land the same on every
+page. Low quality has no 3D layer, so no physics.
 
 ## Determinism
 
