@@ -104,6 +104,9 @@ function pattern(a: Record<string, string>, kind: '2d' | '3d'): Part['pattern'] 
   return { kind: name, colors: colors.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as [number, number, number]) }
 }
 
+/** A config.xml's scene script (`<scene>name</scene>`: web/maps/<name>/scene.js, docs/3D-MAPS.md), or null. */
+export const readScene = (xml: string): string | null => value(comments(xml), 'scene') || null
+
 /** Whether a config.xml declares a 3D part: the map needs a renderer with 3D layers to be seen as made. */
 export const needs3d = (xml: string) => readParts(xml).some((p) => p.kind === '3d')
 

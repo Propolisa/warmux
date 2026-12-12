@@ -108,7 +108,8 @@ export class Layer3dPlugin extends MaterialPluginBase {
 }
 
 const f = (v: number) => v.toFixed(4)
-const CONSTANTS: Record<string, string> = {
+/** The shader's constants by name ($NAME), the toon light's among them (flora-mesh.ts shades alike). */
+export const CONSTANTS: Record<string, string> = {
   WALL: f(WALL), FIELD: f(FIELD), MERGE: f(MERGE), LIGHT: LIGHT.map(f).join(', '), DECODE: `${f(255 / STEPS)} - ${f(NEAR)}`,
   DARK: f(DARK), STEP1: f(LIT[1][1] - DARK), STEP0: f(LIT[0][1] - LIT[1][1]), LIT1: f(LIT[1][0]), LIT0: f(LIT[0][0]),
   RIMF: f(RIM[1]), RIM: f(RIM[0]),
@@ -128,14 +129,14 @@ function code(language: ShaderLanguage) {
 }
 
 /** The common subset as GLSL. */
-function toGlsl(code: string): string {
+export function toGlsl(code: string): string {
   return code.replace(/U\((\w+)\)/g, '$1').replace(/V\((\w+)\)/g, '$1').replace(/\bmut /g, '').replace(/\bEYE\b/g, 'vEyePosition')
     .replace(/fn([123]) (\w+)\(vec3 (\w+)\)/g, (_, n, f, a) => ['float', 'vec2', 'vec3'][n - 1] + ' ' + f + '(vec3 ' + a + ')')
     .replace('for (LOOP)', 'for (int i = 0; i < 8; i++)').replace(/TEX\((\w+), /g, 'texture2D($1, ')
 }
 
 /** The common subset as WGSL. */
-function toWgsl(code: string): string {
+export function toWgsl(code: string): string {
   const T: Record<string, string> = { float: 'f32', vec2: 'vec2f', vec3: 'vec3f', vec4: 'vec4f', bool: 'bool' }
   return code.replace(/U\((\w+)\)/g, 'uniforms.$1').replace(/\bEYE\b/g, 'scene.vEyePosition').replace(/V\((\w+)\)/g, 'fragmentInputs.$1')
     .replace(/fn([123]) (\w+)\(vec3 (\w+)\)/g, (_, n, f, a) => 'fn ' + f + '(' + a + ': vec3f) -> ' + ['f32', 'vec2f', 'vec3f'][n - 1])

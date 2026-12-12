@@ -32,6 +32,10 @@
           pattern="pebbles" colors="#dcd399 #d3d078 #c6be61" />
   </parts>
 
+  <!-- Its scene script (web/maps/island/scene.js, docs/3D-MAPS.md): palms and
+       grass on the solid's crests, behind the play plane. -->
+  <scene>island</scene>
+
   <!-- pad is given in pixel count. -->
   <add_pad>1</add_pad>
   <point name="upper_left_pad" x="500" y="250" />

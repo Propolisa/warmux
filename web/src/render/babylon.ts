@@ -322,11 +322,14 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       if (ground === serial) return // (sent again: the same ground)
       serial = ground
       if (!module.ground3d) return parts?.clear()
-      loading ??= import('./layer3d').then(async (m) => (parts = await m.createLayer3d(scene, module)))
+      loading ??= import('./layer3d').then(async (m) => (parts = await m.createLayer3d(scene, module, { quality: antialias ? 'high' : 'medium' })))
       void loading.then((p) => serial === ground && p.ground(width, height, x, y))
     },
     dig(x: number, y: number, radius: number, border: number) {
       void loading?.then((p) => p.dig(x, y, radius, border)) // (in order: after its ground)
+    },
+    merged(x: number, y: number, width: number, height: number) {
+      void loading?.then((p) => p.merged(x, y, width, height))
     },
     draw(m: number[], depth: number) {
       if (!parts?.meshes.plane.length) return false

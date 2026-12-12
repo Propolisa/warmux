@@ -136,7 +136,12 @@ export class WorldScene {
           this.shapes.push({ polygon, triangles: triangulate(polygon, this.origin), box, color: [i[r + 2] / 255, i[r + 3] / 255, i[r + 4] / 255, i[r + 5] / 255], pattern: i[r + 1] })
           break
         }
-        case GROUND_IMAGE: this.shapes.push({ image: i[r + 1], x: i[r + 2], y: i[r + 3] }); break
+        case GROUND_IMAGE: {
+          this.shapes.push({ image: i[r + 1], x: i[r + 2], y: i[r + 3] })
+          const merged = this.images.get(i[r + 1])
+          if (merged) this.backend.layer3d?.merged(i[r + 2], i[r + 3], merged.width, merged.height)
+          break
+        }
         case GROUND_DIG: {
           const dig = [i[r + 1] + 0.5, i[r + 2] + 0.5, i[r + 3] + 0.5, i[r + 4]] as const
           this.digs.push([...dig])
