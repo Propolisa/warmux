@@ -12,6 +12,9 @@
 //           cleared first if the ground has 3D parts: over them too (but for
 //           those wholly in front of the play plane: drawn here, hiding what
 //           is behind them; layer3d/)
+//   xray    a map's scene script's meshes in front of the play plane, drawn
+//           with the ground (back) and again here, over all, faint: their
+//           nearest faces only, its depth cleared first (layer3d/ `xray`)
 //   [glow]
 //   screen  the interface, over it all
 // A draw is a pooled mesh, the n-th of its kind this frame; its instances are
@@ -175,7 +178,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   const pools = new Map<unknown, Slot[]>() // by kind: a program's quads, an art mesh's run, a polygon's triangles
   const used = new Map<unknown, number>(), lastUsed = new Map<unknown, number>()
   let frames = 0
-  let lists = { shapes: [] as Mesh[], back: [] as Mesh[], front: [] as Mesh[], screen: [] as Mesh[] }
+  let lists = { shapes: [] as Mesh[], back: [] as Mesh[], front: [] as Mesh[], xray: [] as Mesh[], screen: [] as Mesh[] }
   // The n-th slot of a kind this frame, placed. What changes nothing is not set
   // again (Babylon would mark the mesh dirty, compute its bounds again).
   const slot = (kind: unknown, make: () => Mesh, program: ProgramName, p: Placement) => {
@@ -279,19 +282,21 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   back.dependencies = new Set([shapes.outputTexture]) // the ground samples the shapes' layer
   const clearDepth = clearTask('clear depth', back.outputTexture, back.outputDepthTexture, null)
   const front = renderTask('front', clearDepth, true)
+  const clearXray = clearTask('clear xray depth', front.outputTexture, front.outputDepthTexture, null)
+  const xray = renderTask('xray', clearXray, true)
   // ?debug=glow: Babylon's glow layer over the scene (its meshes glowing in their own colours)
-  let glowing: ((meshes: Mesh[]) => void) | null = null, beforeScreen = front.outputTexture
+  let glowing: ((meshes: Mesh[]) => void) | null = null, beforeScreen = xray.outputTexture
   if (debug === 'glow') {
     const { FrameGraphGlowLayerTask } = await import('@babylonjs/core/FrameGraph/Tasks/Layers/glowLayerTask.js')
     const glow = new FrameGraphGlowLayerTask('glow', graph, scene, { mainTextureRatio: 0.5, blurKernelSize: 32 })
-    Object.assign(glow, { targetTexture: front.outputTexture, objectRendererTask: front })
+    Object.assign(glow, { targetTexture: xray.outputTexture, objectRendererTask: front })
     glow.layer.intensity = 0.8
     graph.addTask(glow)
     const meshes = new Set<Mesh>()
     glowing = (list) => list.forEach((m) => meshes.has(m) || (meshes.add(m), glow.layer.referenceMeshToUseItsOwnMaterial(m)))
     beforeScreen = glow.outputTexture
   }
-  const screen = renderTask('screen', { outputTexture: beforeScreen, outputDepthTexture: front.outputDepthTexture }, false)
+  const screen = renderTask('screen', { outputTexture: beforeScreen, outputDepthTexture: xray.outputDepthTexture }, false)
   scene.frameGraph = graph
   // The layer, as the ground's material samples it (again after each build):
   // the view and a margin around it (MARGIN of the canvas), so that a small pan
@@ -317,6 +322,8 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   // some; the ground's, drawn over its 2D ground once made (behind the play
   // plane and on it with the ground, in front of it with the objects).
   let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN, drawn3d = false
+  back.objectRenderer.onBeforeRenderObservable.add(() => parts?.xray(false))
+  xray.objectRenderer.onBeforeRenderObservable.add(() => parts?.xray(true))
   const layer3d = module && {
     ground(ground: number, width: number, height: number, x: number, y: number) {
       if (ground === serial) return // (sent again: the same ground)
@@ -336,8 +343,9 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       const z = (2 * depth - 1) * DEPTH
       parts.place({ name: 'ground', m: seenAt(m, z) }, z)
       drawn3d = true
-      lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]))
+      lists.back.push(...(parts.meshes.behind as Mesh[]), ...(parts.meshes.plane as Mesh[]), ...(parts.meshes.xray as Mesh[]))
       lists.front.push(...(parts.meshes.front as Mesh[]))
+      lists.xray.push(...(parts.meshes.xray as Mesh[]))
       return true
     },
   }
@@ -443,7 +451,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       // The tasks' lists, evaluated every frame. (Not Babylon's frozen active
       // meshes: frozen frames drew every mesh twice, and a freeze, applied
       // once the meshes are ready, can hold the lists of an earlier frame.)
-      const tasks = { shapes, back, front, screen }
+      const tasks = { shapes, back, front, xray, screen }
       for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: [] }
       // The ground's layer drawn only when what it holds changed, or it moved
       // (panned: where its first draw is) past its margin or, still, by part
@@ -474,6 +482,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       layerAt.x = margin[0] - Math.round(moved[0])
       layerAt.y = margin[1] + (engine.isWebGPU ? -1 : 1) * Math.round(moved[1])
       clearDepth.disabled = !drawn3d // (without 3D parts, all that is in front is nearer than all behind)
+      clearXray.disabled = xray.disabled = !lists.xray.length
       glowing?.(lists.front)
       scene.render()
     },

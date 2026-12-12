@@ -51,13 +51,20 @@ export type Layer3d = {
   /**
    * The parts' meshes: behind the play plane, across it (drawn with the ground) and in front (with the objects).
    * Behind and across never hide the play plane's objects (characters, weapons, particles, the interface): the
-   * renderer clears the depth after them. Only front parts are depth-tested against the objects.
+   * renderer clears the depth after them. Only front parts are depth-tested against the objects. X-rayed: a
+   * scene script's in front of the plane (script.ts `front`), drawn with the ground (behind the objects), then again
+   * over them, faint (`xray`).
    */
-  readonly meshes: { behind: AbstractMesh[]; plane: AbstractMesh[]; front: AbstractMesh[] }
+  readonly meshes: { behind: AbstractMesh[]; plane: AbstractMesh[]; front: AbstractMesh[]; xray: AbstractMesh[] }
+  /** The x-rayed meshes drawn as they are (false) or faint (true: their nearest faces only, see-through). */
+  xray(faint: boolean): void
   /** No parts (the map has none). */
   clear(): void
   dispose(): void
 }
+
+/** How much of an x-rayed mesh shows over the objects. */
+const XRAY = 0.25
 
 /** A part's mesh being carved: its chunks' meshes, once made (null: carved away). */
 type Carving = { mesh: Mesh; side: Side; node: TransformNode; chunks: (Mesh | null)[] }
@@ -69,10 +76,11 @@ type Extras = { band?: Band; profile?: Profile }
 
 /** `quality`: the Quality's level, for a map's scene script. */
 export async function createLayer3d(scene: Scene, module: Layer3dModule, { quality = 'high' as SceneContext['quality'] } = {}): Promise<Layer3d> {
-  const meshes = { behind: [] as AbstractMesh[], plane: [] as AbstractMesh[], front: [] as AbstractMesh[] }
+  const meshes = { behind: [] as AbstractMesh[], plane: [] as AbstractMesh[], front: [] as AbstractMesh[], xray: [] as AbstractMesh[] }
   let placed: Placed[] = [], origin = [0, 0], serial = 0
   let digs: DigField | null = null, digTexture: RawTexture | null = null, dirty = false
   const plugins: Layer3dPlugin[] = [], fields: RawTexture[] = []
+  let plane: { plugin: Layer3dPlugin; color: Color3 } | null = null // (the play plane's part's look: a script's relief's in front of it)
   // The craters' carving (carve-worker.ts): its worker, the parts it has, the digs not yet sent, those seen.
   let carver: Worker | null = null, digging: Dig[] = []
   const carvings: Carving[] = [], dug = new Set<string>()
@@ -86,8 +94,9 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
     serial++
     for (const p of placed) p.node.dispose(false, true)
     placed = []
-    meshes.behind.length = meshes.plane.length = meshes.front.length = 0
+    meshes.behind.length = meshes.plane.length = meshes.front.length = meshes.xray.length = 0
     plugins.length = 0
+    plane = null
     digTexture?.dispose()
     digs = digTexture = null
     for (const t of fields.splice(0)) t.dispose()
@@ -139,8 +148,25 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
     return worker
   }
 
+  /** A material as the play plane's part looks, its holes cut alike (no texture of its own: the part's is the part's); `top`:
+   *  its band instead under an inset of 1, its pattern's base colour times `top` (rgb). */
+  const skin = (top?: [number, number, number]) => {
+    if (!plane) return null
+    const material = new StandardMaterial('layer3d skin', scene)
+    Object.assign(material, { backFaceCulling: false, disableLighting: true, diffuseColor: plane.color.clone() })
+    const plugin = new Layer3dPlugin(material), { band, pattern, digs } = plane.plugin, base = pattern?.colors[0] ?? band.color
+    Object.assign(plugin, { band: top ? { color: base.map((v, k) => v * top[k]), width: 1 } : band, pattern, digs, front: true })
+    return material
+  }
+
   return {
     meshes,
+    xray(faint) {
+      for (const m of meshes.xray) {
+        m.visibility = faint ? XRAY : 1
+        if (m.material) m.material.needDepthPrePass = faint
+      }
+    },
     clear,
     ground(width, height, x, y) {
       clear()
@@ -176,6 +202,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
             plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
             plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
             plugins.push(plugin)
+            if (part.mask) plane ??= { plugin, color: (mesh.material as StandardMaterial).diffuseColor }
             const where = side(part, mesh)
             meshes[where].push(mesh)
             if (part.mask && mesh instanceof Mesh) carve(mesh, where, loaded)
@@ -188,8 +215,8 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
         const files = [...xml.matchAll(/<surface\b[^>]*name="element_\d+"[^>]*file="([^"]+)"/g)].map((m) => ({ file: m[1], bytes: module.FS.readFile(`${at.dir}${m[1]}`) }))
         const [code, elements] = await Promise.all([source(), pictures(files)])
         if (mine !== serial) return
-        const map = { name, width, height, seed: surface?.profile.seed ?? hashName(name), readFile: (file: string) => module.FS.readFile(`${at.dir}${file}`), elements, surface, digs: digs! }
-        script = runScript(scene, code, map, quality, past, meshes.behind)
+        const map = { name, width, height, seed: surface?.profile.seed ?? hashName(name), readFile: (file: string) => module.FS.readFile(`${at.dir}${file}`), elements, surface, digs: digs!, skin }
+        script = runScript(scene, code, map, quality, past, meshes)
       })().catch((err) => console.warn('[warmux] 3D layer:', err))
     },
     dig(x, y, radius, border) {

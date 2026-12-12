@@ -9,6 +9,7 @@ uniform vec4 floraTrunk;
 uniform vec4 floraFrond;
 uniform vec4 floraGrass;
 uniform vec4 floraGrassDark;
+uniform vec4 floraRock;
 uniform vec4 floraOutline;
 //// uniforms wgsl
 uniform floraWind: vec4f;
@@ -16,6 +17,7 @@ uniform floraTrunk: vec4f;
 uniform floraFrond: vec4f;
 uniform floraGrass: vec4f;
 uniform floraGrassDark: vec4f;
+uniform floraRock: vec4f;
 uniform floraOutline: vec4f;
 //// vertex-definitions glsl
 #ifndef NORMAL
@@ -79,6 +81,7 @@ varying vFloraWorld: vec3f;
   if (paint > 0.5) { c = U(floraFrond).rgb; }
   if (paint > 1.5) { c = U(floraGrass).rgb; }
   if (paint > 2.5) { c = U(floraGrassDark).rgb; }
+  if (paint > 3.5) { c = U(floraRock).rgb; }
   float l = dot(n, vec3($LIGHT));
   float wl = min(fwidth(l), 0.03);
   c = c * ($DARK + $STEP1 * smoothstep($LIT1 - wl, $LIT1 + wl, l) + $STEP0 * smoothstep($LIT0 - wl, $LIT0 + wl, l));
@@ -93,6 +96,6 @@ varying vFloraWorld: vec3f;
   float wv = fwidth(along) + 1e-4;
   float lip = 1. - min(1.5 * wv, 0.3);
   ink = max(ink, smoothstep(lip - 0.5 * wv, lip + 0.5 * wv, along));
-  if (paint < 0.5) { ink = max(ink, 1. - smoothstep(0.2, 0.2 + 2. * wr + 0.02, r)); }
-  color = vec4(mix(c, U(floraOutline).rgb, ink), 1.);
+  if (paint < 0.5 || paint > 3.5) { ink = max(ink, 1. - smoothstep(0.2, 0.2 + 2. * wr + 0.02, r)); } // (a trunk's, a rock's silhouette)
+  color = vec4(mix(c, U(floraOutline).rgb, ink), color.a); // (its alpha the mesh's visibility: faint, x-rayed)
 }

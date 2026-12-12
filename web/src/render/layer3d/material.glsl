@@ -9,6 +9,7 @@
 //// uniforms glsl
 uniform vec4 layer3dBand;
 uniform vec4 layer3dDigInfo;
+uniform vec4 layer3dEye;
 uniform vec4 layer3dBase;
 uniform vec4 layer3dDot;
 uniform vec4 layer3dDot2;
@@ -18,6 +19,7 @@ uniform vec4 layer3dProfile;
 //// uniforms wgsl
 uniform layer3dBand: vec4f;
 uniform layer3dDigInfo: vec4f;
+uniform layer3dEye: vec4f;
 uniform layer3dBase: vec4f;
 uniform layer3dDot: vec4f;
 uniform layer3dDot2: vec4f;
@@ -79,12 +81,21 @@ vec3 layer3dCut = vec3(1e4);
 if (layer3dDigInfo.w > 0.) layer3dCut = texture2D(layer3dDigTexture, (vLayer3d.xy / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).rgb * $DECODE;
 // (in a hole: all of it till its crater is carved, then only the plane: the crater's walls stay)
 if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || vLayer3d.z <= $PLANE)) discard;
+// (a skin in front: also where the eye's ray through it meets the plane)
+if (layer3dEye.w > 0. && layer3dDigInfo.w > 0. && vLayer3d.z < 0.) {
+  vec2 layer3dSeen = vLayer3d.xy + (layer3dEye.xy - vLayer3d.xy) * (vLayer3d.z / (vLayer3d.z - layer3dEye.z));
+  if (texture2D(layer3dDigTexture, (layer3dSeen / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).r * $DECODE < 0.) discard;
+}
 //// fragment-begin wgsl
 var layer3dCut = vec3f(1e4);
 if (uniforms.layer3dDigInfo.w > 0.) {
   layer3dCut = textureSample(layer3dDigTexture, layer3dDigTextureSampler, (fragmentInputs.vLayer3d.xy / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).rgb * $DECODE;
 }
 if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || fragmentInputs.vLayer3d.z <= $PLANE)) { discard; }
+if (uniforms.layer3dEye.w > 0. && uniforms.layer3dDigInfo.w > 0. && fragmentInputs.vLayer3d.z < 0.) {
+  let layer3dSeen = fragmentInputs.vLayer3d.xy + (uniforms.layer3dEye.xy - fragmentInputs.vLayer3d.xy) * (fragmentInputs.vLayer3d.z / (fragmentInputs.vLayer3d.z - uniforms.layer3dEye.z));
+  if (textureSample(layer3dDigTexture, layer3dDigTextureSampler, (layer3dSeen / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).r * $DECODE < 0.) { discard; }
+}
 //// blobs
 fn3 layer3dHash(vec3 q) {
   mut vec3 p = fract(q * vec3(.1031, .1030, .0973));
@@ -157,5 +168,5 @@ fn2 layer3dBlobs(vec3 q) {
   }
   if (layer3dCut.y < 0. && layer3dCut.x >= 0.) { c = c * 0.5; } // (the rim, on the plane: not a crater's walls)
   if (wall) { c = U(layer3dBand).rgb * 0.45; }
-  color = vec4(c, 1.);
+  color = vec4(c, color.a); // (its alpha the mesh's visibility: faint, x-rayed)
 }

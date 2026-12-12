@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { profileField } from './pillow'
-import { FLORA, PALM, Surface, palm, placeFlora, reach, tuft } from './flora'
+import { FLORA, PALM, Surface, bush, palm, placeFlora, reach, rock, tallness, tuft } from './flora'
+import { Skirt, placeFront } from './skirt'
 import { stream } from './script'
 
 // Hills: a sine crest over a flat bottom, as a mask.
@@ -45,5 +46,34 @@ describe('scene script randomness', () => {
     expect([b(), b(), b()]).toEqual(xs)
     expect(c()).not.toEqual(xs[0])
     for (const x of xs) expect(x >= 0 && x < 1).toBe(true)
+  })
+})
+
+describe('flora in front of the plane', () => {
+  const mask = hills(1600, 900), surface = new Surface(profileField(mask), { halfDepth: 75, round: 112.5, seed: 7 })
+  const front = FLORA.island!.front!, size = (...g: ReturnType<typeof tuft>[]): [number, number] => [tallness(...g), reach(...g)]
+  const sizes = { grass: size(tuft(7)), bush: size(bush(7)), rock: size(rock(7)) }
+  const grow = (seed: number, density = 1) => { const skirt = new Skirt(surface, front, seed, density); return { skirt, placed: placeFront(skirt, front, seed, density, sizes, { grass: 1, bush: 1 }) } }
+  const skyline = (x: number) => { let y = 0; while (y < mask.height && !mask.data[y * mask.width + Math.round(x)]) y++; return y }
+
+  it('is the same for the same seed', () => {
+    expect(grow(7).placed).toEqual(grow(7).placed)
+    expect(Array.from(grow(7).skirt.z)).toEqual(Array.from(grow(7).skirt.z))
+  })
+
+  it('roots on the skirt, nearer than the plane, the tops below the skyline', () => {
+    const { skirt, placed } = grow(7), all = [...placed.grass, ...placed.bushes, ...placed.rocks]
+    expect(skirt.mounds.length).toBeGreaterThan(0)
+    expect(placed.bushes.length + placed.rocks.length).toBeGreaterThan(0)
+    for (const p of all) {
+      expect(skirt.depth(p.x, p.y)).toBeLessThan(0)
+      const [tall] = placed.rocks.includes(p) ? sizes.rock : placed.bushes.includes(p) ? sizes.bush : sizes.grass
+      expect(p.y - tall * p.scale).toBeGreaterThan(skyline(p.x))
+    }
+  })
+
+  it('thins with the density', () => {
+    const n = (d: number) => { const { placed } = grow(7, d); return placed.grass.length + placed.bushes.length + placed.rocks.length }
+    expect(n(0.5)).toBeLessThan(n(1))
   })
 })

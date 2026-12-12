@@ -14,7 +14,8 @@
 //    border and which way, pillow.ts profileField's; the part's share of the
 //    depth), smooth whatever the mesh, and so the band's edge; a file's
 //    model's, its own normals;
-//  - the holes dug (a cylinder through z per circle, digs.ts: discarded) and
+//  - the holes dug (a cylinder through z per circle, digs.ts: discarded; a
+//    skin in front of the plane also where it is seen over one) and
 //    their rims darkened as in 2D; seen through a hole, the solid's inside as
 //    a wall in the border's colour. Once a hole's crater is carved out of the
 //    meshes (carve.ts), only the plane is cut there: its walls are lit by
@@ -28,6 +29,10 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
 import type { Material } from '@babylonjs/core/Materials/material.js'
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer.js'
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js'
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { Scene } from '@babylonjs/core/scene.js'
+import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js'
+import type { SubMesh } from '@babylonjs/core/Meshes/subMesh.js'
 import { CRATER, NEAR, PLANE, SCALE, STEPS } from './digs'
 import SOURCE from './material.glsl?raw'
 import { FIELD } from './pillow'
@@ -70,6 +75,9 @@ export class Layer3dPlugin extends MaterialPluginBase {
   /** In front of the play plane, flattened onto it (a part of the play plane: the plane its front, exactly its
    *  mask, the solid behind it), its look as it was. Set before it is first drawn. */
   onPlane = false
+  /** In front of the play plane in relief (a skin, index.ts): also cut where it is seen over a hole, that is where the
+   *  eye's ray through it meets the plane (else, nearer the eye, it would show over the hole beside its own). */
+  front = false
 
   constructor(material: Material) {
     super(material, 'Layer3d', 200, { LAYER3D: false, LAYER3D_ON_PLANE: false })
@@ -83,16 +91,19 @@ export class Layer3dPlugin extends MaterialPluginBase {
   override getSamplers(samplers: string[]) { samplers.push('layer3dDigTexture', 'layer3dField') }
 
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
-    const ubo = ['layer3dBand', 'layer3dDigInfo', 'layer3dBase', 'layer3dDot', 'layer3dDot2', 'layer3dMore', 'layer3dFieldInfo', 'layer3dProfile']
+    const ubo = ['layer3dBand', 'layer3dDigInfo', 'layer3dEye', 'layer3dBase', 'layer3dDot', 'layer3dDot2', 'layer3dMore', 'layer3dFieldInfo', 'layer3dProfile']
     return { ubo: ubo.map((name) => ({ name, size: 4, type: 'vec4' })), fragment: code(language).uniforms }
   }
 
-  override bindForSubMesh(ubo: UniformBuffer) {
+  override bindForSubMesh(ubo: UniformBuffer, scene: Scene, _engine: AbstractEngine, subMesh: SubMesh) {
     const rgb = (c: [number, number, number]) => c.map((v) => v / 255) as [number, number, number]
     ubo.updateFloat4('layer3dBand', ...rgb(this.band.color), this.band.width)
     const d = this.digs
     ubo.updateFloat4('layer3dDigInfo', d?.width ?? 1, d?.height ?? 1, SCALE, d ? 1 : 0)
     if (d) ubo.setTexture('layer3dDigTexture', d.texture)
+    const camera = this.front ? scene.activeCamera : null // (the eye in the mesh's own frame)
+    if (camera) Vector3.TransformCoordinatesToRef(camera.globalPosition, subMesh.getMesh().getWorldMatrix().invertToRef(INVERSE), EYE)
+    ubo.updateFloat4('layer3dEye', EYE.x, EYE.y, EYE.z, camera ? 1 : 0)
     const p = this.pattern, k = p && PATTERN[p.kind], [base, a, b = a] = p?.colors ?? [[0, 0, 0], [0, 0, 0]]
     ubo.updateFloat4('layer3dBase', ...rgb(base), k?.cell ?? 0)
     ubo.updateFloat4('layer3dDot', ...rgb(a), k?.radius[0] ?? 0)
@@ -112,6 +123,7 @@ export class Layer3dPlugin extends MaterialPluginBase {
   }
 }
 
+const INVERSE = new Matrix(), EYE = new Vector3()
 const f = (v: number) => v.toFixed(4)
 /** The shader's constants by name ($NAME), the toon light's among them (flora-mesh.ts shades alike). */
 export const CONSTANTS: Record<string, string> = {

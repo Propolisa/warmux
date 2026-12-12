@@ -4,9 +4,10 @@
 // engine's read but the solid's profile field (pillow.ts profileField). The
 // placement is a function of that field and the part's seed alone (integer
 // hashes, no state), so every page, replay and snapshot of a map grows the
-// same plants. Every plant lies wholly behind the play plane (z ≥ 0), on the
+// same plants. These plants lie wholly behind the play plane (z ≥ 0), on the
 // solid's back where it faces up (the hills' crests, seen over the plane's
-// skyline), never in front of what the engine draws.
+// skyline); those in front of it, on a ledge below the skyline, are
+// skirt.ts's.
 //
 // Frame: the ground image's pixels, x right, y down, z away from the viewer
 // (the part's). A plant's own frame: its root at 0, growing toward −y.
@@ -34,17 +35,35 @@ export type Flora = {
   grass: { step: number; chance: number; inset: [number, number]; scale: [number, number]; patch: number }
   /** How much the surface must face up: the way in (2D) at least this far down. */
   up: number
+  /** In front of the play plane (skirt.ts): the ledge, its grass and bushes (`step`, `chance`, `scale` as behind). */
+  front?: {
+    /** Its insets where it leaves the plane, juts out wholly, turns back under and is back on it; how far it juts (pixels); its grid. */
+    ledge: { from: number; peak: number; drop: number; to: number; depth: number; grid: number }
+    grass: { step: number; chance: number; scale: [number, number]; patch: number }
+    bushes: { step: number; chance: number; spacing: number; scale: [number, number] }
+    /** The mounds: sites' grid, chance, spacing; how far their centres are under the skyline; half width, reach up and down, how far they jut. */
+    mounds: { step: number; chance: number; spacing: number; inset: [number, number]; width: number; up: number; down: number; depth: number }
+    /** The pieces on a mound, their scales. */
+    big: { bush: [number, number]; grass: [number, number]; rock: [number, number] }
+  }
 }
 export const FLORA: Partial<Record<Generator, Flora>> = {
   island: {
     palms: { step: 6, spacing: 260, chance: 0.05, inset: [5, 18], scale: [1.15, 1.6] },
     grass: { step: 7, chance: 0.9, inset: [2, 22], scale: [0.75, 1.3], patch: 110 },
     up: 0.72,
+    front: {
+      ledge: { from: 36, peak: 50, drop: 60, to: 150, depth: 14, grid: 4 },
+      grass: { step: 9, chance: 0.75, scale: [0.7, 1.05], patch: 130 },
+      bushes: { step: 10, chance: 0.08, spacing: 150, scale: [0.85, 1.15] },
+      mounds: { step: 40, chance: 0.5, spacing: 420, inset: [240, 420], width: 380, up: 170, down: 600, depth: 200 },
+      big: { bush: [2.6, 3.4], grass: [2.2, 2.9], rock: [1.3, 2] },
+    },
   },
 }
 
 /** Variants of each kind (one mesh each). */
-export const VARIANTS = { palm: 1, grass: 3 }
+export const VARIANTS = { palm: 1, grass: 3, bush: 2, rock: 2 }
 
 /** A solid's surface, from its profile field and profile: how far in, which way, and its back's depth there. */
 export class Surface {
@@ -79,16 +98,16 @@ export class Surface {
 }
 
 /** A number in [0, 1) for a texel, a salt and the seed. */
-const rand = (seed: number, i: number, j: number, salt: number) => hash01(((i * 73856093) ^ (j * 19349663) ^ (salt * 83492791)) + seed * 2654435761)
+export const rand = (seed: number, i: number, j: number, salt: number) => hash01(((i * 73856093) ^ (j * 19349663) ^ (salt * 83492791)) + seed * 2654435761)
 /** Smooth value noise in [0, 1) at (x, y) cells (patches of grass). */
-function noise(seed: number, x: number, y: number) {
+export function noise(seed: number, x: number, y: number) {
   const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = (t: number) => t * t * (3 - 2 * t)
   const at = (a: number, b: number) => rand(seed, i + a, j + b, 7)
   return (at(0, 0) * (1 - s(u)) + at(1, 0) * s(u)) * (1 - s(v)) + (at(0, 1) * (1 - s(u)) + at(1, 1) * s(u)) * s(v)
 }
 
 /** Flatter than this, a plant would look a cut-out: none there. */
-const MIN_SQUASH = 0.12
+export const MIN_SQUASH = 0.12
 
 /** A rectangle the palms keep clear of (an image merged into the ground: a 2D tree, a chest), image pixels. */
 export type Rect = [number, number, number, number]
@@ -99,7 +118,7 @@ export type Rect = [number, number, number, number]
  * thins the grass (the Quality). Each plant's depth is squashed so that it
  * reaches no nearer than the plane (its extent: the geometry's `reach`).
  */
-export function placeFlora(surface: Surface, flora: Flora, seed: number, density: number, reach: { palm: number; grass: number }, palmHeight: number): { palms: Plant[]; grass: Plant[] } {
+export function placeFlora(surface: Surface, flora: Flora, seed: number, density: number, reach: { palm: number; grass: number }, palmHeight: number): Placed {
   const { width, height } = surface.field
   const w = (width - 1) * SCALE, h = (height - 1) * SCALE, margin = 24
   const plant = (x: number, y: number, inset: number, i: number, j: number, salt: number, [s0, s1]: [number, number], r: number, variants: number): Plant => {
@@ -147,8 +166,11 @@ export function placeFlora(surface: Surface, flora: Flora, seed: number, density
     tuft.yaw = 0.5 * (tuft.yaw / Math.PI - 1) // (turned a little: its blades face the viewer)
     grass.push(tuft)
   }
-  return { palms, grass }
+  return { palms, grass, bushes: [], rocks: [] }
 }
+
+/** A solid's plants, by kind. */
+export type Placed = { palms: Plant[]; grass: Plant[]; bushes: Plant[]; rocks: Plant[] }
 
 // ---- Geometry: flat-shaded toon meshes (flora-mesh.ts draws them) --------
 
@@ -159,7 +181,7 @@ export function placeFlora(surface: Surface, flora: Flora, seed: number, density
  * where two pieces meet, so they stay joined).
  */
 export type Geometry = { positions: number[]; normals: number[]; looks: number[]; indices: number[] }
-export const PAINT = { trunk: 0, frond: 1, grass: 2, grassDark: 3 }
+export const PAINT = { trunk: 0, frond: 1, grass: 2, grassDark: 3, rock: 4 }
 
 const geometry = (): Geometry => ({ positions: [], normals: [], looks: [], indices: [] })
 const put = (g: Geometry, p: number[], n: number[], look: number[]) => {
@@ -196,32 +218,67 @@ export function palm(seed: number): { base: Geometry; top: Geometry } {
       g.indices.push(a, c, b, b, c, d)
     }
   }
-  // The crown: fronds as bent ribbons, folded along the midrib (two tones in the light), serrated edges.
-  const crown = spine(1)
-  for (let f = 0; f < PALM.fronds; f++) {
+  fronds(top, spine(1), seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
+  return { base, top }
+}
+
+/** Fronds from `at` (a crown's, a bush's): bent ribbons, up at first then hanging, folded along the midrib (two tones in the
+ *  light), serrated edges; `rise`, `droop` (radians) their least, `sway` at their foot. */
+function fronds(g: Geometry, at0: number[], seed: number, count: number, size: number, rise0: number, droop0: number, sway0: number) {
+  for (let f = 0; f < count; f++) {
     const at = (salt: number) => hash01(seed * 131 + f * 17 + salt)
-    const az = (2 * Math.PI * (f + 0.6 * at(1))) / PALM.fronds, rise = 0.45 + 0.5 * at(2), droop = 1.5 + 0.6 * at(3), length = PALM.frond * (0.8 + 0.3 * at(4))
+    const az = (2 * Math.PI * (f + 0.6 * at(1))) / count, rise = rise0 + 0.5 * at(2), droop = droop0 + 0.6 * at(3), length = size * (0.8 + 0.3 * at(4))
     const d = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)]
-    const n = 12, first = top.positions.length / 3
-    let p = crown.slice()
+    const n = 12, first = g.positions.length / 3, w = 0.15 * size
+    let p = at0.slice()
     for (let k = 0; k <= n; k++) {
-      const s = k / n, angle = rise - droop * s * s // up at first, then hanging
+      const s = k / n, angle = rise - droop * s * s
       const tangent = [d[0] * Math.cos(angle), -Math.sin(angle), d[2] * Math.cos(angle)]
-      const up = norm(cross(side, tangent)), width = 15 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + s)), 0.8) * (k % 2 ? 0.55 : 1)
-      const fold = up.map((v) => -0.45 * width * v), sway = SWAY.top + SWAY.tip * s * s
+      const up = norm(cross(side, tangent)), width = w * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + s)), 0.8) * (k % 2 ? 0.55 : 1)
+      const fold = up.map((v) => -0.45 * width * v), sway = sway0 + SWAY.tip * s * s
       for (const u of [-1, 0, 1]) {
         const q = u ? p.map((v, i) => v + u * width * side[i] + fold[i]) : p
         const nn = u ? norm(up.map((v, i) => v + 0.6 * u * side[i])) : up
-        put(top, q, nn, [PAINT.frond, u, 0, sway])
+        put(g, q, nn, [PAINT.frond, u, 0, sway])
       }
       p = p.map((v, i) => v + (tangent[i] * length) / n)
     }
     for (let k = 0; k < n; k++) for (const c of [0, 1]) {
-      const a = first + 3 * k + c, b = a + 1, e = a + 3, g = e + 1
-      top.indices.push(a, e, b, b, e, g)
+      const a = first + 3 * k + c, b = a + 1, e = a + 3, h = e + 1
+      g.indices.push(a, e, b, b, e, h)
     }
   }
-  return { base, top }
+}
+
+/** A bush: a palm's fronds from the ground (a palmetto), steeper, short. */
+export function bush(seed: number): Geometry {
+  const g = geometry()
+  fronds(g, [0, 2, 0], seed, 8, 36, 0.8, 1.7, 0)
+  return g
+}
+
+/** A rock: a flattened lumpy ball, flat-faceted, half sunk (its root at its widest's foot). */
+export function rock(seed: number): Geometry {
+  const g = geometry(), rings = 5, sides = 9
+  const at = (i: number, j: number) => {
+    const t = (Math.PI * i) / rings, a = (2 * Math.PI * j) / sides, r = 16 * (0.8 + 0.35 * hash01(seed * 37 + (i % rings) * 11 + (j % sides) * 3))
+    return [r * 1.4 * Math.sin(t) * Math.cos(a), 4 - r * 0.85 * Math.cos(t) - (i > rings / 2 ? 0 : 0), r * Math.sin(t) * Math.sin(a)]
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < sides; j++) {
+    const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]
+    const n = norm(cross(q[1].map((v, k) => v - q[0][k]), q[2].map((v, k) => v - q[0][k])))
+    const first = g.positions.length / 3
+    for (const p of q) put(g, p, n.map((v) => -v), [PAINT.rock, 0, 0, 0])
+    g.indices.push(first, first + 1, first + 2, first, first + 2, first + 3)
+  }
+  return g
+}
+
+/** How high a geometry reaches above its root (pixels at scale 1). */
+export function tallness(...gs: Geometry[]): number {
+  let t = 0
+  for (const g of gs) for (let k = 1; k < g.positions.length; k += 3) t = Math.max(t, -g.positions[k])
+  return t
 }
 
 /** A tuft of grass: blades as tapered ribbons, bending outward, facing the viewer; two greens. */
@@ -252,9 +309,11 @@ export function reach(...gs: Geometry[]): number {
 }
 
 /** A map's palette for its plants (0 … 1 rgb), from its 2D palm's pixels (RGBA): its greens light and dark, its trunk's browns, its outline. */
-export type Palette = { trunk: number[]; frond: number[]; grass: number[]; grassDark: number[]; outline: number[] }
+export type Palette = { trunk: number[]; frond: number[]; grass: number[]; grassDark: number[]; outline: number[]; rock: number[] }
+/** A rock's: a warm grey, as the 2D art's stones. */
+const ROCK = [0.55, 0.5, 0.43]
 /** As Island's palm-tree.png has it. */
-export const PALETTE: Palette = { trunk: [0.37, 0.21, 0.06], frond: [0.28, 0.45, 0.2], grass: [0.3, 0.48, 0.21], grassDark: [0.23, 0.37, 0.16], outline: [0, 0, 0] }
+export const PALETTE: Palette = { trunk: [0.37, 0.21, 0.06], frond: [0.28, 0.45, 0.2], grass: [0.3, 0.48, 0.21], grassDark: [0.23, 0.37, 0.16], outline: [0, 0, 0], rock: ROCK }
 
 export function palette(rgba: ArrayLike<number>): Palette | null {
   const greens: number[][] = [], browns: number[][] = []
@@ -270,5 +329,5 @@ export function palette(rgba: ArrayLike<number>): Palette | null {
     const sorted = px.slice().sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]), part = sorted.slice(Math.floor(from * sorted.length), Math.ceil(to * sorted.length))
     return [0, 1, 2].map((c) => part.reduce((s, p) => s + p[c], 0) / part.length / 255)
   }
-  return { trunk: tone(browns, 0.5, 0.9), frond: tone(greens, 0.5, 0.95), grass: tone(greens, 0.6, 1), grassDark: tone(greens, 0.1, 0.5), outline: [0, 0, 0] }
+  return { trunk: tone(browns, 0.5, 0.9), frond: tone(greens, 0.5, 0.95), grass: tone(greens, 0.6, 1), grassDark: tone(greens, 0.1, 0.5), outline: [0, 0, 0], rock: ROCK }
 }

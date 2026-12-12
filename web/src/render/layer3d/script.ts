@@ -5,6 +5,10 @@
 // image's pixels: x right, y down, z away). The renderer places the script's
 // content so that node lies on the play plane exactly, behind the ground's
 // parts' depth rules: drawn with them, behind the plane, never over a sprite.
+// What the script puts in front of the plane (`front`) is drawn with them
+// too, and again over the sprites, faint (x-ray): it never hides them; or,
+// relief in the plane's own look, with them only (the sprites over it, as
+// over the plane).
 //
 // The script hears the game through data every peer has alike (the ground's
 // digs, the engine's turn and HUD events, the game's time), and draws from
@@ -14,6 +18,7 @@
 import type { Scene } from '@babylonjs/core/scene.js'
 import type { Node } from '@babylonjs/core/node.js'
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js'
+import type { Material } from '@babylonjs/core/Materials/material.js'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { hash01 } from './generators'
@@ -53,6 +58,10 @@ export type SceneContext = {
     surface: Surface | null
     /** The holes dug so far: at (x, y), how far outside the nearest (< 0: dug). */
     digs: Pick<DigField, 'at'>
+    /** A new material as the play plane's solid looks (its pattern, its band at insets `uv2.x` under its width, light by the
+     *  normals), its holes cut through it as through the plane: for relief of the script's in front of it; `top`: its band
+     *  under insets of 1 instead, the pattern's base colour times `top` (rgb: a shade of the relief's own). Null if none. */
+    skin(top?: [number, number, number]): Material | null
   }
   /** The Quality ('medium' or 'high'; at Low, software, no script runs): thin what is drawn on 'medium'. */
   quality: 'medium' | 'high'
@@ -60,6 +69,10 @@ export type SceneContext = {
   rng(...keys: (string | number)[]): () => number
   /** The game's time (seconds), as drawn: not the wall clock. */
   readonly time: number
+  /** Puts the script's meshes in front of the play plane (z < 0), an exception the map's look asks for (below the skyline):
+   *  drawn with the ground, then again over the objects, faint, so that no sprite is hidden; `xray` false: with the ground
+   *  only, the objects over them (relief in the plane's look, `map.skin`: what it covers shows over it as over the plane). */
+  front(meshes: AbstractMesh[], options?: { xray?: boolean }): void
   /** Hears an event. */
   on<E extends keyof SceneEvents>(event: E, handler: (...args: SceneEvents[E]) => void): void
 }
@@ -93,15 +106,16 @@ export function stream(seed: number, keys: (string | number)[]): () => number {
 
 /**
  * Runs a script: its module's createScene, then the events so far
- * (`past`), then each as it comes; its meshes added to `meshes` (drawn
- * behind the play plane). Null if it failed (logged).
+ * (`past`), then each as it comes; its meshes added to `meshes.behind`
+ * (drawn behind the play plane), or `meshes.xray` (in front of it, x-rayed).
+ * Null if it failed (logged).
  */
 export function runScript(scene: Scene, module: SceneModule, map: SceneContext['map'], quality: SceneContext['quality'],
-  past: { digs: [number, number, number][]; rects: Rect[] }, meshes: AbstractMesh[]): SceneScript | null {
+  past: { digs: [number, number, number][]; rects: Rect[] }, meshes: { behind: AbstractMesh[]; xray: AbstractMesh[] }): SceneScript | null {
   const handlers = new Map<string, ((...args: never[]) => void)[]>()
   const root = new TransformNode('scene script', scene)
   let time = 0, alive = true, plane: Matrix | null = null
-  const own: AbstractMesh[] = []
+  const own: AbstractMesh[] = [], forward = new Set<AbstractMesh>(), xrayed = new Set<AbstractMesh>() // (its meshes; those put in front, x-rayed)
   // What the script makes (in createScene, or as it hears an event: the nodes new since, by id): under the root (placed
   // with the plane), its meshes drawn.
   const making = (run: () => void) => {
@@ -109,7 +123,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
     try { run() } finally {
       const added = <T extends Node>(list: T[]) => { const out: T[] = []; for (let k = list.length - 1; k >= 0 && list[k].uniqueId > since; k--) out.push(list[k]); return out }
       for (const node of [...added(scene.transformNodes), ...added(scene.meshes)]) if (!node.parent) node.parent = root
-      for (const m of added(scene.meshes)) { Object.assign(m, { isPickable: false, alwaysSelectAsActiveMesh: true }); own.push(m); meshes.push(m) }
+      for (const m of added(scene.meshes)) { Object.assign(m, { isPickable: false, alwaysSelectAsActiveMesh: true }); own.push(m); (xrayed.has(m) ? meshes.xray : meshes.behind).push(m) }
     }
   }
   const fail = (err: unknown) => {
@@ -124,6 +138,15 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
     scene, map, quality,
     rng: (...keys) => stream(map.seed, keys),
     get time() { return time },
+    front(list, { xray = true } = {}) {
+      for (const m of list) {
+        forward.add(m)
+        if (!xray) continue
+        xrayed.add(m)
+        const k = meshes.behind.indexOf(m)
+        if (k >= 0 && own.includes(m)) { meshes.behind.splice(k, 1); meshes.xray.push(m) }
+      }
+    },
     on(event, handler) { (handlers.get(event) ?? handlers.set(event, []).get(event)!).push(handler as never) },
   }
   const dig = (x: number, y: number, radius: number, replay: boolean) => {
@@ -154,7 +177,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
       if (!alive) return
       alive = false
       root.dispose(false, true)
-      for (const m of own) { const k = meshes.indexOf(m); if (k >= 0) meshes.splice(k, 1) }
+      for (const list of [meshes.behind, meshes.xray]) for (const m of own) { const k = list.indexOf(m); if (k >= 0) list.splice(k, 1) }
       own.length = 0
     },
   }
@@ -165,7 +188,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
     if (!node) throw new Error('no node named ' + LEVEL_PLANE)
     root.freezeWorldMatrix(Matrix.Identity())
     plane = node.computeWorldMatrix(true).clone().invert()
-    if (import.meta.env?.DEV) inFront(own, plane)
+    if (import.meta.env?.DEV) inFront(own.filter((m) => !forward.has(m)), plane)
   } catch (err) {
     fail(err)
     return null
@@ -177,12 +200,12 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
   return alive ? script : null
 }
 
-/** In development: a warning for each mesh reaching in front of the play plane (z < 0 in its frame), by its bounds. */
+/** In development: a warning for each mesh reaching in front of the play plane (z < 0 in its frame), by its bounds, not put there (`front`). */
 function inFront(meshes: AbstractMesh[], toPlane: Matrix) {
   for (const m of meshes) {
     const box = m.getBoundingInfo().boundingBox
     const z = Math.min(...box.vectorsWorld.map((v) => Vector3.TransformCoordinates(v, toPlane).z))
-    if (z < -0.5) console.warn(`[warmux] scene script: "${m.name}" reaches ${(-z).toFixed(1)} px in front of the play plane (nothing may)`)
+    if (z < -0.5) console.warn(`[warmux] scene script: "${m.name}" reaches ${(-z).toFixed(1)} px in front of the play plane (ctx.front puts it there)`)
   }
 }
 

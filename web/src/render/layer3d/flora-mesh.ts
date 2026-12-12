@@ -1,6 +1,7 @@
 // The plants of flora.ts in the Babylon scene: one mesh per kind and variant,
 // drawn as thin instances (a palm's base and its top apart, so a blast can
-// break it), behind the play plane with the ground's parts. Their look is the
+// break it), behind the play plane with the ground's parts, or in front of it
+// on a ledge (skirt.ts: grass and bushes, low). Their look is the
 // 2D art's: flat fills sampled from the map's own palm (palette), the same
 // toon light bands and rim as the relief's (material.ts's constants), and an
 // outline about a pixel and a half wide at the ribbons' edges, the trunk's
@@ -13,11 +14,12 @@
 //    snaps at its break: its top falls (a tiny rigid body in the plane of the
 //    view, gravity, spin, bounces, settling on the solid at its depth), lies
 //    a while, then shrinks away. Dug from under them, plants shrink away.
-// Moves stay in x and y: nothing comes nearer than the plane.
+// Moves stay in x and y: nothing behind comes nearer than the plane.
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { Color3 } from '@babylonjs/core/Maths/math.color.js'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase.js'
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
@@ -28,10 +30,13 @@ import { CONSTANTS, toGlsl, toWgsl } from './material'
 import SOURCE from './flora.glsl?raw'
 import { hash01 } from './generators'
 import type { DigField } from './digs'
-import { PALETTE, PALM, palette, palm, placeFlora, reach, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
+import { placeFront, type Skirt } from './skirt'
+import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
 export type FloraLayer = {
   readonly meshes: Mesh[]
+  /** In front of the plane (a skirt's): the soft shadows its plants cast on it, drawn with the ground only. */
+  readonly shadows: Mesh | null
   /** A circle dug (image pixels): what it takes goes, what is near is shaken, flattened or broken (`animate` false: at once, as
    *  for the digs made before the plants were, sent again). */
   dig(x: number, y: number, radius: number, animate: boolean): void
@@ -48,6 +53,10 @@ export type FloraLayer = {
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
 /** Falling tops at once at most; their fall's limits (s); gravity (pixels/s²). */
 const FALLING = 4, FALL = 4, LIE = 6, VANISH = 0.8, GRAVITY = 700
+/** A contact shadow's place: this much before the skirt (pixels). */
+const SHADE_Z = -0.5
+/** The shadows' buffer, as a kind marked dirty. */
+const shadowKind = 'shadows' as const
 /** The falls' integration step (s). */
 const STEP = 1 / 120
 
@@ -58,14 +67,19 @@ type Kind = {
   shape: { flat: number; tilt: number; gone: boolean }[]
 }
 
-/** The plants of a solid (`surface`), seeded, as dense as `density` (0 … 1), in `colors`; `digs`: the holes dug in it. */
+/** The plants of a solid (`surface`), seeded, as dense as `density` (0 … 1), in `colors`; `digs`: the holes dug in it; on
+ *  `skirt`, its ledge's (in front of the plane), else its back's. */
 export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: number, density: number, colors: Palette,
-  digs: Pick<DigField, 'at'>): FloraLayer {
+  digs: Pick<DigField, 'at'>, skirt: Skirt | null = null): FloraLayer {
   const material = new StandardMaterial('flora', scene)
   Object.assign(material, { backFaceCulling: false, disableLighting: true })
   const plugin = new FloraPlugin(material, colors)
   const palmParts = palm(seed), tufts = Array.from({ length: VARIANTS.grass }, (_, k) => tuft(seed + 101 * k))
-  const placed = placeFlora(surface, flora, seed, density, { palm: reach(palmParts.base, palmParts.top), grass: reach(...tufts) }, PALM.height)
+  const bushParts = Array.from({ length: VARIANTS.bush }, (_, k) => bush(seed + 53 * k)), rocks = rock(seed)
+  const size = (...gs: Geometry[]): [number, number] => [tallness(...gs), reach(...gs)]
+  const placed = skirt && flora.front
+    ? placeFront(skirt, flora.front, seed, density, { grass: size(...tufts), bush: size(...bushParts), rock: size(rocks) }, VARIANTS)
+    : placeFlora(surface, flora, seed, density, { palm: reach(palmParts.base, palmParts.top), grass: reach(...tufts) }, PALM.height)
   let clock = 0, simulated = 0 // (game time, seconds: now, and how far the falls are integrated)
   const now = () => clock
 
@@ -88,12 +102,33 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const write = (k: Kind, i: number, shrink = 1, extra: Matrix | null = null) => {
     const m = shapeOf(k.plants[i], k.shape[i], k.shape[i].gone ? 0 : shrink)
     ;(extra ? m.multiply(extra) : m).copyToArray(k.matrices, 16 * i)
+    const at = shadowed.get(k)
+    if (shadows && at) { // (its shadow: as wide as it reaches, flattened with it, a hair before the skirt)
+      const p = k.plants[i], r = at.reach * p.scale * (k.shape[i].gone ? 0 : shrink)
+      Matrix.Scaling(r, 0.28 * r * k.shape[i].flat, 1).multiply(Matrix.Translation(p.x, p.y + 1, (skirt?.depth(p.x, p.y) ?? 0) + SHADE_Z)).copyToArray(shadows.matrices, 16 * (at.from + i))
+      dirty.add(shadowKind)
+    }
   }
+  const shadowed = new Map<Kind, { reach: number; from: number }>()
+  let shadows: { mesh: Mesh; matrices: Float32Array } | null = null
   const palmsBase = kind('palm base', palmParts.base, placed.palms)
   const palmsTop = kind('palm top', palmParts.top, placed.palms)
   const grass = tufts.map((g, v) => kind(`grass ${v}`, g, placed.grass.filter((p) => p.variant === v)))
-  const kinds = [palmsBase, palmsTop, ...grass]
-  const dirty = new Set<Kind>(), kicked = new Set<Kind>()
+  const bushes = bushParts.map((g, v) => kind(`bush ${v}`, g, placed.bushes.filter((p) => p.variant === v)))
+  const low = [...grass, ...bushes] // (flattened, not broken)
+  const stones = kind('rock', rocks, placed.rocks) // (only dug away)
+  const kinds = [palmsBase, palmsTop, ...low, stones]
+  const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
+  if (skirt) {
+    let n = 0
+    for (const [k, g] of [...grass.map((k, v) => [k, tufts[v]] as const), ...bushes.map((k, v) => [k, bushParts[v]] as const), [stones, rocks] as const]) {
+      shadowed.set(k, { reach: reach(g), from: n }); n += k.plants.length
+    }
+    shadows = { mesh: contactShadow(scene), matrices: new Float32Array(16 * Math.max(1, n)) }
+    for (const k of shadowed.keys()) k.plants.forEach((_, i) => write(k, i))
+    shadows.mesh.thinInstanceSetBuffer('matrix', shadows.matrices, 16, false)
+    shadows.mesh.setEnabled(n > 0)
+  }
 
   // Motions under way: a plant shrinking away, a falling top.
   type Vanish = { k: Kind; i: number; from: number }
@@ -123,7 +158,8 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
 
   const layer: FloraLayer = {
-    meshes: kinds.map((k) => k.mesh),
+    meshes: kinds.filter((k) => k.plants.length).map((k) => k.mesh),
+    get shadows() { return shadows?.mesh ?? null },
     dig(x, y, radius, animate) { blast(x, y, radius, animate) },
     wind(strength) { plugin.wind = Math.max(-1, Math.min(1, strength / 100)) },
     avoid([x, y, w, h]) {
@@ -147,12 +183,13 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       const steps = Math.max(0, Math.floor((t - simulated) / STEP))
       simulated += steps * STEP
       falling = falling.filter((f) => step(f, t, steps))
-      for (const k of dirty) k.mesh.thinInstanceBufferUpdated('matrix')
+      for (const k of dirty) (k === shadowKind ? shadows?.mesh : k.mesh)?.thinInstanceBufferUpdated('matrix')
       for (const k of kicked) k.mesh.thinInstanceBufferUpdated('floraKick')
       dirty.clear(); kicked.clear()
     },
     dispose() {
       for (const k of kinds) k.mesh.dispose()
+      shadows?.mesh.dispose(false, true)
       material.dispose()
     },
   }
@@ -214,7 +251,8 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       if (dug(p, 3)) { vanish(palmsBase, i, animate); breakPalm(i, x, y, animate) } else if (d < SNAP * p.scale) breakPalm(i, x, y, animate)
       else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
     })
-    for (const k of grass) k.plants.forEach((p, i) => {
+    stones.plants.forEach((p, i) => { if (dug(p, 10 * p.scale)) vanish(stones, i, animate) })
+    for (const k of low) k.plants.forEach((p, i) => {
       if (k.shape[i].gone) return
       const d = Math.hypot(p.x - x, p.y - y) - radius
       if (dug(p, 4 * p.scale)) vanish(k, i, animate)
@@ -231,6 +269,20 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   }
 
   return layer
+}
+
+/** A soft shadow, unit radius, on the plane (its centre darkest): its instances placed under plants. */
+function contactShadow(scene: Scene): Mesh {
+  const mesh = new Mesh('flora shadows', scene), n = 20, positions = [0, 0, 0], colors = [0, 0, 0, 0.32], indices: number[] = []
+  for (let k = 0; k < n; k++) {
+    positions.push(Math.cos((2 * Math.PI * k) / n), Math.sin((2 * Math.PI * k) / n), 0); colors.push(0, 0, 0, 0)
+    indices.push(0, 1 + k, 1 + ((k + 1) % n))
+  }
+  Object.assign(new VertexData(), { positions, colors, indices }).applyToMesh(mesh, false)
+  const material = new StandardMaterial('flora shadows', scene)
+  Object.assign(material, { disableLighting: true, backFaceCulling: false, diffuseColor: Color3.Black(), disableDepthWrite: true })
+  Object.assign(mesh, { material, hasVertexAlpha: true, isPickable: false, alwaysSelectAsActiveMesh: true })
+  return mesh
 }
 
 /** A plant's transform: its size, its turn, flattened and tilted (a blast), its lean, its depth squashed, at its root. */
@@ -264,7 +316,7 @@ export function floraPalette(images: { data: ArrayLike<number> }[]): Palette {
 const SECTIONS = new Map([...SOURCE.matchAll(/^\/\/\/\/ ([\w -]+)\n([\s\S]*?)(?=^\/\/\/\/ |(?![\s\S]))/gm)]
   .map(([, name, body]) => [name.trim(), body.replace(/\$([A-Z0-9]+)/g, (_, k) => CONSTANTS[k])]))
 
-const UNIFORMS = ['floraWind', 'floraTrunk', 'floraFrond', 'floraGrass', 'floraGrassDark', 'floraOutline']
+const UNIFORMS = ['floraWind', 'floraTrunk', 'floraFrond', 'floraGrass', 'floraGrassDark', 'floraOutline', 'floraRock']
 
 class FloraPlugin extends MaterialPluginBase {
   /** Seconds, for the wind and the blasts' impulses; the wind (−1 … 1). */
@@ -285,7 +337,7 @@ class FloraPlugin extends MaterialPluginBase {
   override bindForSubMesh(ubo: UniformBuffer) {
     ubo.updateFloat4('floraWind', this.time, 0.4 + 0.8 * Math.abs(this.wind), 0.6 * this.wind, 0)
     const c = this.colors
-    for (const [name, rgb] of [['floraTrunk', c.trunk], ['floraFrond', c.frond], ['floraGrass', c.grass], ['floraGrassDark', c.grassDark], ['floraOutline', c.outline]] as const)
+    for (const [name, rgb] of [['floraTrunk', c.trunk], ['floraFrond', c.frond], ['floraGrass', c.grass], ['floraGrassDark', c.grassDark], ['floraOutline', c.outline], ['floraRock', c.rock]] as const)
       ubo.updateFloat4(name, rgb[0], rgb[1], rgb[2], 1)
   }
   override getCustomCode(shaderType: string, language: ShaderLanguage = ShaderLanguage.GLSL): Record<string, string> | null {
