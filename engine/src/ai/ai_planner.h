@@ -82,14 +82,19 @@ struct Nav {
   std::vector<std::vector<int>> cols; // spots by column
   std::vector<std::vector<std::pair<int, float>>> back; // while built: links into each spot (from, ms); last: a teleport's
   // Spots no way leads from to an enemy: how far (px, as the crow flies) the nearest
-  // spot one does lead from is (-1: none does, or the spot does); `far`: the longest way (ms).
+  // spot one does lead from (none: an enemy) is, or a box, by the best walk there
+  // (-1: the spot does lead there); `far`: the longest way (ms).
   std::vector<float> gap;
   std::vector<int> linked; // the spots a way leads from
+  std::vector<std::vector<int>> out; // the links out of each spot (last: a teleport's landing)
   float far = 0;
   // Time from p to an enemy's side; -1 when no spot is near p or none leads there.
   float MsFrom(Vec p, float walk_speed) const;
-  // From p (a spot cut off), the gap to the nearest spot a way leads from; -1 when none.
+  // From p (a spot cut off), its gap; -1 when none.
   float GapFrom(Vec p) const;
+  // Whether a way leads on from `to` (to an enemy) or back to `from`: not a pocket
+  // it cannot leave (true when either is on no spot).
+  bool Leaves(Vec to, Vec from) const;
 private:
   int Near(Vec p, float* d) const; // the spot nearest p (a column either side, 30 px up or down), -1: none
 };
