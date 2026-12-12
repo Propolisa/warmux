@@ -29,6 +29,7 @@ const float kStep = 0.02f; // PHYS_DELTA_T
 struct Flight {
   enum End { GROUND, FIGHTER, WATER, OUTSIDE, TIMEOUT, RESTING } end = OUTSIDE;
   Vec pos;                 // where it ended (px)
+  Vec corner{-1, -1};      // its corner then (px): where what it splits into starts (DoExplosion)
   float time = 0;          // s
   int fighter = -1;        // index in World::fighters when end == FIGHTER
   int thing = -1;          // index in World::things when it struck a barrel
@@ -70,7 +71,7 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
 // A fragment of a splitting projectile (FootBomb, ClusterBomb::DoExplosion), set off at
 // `center` with `speed` (m/s) along `world_angle`, meeting the ground and fighters only;
 // `on_contact`: it goes off on what it touches (a cluster), else on its fuse.
-Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
+Flight Fragment(const World& world, const ToolSpec& spec, Vec corner, float speed, float world_angle, float fuse,
                 bool on_contact, Work& work);
 // The automatic bazooka's rocket (RPG::Refresh), shot the same way: it flies for
 // timeout x strength / max, stops, then pushes itself at `target` (the click),

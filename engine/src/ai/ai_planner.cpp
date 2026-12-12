@@ -11,6 +11,7 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <functional>
 #include "ai/ai_planner.h"
 
 namespace ai {
@@ -795,43 +796,58 @@ static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int
 // from a few of the first, flown from `at` across the angles and speeds the
 // engine draws from. `worst`: the most one of them may do to fighter `who`
 // (a later generation's taken where the first's would send it on).
-static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, float fuse, Work& work,
-                                    int who, int* worst)
+static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, Vec corner, float fuse,
+                                    Work& work, int who, int* worst)
 {
   const ToolSpec::Split& sp = spec.split;
-  struct Sample { float angle, speed, weight; }; // rad off straight up; fraction of the speed range
+  struct Sample { float angle, speed; }; // rad off straight up; fraction of the speed range
   std::vector<Sample> samples;
-  int total = 0;
-  for (int d = 1, n = sp.count; d <= sp.depth; d++, n *= sp.count)
-    total += n;
+  bool fine = false;
   if (sp.fixed) { // ClusterBomb: one per angle across the spread, each at a speed drawn
     for (int i = 0; i < sp.count; i++)
       for (float v : { 0.25f, 0.75f })
-        samples.push_back({ 2 * sp.spread * i / sp.count - sp.spread, v, 0.5f });
+        samples.push_back({ 2 * sp.spread * i / sp.count - sp.spread, v });
   } else if (!FragmentsReach(world, spec, at, who)) { // FootBomb: angles and speeds both drawn
     static const float kAngle[] = { -0.75f, -0.25f, 0.25f, 0.75f }, kSpeed[] = { 0.75f, 0.25f, 0.25f, 0.75f };
     for (int k = 0; k < 4; k++)
-      samples.push_back({ sp.spread * kAngle[k], kSpeed[k], total / 4.f });
+      samples.push_back({ sp.spread * kAngle[k], kSpeed[k] });
   } else { // ... and they may come down on us: a finer grid over the draws
+    fine = true;
     for (int a = 0; a < kReachAngles; a++)
       for (int v = 0; v < kReachSpeeds; v++)
-        samples.push_back({ sp.spread * ((2 * a + 1.f) / kReachAngles - 1), (v + 0.5f) / kReachSpeeds,
-                            float(total) / (kReachAngles * kReachSpeeds) });
+        samples.push_back({ sp.spread * ((2 * a + 1.f) / kReachAngles - 1), (v + 0.5f) / kReachSpeeds });
   }
   std::vector<float> hurt(world.fighters.size(), 0.f);
   const Fighter& me = world.fighters[who];
-  for (const Sample& sm : samples) {
-    float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * sm.speed;
-    Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sm.angle, fuse, sp.on_contact, work);
+  // Each one flown from where its parent rests (its corner: DoExplosion), weighed
+  // for the fragments it stands for; the second generation flown on from where
+  // the first comes to rest (a couple of draws each, one on the fine grid), any
+  // later one taken where the second would send it on.
+  const int children = sp.depth > 1 ? (fine ? 1 : 2) : 0;
+  std::function<void(Vec, Vec, float, float, int, float)> fly = [&](Vec from, Vec parent, float angle, float speed,
+                                                                      int gen, float weight) {
+    Flight f = Fragment(world, spec, from, sp.min_speed + (sp.max_speed - sp.min_speed) * speed, -kPi / 2 + angle,
+                        fuse, sp.on_contact, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
-      continue;
+      return;
     Outcome o = Explode(world, f.pos, spec.blast, work, false);
     *worst = std::max(*worst, o.harm[who].drowned ? me.energy : o.harm[who].damage);
-    if (sp.depth > 1) // the next generation flies on about as far again
-      *worst = std::max(*worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
     for (size_t i = 0; i < hurt.size(); i++)
-      hurt[i] += sm.weight * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
-  }
+      hurt[i] += weight * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
+    if (gen >= sp.depth)
+      return;
+    if (gen >= 2 || !children) { // later generations: where this one would send them on
+      *worst = std::max(*worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - parent)))));
+      return;
+    }
+    for (int c = 0; c < children; c++) {
+      float side = children == 1 ? (angle > 0 ? -0.5f : 0.5f) : (c ? 0.5f : -0.5f);
+      fly(f.corner, f.pos, sp.spread * side, 0.5f, gen + 1, weight * sp.count / children);
+    }
+  };
+  // Each first-generation draw stands for count/N of them.
+  for (const Sample& sm : samples)
+    fly(corner, at, sm.angle, sm.speed, 1, float(sp.count) / float(samples.size()));
   return hurt;
 }
 
@@ -885,6 +901,7 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   Tally(world, me, o, plan);
   plan.tactic = "ballistic";
   plan.impact = f.pos;
+  plan.corner = f.corner.x >= 0 ? f.corner : f.pos - Vec(spec.shape.w / 2.f, spec.shape.h / 2.f);
   plan.Shoot(t, s.right, s.angle, s.strength, spec.timer_settable && s.fuse > 0 ? s.fuse : -1);
   return plan;
 }
@@ -906,7 +923,7 @@ static Plan ScoreBallistic(const World& world, const Planner& planner, Work& wor
   std::vector<float> frags;
   if (spec.split.count > 0 && spec.split.depth > 0) {
     int worst = 0;
-    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &worst);
+    frags = Fragments(world, spec, plan.impact, plan.corner, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &worst);
     if (worst >= world.fighters[who].energy) // a fragment that could kill us: never kicked
       return Plan();
     plan = ScoreShot(world, planner, work, who, t, s, &frags);
@@ -2341,6 +2358,18 @@ Plan Planner::Choose()
       break;
     Work scratch;
     Plan shaken = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot);
+    // Its fragments too, from where the shaken shot comes to rest.
+    const ToolSpec& spec = world.tools[plan.tool];
+    if (!shaken.Empty() && spec.split.count > 0 && spec.split.depth > 0) {
+      int worst = 0;
+      std::vector<float> frags = Fragments(world, spec, shaken.impact, shaken.corner,
+                                           shot.fuse > 0 ? float(shot.fuse) : spec.timeout, scratch, plan.actor, &worst);
+      Plan split = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot, &frags);
+      if (!split.Empty())
+        shaken = split;
+      if (worst >= world.fighters[plan.actor].energy)
+        shaken.self_harm = world.fighters[plan.actor].energy;
+    }
     plan.impact = shaken.Empty() ? Vec(-1, -1) : shaken.impact;
     if (shaken.self_harm < std::max(20, chosen.self_harm + 20)) // a hit or a plain miss
       break;

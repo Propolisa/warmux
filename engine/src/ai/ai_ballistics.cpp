@@ -466,7 +466,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
       if (RectFree(world, px(x0) + body.l, px(y0) + body.h - body.b, body.TW(), 1))
         moving = true, skip = true;
       else if (m.fighter) {
-        f.end = Flight::GROUND; f.pos = center(); f.time = t;
+        f.end = Flight::GROUND; f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0))); f.time = t;
         return f;
       } else if (m.hopper && ms >= jumped + int(m.hopper->pause * 1000)) {
         // Refresh: at rest on the ground it jumps on, back the other way where stuck.
@@ -479,7 +479,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
       }
     }
     if (m.hopper && center().Dist(m.hopper->target) < m.hopper->near) {
-      f.end = Flight::TIMEOUT; f.pos = center(); f.time = t; // set off there
+      f.end = Flight::TIMEOUT; f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0))); f.time = t; // set off there
       return f;
     }
     work.Spend(1);
@@ -550,7 +550,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
             f.end = hit == 2 ? Flight::FIGHTER : Flight::GROUND;
             f.fighter = who;
             f.thing = thing;
-            f.pos = center();
+            f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0)));
             f.time = t;
             return f;
           }
@@ -614,7 +614,7 @@ static Flight Run(const World& world, Motion& m, Work& work)
       // Just launched, its image turning, its box grows in the engine a pixel or two
       // otherwise than here: one that grazes the ground then is taken to go off there.
       if (ms <= 120 && !swimming && !RectFree(world, px(x0) + body.l - 2, px(y0) + body.t - 2, body.TW() + 4, body.TH() + 4)) {
-        f.end = Flight::GROUND; f.pos = center(); f.time = t;
+        f.end = Flight::GROUND; f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0))); f.time = t;
         return f;
       }
       // The pilot sees where it is and where it is pushed, and acts on the next step.
@@ -657,19 +657,19 @@ static Flight Run(const World& world, Motion& m, Work& work)
     }
     // A projectile in the water (IsInWater: under the wave there) sinks; it no longer meets the ground.
     if (!m.pilot && (m.fighter ? world.InWater(center()) : world.InWaves(center()))) {
-      f.end = Flight::WATER; f.pos = center(); f.time = t;
+      f.end = Flight::WATER; f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0))); f.time = t;
       return f;
     }
     // The fuse (Refresh: more than the timeout's milliseconds since the shot).
     if (m.fuse > 0 && ms > int(m.fuse * 1000)) {
       f.end = moving ? Flight::TIMEOUT : Flight::RESTING;
-      f.pos = center();
+      f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0)));
       f.time = t;
       return f;
     }
   }
   f.end = Flight::TIMEOUT;
-  f.pos = center();
+  f.pos = center(); f.corner = Vec(float(px(x0)), float(px(y0)));
   f.time = m.max_time;
   return f;
 }
@@ -732,7 +732,7 @@ Flight Shot(const World& world, const ToolSpec& spec, int shooter, bool right, f
   return Run(world, m, work);
 }
 
-Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float speed, float world_angle, float fuse,
+Flight Fragment(const World& world, const ToolSpec& spec, Vec corner, float speed, float world_angle, float fuse,
                 bool on_contact, Work& work)
 {
   Motion m = Thrown(spec);
@@ -741,8 +741,8 @@ Flight Fragment(const World& world, const ToolSpec& spec, Vec center, float spee
     m.on_ground = m.on_object = true;
     fuse = 0;
   }
-  m.x0 = Double(Round(center.x - spec.shape.w / 2.f)) / kPPM;
-  m.y0 = Double(Round(center.y - spec.shape.h / 2.f)) / kPPM;
+  m.x0 = Double(Round(corner.x)) / kPPM; // SetXY(the parent's GetPosition())
+  m.y0 = Double(Round(corner.y)) / kPPM;
   Double a = world_angle, v = speed;
   m.vx = v * cos(a), m.vy = v * sin(a);
   if (NearZero(m.vx)) m.vx = 0;
