@@ -178,7 +178,8 @@ void Planner::Reach(int who, int part)
   int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
   bool melee_only = true;
   for (int t = 0; t < TOOL_COUNT; t++)
-    if (IsAttack(Tool(t)) && Usable(Tool(t)) && t != BASEBALL && t != SLAP && t != FLAMETHROWER && t != SYRINGE)
+    if (IsAttack(Tool(t)) && Usable(Tool(t)) && t != BASEBALL && t != SLAP && t != FLAMETHROWER && t != SYRINGE &&
+        t != SUICIDE && t != DYNAMITE)
       melee_only = false;
   // Nearness: the way there (in px of walking), else as the crow flies.
   auto worth = [&](Vec at, float peril) {
@@ -438,6 +439,7 @@ void Planner::NavLinks(int who, int i)
         }
     if (best >= 0)
       nav.back[best].push_back(std::make_pair(i, ms + bd / world.walk_speed * 1000));
+    return best >= 0;
   };
   Fighter there = me;
   there.pos = nav.at[i];
@@ -445,11 +447,10 @@ void Planner::NavLinks(int who, int i)
     Vec end;
     float drop;
     work.Spend(8);
-    if (Walkable(world, there, there.pos.x + dir * Nav::kCol, &end, &drop) && drop <= 60) {
-      link(end, Nav::kCol / world.walk_speed * 1000);
+    if (Walkable(world, there, there.pos.x + dir * Nav::kCol, &end, &drop) && drop <= 60 &&
+        link(end, Nav::kCol / world.walk_speed * 1000))
       continue;
-    }
-    // Walking stops here: what else goes on.
+    // Walking stops here (or ends on no spot, up a steep step): what else goes on.
     for (int j = 0; j < 3; j++) {
       const World::JumpSpec& js = world.jumps[j];
       Flight f = Knock(world, who, there.pos, LaunchSpeed(dir > 0 ? js.angle : kPi - js.angle, js.strength), work);
