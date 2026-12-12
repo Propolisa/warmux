@@ -1,9 +1,9 @@
 // The world as a 2.5D scene: the layers the engine records its frame in
 // (engine/src/web/scene.h SceneLayer), each at a real depth z, from -1 (the
 // farthest sky) to 1 (in front), its records in its own pixels, mapped to the
-// view by the layer's transform. Seen by an orthographic camera: what is
-// opaque is drawn first, front to back, writing depth; the rest back to
-// front over it, testing it. In a layer, the engine's order is kept as depth
+// view by the layer's transform. Seen as by an orthographic camera (each
+// layer's plane, babylon.ts EYE): what is opaque is drawn first, front to
+// back, writing depth; the rest back to front over it, testing it. In a layer, the engine's order is kept as depth
 // steps (`STEPS` per layer, each a little nearer), so either way a draw covers
 // those before it. Effects plug into a layer by its name (`Look`); the
 // interface stays on the screen, out of the scene. No graphics API here.

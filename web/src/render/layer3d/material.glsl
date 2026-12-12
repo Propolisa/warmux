@@ -3,7 +3,8 @@
 // others are in a subset of GLSL both are spelled from (material.ts toGlsl,
 // toWgsl): uniforms U(), varyings V(), one declaration a line (`mut`: one
 // assigned again), functions fn1 / fn2 / fn3 (returning a float, vec2, vec3),
-// the loop over a cell's 2 × 2 × 2 neighbours LOOP, a texture read TEX().
+// the loop over a cell's 2 × 2 × 2 neighbours LOOP, a texture read TEX(), the
+// camera's position (the scene's) EYE.
 
 //// uniforms glsl
 uniform vec4 layer3dBand;
@@ -12,7 +13,6 @@ uniform vec4 layer3dBase;
 uniform vec4 layer3dDot;
 uniform vec4 layer3dDot2;
 uniform vec4 layer3dMore;
-uniform vec4 layer3dView;
 uniform vec4 layer3dFieldInfo;
 uniform vec4 layer3dProfile;
 //// uniforms wgsl
@@ -22,7 +22,6 @@ uniform layer3dBase: vec4f;
 uniform layer3dDot: vec4f;
 uniform layer3dDot2: vec4f;
 uniform layer3dMore: vec4f;
-uniform layer3dView: vec4f;
 uniform layer3dFieldInfo: vec4f;
 uniform layer3dProfile: vec4f;
 //// vertex-definitions glsl
@@ -34,6 +33,7 @@ attribute vec3 normal;
 #endif
 varying vec4 vLayer3d;
 varying vec4 vLayer3dNormal;
+varying vec3 vLayer3dWorld;
 //// vertex-definitions wgsl
 #ifndef UV2
 attribute uv2: vec2f;
@@ -43,20 +43,25 @@ attribute normal: vec3f;
 #endif
 varying vLayer3d: vec4f;
 varying vLayer3dNormal: vec4f;
+varying vLayer3dWorld: vec3f;
 //// vertex-main glsl
 vLayer3d = vec4(position, uv2.x);
 vLayer3dNormal = vec4(mat3(finalWorld) * normal, uv2.y);
+vLayer3dWorld = worldPos.xyz;
 //// vertex-main wgsl
 vertexOutputs.vLayer3d = vec4f(vertexInputs.position, vertexInputs.uv2.x);
 vertexOutputs.vLayer3dNormal = vec4f((finalWorld * vec4f(vertexInputs.normal, 0.)).xyz, vertexInputs.uv2.y);
+vertexOutputs.vLayer3dWorld = worldPos.xyz;
 //// fragment-definitions glsl
 varying vec4 vLayer3d;
 varying vec4 vLayer3dNormal;
+varying vec3 vLayer3dWorld;
 uniform sampler2D layer3dDigTexture;
 uniform sampler2D layer3dField;
 //// fragment-definitions wgsl
 varying vLayer3d: vec4f;
 varying vLayer3dNormal: vec4f;
+varying vLayer3dWorld: vec3f;
 var layer3dDigTextureSampler: sampler;
 var layer3dDigTexture: texture_2d<f32>;
 var layer3dFieldSampler: sampler;
@@ -106,7 +111,7 @@ fn2 layer3dBlobs(vec3 q) {
 //// main
 {
   vec3 vn = normalize(V(vLayer3dNormal).xyz);
-  vec3 v = U(layer3dView).xyz;
+  vec3 v = normalize(EYE.xyz - V(vLayer3dWorld)); // toward the eye, from this pixel
   bool wall = layer3dCut.x < $WALL && dot(vn, v) < 0.;
   mut vec3 n = vn;
   mut float inset = V(vLayer3d).w;
