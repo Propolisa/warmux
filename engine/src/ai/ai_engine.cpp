@@ -210,8 +210,13 @@ void Capture(World& w, const Team& team)
   w.jumps[2] = { float(mode->character.back_jump_strength), rad(mode->character.back_jump_angle) };
   w.start_energy = std::max(1, int(mode->character.init_energy));
   w.max_energy = int(mode->character.max_energy);
-  w.can_choose_character = mode->AllowCharacterSelection() && Game::GetInstance()->ReadState() == Game::PLAYING &&
-                           !Game::GetInstance()->IsCharacterAlreadyChosen();
+  // As a player may (Mouse::ActionLeftClick): any time within the team when the
+  // mode says always or within_team, else only before the turn's first action.
+  // (Always would also allow an allied team's fighters: ours are what we play.)
+  w.switch_mid_turn = mode->AllowChangeWithinTeam();
+  w.can_choose_character = Game::GetInstance()->ReadState() == Game::PLAYING &&
+                           (w.switch_mid_turn || (mode->AllowCharacterSelection() &&
+                                                  !Game::GetInstance()->IsCharacterAlreadyChosen()));
 
   int team_index = 0;
   FOR_EACH_TEAM(t) {

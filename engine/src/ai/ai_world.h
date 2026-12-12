@@ -255,7 +255,10 @@ struct World {
   std::vector<TeamInfo> teams;
   std::vector<Thing> things;
   ToolSpec tools[TOOL_COUNT];
-  bool can_choose_character = false;
+  bool can_choose_character = false; // another of our fighters may be made the active one now
+  bool switch_mid_turn = false;      // ... and still after acting (GameMode: always, within_team)
+  std::vector<int> played;           // fighters that acted this turn before the active one (not switched to again)
+  int owed = -1;                     // the fighter a walk out of the way was made for (switched to at no price)
 
   bool Solid(int x, int y) const;
   bool Outside(Vec p) const { return p.x < 0 || p.x >= width || p.y >= height; }

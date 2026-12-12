@@ -370,8 +370,11 @@ void GameModeEditor::ValidGameMode()
   GameMode * game_mode = GameMode::GetInstance();
 
   game_mode->rules = opt_rules->GetValue();
-  game_mode->allow_character_selection = (GameMode::manual_change_character_t)
-    opt_allow_character_selection->GetIntValue();
+  // The choice's value is a name, not a number (GetIntValue read them all as 0: always).
+  static const char* kSwitching[] = { "always", "within_team", "before_action", "never" }; // the enum's order
+  for (int i = 0; i < 4; i++)
+    if (opt_allow_character_selection->GetValue() == kSwitching[i])
+      game_mode->allow_character_selection = GameMode::manual_change_character_t(i);
   game_mode->duration_turn = opt_duration_turn->GetValue();
   game_mode->character.init_energy = opt_energy_ini->GetValue();
   game_mode->character.max_energy = opt_energy_max->GetValue();
