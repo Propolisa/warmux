@@ -449,6 +449,9 @@ msgstr "Vindstyrke og -retning."
 msgid "Yes"
 msgstr "Ja"
 
+msgid "You are now the host"
+msgstr "Du er no vert"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Du vart røysta ut. Ikkje ta det ille opp!"
 

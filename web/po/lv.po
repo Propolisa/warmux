@@ -449,6 +449,9 @@ msgstr "Vēja stiprums un virziens."
 msgid "Yes"
 msgstr "Jā"
 
+msgid "You are now the host"
+msgstr "Tagad saimnieks esi tu"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Tevi izbalsoja. Bez ļaunuma!"
 

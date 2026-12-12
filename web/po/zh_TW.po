@@ -449,6 +449,9 @@ msgstr "風力和風向。"
 msgid "Yes"
 msgstr "是"
 
+msgid "You are now the host"
+msgstr "現在你是主機"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "你被投票踢出了。別介意!"
 

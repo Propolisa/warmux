@@ -449,6 +449,9 @@ msgstr "עוצמת הרוח וכיוונה."
 msgid "Yes"
 msgstr "כן"
 
+msgid "You are now the host"
+msgstr "כעת אתה המארח"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "הוצאת בהצבעה. בלי טינה!"
 

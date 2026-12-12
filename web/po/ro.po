@@ -449,6 +449,9 @@ msgstr "Puterea și direcția vântului."
 msgid "Yes"
 msgstr "Da"
 
+msgid "You are now the host"
+msgstr "Acum tu ești gazda"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Ai fost scos prin vot. Fără supărare!"
 

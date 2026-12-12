@@ -449,6 +449,9 @@ msgstr "Tuulen voimakkuus ja suunta."
 msgid "Yes"
 msgstr "Kyllä"
 
+msgid "You are now the host"
+msgstr "Olet nyt isäntä"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Sinut äänestettiin ulos. Ei pahalla!"
 

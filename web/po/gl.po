@@ -449,6 +449,9 @@ msgstr "Forza e dirección do vento."
 msgid "Yes"
 msgstr "Si"
 
+msgid "You are now the host"
+msgstr "Agora o anfitrión es ti"
+
 msgid "You were voted out. No hard feelings!"
 msgstr "Expulsáronte por votación. Sen rancor!"
 
