@@ -49,6 +49,7 @@ void ManMachineInterface::Reset()
 {
   for (int i = 0; i != 256; i++)
     PressedKeys[i] = false;
+  shot_cancelled = false;
 }
 
 bool ManMachineInterface::IsRegistredEvent(uint32_t event_type)
@@ -94,6 +95,14 @@ void ManMachineInterface::HandleKeyPressed(const Key_t &key)
 {
   if (PressedKeys[key])
     return;
+
+  // Esc while a shot charges cancels it, for all; its release opens no menu.
+  if (key == KEY_QUIT && Game::GetInstance()->ReadState() == Game::PLAYING && ActiveTeam().IsLocalHuman()
+      && ActiveTeam().GetWeapon().IsLoading()) {
+    ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_WEAPON_CANCEL_SHOOTING));
+    shot_cancelled = PressedKeys[key] = true;
+    return;
+  }
 
   switch (key) {
     case KEY_MOVE_CAMERA_RIGHT:
@@ -225,6 +234,11 @@ void ManMachineInterface::HandleKeyReleased(const Key_t &key)
       Game::GetInstance()->UserAsksForHelpMenu();
       return;
     case KEY_QUIT:
+      if (shot_cancelled) {
+        shot_cancelled = false;
+        return;
+      }
+      // fall through
     case KEY_PAUSE:
       Game::GetInstance()->UserAsksForMenu();
       return;

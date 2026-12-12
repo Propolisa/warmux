@@ -323,6 +323,14 @@ static std::string Jump(int strength, Double angle)
 {
   return "[" + std::to_string(strength) + "," + std::to_string(uround(angle * 180 / PI)) + "]";
 }
+// Whether the weapon aims now: [lowest, highest, current] firing angle, in
+// degrees facing right, y down (Character::SetFiringAngle), else null.
+static std::string Aim(Weapon& w)
+{
+  if (!w.UseCrossHair() || w.IsPreventingWeaponAngleChanges()) return "null";
+  auto deg = [](Double a) { return std::to_string(uround(a * 180 / PI)); };
+  return "[" + deg(-w.GetMaxAngle()) + "," + deg(-w.GetMinAngle()) + "," + deg(ActiveCharacter().GetAbsFiringAngle()) + "]";
+}
 static void ReportTurn()
 {
   static std::string last;
@@ -335,6 +343,7 @@ static void ReportTurn()
          + ",\"menu\":" + (hud->weapons_menu.IsDisplayed() ? "true" : "false")
          + ",\"bar\":[" + Fraction(hud->GetWidth(), window.GetWidth()) + "," + Fraction(hud->GetMenuHeight(), window.GetHeight()) + "]"
          + ",\"facing\":" + (ActiveCharacter().GetDirection() == DIRECTION_LEFT ? "-1" : "1")
+         + ",\"aim\":" + Aim(ActiveTeam().AccessWeapon()) + ",\"charge\":" + (ActiveTeam().GetWeapon().GetMaxStrength().IsNotZero() ? "true" : "false")
          + ",\"jumps\":{\"jump\":" + Jump(c.jump_strength, c.jump_angle) + ",\"high_jump\":" + Jump(c.super_jump_strength, c.super_jump_angle)
          + ",\"back_jump\":" + Jump(c.back_jump_strength, c.back_jump_angle) + "}}";
   }
@@ -941,6 +950,11 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     else if (type == "quit") Game::GetInstance()->UserAsksForEnd();
   } else if (type == "key") { // {action: as in the key bindings, pressed}
     Keyboard::GetInstance()->HandleAction(Str(json, "action"), Bool(json, "pressed", false));
+  } else if (type == "aim" || type == "shoot-at") { // the touch slingshot: {angle (degrees, as in turn.aim), facing} or {strength: 0-1}
+    if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;
+    Action* a = type == "aim" ? new Action(Action::ACTION_CHARACTER_AIM, Double(json_num(json, "angle", 0)) * PI / 180, int32_t(json_num(json, "facing", 1)))
+                              : new Action(Action::ACTION_WEAPON_SHOOT_AT, Double(json_num(json, "strength", 0)));
+    ActionHandler::GetInstance()->NewAction(a);
   } else if (type == "wheel") { // {up}: the mouse wheel's weapon setting (timer, girder angle...)
     if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;
     Weapon& w = ActiveTeam().AccessWeapon();

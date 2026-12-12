@@ -355,6 +355,8 @@ public:
 
   virtual void StartShooting();
   virtual void StopShooting();
+  // Fires at once, at a share (0-1) of the maximum strength (the touch slingshot).
+  void ShootAt(Double share);
 
   // Functions to avoid dynamic_cast
   virtual void SetProjectileTimeOut(int) { };

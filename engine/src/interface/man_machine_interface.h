@@ -112,6 +112,7 @@ protected:
   std::map<int, std::vector<Key_t> > layout;
   std::list<uint32_t> registred_event;
   bool PressedKeys[256]; // stupid default value
+  bool shot_cancelled; // by Esc, whose release then opens no menu
 
   void RegisterEvent(uint32_t event_type) { registred_event.push_back(event_type); };
   bool IsRegistredEvent(uint32_t event_type);

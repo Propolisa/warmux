@@ -329,6 +329,15 @@ void Weapon::StopShooting()
   }
 }
 
+void Weapon::ShootAt(Double share)
+{
+  if (ActiveCharacter().IsPreparingShoot() || !IsReady())
+    return;
+  m_strength = max_strength * InRange_Double(share, ZERO, ONE);
+  Game::GetInstance()->SetCharacterChosen(true);
+  PrepareShoot();
+}
+
 void Weapon::RepeatShoot()
 {
   uint current_time = GameTime::GetInstance()->Read();

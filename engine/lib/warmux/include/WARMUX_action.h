@@ -158,6 +158,12 @@ public:
     // The host tells every player's seat digest (frame-less): the heir that
     // hosts a running game after it takes them back (network/seat.h).
     ACTION_SEAT_DIGEST,
+    // Frame-bound, last for the same reason: the touch slingshot aims (firing
+    // angle, facing) and fires at a strength (a share of the weapon's
+    // maximum); a charging shot is cancelled (Esc).
+    ACTION_CHARACTER_AIM,
+    ACTION_WEAPON_SHOOT_AT,
+    ACTION_WEAPON_CANCEL_SHOOTING,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;

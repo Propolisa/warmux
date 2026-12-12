@@ -972,6 +972,35 @@ static void Action_Weapon_StopShooting(Action */*a*/)
   ActiveTeam().AccessWeapon().StopShooting();
 }
 
+// The touch slingshot (web/src/touch/Sling.vue): faces and aims at once,
+// where the up and down keys could (Character::UpdateFiringAngle).
+static void Action_Character_Aim(Action *a)
+{
+  Double angle = a->PopDouble();
+  LRDirection facing = a->PopInt() < 0 ? DIRECTION_LEFT : DIRECTION_RIGHT;
+  Character& character = ActiveCharacter();
+  Weapon& weapon = ActiveTeam().AccessWeapon();
+  if (!character.IsImmobile() || weapon.IsPreventingLRMovement() || weapon.IsPreventingWeaponAngleChanges())
+    return;
+  if (facing != character.GetDirection())
+    character.SetDirection(facing);
+  character.SetFiringAngle(angle);
+  if (Network::GetInstance()->IsTurnMaster()) {
+    HideGameInterface();
+    ActiveTeam().crosshair.Show();
+  }
+}
+
+static void Action_Weapon_ShootAt(Action *a)
+{
+  ActiveTeam().AccessWeapon().ShootAt(a->PopDouble());
+}
+
+static void Action_Weapon_CancelShooting(Action */*a*/)
+{
+  ActiveTeam().AccessWeapon().StopLoading();
+}
+
 static void Action_Weapon_SetTarget(Action *a)
 {
   MSG_DEBUG("action_handler", "Set target by clicking");
@@ -1347,6 +1376,9 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_GAME_JOIN_ASK, "GAME_join_ask", &Join::Asked);
   ah->Register(Action::ACTION_GAME_JOIN_TEAMS, "GAME_join_teams", &Join::Framed);
   ah->Register(Action::ACTION_SEAT_DIGEST, "SEAT_digest", &Seat::Digests);
+  ah->Register(Action::ACTION_CHARACTER_AIM, "CHARACTER_aim", &Action_Character_Aim);
+  ah->Register(Action::ACTION_WEAPON_SHOOT_AT, "WEAPON_shoot_at", &Action_Weapon_ShootAt);
+  ah->Register(Action::ACTION_WEAPON_CANCEL_SHOOTING, "WEAPON_cancel_shooting", &Action_Weapon_CancelShooting);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 
