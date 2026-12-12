@@ -28,6 +28,9 @@ static const size_t kPositionSpots = 6;
 static const int kPositionSlices = 16;
 static const float kPositionsShotMs = 15000;
 static const float kPositionTrust = 0.85f, kPositionGain = 10;
+// A turn with no blow worth playing from here (every kick would rain its
+// fragments back on us): Positions all the same, with this much budget more.
+static const float kRescueShare = 1;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
@@ -387,15 +390,18 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   // A long turn's spare time: think again from spots in walking reach, walk to
   // the best and shoot from there (more time, a better shot, not a worse one).
   positions_from = tasks.size();
+  // A short turn's: the same, only when nothing here is worth a blow (rather than pass).
   float spare = std::min(kPositionsMax, (world.MoveMs() - kPositionsFrom) / kPositionsPer);
-  if (skill.setups && spare > 0) {
+  rescue = !(skill.setups && spare > 0);
+  if (rescue)
+    spare = kRescueShare;
+  else
     budget += long(skill.budget * spare);
-    tasks.push_back([=] { PositionSpots(); });
-    for (size_t k = 0; k < kPositionSpots; k++)
-      for (int i = 0; i < kPositionSlices; i++)
-        tasks.push_back([=] { PositionThink(k, long(skill.budget * spare) / (kPositionSpots * kPositionSlices)); });
-    tasks.push_back([=] { Positions(); });
-  }
+  tasks.push_back([=] { PositionSpots(); });
+  for (size_t k = 0; k < kPositionSpots; k++)
+    for (int i = 0; i < kPositionSlices; i++)
+      tasks.push_back([=] { PositionThink(k, long(skill.budget * spare) / (kPositionSpots * kPositionSlices)); });
+  tasks.push_back([=] { Positions(); });
 }
 
 Planner::~Planner()
@@ -429,7 +435,8 @@ std::vector<int> Planner::Actors() const
 bool Planner::Think(long slice)
 {
   long until = work.used + slice;
-  while (next < tasks.size() && work.used < until && work.used < budget) {
+  // (A rescue's first task runs past the budget: it grants its own, or ends the search.)
+  while (next < tasks.size() && work.used < until && (work.used < budget || (rescue && next == positions_from))) {
     if (next < finish_from && work.used >= skill.budget * 4 / 5) {
       next = finish_from; // the rest of the budget for graves, refinement and setups
       continue;
@@ -765,6 +772,10 @@ struct BallisticShot { bool right; float angle, strength; int fuse; };
 // a friend: inside the envelope of every throw at the top speed from `at`
 // (a fall from high up reaches far), whatever the angle.
 static const int kReachAngles = 7, kReachSpeeds = 3;
+// The share of the draws that may kill us from which a split shot is never
+// fired: any one of the coarse samples, three of the fine grid's (fewer, and
+// their expected harm still weighs on the shot).
+static const float kLethalShare = 0.1f;
 static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int who)
 {
   const ToolSpec::Split& sp = spec.split;
@@ -786,10 +797,10 @@ static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int
 // A splitting projectile's fragments (the footbomb's, the cluster bomb's): the
 // damage each fighter can expect from them, all generations of them, judged
 // from a few of the first, flown from `at` across the angles and speeds the
-// engine draws from. `worst`: the most one of them may do to fighter `who`
+// engine draws from. `lethal`: the share of them that may kill fighter `who`
 // (a later generation's taken where the first's would send it on).
 static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, float fuse, Work& work,
-                                    int who, int* worst)
+                                    int who, float* lethal)
 {
   const ToolSpec::Split& sp = spec.split;
   struct Sample { float angle, speed, weight; }; // rad off straight up; fraction of the speed range
@@ -813,18 +824,21 @@ static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Ve
   }
   std::vector<float> hurt(world.fighters.size(), 0.f);
   const Fighter& me = world.fighters[who];
+  int deadly = 0;
   for (const Sample& sm : samples) {
     float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * sm.speed;
     Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sm.angle, fuse, sp.on_contact, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
       continue;
     Outcome o = Explode(world, f.pos, spec.blast, work, false);
-    *worst = std::max(*worst, o.harm[who].drowned ? me.energy : o.harm[who].damage);
+    int worst = o.harm[who].drowned ? me.energy : o.harm[who].damage;
     if (sp.depth > 1) // the next generation flies on about as far again
-      *worst = std::max(*worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
+      worst = std::max(worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
+    deadly += worst >= me.energy;
     for (size_t i = 0; i < hurt.size(); i++)
       hurt[i] += sm.weight * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
   }
+  *lethal = float(deadly) / float(samples.size());
   return hurt;
 }
 
@@ -898,9 +912,9 @@ static Plan ScoreBallistic(const World& world, const Planner& planner, Work& wor
   const ToolSpec& spec = world.tools[t];
   std::vector<float> frags;
   if (spec.split.count > 0 && spec.split.depth > 0) {
-    int worst = 0;
-    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &worst);
-    if (worst >= world.fighters[who].energy) // a fragment that could kill us: never kicked
+    float lethal = 0;
+    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &lethal);
+    if (lethal >= kLethalShare) // fragments that could well kill us: never kicked
       return Plan();
     plan = ScoreShot(world, planner, work, who, t, s, &frags);
     if (plan.Empty())
@@ -1853,6 +1867,13 @@ void Planner::BarrelShots(int who, Tool t)
 
 void Planner::PositionSpots()
 {
+  if (rescue) {
+    if (!best.empty() && best.front().utility > 0) {
+      next = tasks.size();
+      return;
+    }
+    budget = std::max(budget, work.used) + long(skill.budget * kRescueShare);
+  }
   const Fighter& me = world.fighters[actor];
   // What is left once there: the shot, its flight and the retreat after it.
   const float move_ms = world.MoveMs() - kPositionsShotMs;
