@@ -963,8 +963,11 @@ picked; never mid-turn), from the same state:
 
 The history a joiner replays is every peer's replay record, so it records
 only what runs, where it runs: a box drop asked by a player who is not the
-turn master is not recorded (it drops nothing); the turn master's drop is,
-where it drops (`Game::RequestBonusBoxDrop`).
+turn master is not recorded (it drops nothing); the turn master drops it by
+an action of the next frame, run and recorded as any (`Game::RequestBonusBoxDrop`).
+Dropped at once, on a peer's request run mid-frame, it fell a frame earlier
+on the turn master than elsewhere, its turn ended a frame earlier, and each
+side then waited for the other's frames.
 
 **Returning after leaving** (`network/seat.h`). Every page keeps a seat
 token per relay and room (`invite.ts` `seatToken`, the 50 latest rooms) and

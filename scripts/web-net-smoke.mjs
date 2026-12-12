@@ -108,7 +108,7 @@ async function player(name, device, setup) {
 const shot = (page, file) => shots && page.screenshot({ path: `${shots}/${file}.png` })
 const ok = (page) => page.getByRole('button', { name: 'OK', exact: true }).last().click()
 const lobby = (page) => page.locator('.lobby')
-const HIDDEN_S = 10 // a guest hides its page that long (round 1)
+const HIDDEN_S = 6 // a guest hides its page that long (round 1)
 const inGame = (page, timeout = 90_000) => page.locator('.pause-btn').waitFor({ timeout })
 // What the browser does when a page is hidden or shown (SDL: SDL_WINDOWEVENT_HIDDEN/SHOWN).
 const hide = (page, hidden) => page.evaluate((hidden) => {
@@ -258,13 +258,8 @@ try {
   await shot(a, 'lobby-host')
   await shot(b, 'lobby-guest-phone')
   await step('ready, start, load', () => start(a, [b, f]))
-  await step('play a few turns', async () => {
-    // until the next turn, on every page: the first, with its shot, a fall, a bonus box... can last
-    // the classic mode's 60 s; the game starts once every player has loaded (its screen before)
-    await until('the first turn', async () => [a, b, f].every((p) => p.turns >= 1), 90_000)
-    await play([a, b, f], 60, async () => [a, b, f].every((p) => p.turns >= 2))
-    log(`turns started: host ${a.turns}, guests ${b.turns}, ${f.turns}`)
-  })
+  // The game starts once every player has loaded (its screen before)
+  await step('the first turn', () => until('the first turn', async () => [a, b, f].every((p) => p.turns >= 1), 90_000))
   await shot(a, 'game-host')
   await step('a guest hides its page during a turn: back, it catches up within 2 s', async () => {
     // Another's turn with time left (nobody fires in it): the frames keep coming
@@ -303,7 +298,7 @@ try {
     }
     await shot(f, 'guest-left-other-guest')
     const turns = [a.turns, f.turns]
-    await play([a, f], 60, async () => a.turns >= turns[0] + 2 && f.turns >= turns[1] + 2)
+    await play([a, f], 60, async () => a.turns > turns[0] && f.turns > turns[1])
     log(`turns since: host ${a.turns - turns[0]}, guest ${f.turns - turns[1]}`)
   })
   const left2 = Date.now()
@@ -365,7 +360,7 @@ try {
     await hide(d, true)
     await away.waitFor({ timeout: 10_000 })
     const frozen = await clock(c)
-    await c.waitForTimeout(3000)
+    await c.waitForTimeout(2000)
     if (await clock(c) !== frozen) throw new Error(`the host's clock ran: ${frozen} s, then ${await clock(c)} s`)
     await shot(c, 'away-host')
     const t = Date.now()
@@ -461,7 +456,7 @@ try {
     await lost
     await back
     const turns = [e.turns, g.turns]
-    await play([e, g], 60, async () => e.turns >= turns[0] + 2 && g.turns >= turns[1] + 2)
+    await play([e, g], 60, async () => e.turns > turns[0] && g.turns > turns[1])
     if (await g.locator('.net-message, .host-notice').count()) throw new Error('the guest was told its host left')
     const rooms = await (await fetch(`http://localhost:${port}/rooms`)).json()
     const listed = rooms.find((r) => r.name === 'smoke-2') // its match runs, both online

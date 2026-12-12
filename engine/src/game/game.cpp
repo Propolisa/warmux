@@ -1286,26 +1286,17 @@ bool Game::NewBox()
   return true;
 }
 
+// The turn master drops the box by an action of the next frame, as any
+// other: run in the middle of a frame (a peer's request), a drop of its own
+// would land a frame before the others' (its pack of frames goes first).
 void Game::RequestBonusBoxDrop()
 {
-  ObjBox* current_box = Game::GetInstance()->GetCurrentBox();
-  if (current_box) {
-    Action a(Action::ACTION_DROP_BONUS_BOX);
-    Replay *replay = Replay::GetInstance();
-
-    if (Network::GetInstance()->IsTurnMaster()) {
-      // Recorded where it drops: here, as the others record it as they run it
-      // (a request drops nothing: Replay::StoreAction skips it)
-      if (replay->IsRecording())
-        replay->StoreAction(&a);
-      Network::GetInstance()->SendActionToAll(a);
-
-      current_box->DropBox();
-    } else {
-      Action b(Action::ACTION_REQUEST_BONUS_BOX_DROP);
-      Network::GetInstance()->SendActionToAll(b);
-    }
-  }
+  if (!GetCurrentBox())
+    return;
+  if (Network::GetInstance()->IsTurnMaster())
+    ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_DROP_BONUS_BOX));
+  else
+    Network::GetInstance()->SendActionToAll(Action(Action::ACTION_REQUEST_BONUS_BOX_DROP));
 }
 
 void Game::SetState(game_loop_state_t new_state, bool begin_game)
