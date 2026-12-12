@@ -32,7 +32,7 @@ import SOURCE from './flora.glsl?raw'
 import { hash01 } from './generators'
 import type { DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
-import { createWrecks } from './flora-fall'
+import { CHAIN, createWrecks } from './flora-fall'
 import type { Physics } from './physics'
 import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
@@ -93,19 +93,27 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const now = () => clock
 
   /** `g` drawn as `n` thin instances (none: the mesh not drawn, else it would be), each its matrix, its [phase, squash, …]
-   *  (`fixed`: never changed) and its blast's impulse; written by whoever made it, before it is drawn or then marked updated. */
-  const instanced = (name: string, g: Geometry, n: number, inst = new Float32Array(4 * Math.max(1, n)), fixed = false) => {
+   *  (`fixed`: never changed) and its blast's impulse; written by whoever made it, before it is drawn or then marked updated.
+   *  `chained`: in the chains' material, each instance's chain too (CHAIN's buffers), its matrix the identity. */
+  let chains: StandardMaterial | null = null
+  const instanced = (name: string, g: Geometry, n: number, inst = new Float32Array(4 * Math.max(1, n)), fixed = false, chained = false) => {
     const mesh = new Mesh(`flora ${name}`, scene)
     const data = Object.assign(new VertexData(), { positions: g.positions, normals: g.normals, indices: g.indices })
     data.applyToMesh(mesh, false)
     mesh.setVerticesData('floraLook', g.looks, false, 4)
-    Object.assign(mesh, { material, isPickable: false, alwaysSelectAsActiveMesh: true })
+    if (chained && !chains) {
+      chains = Object.assign(new StandardMaterial('flora chains', scene), { backFaceCulling: false, disableLighting: true })
+      new FloraPlugin(chains, colors, true)
+    }
+    Object.assign(mesh, { material: chained ? chains : material, isPickable: false, alwaysSelectAsActiveMesh: true })
     const matrices = new Float32Array(16 * Math.max(1, n)), kicks = new Float32Array(4 * Math.max(1, n)).fill(-1e4)
+    if (chained) for (let i = 0; i < n; i++) Matrix.IdentityReadOnly.copyToArray(matrices, 16 * i)
     mesh.thinInstanceSetBuffer('matrix', matrices, 16, false)
     mesh.thinInstanceSetBuffer('floraInst', inst, 4, fixed)
     mesh.thinInstanceSetBuffer('floraKick', kicks, 4, false)
+    const chain = chained ? CHAIN.map((a) => { const b = new Float32Array(4 * Math.max(1, n)); mesh.thinInstanceSetBuffer(a, b, 4, false); return b }) : []
     mesh.setEnabled(n > 0)
-    return { mesh, matrices, kicks, inst }
+    return { mesh, matrices, kicks, inst, chain }
   }
   const kind = (name: string, g: Geometry, plants: Plant[]): Kind => {
     const inst = new Float32Array(4 * Math.max(1, plants.length))
@@ -136,7 +144,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const stones = kind('rock', rocks, placed.rocks) // (only dug away)
   const kinds = [palmsBase, palmsTop, ...low, stones]
   // (a palm's top falling apart in the script's physics, once it is there: flora-fall.ts)
-  const wrecks = placed.palms.length ? createWrecks((name, g, n) => instanced(name, g, n), palmParts.pieces,
+  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained), palmParts.pieces,
     (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.profile.halfDepth, surface.field.height * 2, seed) : null
   const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
   if (skirt) {
@@ -219,6 +227,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       for (const k of kinds) k.mesh.dispose()
       shadows?.mesh.dispose(false, true)
       material.dispose()
+      chains?.dispose()
     },
   }
 
@@ -272,6 +281,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   /** A blast: `animate` false for those dug before the plants were made (their state, at once). */
   function blast(x: number, y: number, radius: number, animate: boolean) {
     const t = now()
+    wrecks?.dig(x, radius)
     if (animate) wrecks?.blast(x, y, radius)
     placed.palms.forEach((p, i) => {
       if (palmsBase.shape[i].gone) return
@@ -351,14 +361,15 @@ class FloraPlugin extends MaterialPluginBase {
   /** Seconds, for the wind and the blasts' impulses; the wind (−1 … 1). */
   time = 0
   wind = 0
-  constructor(material: Material, readonly colors: Palette) {
-    super(material, 'Flora', 210, { FLORA: false })
+  /** `chain`: its meshes are fronds drawn along chains (flora-fall.ts: their buffers CHAIN). */
+  constructor(material: Material, readonly colors: Palette, readonly chain = false) {
+    super(material, 'Flora', 210, { FLORA: false, FLORA_CHAIN: false })
     this._enable(true)
   }
   override getClassName() { return 'FloraPlugin' }
   override isCompatible() { return true }
-  override prepareDefines(defines: Record<string, unknown>) { defines.FLORA = true }
-  override getAttributes(attributes: string[]) { for (const a of ['normal', 'floraLook', 'floraInst', 'floraKick']) if (!attributes.includes(a)) attributes.push(a) }
+  override prepareDefines(defines: Record<string, unknown>) { defines.FLORA = true; defines.FLORA_CHAIN = this.chain }
+  override getAttributes(attributes: string[]) { for (const a of ['normal', 'floraLook', 'floraInst', 'floraKick', ...(this.chain ? CHAIN : [])]) if (!attributes.includes(a)) attributes.push(a) }
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
     const declare = SECTIONS.get(`uniforms ${language === ShaderLanguage.WGSL ? 'wgsl' : 'glsl'}`)!
     return { ubo: UNIFORMS.map((name) => ({ name, size: 4, type: 'vec4' })), vertex: declare, fragment: declare }

@@ -116,6 +116,10 @@ function refreshProgress() {
 // The random map is one this device draws as made.
 randomMaps.avoid = (id) => !supports3d.value && !!catalog.value?.maps.find((m) => m.id === id)?.needs3d
 
+/** The map's 3D parts made (their physics too), so that none are made as the game plays: the loading shows till then
+ *  (they began as the engine loaded its map: little or no wait), at most 10 s. */
+const ready3d = () => Promise.race([useEngine().then((e) => e.ready3d?.()), new Promise((resolve) => setTimeout(resolve, 10_000))]).catch(() => {})
+
 function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   const d = data as never
   switch (type) {
@@ -126,7 +130,7 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
       if (game.phase === 'lobby') trackLoading(true) // the master started the network game
       steps = { at: now(), ...(d as EngineEvents['loading']) }
       break
-    case 'game-started': game.phase = 'playing'; break
+    case 'game-started': void ready3d().then(() => { if (game.phase === 'loading') game.phase = 'playing' }); break
     case 'net': onNet(d); break
     case 'lobby':
       if (game.lobby?.map !== (d as Lobby).map && (d as Lobby).map !== 'random') mountMap((d as Lobby).map) // before its master starts

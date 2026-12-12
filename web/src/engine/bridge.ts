@@ -268,6 +268,8 @@ export interface Engine {
   frame(): Promise<void>
   /** A snapshot's replay runs to its time, paused there, and shows its view: the game time shown (ms). */
   seek(view: SnapshotView): Promise<number>
+  /** Settled once the map's 3D parts are made (render/layer3d: its scene script's physics too), at once without. */
+  ready3d?(): Promise<void>
 }
 
 /** Where a debug snapshot's replay is written and read (web/bridge.cpp SNAPSHOT). */
@@ -506,6 +508,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       send('wx_start_game', setup.snapshot ? { snapshot: true } : setup.replay ? { replay: setup.replay } : { ...setup, map })
     },
     command: (cmd) => send('wx_command', cmd),
+    ready3d: () => (module as { layer3dReady?: () => Promise<void> }).layer3dReady?.() ?? Promise.resolve(),
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),
     replays: () => JSON.parse(call('wx_replays', '')),

@@ -324,13 +324,26 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
   let parts: Layer3d | null = null, loading: Promise<Layer3d> | null = null, serial = NaN, drawn3d = false
   back.objectRenderer.onBeforeRenderObservable.add(() => parts?.xray(false))
   xray.objectRenderer.onBeforeRenderObservable.add(() => parts?.xray(true))
+  const start = () => (loading ??= import('./layer3d').then(async (m) => (parts = await m.createLayer3d(scene, module!, { quality: antialias ? 'high' : 'medium' }))))
+  // Made as soon as the engine has written its ground's shapes, while its game loads (not once it is drawn): the loading
+  // waits for them (Module.layer3dReady, engine/session.ts), so nothing of them is made as the game plays.
+  let early: object | null = null, ready = Promise.resolve()
+  const prepare = module && setInterval(() => {
+    const at = module.ground3d
+    if (!at || at === early) return
+    let file: Uint8Array
+    try { file = module.FS.readFile(at.shapes) } catch { return } // (not yet)
+    early = at
+    const size = new DataView(file.buffer, file.byteOffset)
+    ready = start().then((p) => p.load(size.getUint32(0, true), size.getUint32(4, true)))
+  }, 50)
+  if (module) module.layer3dReady = () => (module.ground3d && module.ground3d === early ? ready : Promise.resolve())
   const layer3d = module && {
     ground(ground: number, width: number, height: number, x: number, y: number) {
       if (ground === serial) return // (sent again: the same ground)
       serial = ground
       if (!module.ground3d) return parts?.clear()
-      loading ??= import('./layer3d').then(async (m) => (parts = await m.createLayer3d(scene, module, { quality: antialias ? 'high' : 'medium' })))
-      void loading.then((p) => serial === ground && p.ground(width, height, x, y))
+      void start().then((p) => serial === ground && p.ground(width, height, x, y))
     },
     dig(x: number, y: number, radius: number, border: number) {
       void loading?.then((p) => p.dig(x, y, radius, border)) // (in order: after its ground)
@@ -487,7 +500,11 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       glowing?.(lists.front)
       scene.render()
     },
-    dispose() { parts?.dispose(); engine.dispose() },
+    dispose() {
+      if (prepare) clearInterval(prepare)
+      if (module?.layer3dReady) delete module.layer3dReady
+      parts?.dispose(); engine.dispose()
+    },
   }
   return backend
 }

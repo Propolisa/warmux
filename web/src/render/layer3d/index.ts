@@ -31,6 +31,8 @@ import type { CarveReply, CarveRequest } from './carve-worker'
 /** What the layer needs of the engine's Module. */
 export type Layer3dModule = {
   ground3d?: { dir: string; shapes: string } | null
+  /** What a game's loading waits for (babylon.ts sets it): the map's 3D parts made, its scene script ready. */
+  layer3dReady?: () => Promise<void>
   FS: { readFile(path: string, options?: { encoding: 'utf8' }): Uint8Array & string }
   /** The game's time as drawn (ms), and its events (a map's scene script hears them, script.ts). */
   gameTime?: number
@@ -41,6 +43,9 @@ export type Layer3dModule = {
 export type PlacedLayer = { name: string; m: ArrayLike<number> }
 
 export type Layer3d = {
+  /** The map's parts made for a ground `width` × `height` (Module.ground3d's: once for it, the same promise again):
+   *  settled once they are, its scene script ready (its physics, say) and their shaders compiled. */
+  load(width: number, height: number): Promise<void>
   /** A new ground, `width` × `height`, its image's pixel (0, 0) at (x, y) in it: the map's parts are made (async). */
   ground(width: number, height: number, x: number, y: number): void
   /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z, then carved (carve.ts). */
@@ -93,8 +98,10 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
   const heard = module.onEngineEvent, hear = (type: string, json?: string) => { heard?.(type, json); script?.engineEvent(type, json) }
   module.onEngineEvent = hear
 
+  let loadedFor: object | null = null, ready = Promise.resolve()
   const clear = () => {
     serial++
+    loadedFor = null
     for (const p of placed) p.node.dispose(false, true)
     placed = []
     meshes.behind.length = meshes.plane.length = meshes.front.length = meshes.xray.length = 0
@@ -162,6 +169,67 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
     return material
   }
 
+  /** The map's parts (once for Module.ground3d's ground: the same promise again). */
+  const prepare = (width: number, height: number): Promise<void> => {
+    const at = module.ground3d
+    if (at && at === loadedFor) return ready
+    clear()
+    if (!at) return (ready = Promise.resolve())
+    loadedFor = at
+    void preloadPhysics().catch(() => {}) // (in parallel with the map's parts: a script's physics there at once)
+    digs = new DigField(width, height)
+    digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+    digTexture.wrapU = digTexture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
+    const mine = serial
+    let surface: Surface | null = null
+    ready = (async () => {
+      const xml = module.FS.readFile(`${at.dir}config.xml`, { encoding: 'utf8' })
+      for (const part of readParts(xml).filter((p) => p.kind === '3d')) {
+        const { glb, field: f } = await model(module, at, xml, part)
+        if (mine !== serial) return // another ground came meanwhile
+        const loaded = await load(scene, glb)
+        if (mine !== serial) return loaded.dispose(false, true)
+        const look = loaded.metadata as Extras
+        // A generated solid's profile, for its normals (material.ts).
+        let profile: Layer3dPlugin['profile'] = null
+        if (look.profile && f) {
+          const texture = new RawTexture(f.data, f.width, f.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+          texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
+          fields.push(texture)
+          profile = { profile: look.profile, texture, width: f.width, height: f.height }
+          surface ??= new Surface(f, look.profile)
+        }
+        for (const mesh of loaded.getChildMeshes().filter((m) => m.getTotalVertices() > 0)) {
+          const plugin = flat(mesh, look)
+          plugin.pattern = part.pattern && { ...part.pattern, seed: look.profile?.seed ?? 0 }
+          plugin.profile = profile
+          plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
+          plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
+          plugins.push(plugin)
+          if (part.mask) plane ??= { plugin, color: (mesh.material as StandardMaterial).diffuseColor }
+          const where = side(part, mesh)
+          meshes[where].push(mesh)
+          if (part.mask && mesh instanceof Mesh) carve(mesh, where, loaded)
+        }
+        placed.push({ part, node: loaded })
+      }
+      const name = readScene(xml), source = name ? SCENES[name] : null
+      if (name && !source) console.warn(`[warmux] no scene script "${name}" (web/maps/index.ts)`)
+      if (!name || !source) return await warm()
+      const files = [...xml.matchAll(/<surface\b[^>]*name="element_\d+"[^>]*file="([^"]+)"/g)].map((m) => ({ file: m[1], bytes: module.FS.readFile(`${at.dir}${m[1]}`) }))
+      const [code, elements] = await Promise.all([source(), pictures(files)])
+      if (mine !== serial) return
+      const map = { name, width, height, seed: surface?.profile.seed ?? hashName(name), readFile: (file: string) => module.FS.readFile(`${at.dir}${file}`), elements, surface, digs: digs!, skin }
+      script = runScript(scene, code, map, quality, past, meshes)
+      await script?.ready
+      if (mine === serial) await warm()
+    })().catch((err) => console.warn('[warmux] 3D layer:', err))
+    return ready
+  }
+  /** Every part's and the script's meshes' shaders compiled (not on their first frames: no hitch then). */
+  const warm = () => Promise.all([...meshes.behind, ...meshes.plane, ...meshes.front, ...meshes.xray]
+    .map((m) => m.material?.forceCompilationAsync(m).catch(() => {}))).then(() => {})
+
   return {
     meshes,
     xray(faint) {
@@ -171,57 +239,10 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
       }
     },
     clear,
+    load: prepare,
     ground(width, height, x, y) {
-      clear()
-      const at = module.ground3d
-      if (!at) return
-      void preloadPhysics().catch(() => {}) // (in parallel with the map's parts: a script's physics there at once)
       origin = [x, y]
-      digs = new DigField(width, height)
-      digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
-      digTexture.wrapU = digTexture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
-      const mine = serial
-      let surface: Surface | null = null
-      void (async () => {
-        const xml = module.FS.readFile(`${at.dir}config.xml`, { encoding: 'utf8' })
-        for (const part of readParts(xml).filter((p) => p.kind === '3d')) {
-          const { glb, field: f } = await model(module, at, xml, part)
-          if (mine !== serial) return // another ground came meanwhile
-          const loaded = await load(scene, glb)
-          if (mine !== serial) return loaded.dispose(false, true)
-          const look = loaded.metadata as Extras
-          // A generated solid's profile, for its normals (material.ts).
-          let profile: Layer3dPlugin['profile'] = null
-          if (look.profile && f) {
-            const texture = new RawTexture(f.data, f.width, f.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
-            texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
-            fields.push(texture)
-            profile = { profile: look.profile, texture, width: f.width, height: f.height }
-            surface ??= new Surface(f, look.profile)
-          }
-          for (const mesh of loaded.getChildMeshes().filter((m) => m.getTotalVertices() > 0)) {
-            const plugin = flat(mesh, look)
-            plugin.pattern = part.pattern && { ...part.pattern, seed: look.profile?.seed ?? 0 }
-            plugin.profile = profile
-            plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
-            plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
-            plugins.push(plugin)
-            if (part.mask) plane ??= { plugin, color: (mesh.material as StandardMaterial).diffuseColor }
-            const where = side(part, mesh)
-            meshes[where].push(mesh)
-            if (part.mask && mesh instanceof Mesh) carve(mesh, where, loaded)
-          }
-          placed.push({ part, node: loaded })
-        }
-        const name = readScene(xml), source = name ? SCENES[name] : null
-        if (name && !source) console.warn(`[warmux] no scene script "${name}" (web/maps/index.ts)`)
-        if (!name || !source) return
-        const files = [...xml.matchAll(/<surface\b[^>]*name="element_\d+"[^>]*file="([^"]+)"/g)].map((m) => ({ file: m[1], bytes: module.FS.readFile(`${at.dir}${m[1]}`) }))
-        const [code, elements] = await Promise.all([source(), pictures(files)])
-        if (mine !== serial) return
-        const map = { name, width, height, seed: surface?.profile.seed ?? hashName(name), readFile: (file: string) => module.FS.readFile(`${at.dir}${file}`), elements, surface, digs: digs!, skin }
-        script = runScript(scene, code, map, quality, past, meshes)
-      })().catch((err) => console.warn('[warmux] 3D layer:', err))
+      void prepare(width, height)
     },
     dig(x, y, radius, border) {
       if (!digs) return

@@ -201,9 +201,9 @@ const SWAY = { top: 5, tip: 9, grass: 2.5 }
 export const spine = (t: number) => [5 * t * t, -PALM.height * t + 6 * (1 - t), 0]
 
 /** A palm: its base (the trunk up to the snap) and its top (the rest, the crown), apart (a blast breaks it there); and its
- *  top in pieces that fall apart: the trunk to the split, the rest of it, the crown (about its foot, spine(1)). */
-export function palm(seed: number): { base: Geometry; top: Geometry; pieces: [Geometry, Geometry, Geometry] } {
-  const base = geometry(), top = geometry(), pieces: [Geometry, Geometry, Geometry] = [geometry(), geometry(), geometry()]
+ *  top's trunk in the pieces it falls apart in: to the split, the rest (its fronds then each a chain: frondChain). */
+export function palm(seed: number): { base: Geometry; top: Geometry; pieces: [Geometry, Geometry] } {
+  const base = geometry(), top = geometry(), pieces: [Geometry, Geometry] = [geometry(), geometry()]
   const { segments, sides } = PALM
   // The trunk: stacked cups, each wider at its lip (the 2D art's), an outline at each lip.
   for (const g of [base, top, pieces[0], pieces[1]]) for (let k = 0; k < segments; k++) {
@@ -221,35 +221,67 @@ export function palm(seed: number): { base: Geometry; top: Geometry; pieces: [Ge
     }
   }
   fronds(top, spine(1), seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
-  fronds(pieces[2], [0, 0, 0], seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
   return { base, top, pieces }
+}
+
+/** The ribbons of a frond: FROND segments; its width's profile along it (0 … 1: narrow at both ends, serrated). */
+const FROND = 12
+const frondWidth = (k: number) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + k / FROND)), 0.8) * (k % 2 ? 0.55 : 1)
+
+/** A frond `f` of `count` from a crown's foot (0, 0, 0): its midrib's points (FROND + 1, foot to tip), the way across it,
+ *  its width. */
+function frond(seed: number, f: number, count: number, size: number, rise0: number, droop0: number) {
+  const at = (salt: number) => hash01(seed * 131 + f * 17 + salt)
+  const az = (2 * Math.PI * (f + 0.6 * at(1))) / count, rise = rise0 + 0.5 * at(2), droop = droop0 + 0.6 * at(3), length = size * (0.8 + 0.3 * at(4))
+  const d = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)], points = [[0, 0, 0]], tangents: number[][] = []
+  for (let k = 0; k <= FROND; k++) {
+    const angle = rise - droop * (k / FROND) ** 2
+    tangents.push([d[0] * Math.cos(angle), -Math.sin(angle), d[2] * Math.cos(angle)])
+    if (k < FROND) points.push(points[k].map((v, i) => v + (tangents[k][i] * length) / FROND))
+  }
+  return { points, tangents, side, width: 0.15 * size }
+}
+
+/** A palm's crown's fronds as chains (flora-fall.ts): each its midrib at 0, ⅓, ⅔ and 1 of its length (about the crown's
+ *  foot), the way across it, its width. */
+export function frondChains(seed: number) {
+  return Array.from({ length: PALM.fronds }, (_, f) => {
+    const { points, side, width } = frond(seed, f, PALM.fronds, PALM.frond, 0.45, 1.5)
+    return { points: [0, 4, 8, 12].map((k) => points[k]), side, width }
+  })
+}
+
+/** A frond drawn along a chain (flora.glsl's vertex-position): per vertex (where along it 0 … 1, across −1 … 1, its width
+ *  there, its share of the full one). */
+export function frondChain(): Geometry {
+  const g = geometry()
+  for (let k = 0; k <= FROND; k++) for (const u of [-1, 0, 1]) put(g, [k / FROND, u, frondWidth(k)], [0, -1, 0], [PAINT.frond, u, 0, 0])
+  ribbons(g, 0, FROND)
+  return g
+}
+const ribbons = (g: Geometry, first: number, n: number) => {
+  for (let k = 0; k < n; k++) for (const c of [0, 1]) {
+    const a = first + 3 * k + c, b = a + 1, e = a + 3, h = e + 1
+    g.indices.push(a, e, b, b, e, h)
+  }
 }
 
 /** Fronds from `at` (a crown's, a bush's): bent ribbons, up at first then hanging, folded along the midrib (two tones in the
  *  light), serrated edges; `rise`, `droop` (radians) their least, `sway` at their foot. */
 function fronds(g: Geometry, at0: number[], seed: number, count: number, size: number, rise0: number, droop0: number, sway0: number) {
   for (let f = 0; f < count; f++) {
-    const at = (salt: number) => hash01(seed * 131 + f * 17 + salt)
-    const az = (2 * Math.PI * (f + 0.6 * at(1))) / count, rise = rise0 + 0.5 * at(2), droop = droop0 + 0.6 * at(3), length = size * (0.8 + 0.3 * at(4))
-    const d = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)]
-    const n = 12, first = g.positions.length / 3, w = 0.15 * size
-    let p = at0.slice()
-    for (let k = 0; k <= n; k++) {
-      const s = k / n, angle = rise - droop * s * s
-      const tangent = [d[0] * Math.cos(angle), -Math.sin(angle), d[2] * Math.cos(angle)]
-      const up = norm(cross(side, tangent)), width = w * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + s)), 0.8) * (k % 2 ? 0.55 : 1)
+    const { points, tangents, side, width: w } = frond(seed, f, count, size, rise0, droop0), first = g.positions.length / 3
+    points.forEach((p0, k) => {
+      const s = k / FROND, p = p0.map((v, i) => v + at0[i])
+      const up = norm(cross(side, tangents[k])), width = w * frondWidth(k)
       const fold = up.map((v) => -0.45 * width * v), sway = sway0 + SWAY.tip * s * s
       for (const u of [-1, 0, 1]) {
         const q = u ? p.map((v, i) => v + u * width * side[i] + fold[i]) : p
         const nn = u ? norm(up.map((v, i) => v + 0.6 * u * side[i])) : up
         put(g, q, nn, [PAINT.frond, u, 0, sway])
       }
-      p = p.map((v, i) => v + (tangent[i] * length) / n)
-    }
-    for (let k = 0; k < n; k++) for (const c of [0, 1]) {
-      const a = first + 3 * k + c, b = a + 1, e = a + 3, h = e + 1
-      g.indices.push(a, e, b, b, e, h)
-    }
+    })
+    ribbons(g, first, FROND)
   }
 }
 

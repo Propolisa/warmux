@@ -87,11 +87,11 @@ export class Physics {
 
   /**
    * A static patch of the solid, from x0 to x1 (pixels), between depths z0 and z1: its top surface, `top(x, z)` the image's
-   * y there (or null: none), sampled every `step` pixels. Patches there before (overlapping it) are made again with it: the
-   * ground changed.
+   * y there (or null: none), sampled every `step` pixels. It replaces those there before (overlapping it): keep patches
+   * in aligned chunks, so that a change makes only its own again.
    */
   terrain(x0: number, x1: number, z0: number, z1: number, top: (x: number, z: number) => number | null, step = 8) {
-    for (const p of this.patches.filter((p) => p.x1 > x0 && p.x0 < x1)) { x0 = Math.min(x0, p.x0); x1 = Math.max(x1, p.x1); this.dropPatch(p) }
+    for (const p of this.patches.filter((p) => p.x1 > x0 && p.x0 < x1)) this.dropPatch(p)
     const nx = Math.max(2, Math.ceil((x1 - x0) / step) + 1), nz = Math.max(2, Math.ceil((z1 - z0) / step) + 1)
     const positions: number[] = [], indices: number[] = [], ys: (number | null)[] = []
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {

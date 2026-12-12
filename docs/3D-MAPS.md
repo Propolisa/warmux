@@ -118,8 +118,10 @@ at once, without motion, so the scene is as it was.
 
 `ctx.physics()` resolves to a Havok world of the script's own
 (`layer3d/physics.ts`), made on the first call. Havok's wasm starts loading
-as the 3D map does, in parallel, so ask for it in `createScene`: it is there
-before the first turn. Its frame is the image's, in metres (`UNIT` = 100
+as the 3D map does, in parallel. Ask for it in `createScene` and return the
+promise of what you make with it (colliders, say): the game's loading
+waits for a promise `createScene` returns, so none of that is made as the
+game plays. Its frame is the image's, in metres (`UNIT` = 100
 pixels), y up; `world(x, y, z)` and `image(v)` convert points and
 velocities, `placed(node, local, from, out)` gives the matrix that draws a
 body's mesh (made at `from`, image pixels) where the body is now.
@@ -127,7 +129,8 @@ body's mesh (made at `from`, image pixels) where the body is now.
 - A static wall fills all in front of the play plane (z < `WALL`, 2 px):
   nothing crosses it. A floor lies under the image.
 - `terrain(x0, x1, z0, z1, top, step)` adds a static mesh patch of a solid's
-  top (`top(x, z)`: its y, or null), made again with any it overlaps;
+  top (`top(x, z)`: its y, or null), replacing those it overlaps (keep them
+  in aligned chunks: a dig then makes only its own again, cheap);
   `box(...)` a static box.
 - `step(t, moving)` steps it to the game's time in 1/60 s steps; call it
   each frame, `moving` false when nothing moves (then it costs nothing).

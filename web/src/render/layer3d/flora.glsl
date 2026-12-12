@@ -29,6 +29,17 @@ attribute vec4 floraKick;
 varying vec4 vFlora;
 varying vec3 vFloraNormal;
 varying vec3 vFloraWorld;
+#ifdef FLORA_CHAIN
+attribute vec4 floraC0;
+attribute vec4 floraC1;
+attribute vec4 floraC2;
+attribute vec4 floraC3;
+attribute vec4 floraSide;
+vec3 floraCurve(float s, vec3 a, vec3 b, vec3 c, vec3 d) {
+  return a * (-4.5 * (s - 1. / 3.) * (s - 2. / 3.) * (s - 1.)) + b * (13.5 * s * (s - 2. / 3.) * (s - 1.))
+    + c * (-13.5 * s * (s - 1. / 3.) * (s - 1.)) + d * (4.5 * s * (s - 1. / 3.) * (s - 2. / 3.));
+}
+#endif
 //// vertex-definitions wgsl
 #ifndef NORMAL
 attribute normal: vec3f;
@@ -39,19 +50,54 @@ attribute floraKick: vec4f;
 varying vFlora: vec4f;
 varying vFloraNormal: vec3f;
 varying vFloraWorld: vec3f;
+#ifdef FLORA_CHAIN
+attribute floraC0: vec4f;
+attribute floraC1: vec4f;
+attribute floraC2: vec4f;
+attribute floraC3: vec4f;
+attribute floraSide: vec4f;
+fn floraCurve(s: f32, a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> vec3f {
+  return a * (-4.5 * (s - 1. / 3.) * (s - 2. / 3.) * (s - 1.)) + b * (13.5 * s * (s - 2. / 3.) * (s - 1.))
+    + c * (-13.5 * s * (s - 1. / 3.) * (s - 1.)) + d * (4.5 * s * (s - 1. / 3.) * (s - 2. / 3.));
+}
+#endif
 //// vertex-position glsl
-// A fallen crown's crumple (floraInst.z, 0 to 1, flora-fall.ts): its fronds drawn in to its foot and folded down, the more toward their tips
-// (by their sway: flora.ts SWAY, 5 at the foot, 9 more at the tip).
-if (floraInst.z > 0. && floraLook.x > 0.5) {
-  float c = floraInst.z * clamp((floraLook.w - 5.) / 9., 0., 1.);
-  positionUpdated.xz *= 1. - 0.45 * c;
-  positionUpdated.y += 55. * c;
+// A frond drawn along a chain (flora-fall.ts, FLORA_CHAIN): its midrib the cubic through floraC0 … 3 (image pixels; C0.w
+// its width), the way across it floraSide; per vertex (where along 0 … 1, across −1 … 1, its width's share). Folded
+// along the midrib, as flora.ts's fronds.
+vec3 floraN = normal;
+#ifdef FLORA_CHAIN
+{
+  float s = position.x;
+  float u = position.y;
+  vec3 at = floraCurve(s, floraC0.xyz, floraC1.xyz, floraC2.xyz, floraC3.xyz);
+  vec3 tangent = normalize(floraCurve(s + 0.02, floraC0.xyz, floraC1.xyz, floraC2.xyz, floraC3.xyz) - floraCurve(s - 0.02, floraC0.xyz, floraC1.xyz, floraC2.xyz, floraC3.xyz));
+  vec3 side = normalize(floraSide.xyz - tangent * dot(floraSide.xyz, tangent));
+  vec3 up = normalize(cross(side, tangent));
+  float w = floraC0.w * position.z;
+  positionUpdated = at + w * (u * side - 0.45 * abs(u) * up);
+  floraN = abs(u) > 0.5 ? normalize(up + 0.6 * u * side) : up;
 }
+#endif
 //// vertex-position wgsl
-if (vertexInputs.floraInst.z > 0. && vertexInputs.floraLook.x > 0.5) {
-  let c = vertexInputs.floraInst.z * clamp((vertexInputs.floraLook.w - 5.) / 9., 0., 1.);
-  positionUpdated = vec3f(positionUpdated.x * (1. - 0.45 * c), positionUpdated.y + 55. * c, positionUpdated.z * (1. - 0.45 * c));
+var floraN = vertexInputs.normal;
+#ifdef FLORA_CHAIN
+{
+  let s = vertexInputs.position.x;
+  let u = vertexInputs.position.y;
+  let c0 = vertexInputs.floraC0.xyz;
+  let c1 = vertexInputs.floraC1.xyz;
+  let c2 = vertexInputs.floraC2.xyz;
+  let c3 = vertexInputs.floraC3.xyz;
+  let at = floraCurve(s, c0, c1, c2, c3);
+  let tangent = normalize(floraCurve(s + 0.02, c0, c1, c2, c3) - floraCurve(s - 0.02, c0, c1, c2, c3));
+  let side = normalize(vertexInputs.floraSide.xyz - tangent * dot(vertexInputs.floraSide.xyz, tangent));
+  let up = normalize(cross(side, tangent));
+  let w = vertexInputs.floraC0.w * vertexInputs.position.z;
+  positionUpdated = at + w * (u * side - 0.45 * abs(u) * up);
+  floraN = select(up, normalize(up + 0.6 * u * side), abs(u) > 0.5);
 }
+#endif
 //// vertex-worldpos glsl
 // Wind and a blast's impulse, along x and y in the world (never z), as far as the vertex's sway (0 at the root).
 {
@@ -60,7 +106,7 @@ if (vertexInputs.floraInst.z > 0. && vertexInputs.floraLook.x > 0.5) {
   float wind = floraWind.z + floraWind.y * (sin(1.6 * floraWind.x + floraInst.x) + 0.35 * sin(3.9 * floraWind.x + 2.3 * floraInst.x));
   worldPos.xy += (vec2(wind, 0.) + floraKick.xy * shake) * floraLook.w * length(finalWorld[1].xyz);
   vFlora = floraLook;
-  vFloraNormal = mat3(finalWorld) * normal * vec3(1., 1., 1. / (floraInst.y * floraInst.y));
+  vFloraNormal = mat3(finalWorld) * floraN * vec3(1., 1., 1. / (floraInst.y * floraInst.y));
   vFloraWorld = worldPos.xyz;
 }
 //// vertex-worldpos wgsl
@@ -71,7 +117,7 @@ if (vertexInputs.floraInst.z > 0. && vertexInputs.floraLook.x > 0.5) {
   let move = (vec2f(wind, 0.) + vertexInputs.floraKick.xy * shake) * vertexInputs.floraLook.w * length(finalWorld[1].xyz);
   worldPos = vec4f(worldPos.xy + move, worldPos.zw);
   vertexOutputs.vFlora = vertexInputs.floraLook;
-  vertexOutputs.vFloraNormal = (finalWorld * vec4f(vertexInputs.normal, 0.)).xyz * vec3f(1., 1., 1. / (vertexInputs.floraInst.y * vertexInputs.floraInst.y));
+  vertexOutputs.vFloraNormal = (finalWorld * vec4f(floraN, 0.)).xyz * vec3f(1., 1., 1. / (vertexInputs.floraInst.y * vertexInputs.floraInst.y));
   vertexOutputs.vFloraWorld = worldPos.xyz;
 }
 //// fragment-definitions glsl

@@ -37,11 +37,11 @@ export function createScene(ctx) {
     ctx.front(front.meshes)
     layers.push(front)
   }
-  // Palms' tops fall apart as rigid bodies (Havok's) once its world is there (loaded with the map: before the first turn).
-  void ctx.physics().then((physics) => physics && layers.forEach((l) => l.usePhysics(physics)))
   ctx.on('merged', ({ x, y, width, height }) => layers.forEach((l) => l.avoid([x, y, width, height])))
   ctx.on('dig', ({ x, y, radius, replay }) => layers.forEach((l) => l.dig(x, y, radius, !replay)))
   ctx.on('wind', (strength) => layers.forEach((l) => l.wind(strength)))
   ctx.on('water', (y) => layers.forEach((l) => l.water(y)))
   ctx.on('frame', (time) => layers.forEach((l) => l.update(time)))
+  // Palms' tops fall apart as rigid bodies in Havok's world, its colliders made: the map's loading waits for it.
+  return ctx.physics().then((physics) => { if (physics) layers.forEach((l) => l.usePhysics(physics)) })
 }

@@ -27,7 +27,9 @@ import type { DigField } from './digs'
 import { createPhysics, type Physics } from './physics'
 
 /** What a scene script's module exports. */
-export type SceneModule = { createScene(ctx: SceneContext): void }
+/** What a scene script's module exports: its createScene may return a promise, which the map's loading waits for (its
+ *  physics world ready, say). */
+export type SceneModule = { createScene(ctx: SceneContext): void | Promise<void> }
 
 /** The game's events, as a script hears them; `replay`: it happened before the script was made (its state at once, no motion). */
 export type SceneEvents = {
@@ -97,6 +99,8 @@ export type SceneScript = {
   /** Each frame: placed by the ground's matrix (image pixels → world), at game time `time` (seconds). */
   frame(ground: Matrix, time: number): void
   dispose(): void
+  /** Settled once what its createScene waits for is (the map's loading waits for it). */
+  ready: Promise<void>
 }
 
 /** A stream of numbers in [0, 1) (mulberry32) from a seed and keys. */
@@ -162,6 +166,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
     emit('explosion', { x, y, radius, strength: radius, replay })
   }
   const script: SceneScript = {
+    ready: Promise.resolve(),
     dig: (x, y, radius) => dig(x, y, radius, false),
     merged: ([x, y, width, height]) => emit('merged', { x, y, width, height }),
     water: (y) => emit('water', y),
@@ -191,9 +196,9 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
       own.length = 0
     },
   }
-  let wind = NaN
+  let wind = NaN, made: unknown
   try {
-    making(() => module.createScene(ctx))
+    making(() => { made = module.createScene(ctx) })
     const node = scene.getTransformNodeByName(LEVEL_PLANE) ?? scene.getMeshByName(LEVEL_PLANE)
     if (!node) throw new Error('no node named ' + LEVEL_PLANE)
     root.freezeWorldMatrix(Matrix.Identity())
@@ -204,6 +209,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
     return null
   }
   if (!alive) return null
+  script.ready = Promise.resolve(made).then(() => {}, (err) => console.warn('[warmux] scene script:', err))
   emit('start')
   for (const r of past.rects) script.merged(r)
   for (const [x, y, r] of past.digs) dig(x, y, r, true)
