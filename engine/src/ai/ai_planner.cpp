@@ -772,10 +772,6 @@ struct BallisticShot { bool right; float angle, strength; int fuse; };
 // a friend: inside the envelope of every throw at the top speed from `at`
 // (a fall from high up reaches far), whatever the angle.
 static const int kReachAngles = 7, kReachSpeeds = 3;
-// The share of the draws that may kill us from which a split shot is never
-// fired: any one of the coarse samples, three of the fine grid's (fewer, and
-// their expected harm still weighs on the shot).
-static const float kLethalShare = 0.1f;
 static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int who)
 {
   const ToolSpec::Split& sp = spec.split;
@@ -797,10 +793,10 @@ static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int
 // A splitting projectile's fragments (the footbomb's, the cluster bomb's): the
 // damage each fighter can expect from them, all generations of them, judged
 // from a few of the first, flown from `at` across the angles and speeds the
-// engine draws from. `lethal`: the share of them that may kill fighter `who`
+// engine draws from. `worst`: the most one of them may do to fighter `who`
 // (a later generation's taken where the first's would send it on).
 static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Vec at, float fuse, Work& work,
-                                    int who, float* lethal)
+                                    int who, int* worst)
 {
   const ToolSpec::Split& sp = spec.split;
   struct Sample { float angle, speed, weight; }; // rad off straight up; fraction of the speed range
@@ -824,21 +820,18 @@ static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Ve
   }
   std::vector<float> hurt(world.fighters.size(), 0.f);
   const Fighter& me = world.fighters[who];
-  int deadly = 0;
   for (const Sample& sm : samples) {
     float speed = sp.min_speed + (sp.max_speed - sp.min_speed) * sm.speed;
     Flight f = Fragment(world, spec, at, speed, -kPi / 2 + sm.angle, fuse, sp.on_contact, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
       continue;
     Outcome o = Explode(world, f.pos, spec.blast, work, false);
-    int worst = o.harm[who].drowned ? me.energy : o.harm[who].damage;
+    *worst = std::max(*worst, o.harm[who].drowned ? me.energy : o.harm[who].damage);
     if (sp.depth > 1) // the next generation flies on about as far again
-      worst = std::max(worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
-    deadly += worst >= me.energy;
+      *worst = std::max(*worst, int(spec.blast.DamageAt(me.pos.Dist(f.pos + (f.pos - at)))));
     for (size_t i = 0; i < hurt.size(); i++)
       hurt[i] += sm.weight * float(o.harm[i].drowned ? world.fighters[i].energy : o.harm[i].damage);
   }
-  *lethal = float(deadly) / float(samples.size());
   return hurt;
 }
 
@@ -912,9 +905,9 @@ static Plan ScoreBallistic(const World& world, const Planner& planner, Work& wor
   const ToolSpec& spec = world.tools[t];
   std::vector<float> frags;
   if (spec.split.count > 0 && spec.split.depth > 0) {
-    float lethal = 0;
-    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &lethal);
-    if (lethal >= kLethalShare) // fragments that could well kill us: never kicked
+    int worst = 0;
+    frags = Fragments(world, spec, plan.impact, s.fuse > 0 ? float(s.fuse) : spec.timeout, work, who, &worst);
+    if (worst >= world.fighters[who].energy) // a fragment that could kill us: never kicked
       return Plan();
     plan = ScoreShot(world, planner, work, who, t, s, &frags);
     if (plan.Empty())
@@ -1885,6 +1878,7 @@ void Planner::PositionSpots()
   };
   struct Way { Vec at; Plan move; float ms; };
   std::vector<Way> ways;
+  const float risk = Peril(world, me, me.pos) + 5; // no worse off there (an edge is an edge)
   // On foot, as far as it gets either way (a wall, a slope it cannot climb)...
   std::vector<Vec> froms(1, me.pos);
   static const float kWalks[] = { 100, 250, 450 };
@@ -1895,7 +1889,7 @@ void Planner::PositionSpots()
       work.Spend(40);
       Walkable(world, me, me.pos.x + dir * std::min(dx, world.WalkReach(move_ms)), &end, &drop);
       float ms = 1000 * std::fabs(end.x - me.pos.x) / (0.8f * world.walk_speed);
-      if (drop > 60 || !dry(end) || been(end) || Peril(world, me, end) + PathPeril(world, me, end, drop) > 5)
+      if (drop > 60 || !dry(end) || been(end) || Peril(world, me, end) + PathPeril(world, me, end, drop) > risk)
         continue;
       Plan p;
       p.Walk(end.x);
@@ -1912,7 +1906,7 @@ void Planner::PositionSpots()
         Flight f = Knock(world, actor, from, LaunchSpeed(wa, js.strength), work);
         float ms = f.time * 1000 + 1500 + 1000 * std::fabs(from.x - me.pos.x) / (0.8f * world.walk_speed);
         if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || ms > move_ms || !dry(f.pos) ||
-            been(f.pos) || Peril(world, me, f.pos) > 5)
+            been(f.pos) || Peril(world, me, f.pos) > risk)
           continue;
         Plan p;
         if (from.Dist(me.pos) > 6)
@@ -2289,6 +2283,7 @@ Plan Planner::Choose()
     return reposition;
   // A harmless shot near an enemy beats a pass; after passes in a row (stuck in a
   // pit, out of sight), farther ones do too, rather than skipping a game away.
+  // One that costs nothing (unlimited ammo) beats a pass wherever it lands.
   int idle = 0;
   const std::vector<TurnRecord>& past = memory.Turns();
   for (size_t k = past.size(); k-- > 0 && idle < 3;) {
@@ -2298,7 +2293,8 @@ Plan Planner::Choose()
       break;
     idle++;
   }
-  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() && pressure_distance < kPressureReach * (1 + idle))
+  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() &&
+      (pressure_distance < kPressureReach * (1 + idle) || world.tools[pressure.tool].ammo < 0))
     return pressure;
   if (best.empty() || best.front().utility <= 0) {
     skip_why = best.empty() ? "nothing planned"
