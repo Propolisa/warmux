@@ -231,6 +231,40 @@ What no 3D part covers stays 2D: its layer's image, as always.
   with the first map that has parts. Once the parts are made, it draws them
   in place of the 2D ground: behind and across the plane in the `back`
   task, in front of it in the `front` task.
+- **Scene scripts** (authoring: docs/3D-MAPS.md): a map may name one
+  (`<scene>name</scene>`: `web/maps/<name>/scene.js`, listed in
+  `web/maps/index.ts`, bundled). `layer3d/script.ts` runs its
+  `createScene(ctx)` once the parts are made, adopts what it makes under
+  one node placed so that the script's `levelPlane` node lies on the play
+  plane, draws its meshes with the parts behind the plane, and sends it the
+  game's events: digs (GROUND_DIG, also as explosions), merged images
+  (GROUND_IMAGE), the engine's turn and HUD wind events (chained on
+  `Module.onEngineEvent`), and each frame with the game's time
+  (`Module.gameTime`). Those sent before it ran are sent again first
+  (`replay`), so a script made again (context loss, sceneEpoch) shows the
+  same. Nothing is sent over the network; a script's errors drop it.
+- **Flora** (Island 3D's script, `layer3d/flora.ts`, `flora-mesh.ts`):
+  - Placement: from the solid's profile field and the map's seed alone
+    (integer hashes): grass tufts in patches (value noise) and a few palms
+    (at least 180 px apart) where the solid's back faces up (the way in at
+    least 0.72 down: crests, never cliffs or overhangs), in a thin band
+    inside the border (grass 2–22 px, palms 5–16 px: their feet at the
+    skyline, the trunk in view, no nearer ridge before it, the crown clear
+    of rock at its depth). Each plant's depth is squashed so that its reach
+    stays behind the plane (z ≥ 0, tested).
+  - Look: the map's 2D palm's colours (its greens light and dark, its
+    trunk's browns), the relief's toon bands and rim (`material.ts`
+    constants), outlines about 1.5 px wide at ribbon edges, the trunk's
+    silhouette and each cup's lip. Real geometry: stacked trunk cups,
+    folded serrated fronds, tapered blades.
+  - Cost: thin instances, 5 meshes (a palm's base and top, three tufts),
+    wind and blast shakes in the vertex shader (per-instance impulse: way,
+    strength, start). Half the grass on Medium, none on Low (software).
+  - Blasts: dug from under them, plants shrink away; near, grass is
+    flattened and palms snap, their tops falling as small rigid bodies in
+    the view's plane (fixed 1/120 s steps of game time, at most 4 at once,
+    resting on the solid at their depth, lying 6 s, then gone); farther,
+    shaken. Palms keep clear of the images merged into the ground.
 - **Availability**: a renderer reports `supports3dLayers`
   (`layer3d/caps.ts`).
   - Elsewhere, maps that need it (`needs3d` in the catalog) are greyed out

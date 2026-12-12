@@ -17,10 +17,13 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js'
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture.js'
 import { Constants } from '@babylonjs/core/Engines/constants.js'
-import { readLook, readParts, sideOf, type Generator, type Part, type Side } from './contract'
+import { readLook, readParts, readScene, sideOf, type Generator, type Part, type Side } from './contract'
 import { DigField } from './digs'
 import { Layer3dPlugin, type Band, type Profile } from './material'
-import type { Job, Made } from './generators'
+import { make, type Job, type Made } from './generators'
+import { Surface, type Rect } from './flora'
+import { pictures, runScript, type SceneContext, type SceneScript } from './script'
+import { SCENES } from '../../../maps'
 import type { Dig, Geometry } from './carve'
 import type { CarveReply, CarveRequest } from './carve-worker'
 
@@ -28,6 +31,9 @@ import type { CarveReply, CarveRequest } from './carve-worker'
 export type Layer3dModule = {
   ground3d?: { dir: string; shapes: string } | null
   FS: { readFile(path: string, options?: { encoding: 'utf8' }): Uint8Array & string }
+  /** The game's time as drawn (ms), and its events (a map's scene script hears them, script.ts). */
+  gameTime?: number
+  onEngineEvent?: (type: string, json?: string) => void
 }
 
 /** A renderer's layer, as layers.ts has it: its name and its pixels' map to view pixels (a b c d tx ty). */
@@ -38,6 +44,8 @@ export type Layer3d = {
   ground(width: number, height: number, x: number, y: number): void
   /** A circle dug (GROUND_DIG: the ground's pixel centres): cut through z, then carved (carve.ts). */
   dig(x: number, y: number, radius: number, border: number): void
+  /** An image merged into the ground (GROUND_IMAGE, its image's pixels): for the map's scene script. */
+  merged(x: number, y: number, width: number, height: number): void
   /** Where `layer` is this frame, its depth in the world at `worldZ`: its parts follow it. */
   place(layer: PlacedLayer, worldZ: number): void
   /**
@@ -59,7 +67,8 @@ type Placed = { part: Part; node: TransformNode }
 /** What a glb's material says of its look (glb.ts writes it). */
 type Extras = { band?: Band; profile?: Profile }
 
-export async function createLayer3d(scene: Scene, module: Layer3dModule): Promise<Layer3d> {
+/** `quality`: the Quality's level, for a map's scene script. */
+export async function createLayer3d(scene: Scene, module: Layer3dModule, { quality = 'high' as SceneContext['quality'] } = {}): Promise<Layer3d> {
   const meshes = { behind: [] as AbstractMesh[], plane: [] as AbstractMesh[], front: [] as AbstractMesh[] }
   let placed: Placed[] = [], origin = [0, 0], serial = 0
   let digs: DigField | null = null, digTexture: RawTexture | null = null, dirty = false
@@ -67,6 +76,11 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
   // The craters' carving (carve-worker.ts): its worker, the parts it has, the digs not yet sent, those seen.
   let carver: Worker | null = null, digging: Dig[] = []
   const carvings: Carving[] = [], dug = new Set<string>()
+  // The map's scene script (script.ts), and what it is to hear of the time before it ran.
+  let script: SceneScript | null = null
+  const past = { digs: [] as [number, number, number][], rects: [] as Rect[] }
+  const heard = module.onEngineEvent, hear = (type: string, json?: string) => { heard?.(type, json); script?.engineEvent(type, json) }
+  module.onEngineEvent = hear
 
   const clear = () => {
     serial++
@@ -81,6 +95,9 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
     carver = null
     carvings.length = digging.length = 0
     dug.clear()
+    script?.dispose()
+    script = null
+    past.digs = []; past.rects = []
   }
 
   /** Carves `mesh` (one with a mask: on the play plane) as digs come; its chunks then drawn instead. */
@@ -134,6 +151,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
       digTexture = new RawTexture(digs.data, digs.width, digs.height, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
       digTexture.wrapU = digTexture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
       const mine = serial
+      let surface: Surface | null = null
       void (async () => {
         const xml = module.FS.readFile(`${at.dir}config.xml`, { encoding: 'utf8' })
         for (const part of readParts(xml).filter((p) => p.kind === '3d')) {
@@ -149,6 +167,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
             texture.wrapU = texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
             fields.push(texture)
             profile = { profile: look.profile, texture, width: f.width, height: f.height }
+            surface ??= new Surface(f, look.profile)
           }
           for (const mesh of loaded.getChildMeshes().filter((m) => m.getTotalVertices() > 0)) {
             const plugin = flat(mesh, look)
@@ -157,12 +176,20 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
             plugin.onPlane = !!part.mask // (the play plane's: nothing of it before the plane)
             plugin.digs = part.mask && digTexture ? { texture: digTexture as BaseTexture, width: digs!.width, height: digs!.height } : null
             plugins.push(plugin)
-            const at = side(part, mesh)
-            meshes[at].push(mesh)
-            if (part.mask && mesh instanceof Mesh) carve(mesh, at, loaded)
+            const where = side(part, mesh)
+            meshes[where].push(mesh)
+            if (part.mask && mesh instanceof Mesh) carve(mesh, where, loaded)
           }
           placed.push({ part, node: loaded })
         }
+        const name = readScene(xml), source = name ? SCENES[name] : null
+        if (name && !source) console.warn(`[warmux] no scene script "${name}" (web/maps/index.ts)`)
+        if (!name || !source) return
+        const files = [...xml.matchAll(/<surface\b[^>]*name="element_\d+"[^>]*file="([^"]+)"/g)].map((m) => ({ file: m[1], bytes: module.FS.readFile(`${at.dir}${m[1]}`) }))
+        const [code, elements] = await Promise.all([source(), pictures(files)])
+        if (mine !== serial) return
+        const map = { name, width, height, seed: surface?.profile.seed ?? hashName(name), readFile: (file: string) => module.FS.readFile(`${at.dir}${file}`), elements, surface, digs: digs! }
+        script = runScript(scene, code, map, quality, past, meshes.behind)
       })().catch((err) => console.warn('[warmux] 3D layer:', err))
     },
     dig(x, y, radius, border) {
@@ -171,22 +198,32 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule): Promis
       dirty = true
       const key = `${x} ${y} ${radius}`
       if (!dug.has(key)) { dug.add(key); digging.push([x - origin[0], y - origin[1], radius]) } // (sent again: carved once)
+      if (script) script.dig(x - origin[0], y - origin[1], radius)
+      else past.digs.push([x - origin[0], y - origin[1], radius])
+    },
+    merged(x, y, width, height) {
+      if (script) script.merged([x, y, width, height])
+      else past.rects.push([x, y, width, height])
     },
     place(layer, worldZ) {
       if (dirty && digs && digTexture) { digTexture.update(digs.data); dirty = false }
       if (digging.length && carver) { carver.postMessage({ digs: digging } satisfies CarveRequest); digging = [] } // (a frame's together)
       const m = layer.m
+      // A layer's pixels offset by (ox, oy) to the view (z scaled as x: as thick at any zoom).
+      const at = (ox: number, oy: number) => Matrix.FromValues(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, Math.hypot(m[0], m[1]), 0,
+        m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5], worldZ, 1)
       for (const { part, node } of placed) {
         if (part.layer !== layer.name) continue
         // The part's pixels to the layer's (its offset, and the ground's origin), then to the view.
-        const [ox, oy] = part.layer === 'ground' ? [origin[0] + part.x, origin[1] + part.y] : [part.x, part.y]
-        // (z scaled as x: as thick at any zoom)
-        node.freezeWorldMatrix(Matrix.FromValues(m[0], m[1], 0, 0, m[2], m[3], 0, 0, 0, 0, Math.hypot(m[0], m[1]), 0,
-          m[0] * ox + m[2] * oy + m[4], m[1] * ox + m[3] * oy + m[5], worldZ, 1))
+        node.freezeWorldMatrix(part.layer === 'ground' ? at(origin[0] + part.x, origin[1] + part.y) : at(part.x, part.y))
         for (const mesh of node.getChildMeshes()) mesh.computeWorldMatrix(true)
       }
+      if (layer.name === 'ground') script?.frame(at(origin[0], origin[1]), (module.gameTime ?? 0) / 1000)
     },
-    dispose: clear,
+    dispose() {
+      clear()
+      if (module.onEngineEvent === hear) module.onEngineEvent = heard
+    },
   }
 }
 
@@ -196,7 +233,7 @@ async function model(module: Layer3dModule, at: { dir: string; shapes: string },
   if (part.mask !== 'shapes') throw new Error('a generated part needs the shapes (an image mask is for a file model)')
   const file = module.FS.readFile(at.shapes).slice() // (its own buffer: handed over)
   const job: Job = { generator: (part.model as { generator: Generator }).generator, shapes: file, look: readLook(xml), depth: part.depth }
-  if (typeof Worker === 'undefined') return (await import('./generators')).make(job) // (no worker: here)
+  if (typeof Worker === 'undefined') return make(job) // (no worker: here)
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
   try {
     return await new Promise<Made>((resolve, reject) => {
@@ -247,3 +284,6 @@ function side(part: Part, mesh: AbstractMesh): Side {
   const { minimum, maximum } = mesh.getBoundingInfo().boundingBox
   return sideOf(part, minimum.z, maximum.z)
 }
+
+/** A seed from a map's name, for a script of a map without a generated solid. */
+const hashName = (name: string) => [...name].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 0x01000193), 0x811c9dc5) >>> 0

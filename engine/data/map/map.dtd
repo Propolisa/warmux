@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!ELEMENT resources (author,description?,surface+,name,water,nb_mine,nb_barrel?,alpha_threshold?,is_open,infinite_background?,(sprite,wind)?,music_playlist?,parts?) >
+<!ELEMENT resources (author,description?,surface+,name,water,nb_mine,nb_barrel?,alpha_threshold?,is_open,infinite_background?,(sprite,wind)?,music_playlist?,parts?,scene?) >
 <!ELEMENT section (author+)>
 <!ATTLIST section title CDATA #REQUIRED>
 
@@ -55,3 +55,7 @@
      on a generated solid), colors: its colours, #rrggbb, space separated (dots: 2, pebbles: 3). -->
 <!ATTLIST part kind (2d|3d) #REQUIRED layer CDATA "ground" model CDATA #IMPLIED mask CDATA #IMPLIED
                x CDATA "0" y CDATA "0" depth CDATA "150" pattern (dots|pebbles) #IMPLIED colors CDATA #IMPLIED>
+
+<!-- A scene script drawn with the 3D parts by a renderer with 3D layers: web/maps/<name>/scene.js
+     (docs/3D-MAPS.md). Decoration only, behind the play plane; others draw nothing of it. -->
+<!ELEMENT scene (#PCDATA)>
