@@ -618,6 +618,14 @@ const char* const kVowLines[] = {
 };
 const int kVowLineCount = sizeof(kVowLines) / sizeof(kVowLines[0]);
 
+const char* const kVowKeptLines[] = {
+  N_("Told you you'd pay, %s."),
+  N_("I said I'd find you, %s."),
+  N_("A promise is a promise, %s."),
+  N_("Now we're even, %s."),
+};
+const int kVowKeptLineCount = sizeof(kVowKeptLines) / sizeof(kVowKeptLines[0]);
+
 const char* const kReplanLines[] = {
   N_("Huh?"), N_("Plan B!"), N_("Improvising!"), N_("That wasn't supposed to happen."), N_("Fine, new plan."),
 };
@@ -654,6 +662,8 @@ const std::vector<const char*>& Lines()
       lines.push_back(kGraveStartLines[v]);
     for (int v = 0; v < kGravePayoffLineCount; v++)
       lines.push_back(kGravePayoffLines[v]);
+    for (int v = 0; v < kVowKeptLineCount; v++)
+      lines.push_back(kVowKeptLines[v]);
   }
   return lines;
 }
