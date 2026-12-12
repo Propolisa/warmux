@@ -110,6 +110,7 @@ class AIBrain : public AIPlayer
   bool has_goal;               // the last plan's first move, and where it headed
   ai::Vec goal;
   std::vector<ai::Vec> blocked; // this turn's moves that got stuck short of their goal
+  std::shared_ptr<const ai::Plan> follow; // the shot the last move was made for
   std::vector<ai::Vec> visited; // where this turn's moves started: not gone back to (no to and fro)
   uint32_t since;                // game time the phase began
   ai::Director::Choice gag;    // a gag waiting for the plan (flavour, bias)

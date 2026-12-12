@@ -128,6 +128,13 @@ static void CaptureTool(ToolSpec& spec, Weapon& weapon, const Team& team)
     spec.split.spread = Setting(settings, "nb_angle_dispersion") * 3.14159265f / 180;
     spec.split.min_speed = Setting(settings, "nb_min_speed");
     spec.split.max_speed = Setting(settings, "nb_max_speed");
+  } else if (type == Weapon::WEAPON_CLUSTER_BOMB) { // ClusterBomb::DoExplosion's own numbers
+    spec.split.count = int(Setting(settings, "nb_fragments"));
+    spec.split.depth = 1;
+    spec.split.spread = 3.14159265f / 4;
+    spec.split.min_speed = 10;
+    spec.split.max_speed = 25;
+    spec.split.fixed = spec.split.on_contact = true;
   }
   WeaponLauncher* launcher = dynamic_cast<WeaponLauncher*>(&weapon);
   if (launcher) {
@@ -180,6 +187,10 @@ void Capture(World& w, const Team& team)
   w.width = map.GetWidth();
   w.height = map.GetHeight();
   w.water_y = map.water.IsActive() ? float(map.GetHeight() - int(map.water.GetSelfHeight()) - 2) : 1e9f;
+  w.flood_y = map.water.IsActive()
+                  ? float(map.GetHeight() - int(map.water.GetHeightWithin(GameTime::GetInstance()->Read(), 90000)) - 2)
+                  : 1e9f;
+  w.flood_y = std::min(w.flood_y, w.water_y);
   w.wave = 13 - 2;         // WAVE_HEIGHT_A + WAVE_HEIGHT_B, less water_y's 2
   w.open_sky = map.IsOpen();
   w.gravity = float(mode->gravity);

@@ -26,6 +26,7 @@
 #define AI_PLANNER_H
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 #include "ai/ai_ballistics.h"
@@ -72,16 +73,26 @@ struct Nav {
   std::vector<float> ms;
   std::vector<std::vector<int>> cols; // spots by column
   std::vector<std::vector<std::pair<int, float>>> back; // while built: links into each spot (from, ms); last: a teleport's
+  // Spots no way leads from to an enemy: how far (px, as the crow flies) the nearest
+  // spot one does lead from is (-1: none does, or the spot does); `far`: the longest way (ms).
+  std::vector<float> gap;
+  std::vector<int> linked; // the spots a way leads from
+  float far = 0;
   // Time from p to an enemy's side; -1 when no spot is near p or none leads there.
   float MsFrom(Vec p, float walk_speed) const;
+  // From p (a spot cut off), the gap to the nearest spot a way leads from; -1 when none.
+  float GapFrom(Vec p) const;
+private:
+  int Near(Vec p, float* d) const; // the spot nearest p (a column either side, 30 px up or down), -1: none
 };
 
 class Planner {
 public:
   // `field`: the turn's distance field, shared by its moves (built here if need be);
   // none: the planner builds its own.
+  // `nested`: a search from another spot for Positions (no moves of its own).
   Planner(const World& world, const Memory& memory, const Skill& skill, int actor, Roll roll,
-          DistanceField* field = nullptr);
+          DistanceField* field = nullptr, bool nested = false);
   ~Planner();
   // Runs search tasks until `slice` work units are spent; true when done.
   bool Think(long slice);
@@ -94,6 +105,8 @@ public:
   const std::vector<Plan>& Best() const { return best; }
   const Targets& GetTargets() const { return targets; }
   long WorkUsed() const { return work.used; }
+  long Budget() const { return budget; }
+  long ReachBudget() const { return reach_budget; } // of it, kept for Reach
   // The utility a plan needs to be kept among the best so far.
   float Bar() const;
   // Bias the utility of plans using these tools (a gag's whim: pyromania...).
@@ -107,6 +120,8 @@ public:
   const std::string& SkipWhy() const { return skip_why; } // why Choose() passed (logs)
   // Where moves got stuck this turn: plans heading there again are dropped.
   void Blocked(const std::vector<Vec>& goals) { blocked = goals; }
+  // The shot a move was made for (Plan::then): scored again first, from here.
+  void Follow(const Plan& shot);
 
   // Utility of an outcome for `actor` using `tool` (exposed for tests).
   float Utility(const Outcome& o, int actor, Tool tool) const;
@@ -132,9 +147,27 @@ private:
   Plan reposition;            // played first when temperament wants it enough
   Nav nav;                    // built by Reach's first task
   std::string skip_why;
+  std::string reach_note; // where Reach found us: the way to an enemy, or the gap (logs)
   std::vector<Vec> blocked;
   DistanceField own_field;
   DistanceField* field;
+  long budget;                // the skill's, and more for Positions when the turn is long
+  size_t positions_from = 0;  // its tasks: past the skill's own budget
+  size_t reach_from = 0;      // Reach's tasks: a budget of their own (a turn with no blow must still move)
+  long reach_budget = 0;
+  size_t searched_from = 0;   // the first search task (once the field is ready)
+  // Positions: the same search from spots in walking reach, each in its world.
+  struct Spot {
+    Vec at;
+    Plan move;                // the way there (a walk, a jump)
+    World world;
+    Skill skill;
+    std::unique_ptr<Planner> planner;
+  };
+  std::vector<std::unique_ptr<Spot>> spots;
+  void PositionSpots();
+  void PositionThink(size_t k, long slice);
+  void Positions();
 
   void Consider(Plan p);
   bool Usable(Tool t) const { return world.tools[t].usable; }

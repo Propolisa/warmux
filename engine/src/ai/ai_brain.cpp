@@ -287,6 +287,7 @@ void AIBrain::PrepareTurn()
   has_goal = false;
   blocked.clear();
   visited.clear();
+  follow.reset();
   replans = 0;
   intent = ai::NO_TOOL;
   planner.reset();
@@ -348,6 +349,9 @@ void AIBrain::Begin()
   for (size_t i = 0; i + 1 < visited.size(); i++) // all but where it stands now
     no_go.push_back(visited[i]);
   planner->Blocked(no_go);
+  if (follow)
+    planner->Follow(*follow);
+  follow.reset();
   if (moves > 1)
     planner->Settled();
   if (intent != ai::NO_TOOL)
@@ -398,6 +402,7 @@ void AIBrain::Decide()
   ai::Plan p = planner->Choose();
   if (p.Empty() || !ai::Validate(world, p, nullptr))
     p = SkipPlan(actor);
+  follow = p.then;
   int key = Key(world.fighters[actor].who);
   if (gag.gag) {
     bool done = false;
@@ -650,7 +655,7 @@ void AIBrain::Refresh()
     break;
   case THINKING:
     planner->Think(kSlice);
-    if (planner->Done() || now - since > kMaxThinkMs)
+    if (planner->Done() || now - since > kMaxThinkMs * planner->Budget() / std::max(1L, skill.budget)) // a long turn thinks longer
       Decide();
     break;
   case ACTING:

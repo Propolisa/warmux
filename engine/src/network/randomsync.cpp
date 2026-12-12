@@ -25,12 +25,21 @@
 #include "include/action_handler.h"
 #include <WARMUX_debug.h>
 #include <WARMUX_random.h>
+#include <cstdlib>
 
 void RandomSyncGen::InitRandom()
 {
   MSG_DEBUG("random", "Initialization...");
 
   if (Network::GetInstance()->IsLocal()) {
+#ifndef __EMSCRIPTEN__
+    // WARMUX_SEED=<n> (native, for headless AI-vs-AI measurements): a fixed seed
+    // other than --unrandom's, so that runs differ yet can be replayed.
+    if (const char* seed = getenv("WARMUX_SEED")) {
+      RandomGenerator::SetRand(uint(atoi(seed)));
+      return;
+    }
+#endif
     if (unrandom) {
       MSG_DEBUG("random.set", "no, unrandom set");
       return;

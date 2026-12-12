@@ -128,10 +128,12 @@ struct ToolSpec {
   float speed = 0;         // air attack: the plane's (m/s); supertux: its push (force units)
   int count = 1;           // air attack: bombs dropped
   int turns = 0;           // syringe: turns its poison lasts
-  struct Split {           // footbomb: at each explosion, `count` more fly up, `depth` times over
+  struct Split {           // footbomb, cluster bomb: at each explosion, `count` more fly up, `depth` times over
     int count = 0, depth = 0;
     float spread = 0;      // rad either side of straight up
     float min_speed = 0, max_speed = 0; // m/s
+    bool fixed = false;    // evenly across the spread (else at random angles)
+    bool on_contact = false; // they go off on what they touch (else on the fuse)
   } split;
 };
 
@@ -223,6 +225,7 @@ private:
 struct World {
   int width = 0, height = 0;
   float water_y = 1e9f;    // water surface (y), or below the map
+  float flood_y = 1e9f;    // as high as it gets this turn (a sudden-death rise sways up first)
   Blast death_blast;       // a fighter killed (not drowned) goes off where it is (Character::Die)
   float wave = 0;          // px its waves rise above water_y at most (Water::GetHeight)
   bool open_sky = true;    // airstrikes and anvils need an open map
