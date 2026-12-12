@@ -239,6 +239,11 @@ bool Walkable(const World& world, const Fighter& f, float x, Vec* end, float* dr
 // that may go off by it, an edge over the water or the void a blast would put
 // it over, a pit a lob would stay in.
 float Peril(const World& world, const Fighter& me, Vec at);
+// What a splitting projectile come to rest as `f` may do with its fragments to
+// `who` and its friends (weighed as the planner weighs it); `worst`: the most
+// one fragment may do to `who`.
+float FragmentDread(const World& world, const ToolSpec& spec, const Flight& f, float fuse, int who, Work& work,
+                    int* worst);
 // Walking from where `me` is to `to`: the mines it would walk over (their damage),
 // and the fall off the largest `drop` (px) on the way.
 float PathPeril(const World& world, const Fighter& me, Vec to, float drop = 0);

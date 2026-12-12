@@ -39,6 +39,15 @@ struct Flight {
   Vec bounced;             // where
 };
 
+// A shot off the ground straight away, by our feet: the engine's turning box
+// may as well bounce it back at us or leave it lying there (stuck in the
+// slope) as send it where the model does.
+const float kFeetBounceS = 0.1f, kFeetBouncePx = 100;
+inline bool FeetBounce(const Flight& f, Vec feet)
+{
+  return f.first_bounce >= 0 && f.first_bounce <= kFeetBounceS && f.bounced.Dist(feet) < kFeetBouncePx;
+}
+
 struct Launch {
   Vec from;                // px
   Vec speed;               // m/s

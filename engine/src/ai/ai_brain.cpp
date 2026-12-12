@@ -532,8 +532,11 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
   // charge where a step more or less bounces elsewhere (an edge, a wall's
   // corner) is one the engine may not follow either.
   const int kSpan = 6;
+  const size_t kFragmentLooks = 4;
+  const long kRetuneWork = 30000; // it runs within one frame: a couple of slices' worth
+  const float kPxPerDread = 3;
   std::vector<float> miss(2 * kSpan + 3, 1e9f);
-  std::vector<ai::Vec> lands(miss.size());
+  std::vector<ai::Flight> lands(miss.size());
   ai::Work work;
   for (int d = -kSpan - 1; d <= kSpan + 1; d++) {
     int k = k0 + d;
@@ -542,28 +545,48 @@ float AIBrain::Retune(const ai::Plan& p, float strength)
     // Just under the step, so the charge stops on it (Charged, WaitForStrength).
     float s = spec.max_strength * (k / steps) * (k / steps) * 0.9999f;
     ai::Flight f = ai::Shot(world, spec, p.actor, right, angle, s, fuse, work);
-    if (f.end == ai::Flight::WATER || f.end == ai::Flight::OUTSIDE)
+    if (f.end == ai::Flight::WATER || f.end == ai::Flight::OUTSIDE || ai::FeetBounce(f, me.pos))
       continue;
     miss[d + kSpan + 1] = f.pos.Dist(p.impact);
-    lands[d + kSpan + 1] = f.pos;
+    lands[d + kSpan + 1] = f;
   }
-  float best = strength, best_miss = 1e9f, best_risk = 1e9f;
-  ai::Vec at = p.impact;
+  // How far off each charge may land: its own miss, or half its neighbours'.
+  struct Charge { float risk; int o; };
+  std::vector<Charge> charges;
   for (int d = 0; d <= 2 * kSpan; d++) { // nearest first, as before
     int o = d % 2 ? (d + 1) / 2 : -d / 2, i = o + kSpan + 1;
-    if (miss[i] >= 1e9f)
-      continue;
-    float risk = std::max(miss[i], 0.5f * std::max(miss[i - 1], miss[i + 1]));
-    if (risk < best_risk - 0.5f) {
-      best_risk = risk;
-      best_miss = miss[i];
-      int k = k0 + o;
-      best = spec.max_strength * (k / steps) * (k / steps) * 0.9999f;
-      at = lands[i];
+    if (miss[i] < 1e9f)
+      charges.push_back({ std::max(miss[i], 0.5f * std::max(miss[i - 1], miss[i + 1])), o });
+  }
+  int pick = -1;
+  for (size_t c = 0; c < charges.size(); c++)
+    if (pick < 0 || charges[c].risk < charges[pick].risk - 0.5f)
+      pick = int(c);
+  // A splitting one lands where its fragments start: the surest few charges
+  // weighed for what they may rain on us and ours too (the planner judged the
+  // landing it aimed at, not the one this charge makes).
+  if (pick >= 0 && spec.split.count > 0 && spec.split.depth > 0) {
+    std::rotate(charges.begin(), charges.begin() + pick, charges.begin() + pick + 1); // the surest first
+    std::stable_sort(charges.begin() + 1, charges.end(), [](const Charge& a, const Charge& b) { return a.risk < b.risk; });
+    float best_score = 1e9f;
+    for (size_t c = 0; c < charges.size() && c < kFragmentLooks && (c == 0 || work.used < kRetuneWork); c++) {
+      int worst = 0;
+      float dread = ai::FragmentDread(world, spec, lands[charges[c].o + kSpan + 1], fuse, p.actor, work, &worst);
+      float score = charges[c].risk + kPxPerDread * dread + (worst >= me.energy ? 1e6f : 0.f);
+      if (score < best_score) {
+        best_score = score;
+        pick = int(c);
+      }
+      if (score <= charges[c].risk) // nothing to fear: the rest only miss more
+        break;
     }
   }
-  if (best_miss < 1e9f)
-    AIMind::Get().Expect(at, Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(p.tool))->GetID());
+  if (pick < 0)
+    return strength;
+  int k = k0 + charges[pick].o;
+  float best = spec.max_strength * (k / steps) * (k / steps) * 0.9999f;
+  ai::Vec at = lands[charges[pick].o + kSpan + 1].pos;
+  AIMind::Get().Expect(at, Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(p.tool))->GetID());
   return best;
 }
 

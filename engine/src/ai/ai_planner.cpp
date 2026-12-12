@@ -22,8 +22,6 @@ static const float kPi = 3.14159265f;
 // many times the skill's budget, the spots, slices each,
 // the time kept for the shot, how much of its utility a spot's best shot is
 // trusted with, and by how much it must beat the best from here.
-// A shot that bounces this soon (s) this near us (px) is not trusted.
-static const float kFeetBounceS = 0.1f, kFeetBouncePx = 60;
 static const float kPositionsFrom = 60000, kPositionsPer = 40000, kPositionsMax = 2;
 static const size_t kPositionSpots = 6;
 static const int kPositionSlices = 16;
@@ -773,6 +771,7 @@ struct BallisticShot { bool right; float angle, strength; int fuse; };
 // a friend: inside the envelope of every throw at the top speed from `at`
 // (a fall from high up reaches far), whatever the angle.
 static const int kReachAngles = 7, kReachSpeeds = 3;
+static const float kFragmentDread = 2; // see ScoreShot
 static bool FragmentsReach(const World& world, const ToolSpec& spec, Vec at, int who)
 {
   const ToolSpec::Split& sp = spec.split;
@@ -826,6 +825,7 @@ static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Ve
   const int children = sp.depth > 1 ? (fine ? 1 : 2) : 0;
   std::function<void(Vec, Vec, float, float, int, float)> fly = [&](Vec from, Vec parent, float angle, float speed,
                                                                       int gen, float weight) {
+    Dug crater(world, parent, spec.blast.range); // its parent's, dug before it spawns
     Flight f = Fragment(world, spec, from, sp.min_speed + (sp.max_speed - sp.min_speed) * speed, -kPi / 2 + angle,
                         fuse, sp.on_contact, work);
     if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
@@ -849,6 +849,19 @@ static std::vector<float> Fragments(const World& world, const ToolSpec& spec, Ve
   for (const Sample& sm : samples)
     fly(corner, at, sm.angle, sm.speed, 1, float(sp.count) / float(samples.size()));
   return hurt;
+}
+
+float FragmentDread(const World& world, const ToolSpec& spec, const Flight& f, float fuse, int who, Work& work,
+                    int* worst)
+{
+  Vec corner = f.corner.x >= 0 ? f.corner : f.pos - Vec(spec.shape.w / 2.f, spec.shape.h / 2.f);
+  std::vector<float> hurt = Fragments(world, spec, f.pos, corner, fuse, work, who, worst);
+  const Fighter& me = world.fighters[who];
+  float dread = 0;
+  for (size_t i = 0; i < hurt.size(); i++)
+    if (world.fighters[i].alive && !world.Enemies(me, world.fighters[i]))
+      dread += kFragmentDread * hurt[i];
+  return dread;
 }
 
 // `split`: its fragments' expected damage (Fragments); none: a rough factor on its blast.
@@ -883,7 +896,7 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
   plan.self_harm = me.energy; // if vetoed: as bad as it gets (Choose shakes again)
   // A bounce off the ground at our feet straight away: the engine may as well
   // leave it lying there (stuck in the slope) as send it where the model does.
-  if (f.first_bounce >= 0 && f.first_bounce <= kFeetBounceS && f.bounced.Dist(me.pos) < kFeetBouncePx)
+  if (FeetBounce(f, me.pos))
     return plan;
   if (blast.DamageAt(near) >= me.energy ||
       (blast.ForceAt(near) > 0 && Peril(world, me, me.pos) >= 0.35f * me.energy))
@@ -892,9 +905,10 @@ static Plan ScoreShot(const World& world, const Planner& planner, Work& work,
     return plan;
   plan.self_harm = 0;
   Outcome o = Explode(world, f.pos, blast, work);
+  // Fragments are a gamble on the draws: what they may do to us and ours weighs double.
   for (size_t i = 0; split && i < split->size(); i++)
     if (world.fighters[i].alive)
-      o.Add(world, int(i), int((*split)[i] + 0.5f), false);
+      o.Add(world, int(i), int((*split)[i] * (world.Enemies(me, world.fighters[i]) ? 1 : kFragmentDread) + 0.5f), false);
   plan.actor = who;
   plan.tool = t;
   plan.utility = planner.Utility(o, who, t);
