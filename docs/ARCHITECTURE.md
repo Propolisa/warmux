@@ -174,9 +174,9 @@ What no 3D part covers stays 2D: its layer's image, as always.
     has nothing in front of the plane: its front half is flattened onto it
     in the vertex shader (`onPlane`), its look unchanged. The plane is then
     exactly the mask whatever the perspective, and the solid lies behind it.
-    The 2D ground is drawn under it, so what the part does not cover stays
-    as the engine has it: the images merged into the ground (trees, chests)
-    that the fighters stand on.
+    The 2D ground's tiles holding images merged into it (trees, chests) are
+    drawn under it, so what the part does not cover stays as the engine has
+    it: the fighters stand on those images too.
   - **front**: depth-tested against the objects, so it can occlude them
     (for example, the reeds of Amoebas 3D).
 - **Generated solids**:
