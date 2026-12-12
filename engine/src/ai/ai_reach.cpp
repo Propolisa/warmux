@@ -36,7 +36,7 @@ static const float kHurtMs = 1500;      // in the way's time: as 100 px of walki
 static const float kWalkCost = 0.0025f; // per px walked: nearer by a walk is a gain
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
 static const float kHammerReach = 60;  // px of floor an air hammer digs down through
-static const float kHammerMsPerPx = 40; // its digging time
+static const float kHammerJoltPx = 9, kHammerJoltMs = 100; // it digs this deep a jolt, a jolt this often
 static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
 static const float kPi = 3.14159265f;
@@ -226,7 +226,7 @@ void Planner::Reach(int who, int part)
     p.impact = at;
     Consider(p);
   };
-  auto dry = [&](Vec v) { return v.y < world.water_y - 40; };
+  auto dry = [&](Vec v) { return v.y < std::min(world.water_y, world.flood_y) - 40; }; // and stays so this turn
 
   // Walking, either way (with a parachute for a big drop).
   if (part == WALKS) {
@@ -282,12 +282,21 @@ void Planner::Reach(int who, int part)
       while (y - feet < kHammerReach && world.Solid(int(me.pos.x), int(y)))
         y += 2;
       Vec below;
+      // Held just long enough to break through: a jolt more digs into the floor
+      // below, so that must be thick enough to take it (not a shaft into a cave or the sea).
+      float jolts = std::ceil((y - feet) / kHammerJoltPx);
+      bool floor = false;
       if (y - feet > 4 && y - feet < kHammerReach && StandAt(world, me.pos.x, y, me.h, &below) && dry(below)) {
+        floor = true;
+        for (float d = 2; d <= 2 * kHammerJoltPx && floor; d += 2)
+          floor = world.Solid(int(below.x), int(below.y + me.h / 2 + d));
+      }
+      if (floor) {
         Plan p;
         p.tool = AIR_HAMMER;
         p.tactic = "reach-hammer";
         p.ends_turn = false;
-        p.Select(AIR_HAMMER).Hold(kHammerMsPerPx * (y - feet) + 500);
+        p.Select(AIR_HAMMER).Hold(jolts * kHammerJoltMs + 50);
         offer(p, below, worth(below, Peril(world, me, below)) - here - AmmoCost(AIR_HAMMER), me.pos);
       }
     }

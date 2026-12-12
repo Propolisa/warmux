@@ -180,6 +180,10 @@ void Capture(World& w, const Team& team)
   w.width = map.GetWidth();
   w.height = map.GetHeight();
   w.water_y = map.water.IsActive() ? float(map.GetHeight() - int(map.water.GetSelfHeight()) - 2) : 1e9f;
+  w.flood_y = map.water.IsActive()
+                  ? float(map.GetHeight() - int(map.water.GetHeightWithin(GameTime::GetInstance()->Read(), 90000)) - 2)
+                  : 1e9f;
+  w.flood_y = std::min(w.flood_y, w.water_y);
   w.wave = 13 - 2;         // WAVE_HEIGHT_A + WAVE_HEIGHT_B, less water_y's 2
   w.open_sky = map.IsOpen();
   w.gravity = float(mode->gravity);
