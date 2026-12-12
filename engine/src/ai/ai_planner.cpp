@@ -28,6 +28,9 @@ static const size_t kPositionSpots = 6;
 static const int kPositionSlices = 16;
 static const float kPositionsShotMs = 15000;
 static const float kPositionTrust = 0.85f, kPositionGain = 10;
+// A turn with no blow worth playing from here (every kick would rain its
+// fragments back on us): Positions all the same, with this much budget more.
+static const float kRescueShare = 1;
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
@@ -387,15 +390,18 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   // A long turn's spare time: think again from spots in walking reach, walk to
   // the best and shoot from there (more time, a better shot, not a worse one).
   positions_from = tasks.size();
+  // A short turn's: the same, only when nothing here is worth a blow (rather than pass).
   float spare = std::min(kPositionsMax, (world.MoveMs() - kPositionsFrom) / kPositionsPer);
-  if (skill.setups && spare > 0) {
+  rescue = !(skill.setups && spare > 0);
+  if (rescue)
+    spare = kRescueShare;
+  else
     budget += long(skill.budget * spare);
-    tasks.push_back([=] { PositionSpots(); });
-    for (size_t k = 0; k < kPositionSpots; k++)
-      for (int i = 0; i < kPositionSlices; i++)
-        tasks.push_back([=] { PositionThink(k, long(skill.budget * spare) / (kPositionSpots * kPositionSlices)); });
-    tasks.push_back([=] { Positions(); });
-  }
+  tasks.push_back([=] { PositionSpots(); });
+  for (size_t k = 0; k < kPositionSpots; k++)
+    for (int i = 0; i < kPositionSlices; i++)
+      tasks.push_back([=] { PositionThink(k, long(skill.budget * spare) / (kPositionSpots * kPositionSlices)); });
+  tasks.push_back([=] { Positions(); });
 }
 
 Planner::~Planner()
@@ -429,7 +435,8 @@ std::vector<int> Planner::Actors() const
 bool Planner::Think(long slice)
 {
   long until = work.used + slice;
-  while (next < tasks.size() && work.used < until && work.used < budget) {
+  // (A rescue's first task runs past the budget: it grants its own, or ends the search.)
+  while (next < tasks.size() && work.used < until && (work.used < budget || (rescue && next == positions_from))) {
     if (next < finish_from && work.used >= skill.budget * 4 / 5) {
       next = finish_from; // the rest of the budget for graves, refinement and setups
       continue;
@@ -1863,6 +1870,13 @@ void Planner::BarrelShots(int who, Tool t)
 
 void Planner::PositionSpots()
 {
+  if (rescue) {
+    if (!best.empty() && best.front().utility > 0) {
+      next = tasks.size();
+      return;
+    }
+    budget = std::max(budget, work.used) + long(skill.budget * kRescueShare);
+  }
   const Fighter& me = world.fighters[actor];
   // What is left once there: the shot, its flight and the retreat after it.
   const float move_ms = world.MoveMs() - kPositionsShotMs;
@@ -1874,6 +1888,7 @@ void Planner::PositionSpots()
   };
   struct Way { Vec at; Plan move; float ms; };
   std::vector<Way> ways;
+  const float risk = Peril(world, me, me.pos) + 5; // no worse off there (an edge is an edge)
   // On foot, as far as it gets either way (a wall, a slope it cannot climb)...
   std::vector<Vec> froms(1, me.pos);
   static const float kWalks[] = { 100, 250, 450 };
@@ -1884,7 +1899,7 @@ void Planner::PositionSpots()
       work.Spend(40);
       Walkable(world, me, me.pos.x + dir * std::min(dx, world.WalkReach(move_ms)), &end, &drop);
       float ms = 1000 * std::fabs(end.x - me.pos.x) / (0.8f * world.walk_speed);
-      if (drop > 60 || !dry(end) || been(end) || Peril(world, me, end) + PathPeril(world, me, end, drop) > 5)
+      if (drop > 60 || !dry(end) || been(end) || Peril(world, me, end) + PathPeril(world, me, end, drop) > risk)
         continue;
       Plan p;
       p.Walk(end.x);
@@ -1901,7 +1916,7 @@ void Planner::PositionSpots()
         Flight f = Knock(world, actor, from, LaunchSpeed(wa, js.strength), work);
         float ms = f.time * 1000 + 1500 + 1000 * std::fabs(from.x - me.pos.x) / (0.8f * world.walk_speed);
         if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || ms > move_ms || !dry(f.pos) ||
-            been(f.pos) || Peril(world, me, f.pos) > 5)
+            been(f.pos) || Peril(world, me, f.pos) > risk)
           continue;
         Plan p;
         if (from.Dist(me.pos) > 6)
@@ -2280,6 +2295,7 @@ Plan Planner::Choose()
     return reposition;
   // A harmless shot near an enemy beats a pass; after passes in a row (stuck in a
   // pit, out of sight), farther ones do too, rather than skipping a game away.
+  // One that costs nothing (unlimited ammo) beats a pass wherever it lands.
   int idle = 0;
   const std::vector<TurnRecord>& past = memory.Turns();
   for (size_t k = past.size(); k-- > 0 && idle < 3;) {
@@ -2289,7 +2305,8 @@ Plan Planner::Choose()
       break;
     idle++;
   }
-  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() && pressure_distance < kPressureReach * (1 + idle))
+  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() &&
+      (pressure_distance < kPressureReach * (1 + idle) || world.tools[pressure.tool].ammo < 0))
     return pressure;
   if (best.empty() || best.front().utility <= 0) {
     skip_why = best.empty() ? "nothing planned"

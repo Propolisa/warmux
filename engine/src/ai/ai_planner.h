@@ -161,6 +161,7 @@ private:
   DistanceField* field;
   long budget;                // the skill's, and more for Positions when the turn is long
   size_t positions_from = 0;  // its tasks: past the skill's own budget
+  bool rescue = false;        // a short turn's Positions: only when nothing here is worth a blow
   size_t reach_from = 0;      // Reach's tasks: a budget of their own (a turn with no blow must still move)
   long reach_budget = 0;
   size_t searched_from = 0;   // the first search task (once the field is ready)
