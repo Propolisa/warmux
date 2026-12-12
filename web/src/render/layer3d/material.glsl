@@ -78,24 +78,27 @@ var layer3dFieldSampler: sampler;
 var layer3dField: texture_2d<f32>;
 //// fragment-begin glsl
 vec3 layer3dCut = vec3(1e4);
-if (layer3dDigInfo.w > 0.) layer3dCut = texture2D(layer3dDigTexture, (vLayer3d.xy / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).rgb * $DECODE;
-// (in a hole: all of it till its crater is carved, then only the plane: the crater's walls stay)
-if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || vLayer3d.z <= $PLANE)) discard;
-// (a skin in front: also where the eye's ray through it meets the plane)
-if (layer3dEye.w > 0. && layer3dDigInfo.w > 0. && vLayer3d.z < 0.) {
-  vec2 layer3dSeen = vLayer3d.xy + (layer3dEye.xy - vLayer3d.xy) * (vLayer3d.z / (vLayer3d.z - layer3dEye.z));
-  if (texture2D(layer3dDigTexture, (layer3dSeen / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).r * $DECODE < 0.) discard;
+// (a skin in front of the plane: cut, its rims, as where the eye's ray through it meets the plane)
+bool layer3dSkin = layer3dEye.w > 0.;
+vec2 layer3dAt = vLayer3d.xy;
+if (layer3dSkin) layer3dAt += (layer3dEye.xy - vLayer3d.xy) * (min(vLayer3d.z, 0.) / (min(vLayer3d.z, 0.) - layer3dEye.z));
+if (layer3dDigInfo.w > 0.) {
+  layer3dCut = texture2D(layer3dDigTexture, (layer3dAt / layer3dDigInfo.z + 0.5) / layer3dDigInfo.xy).rgb * $DECODE;
 }
+// (in a hole: all of it till its crater is carved, then only the plane: the crater's walls stay)
+if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || vLayer3d.z <= $PLANE || layer3dSkin)) discard;
 //// fragment-begin wgsl
 var layer3dCut = vec3f(1e4);
+let layer3dSkin = uniforms.layer3dEye.w > 0.;
+var layer3dAt = fragmentInputs.vLayer3d.xy;
+if (layer3dSkin) {
+  let layer3dZ = min(fragmentInputs.vLayer3d.z, 0.);
+  layer3dAt += (uniforms.layer3dEye.xy - fragmentInputs.vLayer3d.xy) * (layer3dZ / (layer3dZ - uniforms.layer3dEye.z));
+}
 if (uniforms.layer3dDigInfo.w > 0.) {
-  layer3dCut = textureSample(layer3dDigTexture, layer3dDigTextureSampler, (fragmentInputs.vLayer3d.xy / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).rgb * $DECODE;
+  layer3dCut = textureSample(layer3dDigTexture, layer3dDigTextureSampler, (layer3dAt / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).rgb * $DECODE;
 }
-if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || fragmentInputs.vLayer3d.z <= $PLANE)) { discard; }
-if (uniforms.layer3dEye.w > 0. && uniforms.layer3dDigInfo.w > 0. && fragmentInputs.vLayer3d.z < 0.) {
-  let layer3dSeen = fragmentInputs.vLayer3d.xy + (uniforms.layer3dEye.xy - fragmentInputs.vLayer3d.xy) * (fragmentInputs.vLayer3d.z / (fragmentInputs.vLayer3d.z - uniforms.layer3dEye.z));
-  if (textureSample(layer3dDigTexture, layer3dDigTextureSampler, (layer3dSeen / uniforms.layer3dDigInfo.z + 0.5) / uniforms.layer3dDigInfo.xy).r * $DECODE < 0.) { discard; }
-}
+if (layer3dCut.x < 0. && (layer3dCut.z >= 0. || fragmentInputs.vLayer3d.z <= $PLANE || layer3dSkin)) { discard; }
 //// blobs
 fn3 layer3dHash(vec3 q) {
   mut vec3 p = fract(q * vec3(.1031, .1030, .0973));
@@ -129,7 +132,11 @@ fn2 layer3dBlobs(vec3 q) {
   return d;
 }
 //// main
-{
+if (layer3dSkin && U(layer3dBase).w <= 0.) { // (a flat skin, index.ts: its colour as lit facing the eye, and the rims)
+  mut vec3 c = U(layer3dBand).rgb;
+  if (layer3dCut.y < 0. && layer3dCut.x >= 0.) { c = c * 0.5; }
+  color = vec4(c, color.a);
+} else {
   vec3 vn = normalize(V(vLayer3dNormal).xyz);
   vec3 v = normalize(EYE.xyz - V(vLayer3dWorld)); // toward the eye, from this pixel
   bool wall = layer3dCut.x < $WALL && dot(vn, v) < 0.;

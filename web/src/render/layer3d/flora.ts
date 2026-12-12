@@ -53,7 +53,7 @@ export const FLORA: Partial<Record<Generator, Flora>> = {
     grass: { step: 7, chance: 0.9, inset: [2, 22], scale: [0.75, 1.3], patch: 110 },
     up: 0.72,
     front: {
-      ledge: { from: 36, peak: 50, drop: 60, to: 150, depth: 14, grid: 4 },
+      ledge: { from: 36, peak: 50, drop: 60, to: 150, depth: 14, grid: 8 },
       grass: { step: 9, chance: 0.75, scale: [0.7, 1.05], patch: 130 },
       bushes: { step: 10, chance: 0.08, spacing: 150, scale: [0.85, 1.15] },
       mounds: { step: 40, chance: 0.5, spacing: 420, inset: [240, 420], width: 380, up: 170, down: 600, depth: 200 },

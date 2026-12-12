@@ -338,6 +338,7 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
     merged(x: number, y: number, width: number, height: number) {
       void loading?.then((p) => p.merged(x, y, width, height))
     },
+    water(y: number) { parts?.water(y) },
     draw(m: number[], depth: number) {
       if (!parts?.meshes.plane.length) return false
       const z = (2 * depth - 1) * DEPTH

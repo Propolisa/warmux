@@ -4,7 +4,8 @@
 // ledge out of the relief below the skyline with grass and bushes on it, in
 // the map's own palm's colours (layer3d/flora.ts, flora-mesh.ts, skirt.ts).
 // Blasts shake them, flatten the grass, break palms (their tops fall); what
-// is dug from under them goes, and the ledge is cut as the plane is.
+// is dug from under them goes, and the ledge is cut as the plane is; what the
+// water reaches goes.
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
@@ -38,5 +39,6 @@ export function createScene(ctx) {
   ctx.on('merged', ({ x, y, width, height }) => layers.forEach((l) => l.avoid([x, y, width, height])))
   ctx.on('dig', ({ x, y, radius, replay }) => layers.forEach((l) => l.dig(x, y, radius, !replay)))
   ctx.on('wind', (strength) => layers.forEach((l) => l.wind(strength)))
+  ctx.on('water', (y) => layers.forEach((l) => l.water(y)))
   ctx.on('frame', (time) => layers.forEach((l) => l.update(time)))
 }

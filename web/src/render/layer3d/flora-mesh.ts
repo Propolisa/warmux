@@ -44,6 +44,8 @@ export type FloraLayer = {
   avoid(rect: Rect): void
   /** The wind (the game's, −100 … 100). */
   wind(strength: number): void
+  /** The water's top (image pixels; it only rises): what it reaches goes. */
+  water(y: number): void
   /** Each frame, at game time `t` (seconds): the wind, the falling tops (in fixed steps: the same on every page). */
   update(t: number): void
   dispose(): void
@@ -53,6 +55,8 @@ export type FloraLayer = {
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
 /** Falling tops at once at most; their fall's limits (s); gravity (pixels/s²). */
 const FALLING = 4, FALL = 4, LIE = 6, VANISH = 0.8, GRAVITY = 700
+/** A plant this near the water's top goes (pixels: its waves rise and fall about so much). */
+const WET = 12
 /** A contact shadow's place: this much before the skirt (pixels). */
 const SHADE_Z = -0.5
 /** The shadows' buffer, as a kind marked dirty. */
@@ -162,6 +166,9 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     get shadows() { return shadows?.mesh ?? null },
     dig(x, y, radius, animate) { blast(x, y, radius, animate) },
     wind(strength) { plugin.wind = Math.max(-1, Math.min(1, strength / 100)) },
+    water(y) {
+      for (const k of kinds) k.plants.forEach((p, i) => { if (p.y > y - WET) vanish(k, i, false) })
+    },
     avoid([x, y, w, h]) {
       placed.palms.forEach((p, i) => {
         const r = 0.7 * PALM.frond * p.scale, top = p.y - (PALM.height + 30) * p.scale, cx = p.x + p.lean * PALM.height * p.scale

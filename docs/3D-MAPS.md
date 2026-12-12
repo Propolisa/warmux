@@ -61,8 +61,11 @@ fighter, an object, a projectile or the aim behind a foreground plant still
 shows through it. `ctx.front(meshes, { xray: false })` is for relief in the
 plane's own look (`ctx.map.skin()`): drawn with the ground only, the sprites
 over it as over the plane, its holes cut as the plane's and also wherever it
-is seen over one (so it never shows where the ground is dug away). Keep what is in front low, below the skyline (the
-first ground pixel straight above it), so the playable contour stays in
+is seen over one (so it never shows where the ground is dug away). Draw only
+the relief that does not look as the plane does (a top in a shade of its own:
+`skin(top)`, flat, cheap): every pixel of it is shaded again over the plane.
+Keep what is in front low, below the skyline (the first ground pixel straight
+above it), so the playable contour stays in
 view: nearer, a mesh is drawn larger and pans faster (the parallax it is
 there for), while input, aim and the parallax compensation still treat the
 play plane as flat. In development the renderer warns of a mesh reaching in
@@ -70,9 +73,9 @@ front of the plane that was not declared. Moves in a script (sway, falls)
 keep z.
 
 ```js
-const skin = ctx.map.skin([0.9, 0.85, 0.74]) // the plane's look; its band (uv2.x < 1) a darker sand
+const skin = ctx.map.skin([0.9, 0.85, 0.74]) // the plane's sand, darker, its holes cut as the plane's
 const mound = new Mesh('mound', ctx.scene)
-// ... a height field, z ≤ 0, back onto the plane at its edges, uv2.x < 1 on its top
+// ... a mound's top: a height field, z < 0
 mound.material = skin
 ctx.front([mound], { xray: false })
 const fern = MeshBuilder.CreatePlane('fern', { size: 60 }, ctx.scene) // rooted on the mound, below the skyline
@@ -85,7 +88,7 @@ ctx.front([fern])
 | | |
 |---|---|
 | `ctx.scene` | the Babylon scene; what is made in `createScene` or in an event's handler is the script's (placed with the plane, drawn, disposed with it) |
-| `ctx.map` | `name`; `width`, `height` (the ground image's pixels); `seed` (the same on every page); `readFile(file)` (the map's files); `elements` (its merged images, decoded RGBA: sample their colours); `surface` (a generated solid's: inset, depth, `solid(x, y, z)`; null without one); `digs.at(x, y)` (how far outside the nearest hole, < 0: dug); `skin(top?)` (a new material as the play plane's solid looks, holes cut through it as through the plane; `top`: its band, under uv2.x of 1, the pattern's base colour times that rgb) |
+| `ctx.map` | `name`; `width`, `height` (the ground image's pixels); `seed` (the same on every page); `readFile(file)` (the map's files); `elements` (its merged images, decoded RGBA: sample their colours); `surface` (a generated solid's: inset, depth, `solid(x, y, z)`; null without one); `digs.at(x, y)` (how far outside the nearest hole, < 0: dug); `skin(top?)` (a new material as the play plane's solid looks, holes cut through it as through the plane; `top`: all of it one colour, the pattern's base colour times that rgb: no pattern to shade, cheap) |
 | `ctx.quality` | `'medium'` or `'high'`: draw less on `'medium'` (phones) |
 | `ctx.rng(...keys)` | a random stream (a function returning [0, 1)) from the map's seed and the keys |
 | `ctx.time` | the game's time, seconds |
@@ -102,6 +105,7 @@ Events (positions in the ground image's pixels):
 | `merged` `{x, y, width, height}` | an image merged into the ground (a tree, a chest the fighters stand on) |
 | `turn` `(data)` | a new turn (the engine's turn event) |
 | `wind` `(strength)` | the wind changed (−100 … 100) |
+| `water` `(y)` | the water rose: its top as drawn (its waves' highest, image pixels); also once at the start if known. What it reaches should go (nothing grows under the sea) |
 | `frame` `(time, dt)` | each frame drawn, the game's time and the time since the last (seconds) |
 
 **Replays.** A script is made again whenever the renderer is (a lost GPU

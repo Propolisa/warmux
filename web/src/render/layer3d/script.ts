@@ -42,6 +42,8 @@ export type SceneEvents = {
   turn: [unknown]
   /** The wind changed (−100 … 100). */
   wind: [number]
+  /** The water rose: its top as drawn (its waves' highest, image pixels). */
+  water: [number]
   /** Each frame drawn: the game's time and the time since the last frame (seconds). */
   frame: [number, number]
 }
@@ -59,8 +61,8 @@ export type SceneContext = {
     /** The holes dug so far: at (x, y), how far outside the nearest (< 0: dug). */
     digs: Pick<DigField, 'at'>
     /** A new material as the play plane's solid looks (its pattern, its band at insets `uv2.x` under its width, light by the
-     *  normals), its holes cut through it as through the plane: for relief of the script's in front of it; `top`: its band
-     *  under insets of 1 instead, the pattern's base colour times `top` (rgb: a shade of the relief's own). Null if none. */
+     *  normals), its holes cut through it as through the plane: for relief of the script's in front of it; `top`: all of it
+     *  one colour, the pattern's base colour times `top` (rgb: a shade of the relief's own; cheap, no pattern). Null if none. */
     skin(top?: [number, number, number]): Material | null
   }
   /** The Quality ('medium' or 'high'; at Low, software, no script runs): thin what is drawn on 'medium'. */
@@ -86,6 +88,7 @@ export type SceneScript = {
   /** The game's events (image pixels). */
   dig(x: number, y: number, radius: number): void
   merged(rect: Rect): void
+  water(y: number): void
   engineEvent(type: string, json: string | undefined): void
   /** Each frame: placed by the ground's matrix (image pixels → world), at game time `time` (seconds). */
   frame(ground: Matrix, time: number): void
@@ -111,7 +114,7 @@ export function stream(seed: number, keys: (string | number)[]): () => number {
  * Null if it failed (logged).
  */
 export function runScript(scene: Scene, module: SceneModule, map: SceneContext['map'], quality: SceneContext['quality'],
-  past: { digs: [number, number, number][]; rects: Rect[] }, meshes: { behind: AbstractMesh[]; xray: AbstractMesh[] }): SceneScript | null {
+  past: { digs: [number, number, number][]; rects: Rect[]; water: number }, meshes: { behind: AbstractMesh[]; xray: AbstractMesh[] }): SceneScript | null {
   const handlers = new Map<string, ((...args: never[]) => void)[]>()
   const root = new TransformNode('scene script', scene)
   let time = 0, alive = true, plane: Matrix | null = null
@@ -156,6 +159,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
   const script: SceneScript = {
     dig: (x, y, radius) => dig(x, y, radius, false),
     merged: ([x, y, width, height]) => emit('merged', { x, y, width, height }),
+    water: (y) => emit('water', y),
     engineEvent(type, json) {
       if (type !== 'turn' && type !== 'hud') return
       try {
@@ -197,6 +201,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
   emit('start')
   for (const r of past.rects) script.merged(r)
   for (const [x, y, r] of past.digs) dig(x, y, r, true)
+  if (past.water < Infinity) script.water(past.water)
   return alive ? script : null
 }
 

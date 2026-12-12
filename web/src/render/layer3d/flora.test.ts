@@ -73,7 +73,7 @@ describe('flora in front of the plane', () => {
   })
 
   it('thins with the density', () => {
-    const n = (d: number) => { const { placed } = grow(7, d); return placed.grass.length + placed.bushes.length + placed.rocks.length }
+    const n = (d: number) => [1, 2, 3, 4, 5, 6, 7].reduce((sum, seed) => { const { placed } = grow(seed, d); return sum + placed.grass.length + placed.bushes.length + placed.rocks.length }, 0)
     expect(n(0.5)).toBeLessThan(n(1))
   })
 })

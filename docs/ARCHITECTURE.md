@@ -277,19 +277,19 @@ What no 3D part covers stays 2D: its layer's image, as always.
     the view's plane (fixed 1/120 s steps of game time, at most 4 at once,
     resting on the solid at their depth, lying 6 s, then gone); farther,
     shaken. Palms keep clear of the images merged into the ground.
-  - In front of the plane (`layer3d/skirt.ts`): a height field of relief in
-    the plane's material (`ctx.map.skin`, flat normals: lit as the plane,
-    clean sand; holes cut alike by the shader's dig, and where it is seen
-    over one: where the eye's ray meets the plane), clipped exactly where
-    it leaves the plane: a low ledge (14 px) under up-facing stretches of the
-    skyline (in stretches along it, only where the skyline is straight
-    above) and, 240–420 px under the skyline, broad mounds (200 px nearer)
-    whose tops are a darker sand. On the ledge, small grass and bushes; on
-    each mound a big bush, grass clumps and maybe a rock, each with a soft
-    contact shadow; every top stays 10 px below the skyline. The relief is
-    drawn with the ground only; the plants again in the `xray` task. Same
-    blasts as behind but no palms (none fit below the skyline): shaken,
-    flattened, dug away. Half on Medium.
+  - In front of the plane (`layer3d/skirt.ts`): a height field of relief: a
+    low ledge (14 px) under up-facing stretches of the skyline (in stretches
+    along it, only where the skyline is straight above) and, 240–420 px
+    under the skyline, broad mounds (200 px nearer). Only the mounds' tops
+    are drawn, a darker sand (`ctx.map.skin(top)`: flat, no pattern; flat
+    normals, lit as the plane; holes cut where the eye's ray through it
+    meets the plane over one): the rest would look as the plane does, its
+    pixels shaded twice. On the ledge, small grass and bushes; on each mound
+    a big bush, grass clumps and maybe a rock, each with a soft contact
+    shadow; every top stays 10 px below the skyline. The relief is drawn
+    with the ground only; the plants again in the `xray` task. Same blasts
+    as behind but no palms (none fit below the skyline): shaken, flattened,
+    dug away. Half on Medium.
 - **Availability**: a renderer reports `supports3dLayers`
   (`layer3d/caps.ts`).
   - Elsewhere, maps that need it (`needs3d` in the catalog) are greyed out

@@ -21,6 +21,8 @@
 //    meshes (carve.ts), only the plane is cut there: its walls are lit by
 //    their own normals (no rim: concave), darkened as dug earth deeper in,
 //    outlined where they meet the solid's surface.
+// A flat skin (index.ts, made with `top`) is its one colour and the rims
+// only: cheap, as it is drawn over the plane.
 // The code is material.glsl. The pattern costs 8 cells × (2 hashes, a length,
 // a smooth minimum, 2 sines) ≈ 200 ALU ops a pixel, the rest ≈ 50; two
 // texture fetches (the holes', the profile's).

@@ -46,6 +46,8 @@ export type Layer3d = {
   dig(x: number, y: number, radius: number, border: number): void
   /** An image merged into the ground (GROUND_IMAGE, its image's pixels): for the map's scene script. */
   merged(x: number, y: number, width: number, height: number): void
+  /** The water's top as drawn (the ground's pixels): for the map's scene script. */
+  water(y: number): void
   /** Where `layer` is this frame, its depth in the world at `worldZ`: its parts follow it. */
   place(layer: PlacedLayer, worldZ: number): void
   /**
@@ -86,7 +88,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
   const carvings: Carving[] = [], dug = new Set<string>()
   // The map's scene script (script.ts), and what it is to hear of the time before it ran.
   let script: SceneScript | null = null
-  const past = { digs: [] as [number, number, number][], rects: [] as Rect[] }
+  const past = { digs: [] as [number, number, number][], rects: [] as Rect[], water: Infinity }
   const heard = module.onEngineEvent, hear = (type: string, json?: string) => { heard?.(type, json); script?.engineEvent(type, json) }
   module.onEngineEvent = hear
 
@@ -106,7 +108,7 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
     dug.clear()
     script?.dispose()
     script = null
-    past.digs = []; past.rects = []
+    past.digs = []; past.rects = []; past.water = Infinity
   }
 
   /** Carves `mesh` (one with a mask: on the play plane) as digs come; its chunks then drawn instead. */
@@ -149,13 +151,13 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
   }
 
   /** A material as the play plane's part looks, its holes cut alike (no texture of its own: the part's is the part's); `top`:
-   *  its band instead under an inset of 1, its pattern's base colour times `top` (rgb). */
+   *  all of it one colour, its pattern's base colour times `top` (rgb; no pattern to shade: cheap). */
   const skin = (top?: [number, number, number]) => {
     if (!plane) return null
     const material = new StandardMaterial('layer3d skin', scene)
     Object.assign(material, { backFaceCulling: false, disableLighting: true, diffuseColor: plane.color.clone() })
     const plugin = new Layer3dPlugin(material), { band, pattern, digs } = plane.plugin, base = pattern?.colors[0] ?? band.color
-    Object.assign(plugin, { band: top ? { color: base.map((v, k) => v * top[k]), width: 1 } : band, pattern, digs, front: true })
+    Object.assign(plugin, top ? { band: { color: base.map((v, k) => v * top[k]), width: 1e9 }, pattern: null } : { band, pattern }, { digs, front: true })
     return material
   }
 
@@ -231,6 +233,12 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
     merged(x, y, width, height) {
       if (script) script.merged([x, y, width, height])
       else past.rects.push([x, y, width, height])
+    },
+    water(y) {
+      y -= origin[1]
+      if (y >= past.water) return // (it only rises)
+      past.water = y
+      script?.water(y)
     },
     place(layer, worldZ) {
       if (dirty && digs && digTexture) { digTexture.update(digs.data); dirty = false }

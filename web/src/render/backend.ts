@@ -89,13 +89,15 @@ export interface Backend {
    * image's pixel (0, 0) at x, y), a circle dug in it, an image merged into it
    * (its pixels: GROUND_IMAGE, as its polygons), and the ground's layer
    * drawn by them this frame (between begin and end; false: they are not
-   * ready, or the map has none: the 2D ground is drawn).
+   * ready, or the map has none: the 2D ground is drawn); the water's top as
+   * drawn this frame (its layer's pixels, as the ground's), when in view.
    */
   layer3d?: {
     ground(serial: number, width: number, height: number, x: number, y: number): void
     dig(x: number, y: number, radius: number, border: number): void
     merged(x: number, y: number, width: number, height: number): void
     draw(m: number[], depth: number): boolean
+    water(y: number): void
   }
   /** Draws the frame. */
   end(): void

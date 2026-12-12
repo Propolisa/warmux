@@ -22,7 +22,7 @@ import earcut from 'earcut'
 import { DEPTHS, MESH_FLOATS, QUAD_FLOATS, type Backend, type Polygons, type Mesh, type Placement, type Texture } from './backend'
 import { Shelves } from './atlas'
 import type { WorldArt } from './art'
-import { compose, depth, look, order, readLayer, SCREEN, STEPS, type Draw, type Effect, type Layer } from './layers'
+import { compose, depth, LAYER_WATER, look, order, readLayer, SCREEN, STEPS, type Draw, type Effect, type Layer } from './layers'
 
 const FRAME = 1, TEXTURE = 2, RELEASE = 3, QUAD = 4, GROUND_SIZE = 5, GROUND_CELL = 6, GROUND = 7, GROUND_FILL = 8, GROUND_IMAGE = 9, GROUND_DIG = 10, LAYER = 11
 const WORDS = 16 // per record
@@ -112,7 +112,7 @@ export class WorldScene {
   render({ heap, list, count }: SceneList, zoom: number) {
     this.heap = heap
     const i = new Int32Array(heap.buffer, list, count), f = new Float32Array(heap.buffer, list, count)
-    let drawing = false
+    let drawing = false, water = Infinity, ground: number[] | null = null // (the water's top, in the view's pixels; the ground's layer)
     this.stats.quads = this.stats.draws = 0
     Object.assign(this, { draws: [], layer: SCREEN, step: 0, lost: false })
     for (let r = 0; r < count; r += WORDS) {
@@ -150,13 +150,18 @@ export class WorldScene {
         }
         case GROUND_CELL: this.cell(i[r + 1], i[r + 2], i[r + 3], i[r + 4]); break
         case LAYER: this.flush(); this.layer = readLayer(i, f, r); this.step = 0; break
-        case QUAD: if (drawing) this.draw(i[r + 1], f, r + 2); break
+        case QUAD:
+          if (!drawing) break
+          if (this.layer.id === LAYER_WATER) { const m = this.layer.m; water = Math.min(water, m[1] * f[r + 10] + m[3] * f[r + 11] + m[5]) } // (its waves' tops)
+          this.draw(i[r + 1], f, r + 2)
+          break
         // The ground's 3D parts (if ready), in front of its 2D ground: of that, only what the parts do not
         // cover, the images merged into it (trees, chests: the engine's to stand on)
-        case GROUND: if (drawing) this.drawGround(!!this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, STEPS - 1))); break
+        case GROUND: ground = this.layer.m; if (drawing) this.drawGround(!!this.backend.layer3d?.draw(this.layer.m, depth(this.layer.z, STEPS - 1))); break
       }
     }
     if (!drawing) return
+    if (water < Infinity && ground) this.backend.layer3d?.water((water - ground[5]) / ground[3]) // (in the ground's pixels)
     this.flush()
     if (this.lost) return // drawn next frame
     // The ground's layer in the engine's order; the scene's draws in theirs (layers.ts).
