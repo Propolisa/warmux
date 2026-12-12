@@ -183,13 +183,15 @@ export class WorldScene {
   private drawGround(images = false) {
     this.flush()
     this.paint()
-    const layered = !images && this.vectors()
+    const layered = this.vectors()
     if (layered && this.shapes.length) {
-      this.polygons ??= this.backend.polygons(...this.corners())
-      const polygons = this.polygons
-      this.marking = 'write'
-      this.add(true, (p) => this.backend.drawPolygons(p, polygons)) // (opaque: writing depth)
-      for (const marking of ['equal', 'test'] as const) {
+      if (!images) {
+        this.polygons ??= this.backend.polygons(...this.corners())
+        const polygons = this.polygons
+        this.marking = 'write'
+        this.add(true, (p) => this.backend.drawPolygons(p, polygons)) // (opaque: writing depth)
+      }
+      for (const marking of images ? ['test'] as const : ['equal', 'test'] as const) {
         this.marking = marking
         this.shapes.forEach((shape, k) => {
           this.z = k * DEPTHS
@@ -204,7 +206,8 @@ export class WorldScene {
       this.marking = null
       this.z = 0
     }
-    // (`images`: under the 3D parts, only its tiles with images merged in, as the engine has them)
+    // (`images`: under the 3D parts, only the images merged into the ground, as the engine has them: in the
+    // shapes' layer, and the tiles that hold them)
     const boxes = this.shapes.flatMap((s) => {
       if (!images || !('image' in s)) return []
       const { width, height } = this.images.get(s.image) ?? { width: 0, height: 0 }
