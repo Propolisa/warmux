@@ -113,7 +113,7 @@ onBeforeUnmount(() => { sound?.stop(); cancelAnimationFrame(snapping) })
 const at = computed((): [number, number] => anchor.value ?? [0, 0])
 const pouch = computed(() => [at.value[0] + pull.value[0], at.value[1] + pull.value[1]])
 const prongs = computed(() => {
-  const [dx, dy] = pull.value, len = Math.hypot(dx, dy) || 1, w = 18
+  const [dx, dy] = pull.value, len = Math.hypot(dx, dy) || 1, w = 14
   return [-1, 1].map((s) => [at.value[0] - (s * dy * w) / len, at.value[1] + (s * dx * w) / len])
 })
 // The flight: the draw's, else the current aim (faint) for a weapon that aims.
@@ -140,7 +140,7 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
           pathLength="1" :stroke-dasharray="`${power} 1`" :transform="`rotate(-90 ${at[0]} ${at[1]})`"
         />
         <g class="flight">
-          <circle v-for="([x, y], i) in dots" :key="i" :cx="x" :cy="y" :r="i === dots.length - 1 ? 6 : 2.5" />
+          <circle v-for="([x, y], i) in dots" :key="i" :cx="x" :cy="y" :r="i === dots.length - 1 ? 5 : 2.2" />
         </g>
         <template v-if="anchor && mode === 'aim'">
           <line v-for="([x, y], i) in prongs" :key="i" class="band" :x1="x" :y1="y" :x2="pouch[0]" :y2="pouch[1]" />
@@ -173,7 +173,7 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
 .prong { fill: var(--c-hud-border); }
 /* The pouch: the joystick's knob, orange once drawn; the fire tile when the weapon doesn't aim. */
 .knob {
-  position: absolute; width: 48px; height: 48px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  position: absolute; width: 40px; height: 40px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
   display: grid; place-items: center;
   border: 2px solid var(--c-touch-edge); background: radial-gradient(circle at 40% 35%, white, var(--c-touch-knob));
   box-shadow: var(--touch-shadow);
@@ -181,7 +181,7 @@ const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
 .drawn .knob { background: radial-gradient(circle at 40% 35%, white, var(--tension)); }
 .on:not(.aims) .knob { background: radial-gradient(circle at 40% 35%, white, var(--c-orange)); }
 .tile {
-  --t: 40px;
+  --t: 32px;
   width: var(--t); height: var(--t);
   background: var(--art) calc(546 * var(--t) / -56) calc(var(--t) * -11.5 / 56) / calc(var(--t) * 615 / 56) auto no-repeat;
 }

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // In-game touch controls, shown while the player uses touch: a joystick under
 // the left thumb (sideways walks, the further the faster), the aim stick, a
-// slingshot that aims and fires (Sling.vue: mid-screen above the sticks in
-// portrait, beside the weapon in landscape), the weapon (its menu) under the
-// right thumb with the jumps around it, and a top bar (more, center camera,
-// next character). They press the engine's actions directly (wx_command key,
-// aim, shoot-at), whatever keys they are bound to. The battlefield itself
-// takes the gestures the engine knows: tap (target, select), drag (camera),
-// touch and hold (weapons menu), double-tap (drop a bonus box). Coach marks
-// teach all of it (coach.ts).
+// slingshot that aims and fires (Sling.vue: between the walking stick and the
+// weapon in portrait, beside the weapon in landscape), the weapon (tap: its
+// menu; hold: its fuse or angle) under the right thumb with the jumps around
+// it, and a top bar (more, center camera, next character). They press the
+// engine's actions directly (wx_command key, aim, shoot-at, fuse), whatever
+// keys they are bound to. The battlefield itself takes the gestures the
+// engine knows: tap (target, select), drag (camera), touch and hold (weapons
+// menu), double-tap (drop a bonus box). Coach marks teach all of it (coach.ts).
 // A controller in use hides them (input/gamepad.ts), but not the "more" sheet.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import CoachMark from './CoachMark.vue'
@@ -36,12 +36,12 @@ const mine = computed(() => game.phase === 'playing' && !!game.turn?.mine)
 // it when it reaches under them: `lift` is the one place that keeps them off it.
 // All in CSS pixels, whatever the engine's resolution.
 const ZONE = 160 // px, the walking stick's zone
-const SLING = 176 // px, the aim stick's
+const SLING = 116 // px, the aim stick's
 const CLUSTER = 150 // px, the weapon and the jumps
 const EDGE = 12
 const size = ref([innerWidth, innerHeight])
 const onResize = () => (size.value = [innerWidth, innerHeight])
-/** In landscape, the aim stick beside the weapon's cluster; else mid-screen above the sticks. */
+/** In landscape, the aim stick beside the weapon's cluster; else between it and the walking stick. */
 const landscape = computed(() => size.value[0] > size.value[1])
 const lift = computed(() => {
   const { left, top, width, height } = hud.rect
@@ -51,11 +51,12 @@ const lift = computed(() => {
 })
 /** The weapons menu takes the screen's middle: the thumbs' controls step aside. */
 const aside = computed(() => !mine.value || hud.menu.open)
-// The minimap (hud/Minimap.vue) keeps above the cluster, its − and + row, and the aim stick.
-const ACTIONS_HEIGHT = 76 + 2 * 52 + 3 * 10 + 10 // .actions' height
+// The minimap (hud/Minimap.vue) keeps above the cluster and the aim stick.
+const ACTIONS_HEIGHT = 76 + 10 + 52 // .actions' height
+const SLING_BOTTOM = 52 + 10 // px above the sticks' bottom, in portrait: over the lowest jump
 watchEffect(() => {
   hud.controlsTop = shown.value && !aside.value && game.phase === 'playing'
-    ? size.value[1] - EDGE - lift.value - Math.max(ACTIONS_HEIGHT, landscape.value ? SLING : ZONE + SLING) : Infinity
+    ? size.value[1] - EDGE - lift.value - Math.max(ACTIONS_HEIGHT, landscape.value ? SLING : SLING_BOTTOM + SLING) : Infinity
 })
 onBeforeUnmount(() => { hud.controlsTop = Infinity })
 
@@ -100,12 +101,29 @@ function releaseAll() {
   held.clear()
   walk.stop()
   steer.stop()
+  clearTimeout(holding)
 }
 watch(() => mine.value && shown.value, (on) => on || releaseAll())
 
 const tap = (action: string) => { key(action, true); key(action, false) }
-function weaponsMenu() { command({ type: 'weapons-menu' }); did('weapon') }
+// The weapon: a tap opens its menu; held, it steps its setting every HOLD_MS,
+// as the mouse wheel does: the fuse (round from the longest to 1 s), else the
+// girder's angle.
+const HOLD_MS = 450
 const weaponIcon = computed(() => game.turn && catalog.value?.weaponIcons[game.turn.weapon])
+let holding = 0, stepped = false
+function step() {
+  const fuse = game.turn?.fuse
+  command(fuse ? { type: 'fuse', seconds: (fuse[0] % fuse[1]) + 1 } : { type: 'wheel', up: true })
+  stepped = true
+  navigator.vibrate?.(6)
+  holding = setTimeout(step, HOLD_MS)
+}
+function weaponDown() { stepped = false; holding = setTimeout(step, HOLD_MS) }
+function weaponUp(e: PointerEvent) {
+  clearTimeout(holding)
+  if (e.type === 'pointerup' && !stepped) { command({ type: 'weapons-menu' }); did('weapon') }
+}
 
 // The "more" sheet: rare actions. Volume is the Options menu's (settings).
 const volume = (delta: number) => {
@@ -175,8 +193,12 @@ onBeforeUnmount(() => {
       <Sling class="sling" :class="{ off: aside }" data-coach="aim" />
 
       <div class="actions" :class="{ off: aside, mirrored: facingLeft }">
-        <button type="button" class="ctl weapon" data-coach="weapon" :aria-label="t('Weapons')" @pointerdown.prevent @click="weaponsMenu">
+        <button
+          type="button" class="ctl weapon" data-coach="weapon" :aria-label="t('Weapons')"
+          @pointerdown.prevent="weaponDown" @pointerup="weaponUp" @pointercancel="weaponUp" @pointerleave="weaponUp"
+        >
           <img v-if="weaponIcon" :src="art(weaponIcon)" alt="" />
+          <span v-if="game.turn?.fuse" class="fuse">{{ game.turn.fuse[0] }}</span>
         </button>
         <button
           v-for="k in jumps" :key="k.action" type="button" class="ctl" :class="[k.cls, { on: isHeld(k) }]" data-coach="jump"
@@ -188,10 +210,6 @@ onBeforeUnmount(() => {
             </g>
           </svg>
         </button>
-        <div class="adjust" data-coach="weapon">
-          <button type="button" class="ctl small" :aria-label="t('Decrease explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: false })"><b>−</b></button>
-          <button type="button" class="ctl small" :aria-label="t('Increase explosion delay')" @pointerdown.prevent @click="command({ type: 'wheel', up: true })"><b>+</b></button>
-        </div>
       </div>
     </template>
 
@@ -244,16 +262,19 @@ onBeforeUnmount(() => {
 .top { top: calc(var(--safe-t) + 8px); left: calc(var(--safe-l) + 8px + max(36px, var(--hit)) + 8px); display: flex; gap: 8px; }
 
 /* The walking stick in the bottom left corner; a zone is where a thumb may land.
-   The aim stick mid-screen, above the walking stick's zone and the jumps (between
-   them and − +), or beside the weapon's cluster in landscape. */
+   The aim stick a little right of the middle, past the walking stick's zone and
+   over the lowest jump, or beside the weapon's cluster in landscape. */
 .stick { bottom: var(--bottom); left: calc(var(--safe-l) + var(--edge) / 2); }
-.sling { left: calc(50% - var(--sling) / 2); bottom: calc(var(--bottom) + var(--zone)); }
+.sling {
+  left: max(calc(var(--safe-l) + var(--edge) / 2 + var(--zone)), calc(53% - var(--sling) / 2));
+  bottom: calc(var(--bottom) + var(--b) + var(--gap-t));
+}
 .landscape .sling { left: auto; right: calc(var(--safe-r) + var(--edge) + var(--cluster)); bottom: var(--bottom); }
 
-/* The weapon in the corner, the jumps on an arc around it, − and + above. */
+/* The weapon in the corner, the jumps on an arc around it. */
 .actions {
   right: calc(var(--safe-r) + var(--edge)); bottom: var(--bottom);
-  width: var(--cluster); height: calc(var(--fire) + 2 * var(--b) + 3 * var(--gap-t) + 10px);
+  width: var(--cluster); height: calc(var(--fire) + var(--gap-t) + var(--b));
 }
 .actions > .ctl { position: absolute; --r: calc(var(--fire) / 2 + var(--gap-t) + var(--b) / 2); }
 .ctl.weapon { --b: var(--fire); right: 0; bottom: 0; }
@@ -267,7 +288,11 @@ onBeforeUnmount(() => {
 .arc path { fill: none; }
 .edge { stroke: var(--c-hud-border); fill: var(--c-hud-border); stroke-width: 15; }
 .ink { stroke: var(--c-jump); fill: var(--c-jump); stroke-width: 8; }
-.adjust { position: absolute; right: 0; top: 0; display: flex; align-items: center; gap: 4px; }
+/* The fuse (seconds), as the engine writes it over the character. */
+.fuse {
+  position: absolute; left: 50%; bottom: 3%; translate: -50% 0; min-width: 1.6em; padding: 0 4px; border-radius: 1em;
+  background: var(--c-hud-border); color: var(--c-text-light); font-size: var(--f-small); line-height: 1.6em; pointer-events: none;
+}
 
 .off { opacity: 0; pointer-events: none; transition: opacity var(--dur); }
 .stick, .sling, .actions { transition: opacity var(--dur), bottom var(--dur); }

@@ -97,8 +97,8 @@ msgstr "鏡頭置中"
 msgid "Choose a weapon"
 msgstr "選擇武器"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "選擇武器；− 和 + 調整定時或角度"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "選擇武器；按住可調整定時或角度"
 
 msgid "Close"
 msgstr "關閉"

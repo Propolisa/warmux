@@ -97,8 +97,8 @@ msgstr "Wyśrodkuj kamerę"
 msgid "Choose a weapon"
 msgstr "Wybierz broń"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Wybierz broń; − i + ustawiają jej zapalnik lub kąt"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Wybierz broń; przytrzymaj, aby ustawić jej zapalnik lub kąt"
 
 msgid "Close"
 msgstr "Zamknij"

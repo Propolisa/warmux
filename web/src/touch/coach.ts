@@ -19,7 +19,7 @@ const SLING = () => t('Pull back to aim, further for more power, and let go to f
 export const touchWalkthrough = (): Mark[] => [
   { target: 'move', caption: t('Push the stick sideways to walk: a little for small careful steps, fully to run'), gesture: 'drag' },
   { target: 'aim', caption: SLING(), gesture: 'drag' },
-  { target: 'weapon', caption: t('Choose a weapon; − and + set its timer or angle'), gesture: 'tap' },
+  { target: 'weapon', caption: t('Choose a weapon; hold it to set its timer or angle'), gesture: 'tap' },
   { target: 'jump', caption: t('Jump, high jump and back jump'), gesture: 'tap' },
   { target: 'field', caption: t('Drag the battlefield to look around, tap it to pick a target'), gesture: 'drag' },
   { target: 'field', caption: t('Touch and hold the battlefield to open the weapons menu'), gesture: 'long-press' },

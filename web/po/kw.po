@@ -97,8 +97,8 @@ msgstr "Kresenni an kamera"
 msgid "Choose a weapon"
 msgstr "Dewis arv"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Dewis arv; − ha + a set y euryer po y gornel"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Dewis arv; synsy e dhe settya y euryer po y gornel"
 
 msgid "Close"
 msgstr "Degea"

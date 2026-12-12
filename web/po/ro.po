@@ -97,8 +97,8 @@ msgstr "Centrează camera"
 msgid "Choose a weapon"
 msgstr "Alege o armă"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Alege o armă; − și + îi reglează temporizatorul sau unghiul"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Alege o armă; ține-o apăsat pentru a-i regla temporizatorul sau unghiul"
 
 msgid "Close"
 msgstr "Închide"

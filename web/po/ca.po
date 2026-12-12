@@ -97,8 +97,8 @@ msgstr "Centra la càmera"
 msgid "Choose a weapon"
 msgstr "Tria una arma"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Tria una arma; − i + n'ajusten el temporitzador o l'angle"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Tria una arma; mantén-la premuda per ajustar-ne el temporitzador o l'angle"
 
 msgid "Close"
 msgstr "Tanca"

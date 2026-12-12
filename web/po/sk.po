@@ -97,8 +97,8 @@ msgstr "Vycentrovať kameru"
 msgid "Choose a weapon"
 msgstr "Vybrať zbraň"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Vybrať zbraň; − a + nastavujú jej časovač alebo uhol"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Vybrať zbraň; podržaním nastavíte jej časovač alebo uhol"
 
 msgid "Close"
 msgstr "Zavrieť"

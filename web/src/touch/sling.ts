@@ -5,9 +5,9 @@
 // the engine's (turn.aim): degrees facing right, y down, so up is negative.
 
 /** px of pull for a full draw. */
-export const REACH = 72
+export const REACH = 54
 /** px around the anchor where nothing is drawn: a release there fires nothing. */
-export const DEAD = 16
+export const DEAD = 12
 
 export type Facing = -1 | 1
 export interface Draw { angle: number; facing: Facing; power: number }
@@ -24,13 +24,13 @@ export function draw(dx: number, dy: number, [lo, hi]: readonly [number, number]
   return { angle, facing: side, power: Math.min(1, (len - DEAD) / (REACH - DEAD)) }
 }
 
-/** The shot's flight as dots from the anchor (px, y down): a parabola that
- *  reaches further with the power, or a straight line for a weapon that
- *  doesn't charge (bullets). The last dot is the ball. */
+/** The shot's flight as dots from the anchor (px, y down, in proportion to
+ *  REACH): a parabola that reaches further with the power, or a straight line
+ *  for a weapon that doesn't charge (bullets). The last dot is the ball. */
 export function flight({ angle, facing, power }: Draw, charges: boolean, dots = 9): [number, number][] {
   const a = (angle * Math.PI) / 180
-  const speed = charges ? 45 + 75 * power : 110
-  const gravity = charges ? 70 : 0
+  const speed = REACH * (charges ? 0.6 + power : 1.5)
+  const gravity = charges ? REACH : 0
   return Array.from({ length: dots }, (_, i) => {
     const t = (i + 1) / dots
     return [facing * Math.cos(a) * speed * t, Math.sin(a) * speed * t + (gravity * t * t) / 2]

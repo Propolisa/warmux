@@ -97,8 +97,8 @@ msgstr "دوربین در مرکز"
 msgid "Choose a weapon"
 msgstr "انتخاب اسلحه"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "انتخاب اسلحه؛ − و + زمان‌سنج یا زاویه‌اش را تنظیم می‌کنند"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "انتخاب اسلحه؛ برای تنظیم زمان‌سنج یا زاویه‌اش آن را نگه دارید"
 
 msgid "Close"
 msgstr "بستن"

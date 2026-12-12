@@ -97,8 +97,8 @@ msgstr "Centrigi la kameraon"
 msgid "Choose a weapon"
 msgstr "Elekti armilon"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Elekti armilon; − kaj + agordas ĝian tempigilon aŭ angulon"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Elekti armilon; tenu ĝin por agordi ĝian tempigilon aŭ angulon"
 
 msgid "Close"
 msgstr "Fermi"

@@ -97,8 +97,8 @@ msgstr "Центрувати камеру"
 msgid "Choose a weapon"
 msgstr "Вибрати зброю"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Вибрати зброю; − і + задають її таймер або кут"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Вибрати зброю; утримуйте, щоб задати її таймер або кут"
 
 msgid "Close"
 msgstr "Закрити"

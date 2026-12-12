@@ -97,8 +97,8 @@ msgstr "Centrér kameraet"
 msgid "Choose a weapon"
 msgstr "Vælg et våben"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Vælg et våben; − og + indstiller dets tidsindstilling eller vinkel"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Vælg et våben; hold det nede for at indstille dets tidsindstilling eller vinkel"
 
 msgid "Close"
 msgstr "Luk"

@@ -97,8 +97,8 @@ msgstr "Centralizar a câmera"
 msgid "Choose a weapon"
 msgstr "Escolher uma arma"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Escolher uma arma; − e + ajustam o tempo ou o ângulo"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Escolher uma arma; segure-a para ajustar o tempo ou o ângulo"
 
 msgid "Close"
 msgstr "Fechar"

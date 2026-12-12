@@ -339,7 +339,7 @@ All payloads are JSON strings. Exported C functions (`EMSCRIPTEN_KEEPALIVE`):
 | `wx_game_mode(name) -> json`  | a game mode's rules and weapon settings, for the Game tab     |
 | `wx_set_config(json)`         | every Options menu value, into the engine's `Config` + save   |
 | `wx_start_game(json)`         | map, mode + Game tab overrides, teams (player name, group, AI, characters), `network`; or `replay` (a saved replay's file) |
-| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, aim, shoot-at, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
+| `wx_command(json)`            | game: pause, resume, quit, resize, weapon, key, aim, shoot-at, fuse, wheel, weapons-menu, cycle-weapon, chat, replay, answer; menus: save-team, delete-team, save-mode, save-replay; network: lobby-chat, lobby-leave, lobby-ready, lobby-teams, lobby-team, lobby-map, lobby-rules, map-ready, vote |
 | `wx_replays() -> json`        | the saved replays (ReplayMenu's info: version, date, duration, comment, map, teams) |
 
 Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
@@ -348,7 +348,7 @@ Engine → UI events go through one hook, `Module.onEngineEvent(type, json)`:
 (`connected`, `error`, `disconnected` `left`/`host-left`/`lost`), `lobby`, `need-map`, `peer-left`,
 `away` (who the game waits for, see "Away players"), `vote`,
 `question`, `replay-saved`, `pointer`, `turn` (whose turn, weapon, weapons menu
-open, bottom bar size, the active character's facing, the weapon's firing angles when it aims and whether it charges, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
+open, bottom bar size, the active character's facing, the weapon's firing angles when it aims, its fuse when it may be set, and whether it charges, the game mode's jumps; for the touch controls), `energy` (local teams' total, for rumble).
 
 The bridge only feeds the engine's own code paths: options go through the
 `Config` setters the native Options menu uses; teams become the
@@ -512,7 +512,9 @@ Audio (`sound.ts` `drawSound`: a filtered square wave, as `load.ogg`) so that
 its pitch follows the draw as the original's follows the charging time. A
 weapon that doesn't aim (`turn.aim` null) makes the stick a fire button (hold,
 release), and gives up and down back to the walking stick (jet pack, ninja
-rope). Keyboard and controller charge by time, as natively; Esc while a shot
+rope). The weapon button opens the weapons menu; held, it steps the fuse
+(`fuse`: `ACTION_WEAPON_SET_TIMEOUT`, round from the longest to 1 s, shown on
+the button) or else the girder's angle (`wheel`). Keyboard and controller charge by time, as natively; Esc while a shot
 charges cancels it (`ACTION_WEAPON_CANCEL_SHOOTING`, its release opening no
 menu), and so does a controller's Start.
 

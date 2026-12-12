@@ -97,8 +97,8 @@ msgstr "Kamera középre"
 msgid "Choose a weapon"
 msgstr "Fegyver választása"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Fegyver választása; a − és a + az időzítőjét vagy szögét állítja"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Fegyver választása; nyomva tartva az időzítőjét vagy szögét állítja"
 
 msgid "Close"
 msgstr "Bezárás"

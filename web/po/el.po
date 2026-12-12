@@ -97,8 +97,8 @@ msgstr "Κεντράρισμα κάμερας"
 msgid "Choose a weapon"
 msgstr "Επιλογή όπλου"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Επιλογή όπλου· τα − και + ρυθμίζουν το χρονόμετρο ή τη γωνία του"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Επιλογή όπλου· κρατήστε το πατημένο για να ρυθμίσετε το χρονόμετρο ή τη γωνία του"
 
 msgid "Close"
 msgstr "Κλείσιμο"

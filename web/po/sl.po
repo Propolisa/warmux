@@ -97,8 +97,8 @@ msgstr "Osredini kamero"
 msgid "Choose a weapon"
 msgstr "Izberi orožje"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Izberi orožje; − in + nastavita njegov časovnik ali kot"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Izberi orožje; pridrži ga, da nastaviš njegov časovnik ali kot"
 
 msgid "Close"
 msgstr "Zapri"

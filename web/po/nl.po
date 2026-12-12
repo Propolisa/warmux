@@ -97,8 +97,8 @@ msgstr "Camera centreren"
 msgid "Choose a weapon"
 msgstr "Kies een wapen"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Kies een wapen; − en + stellen de timer of hoek in"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Kies een wapen; houd het ingedrukt om de timer of hoek in te stellen"
 
 msgid "Close"
 msgstr "Sluiten"

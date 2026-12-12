@@ -97,8 +97,8 @@ msgstr "カメラを中央に"
 msgid "Choose a weapon"
 msgstr "武器を選ぶ"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "武器を選ぶ。− と + でタイマーや角度を設定"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "武器を選ぶ。長押しでタイマーや角度を設定"
 
 msgid "Close"
 msgstr "閉じる"

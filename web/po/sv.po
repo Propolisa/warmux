@@ -97,8 +97,8 @@ msgstr "Centrera kameran"
 msgid "Choose a weapon"
 msgstr "Välj ett vapen"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Välj ett vapen; − och + ställer in dess timer eller vinkel"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Välj ett vapen; håll in det för att ställa in dess timer eller vinkel"
 
 msgid "Close"
 msgstr "Stäng"

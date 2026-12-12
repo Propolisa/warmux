@@ -97,8 +97,8 @@ msgstr "Keskitä kamera"
 msgid "Choose a weapon"
 msgstr "Valitse ase"
 
-msgid "Choose a weapon; − and + set its timer or angle"
-msgstr "Valitse ase; − ja + säätävät sen ajastinta tai kulmaa"
+msgid "Choose a weapon; hold it to set its timer or angle"
+msgstr "Valitse ase; pidä painettuna säätääksesi sen ajastinta tai kulmaa"
 
 msgid "Close"
 msgstr "Sulje"
