@@ -19,7 +19,7 @@ const style = {
 <style scoped>
 .sprite {
   border: 0; padding: 0; background-color: transparent; background-repeat: no-repeat;
-  background-position: 0 0; min-width: var(--hit); min-height: var(--hit); background-origin: content-box;
+  background-position: 0 0; min-width: var(--hit); min-height: var(--hit); background-origin: content-box; background-clip: content-box;
 }
 .sprite:hover { background-position: 100% 0; }
 .sprite.vertical:hover { background-position: 0 100%; }
