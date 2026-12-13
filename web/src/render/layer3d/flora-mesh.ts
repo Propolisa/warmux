@@ -18,7 +18,8 @@
 //    (its centre per instance, in the instance's own frame: the shader
 //    measures each vertex's way to it), with an ember rim smouldering a
 //    while; a palm's falling top keeps its own (flora-fall.ts). The nearest
-//    blast's, for the match.
+//    blast's, for the match. Where it hit nearest, fire a moment, then
+//    smoke (flora-fire.ts).
 // Nothing behind comes nearer than the plane.
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
@@ -37,6 +38,7 @@ import { hash01 } from './generators'
 import { SCALE, type DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
 import { CHAIN, createWrecks } from './flora-fall'
+import { createFlames } from './flora-fire'
 import type { Physics } from './physics'
 import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, spine, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
@@ -64,6 +66,8 @@ export type FloraLayer = {
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
 /** A blast scorches this far beyond its edge (pixels). */
 const SCORCH = 70
+/** A plant this near a blast's edge catches fire a moment (pixels). */
+const FIRE = 30
 /** A plant this near the water's top goes (pixels: its waves rise and fall about so much). */
 const WET = 12
 /** A contact shadow's place: this much before the skirt (pixels). */
@@ -153,6 +157,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   // (palms falling apart in the script's physics, once it is there: flora-fall.ts)
   const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, chained), placed.palms.length,
     (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.field.width * SCALE, surface.profile.halfDepth, surface.field.height * SCALE, seed) : null
+  const flames = kinds.some((k) => k.plants.length && k !== stones) ? createFlames(scene) : null
   const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>(), scorched = new Set<Kind>()
   if (skirt) {
     let n = 0
@@ -209,6 +214,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     update(t) {
       clock = t
       wrecks?.update(t)
+      flames?.update(t)
       plugin.time = t
       vanishing = vanishing.filter((a) => {
         const s = Math.min(1, (t - a.from) / 0.35)
@@ -224,6 +230,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     },
     dispose() {
       wrecks?.dispose()
+      flames?.dispose()
       for (const k of kinds) k.mesh.dispose()
       shadows?.mesh.dispose(false, true)
       material.dispose()
@@ -239,7 +246,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       if (palmsBase.shape[i].gone) return
       const top = [p.x + p.lean * PALM.height * p.scale, p.y - PALM.height * p.scale]
       const d = segmentDistance(x, y, p.x, p.y, top[0], top[1]) - radius
-      scorch([palmsBase, palmsTop], i, x, y, radius, d, animate)
+      scorch([palmsBase, palmsTop], i, x, y, radius, d, animate, nearest(x, y, p.x, p.y, top[0], top[1]))
       if (dug(p, 3) || d < SNAP * p.scale) breakPalm(i, x, y, animate, dug(p, 3))
       else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
     })
@@ -253,12 +260,13 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
         Object.assign(k.shape[i], { flat: 0.4, tilt: 0.9 * Math.sign(p.x - x) })
         write(k, i); dirty.add(k)
       }
-      scorch([k], i, x, y, radius, d, animate)
+      scorch([k], i, x, y, radius, d, animate, [p.x, p.y - 6 * p.scale])
       if (d >= FLATTEN && animate && d < SHAKE * radius + SHAKE_PX) if (animate && d < SHAKE * radius + SHAKE_PX) kick([k], i, x, y, radius, d, t + d / 500) // (the ripple, outward)
     })
   }
-  /** A plant `d` from a blast's edge scorched, if it is the nearest blast yet: its centre into each kind's frame. */
-  function scorch(ks: Kind[], i: number, x: number, y: number, radius: number, d: number, animate: boolean) {
+  /** A plant `d` from a blast's edge scorched, if it is the nearest blast yet: its centre into each kind's frame; alight at
+   *  `hit` (its point nearest the blast, image pixels) if near. */
+  function scorch(ks: Kind[], i: number, x: number, y: number, radius: number, d: number, animate: boolean, hit: number[]) {
     const p = ks[0].plants[i], was = ks[0].shape[i].scorch, depth = (s: Scorch) => s.reach - Math.hypot(p.x - s.x, p.y - s.y)
     const reach = radius + SCORCH
     if (d >= SCORCH || (was && depth(was) > depth({ x, y, reach, t: 0 }))) return
@@ -268,6 +276,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       k.burns.set([c.x, c.y, c.z, reach], 4 * i); k.inst[4 * i + 2] = s.t
       scorched.add(k)
     }
+    if (animate && d < FIRE) flames?.light(hit[0], hit[1], p.z, ks[0] === palmsBase ? p.scale : 0.5 * p.scale, now())
   }
   function kick(ks: Kind[], i: number, x: number, y: number, radius: number, d: number, start: number) {
     const p = ks[0].plants[i], l = Math.hypot(p.x - x, p.y - 40 - y) || 1
@@ -300,9 +309,15 @@ function shapeOf(p: Plant, shape: { flat: number; tilt: number }, shrink: number
     .multiply(Matrix.Scaling(1, 1, p.squash)).multiply(Matrix.Translation(p.x, p.y, p.z))
 }
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+/** The point of segment a … b nearest p. */
+function nearest(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)))
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy)
+  return [ax + t * dx, ay + t * dy]
+}
+
+function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const [x, y] = nearest(px, py, ax, ay, bx, by)
+  return Math.hypot(px - x, py - y)
 }
 
 /** The map's palette: from its merged images (RGBA), the one with the most green (its palm); else Island's. */
