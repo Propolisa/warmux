@@ -63,8 +63,9 @@ export type SceneContext = {
     digs: Pick<DigField, 'at'>
     /** A new material as the play plane's solid looks (its pattern, its band at insets `uv2.x` under its width, light by the
      *  normals), its holes cut through it as through the plane: for relief of the script's in front of it; `top`: all of it
-     *  one colour, the pattern's base colour times `top` (rgb: a shade of the relief's own; cheap, no pattern). Null if none. */
-    skin(top?: [number, number, number]): Material | null
+     *  one colour, the pattern's base colour times `top` (rgb: a shade of the relief's own; cheap, no pattern), or with
+     *  `pattern` its pattern and band as the plane's, their colours times `top` (a shade of its own, shaded). Null if none. */
+    skin(top?: [number, number, number], options?: { pattern?: boolean }): Material | null
   }
   /** The Quality (at Low, software, no script runs): thin what is drawn on 'medium'. */
   quality: Quality

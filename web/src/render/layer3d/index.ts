@@ -158,13 +158,16 @@ export async function createLayer3d(scene: Scene, module: Layer3dModule, { quali
   }
 
   /** A material as the play plane's part looks, its holes cut alike (no texture of its own: the part's is the part's); `top`:
-   *  all of it one colour, its pattern's base colour times `top` (rgb; no pattern to shade: cheap). */
-  const skin = (top?: [number, number, number]) => {
+   *  all of it one colour, its pattern's base colour times `top` (rgb; no pattern to shade: cheap), or with `pattern` its
+   *  pattern and band, their colours times `top`. */
+  const skin = (top?: [number, number, number], { pattern: patterned = false } = {}) => {
     if (!plane) return null
     const material = new StandardMaterial('layer3d skin', scene)
     Object.assign(material, { backFaceCulling: false, disableLighting: true, diffuseColor: plane.color.clone() })
     const plugin = new Layer3dPlugin(material), { band, pattern, digs } = plane.plugin, base = pattern?.colors[0] ?? band.color
-    Object.assign(plugin, top ? { band: { color: base.map((v, k) => v * top[k]), width: 1e9 }, pattern: null } : { band, pattern }, { digs, front: true })
+    const tint = (c: [number, number, number]) => c.map((v, k) => v * (top?.[k] ?? 1)) as [number, number, number]
+    Object.assign(plugin, top && !patterned ? { band: { color: tint(base), width: 1e9 }, pattern: null }
+      : { band: { ...band, color: tint(band.color) }, pattern: pattern && { ...pattern, colors: pattern.colors.map(tint) } }, { digs, front: true })
     return material
   }
 

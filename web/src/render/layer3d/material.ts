@@ -50,6 +50,9 @@ const LIT = [[0.3, 1], [-0.25, 0.84]] as const, DARK = 0.68
 const DUG = { burnt: 0.42, scorch: 0.72, near: 1, far: 0.8, deep: 60, edge: 0.45 }
 /** The rim: N·V below which the solid turns away, and its factor. */
 const RIM = [0.2, 0.55] as const
+/** How far past its silhouette the solid behind the plane may be seen (pixels) where its border faces up (a crest); none where it
+ *  faces sideways or down (a side cut off: a sliver of it, edge on, would stick out). */
+const OVERHANG = 100
 /** How far blobs merge, a share of the cell (the smooth minimum's reach): radii stay under (½ − MERGE) cells. */
 export const MERGE = 0.1
 
@@ -103,9 +106,9 @@ export class Layer3dPlugin extends MaterialPluginBase {
     const d = this.digs
     ubo.updateFloat4('layer3dDigInfo', d?.width ?? 1, d?.height ?? 1, SCALE, d ? 1 : 0)
     if (d) ubo.setTexture('layer3dDigTexture', d.texture)
-    const camera = this.front ? scene.activeCamera : null // (the eye in the mesh's own frame)
+    const camera = scene.activeCamera // (the eye in the mesh's own frame; w: a skin in front)
     if (camera) Vector3.TransformCoordinatesToRef(camera.globalPosition, subMesh.getMesh().getWorldMatrix().invertToRef(INVERSE), EYE)
-    ubo.updateFloat4('layer3dEye', EYE.x, EYE.y, EYE.z, camera ? 1 : 0)
+    ubo.updateFloat4('layer3dEye', EYE.x, EYE.y, EYE.z, camera && this.front ? 1 : 0)
     const p = this.pattern, k = p && PATTERN[p.kind], [base, a, b = a] = p?.colors ?? [[0, 0, 0], [0, 0, 0]]
     ubo.updateFloat4('layer3dBase', ...rgb(base), k?.cell ?? 0)
     ubo.updateFloat4('layer3dDot', ...rgb(a), k?.radius[0] ?? 0)
@@ -131,7 +134,7 @@ const f = (v: number) => v.toFixed(4)
 export const CONSTANTS: Record<string, string> = {
   WALL: f(WALL), PLANE: f(PLANE), FIELD: f(FIELD), MERGE: f(MERGE), LIGHT: LIGHT.map(f).join(', '), DECODE: `${f(255 / STEPS)} - ${f(NEAR)}`,
   DARK: f(DARK), STEP1: f(LIT[1][1] - DARK), STEP0: f(LIT[0][1] - LIT[1][1]), LIT1: f(LIT[1][0]), LIT0: f(LIT[0][0]),
-  RIMF: f(RIM[1]), RIM: f(RIM[0]), DUG: f(CRATER), BURNT: f(DUG.burnt), SCORCH: f(DUG.scorch), DUGNEAR: f(DUG.near), DUGFAR: f(DUG.far), DUGDEEP: f(DUG.deep), EDGEF: f(DUG.edge),
+  OVERHANG: f(OVERHANG), RIMF: f(RIM[1]), RIM: f(RIM[0]), DUG: f(CRATER), BURNT: f(DUG.burnt), SCORCH: f(DUG.scorch), DUGNEAR: f(DUG.near), DUGFAR: f(DUG.far), DUGDEEP: f(DUG.deep), EDGEF: f(DUG.edge),
 }
 
 /** The shader's code in a language: material.glsl's sections, its constants filled in. */

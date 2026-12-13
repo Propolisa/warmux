@@ -88,6 +88,8 @@ export interface Config {
   language: string; graphics: 'auto' | (typeof LEVELS)[number]; remastered: boolean; maxFps: number
   wind: number; multisky: boolean; energy: boolean; names: boolean
   lefthanded: boolean; scrollOnBorder: boolean; scrollBorderSize: number
+  /** WASD move and aim as the arrows; Q opens the weapons menu, T the chat (keyboard.cpp). */
+  wasd: boolean
 }
 
 /** Teams editor entry (team/custom_team.cpp): head commander and 10 character names. */

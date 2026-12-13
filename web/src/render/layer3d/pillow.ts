@@ -58,7 +58,8 @@ export function pillow(mask: Mask, options: PillowOptions): MeshData {
 }
 
 /** A field over the mask: at pixel centres, how far inside the border (pixels; blurred: its levels are smooth curves, not
- *  the pixels' steps), ≤ 0 outside; bilinear between. Beyond the image, as at its edge (cut there, not rounded). */
+ *  the pixels' steps), ≤ 0 outside; bilinear between. Beyond the image, as at its edge (cut there, not rounded), but past
+ *  its closed edges (Mask), empty. */
 type Inset = { at(x: number, y: number): number; sample(x: number, y: number): number }
 
 const insets = new WeakMap<Mask, Inset>() // (the solid's and its profile field's: one mask, one field)
@@ -96,8 +97,9 @@ function smoothed(field: Float32Array, w: number, h: number): Float32Array {
   return field
 }
 
-/** Each solid pixel's distance to the nearest empty pixel's centre (none beyond the image), else 0: exact Euclidean (Felzenszwalb). */
-export function distanceToEmpty({ width: w, height: h, data }: Mask): Float32Array {
+/** Each solid pixel's distance to the nearest empty pixel's centre (beyond the image, only past its closed edges), else 0:
+ *  exact Euclidean (Felzenszwalb). */
+export function distanceToEmpty({ width: w, height: h, data, closed = 0 }: Mask): Float32Array {
   const INF = 1e20, W = w, H = h
   const g = new Float64Array(W * H)
   for (let i = 0; i < W * H; i++) g[i] = data[i] ? INF : 0
@@ -122,7 +124,10 @@ export function distanceToEmpty({ width: w, height: h, data }: Mask): Float32Arr
   for (let x = 0; x < W; x++) pass(H, x, W)
   for (let y = 0; y < H; y++) pass(W, y * W, 1)
   const d = new Float32Array(w * h)
-  for (let i = 0; i < w * h; i++) d[i] = Math.min(1e6, Math.sqrt(g[i]))
+  for (let i = 0; i < w * h; i++) {
+    const x = i % w, y = (i - x) / w, past = Math.min(closed & 1 ? x + 1 : 1e6, closed & 2 ? w - x : 1e6, closed & 4 ? y + 1 : 1e6, closed & 8 ? h - y : 1e6)
+    d[i] = data[i] ? Math.min(1e6, Math.sqrt(g[i]), past) : 0
+  }
   return d
 }
 
@@ -144,6 +149,8 @@ type Build = Required<Pick<PillowOptions, 'halfDepth' | 'round' | 'depthOf' | 't
 
 /** Where a border point lies on the image's edge: bits 1 left, 2 right, 4 top, 8 bottom (0: not). */
 const sides = (x: number, y: number, w: number, h: number) => (x === 0 ? 1 : 0) | (x === w ? 2 : 0) | (y === 0 ? 4 : 0) | (y === h ? 8 : 0)
+/** Where a border point is cut by the image's edge: on it, but not one of the mask's closed edges (round there, as anywhere). */
+const cut = (mask: Mask, x: number, y: number) => sides(x, y, mask.width, mask.height) & ~(mask.closed ?? 0)
 /** The image's edge: at most this far between points along it, pixels (its cut follows the solid's depth). */
 const EDGE_STEP = 16
 /** The grid the rings' levels are found on, pixels (the field is smooth: finer finds the same curves, slower). */
@@ -163,10 +170,10 @@ function build(mask: Mask, inset: Inset, rings: Ring[], levels: number[], o: Bui
     const first = xy.length >> 1, n = r.length >> 1
     for (let k = 0; k < n; k++) {
       const x = r[2 * k], y = r[2 * k + 1], x1 = r[(2 * k + 2) % (2 * n)], y1 = r[(2 * k + 3) % (2 * n)]
-      const along = sides(x, y, w, h) & sides(x1, y1, w, h), dx = x1 - x, dy = y1 - y
+      const along = cut(mask, x, y) & cut(mask, x1, y1), dx = x1 - x, dy = y1 - y
       const steps = along ? Math.ceil(Math.sqrt(dx * dx + dy * dy) / EDGE_STEP) : 1
       for (let s = 0; s < steps; s++) {
-        const px = x + (dx * s) / steps, py = y + (dy * s) / steps, on = sides(px, py, w, h)
+        const px = x + (dx * s) / steps, py = y + (dy * s) / steps, on = cut(mask, px, py)
         xy.push(px, py); edge.push(on); depth.push(on ? Math.max(0.25, inset.sample(px, py)) : 0)
       }
     }

@@ -50,7 +50,7 @@ export function seedOf(mask: Mask): number {
 export type Job = Omit<GeneratorInput, 'mask'> & { generator: Generator; shapes: Uint8Array }
 export type Made = { glb: Uint8Array; field: ReturnType<typeof profileField> }
 export function make({ generator, shapes: file, ...input }: Job): Made {
-  const mask = shapes(file, input.look.alphaThreshold)
+  const mask = { ...shapes(file, input.look.alphaThreshold), closed: input.look.closed }
   return { glb: generate(generator, { ...input, mask }), field: profileField(mask) }
 }
 

@@ -23,9 +23,9 @@ export function createScene(ctx) {
   if (!surface || !look) return
   const density = ctx.quality === 'high' ? 1 : 0.5, colors = floraPalette(elements)
   const layers = [createFlora(ctx.scene, surface, look, seed, density, colors, digs)]
-  // In front: the skirt (a ledge, mounds), in the plane's own look (its holes cut alike), its top a darker, warmer sand
-  // (a surface of its own, nearer), and what grows on it, each plant's soft shadow under it.
-  const skin = ctx.map.skin([0.9, 0.85, 0.74])
+  // In front: the skirt (a ledge, mounds running down into the sea), in the plane's own look (its pattern, its holes cut
+  // alike) in a darker, warmer sand (a surface of its own, nearer), and what grows on it, each plant's soft shadow under it.
+  const skin = ctx.map.skin([0.9, 0.85, 0.74], { pattern: true })
   if (look.front && skin) {
     const skirt = new Skirt(surface, look.front, seed, density)
     const ledge = new Mesh('skirt', ctx.scene)
@@ -33,7 +33,7 @@ export function createScene(ctx) {
     Object.assign(new VertexData(), { positions, normals, uvs2, indices }).applyToMesh(ledge, false)
     ledge.material = skin
     const front = createFlora(ctx.scene, surface, look, seed, density, colors, digs, skirt)
-    ctx.front(front.shadows ? [ledge, front.shadows] : [ledge], { xray: false }) // (clean sand as the plane's: the sprites over it)
+    ctx.front(front.shadows ? [ledge, front.shadows] : [ledge], { xray: false }) // (the plane's look: the sprites over it)
     ctx.front(front.meshes)
     layers.push(front)
   }

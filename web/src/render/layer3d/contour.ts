@@ -7,7 +7,9 @@
 // back, bit for bit; simplified, it is only where no pixel centre changes side.
 
 /** A binary image: `data[y * width + x]` is 1 where solid. */
-export type Mask = { width: number; height: number; data: Uint8Array }
+/** `closed`: the image's edges past which nothing is (bits: 1 left, 2 right, 4 top, 8 bottom; a map's pad there), where a
+ *  solid from it ends round as at any border; past the others the ground goes on (cut there). */
+export type Mask = { width: number; height: number; data: Uint8Array; closed?: number }
 /** A closed polyline, x0 y0 x1 y1 …, the last point joined to the first. */
 export type Ring = number[]
 

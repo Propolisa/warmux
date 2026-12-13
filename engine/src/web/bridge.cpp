@@ -856,7 +856,7 @@ EMSCRIPTEN_KEEPALIVE const char* wx_game_mode(const char* name)
 
 // The Options menu (options_menu.cpp SaveOptions); every key is optional.
 // {music, effects: 0-100, musicOn, effectsOn, frequency: Hz, warnNewPlayer,
-//  wind: 0-100, multisky, energy, names, maxFps, lefthanded, scrollOnBorder, scrollBorderSize,
+//  wind: 0-100, multisky, energy, names, maxFps, lefthanded, scrollOnBorder, scrollBorderSize, wasd,
 //  language: a code of engine/po, whose locale pack (and font) the UI mounted}
 EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
 {
@@ -894,6 +894,7 @@ EMSCRIPTEN_KEEPALIVE void wx_set_config(const char* json)
   cfg->SetLeftHandedMouse(Bool(json, "lefthanded", cfg->GetLeftHandedMouse()));
   cfg->SetScrollOnBorder(Bool(json, "scrollOnBorder", cfg->GetScrollOnBorder()));
   cfg->SetScrollBorderSize(json_num(json, "scrollBorderSize", cfg->GetScrollBorderSize()));
+  Keyboard::GetInstance()->wasd = Bool(json, "wasd", false);
   cfg->Save();
   web::SyncConfig();
 }
