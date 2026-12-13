@@ -187,7 +187,6 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
       for (const m of own) m.computeWorldMatrix(true)
       const dt = time ? Math.max(0, t - time) : 0
       time = t
-      physics?.frame(t)
       emit('frame', t, dt)
     },
     dispose() {

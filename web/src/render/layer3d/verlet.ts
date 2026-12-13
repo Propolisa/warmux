@@ -1,17 +1,18 @@
 // The cheap solver (physics.ts): particles and links, in the image's frame
 // (pixels, y down), position-based (verlet). A trunk segment is a rigid
 // triangle of particles (its axis' ends and a side point), so that it
-// tumbles as a box does; segments are joined at their ends by stiff links
-// that hold its bends and twists until strained past their strength (a
-// blast, a hard landing), then the pieces fall apart. A frond is a ribbon:
-// two rails of particles, rungs, shear and bending links, its foot held on
-// the crown, its first rung pulled toward its shape (limp once knocked
-// loose): it bends, droops and flops. At medium its ribbon has only a foot
-// and a tip (a hinged plane); at high (without WebGPU) four rungs.
-// Particles land on the ground (rubbing), never before the play plane's wall
-// nor behind the solid's back.
+// tumbles as a box does; segments are joined at their ends by springy
+// links that bend and spring back, breaking only when strained past their
+// strength (a blast, a hard landing). The root segment is held at its foot
+// and sprung upright toward where it stood. A frond is a ribbon: two rails
+// of particles, rungs, shear and bending links, its foot held on the
+// crown, its first rung pulled toward its shape (limp once knocked loose):
+// it bends, droops and flops. At medium its ribbon has only a foot and a
+// tip (a hinged plane); at high (without WebGPU) four rungs. Particles land
+// on the ground (rubbing), never before the play plane's wall nor behind
+// the solid's back. A palm's particles are made as it breaks.
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
-import { AIR, GRAVITY, holds, SAIL, shake, STEP, thrust, WALL, type Falling, type Ground, type Solver, type Wreck } from './physics'
+import { AIR, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, WALL, type Break, type Falling, type Ground, type World, type Wreck } from './physics'
 
 /** Iterations a step; a resting particle's velocity kept along the ground (rubbing). */
 const ITERATIONS = 6, RUB = 0.6
@@ -19,6 +20,8 @@ const ITERATIONS = 6, RUB = 0.6
 const LIGHT = 12
 /** How far (pixels at scale 1) a joint between segments, a frond's foot, stretches before it breaks (else: holds). */
 const JOINT = 6, FOOT = 9
+/** Springiness (0 … 1 a step): a joint between segments; the root's pull upright (its foot held fast). */
+const BEND_BACK = 0.35, ROOT = 0.6
 /** A frond's links' stiffness (0 … 1 a step): its rungs and rails, shear, bending; its first rung's pull toward its shape. */
 const RAIL = 1, SHEAR = 0.6, BEND = 0.5, HOLD = 0.6
 
@@ -31,6 +34,8 @@ class Particles {
   readonly w: number[] = []
   readonly r: number[] = []
   readonly drag: number[] = []
+  /** Rooted ones touch nothing (the stump: where it stands, held). */
+  readonly rooted = new Set<number>()
   /** Each one's hardest landing (pixels/s) since last looked at. */
   readonly hit: number[] = []
   readonly links: Link[] = []
@@ -63,6 +68,7 @@ class Particles {
         a.addInPlace(d.scale(wa)); b.subtractInPlace(d.scale(wb))
       }
       this.p.forEach((p, i) => { // (the walls, the ground: rubbing along it)
+        if (!this.w[i] || this.rooted.has(i)) return
         const r = this.r[i]
         p.z = Math.min(ground.depth - r, Math.max(WALL + r, p.z))
         p.x = Math.min(ground.width, Math.max(0, p.x))
@@ -83,15 +89,24 @@ class Particles {
   }
 }
 
-/** The verlet solver: fronds as ribbons of so many rungs (2 at medium: a plane). */
-export function verlet(detail: 'high' | 'medium'): Solver {
-  const rungs = detail === 'high' ? 4 : 2
-  return { fall: (w, ground) => fall(w, ground, rungs) }
+/** The verlet world of `palms` on `ground`: fronds as ribbons of so many rungs (2 at medium: a plane); stepped together. */
+export function verlet(detail: 'high' | 'medium', _palms: Wreck[], ground: Ground): World {
+  const rungs = detail === 'high' ? 4 : 2, falls: { advance(): void }[] = []
+  let behind = 0
+  return {
+    fall(_, wreck, how) { const f = fall(wreck, how, ground, rungs); falls.push(f); return f },
+    advance(dt) {
+      behind = Math.min(behind + dt, STEPS * STEP)
+      for (; behind >= STEP; behind -= STEP) for (const f of falls) f.advance()
+    },
+    dig() {}, // (the ground's top is looked at again by whoever made it)
+    dispose() { falls.length = 0 },
+  }
 }
 
-function fall(wreck: Wreck, ground: Ground, rungs: number): Falling {
+function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling & { advance(): void } {
   const ps = new Particles(), s = wreck.scale
-  const v = wreck.v.scale(STEP), turn = wreck.spin * STEP
+  const v = how.v.scale(STEP), turn = how.spin * STEP
   // Each segment: its axis' ends and a side point, rigid; joined to the next at its top, its bends and twists held.
   const segments = wreck.segments.map(({ at, axis, length, radius }) => {
     const side = Vector3.Cross(axis, Vector3.Forward()).normalize().scaleInPlace(radius)
@@ -103,9 +118,18 @@ function fall(wreck: Wreck, ground: Ground, rungs: number): Falling {
   // Its joints (a group of links each, that breaks as one): where each is, which particles' landings shake it, its hold.
   const joints = segments.slice(1).map((q, k) => {
     const lo = segments[k]
-    for (const [a, b] of [[lo.b, q.a], [lo.a, q.b], [lo.c, q.c], [lo.b, q.c], [lo.c, q.a]]) ps.link(a, b, 1, JOINT * s, k)
+    ps.link(lo.b, q.a, 1, JOINT * s, k) // (held at the joint; bent, it springs back)
+    for (const [a, b] of [[lo.a, q.b], [lo.c, q.c], [lo.b, q.c], [lo.c, q.a]]) ps.link(a, b, BEND_BACK, JOINT * s, k)
     return { group: k, at: lo.b, landing: [lo.a, lo.b, lo.c, q.a, q.b, q.c], hold: holds(wreck.strength[k]) }
   })
+  // Its root: the foot held where it stood, the rest sprung upright toward it (gone when torn out).
+  const root = segments[0]
+  if (how.cut >= 0) {
+    ps.link(root.a, ps.add(ps.p[root.a], 0, 0), 1)
+    for (const q of [root.b, root.c]) ps.link(q, ps.add(ps.p[q], 0, 0), ROOT)
+    ps.broken.add(how.cut)
+    for (const q of segments.slice(0, how.cut + 1)) for (const i of [q.a, q.b, q.c]) ps.rooted.add(i)
+  }
   // The fronds: two rails, foot on the crown (snapping off when wrenched), its first rung held toward its shape.
   const crown = segments[segments.length - 1]
   const fronds = wreck.fronds.map(({ points, side, width, strength }, f) => {
@@ -125,23 +149,21 @@ function fall(wreck: Wreck, ground: Ground, rungs: number): Falling {
     joints.push({ group, at: rails[0][0], landing: [], hold: holds(strength) })
     return rails
   })
-  // Thrown as one: each particle as fast as its place on the whole turning about the centre of mass.
-  ps.p.forEach((p, i) => ps.old[i].copyFrom(p).subtractInPlace(v).addInPlaceFromFloats(turn * (p.y - wreck.com.y), -turn * (p.x - wreck.com.x), 0))
+  // Above the cut, thrown as one: each particle as fast as its place on the whole turning about the centre of mass.
+  const above = how.cut < 0 ? 0 : segments[how.cut + 1]?.a ?? ps.p.length
+  ps.p.forEach((p, i) => { if (i >= above && ps.w[i]) ps.old[i].copyFrom(p).subtractInPlace(v).addInPlaceFromFloats(turn * (p.y - how.com.y), -turn * (p.x - how.com.x), 0) })
 
   let fastest = 0, knock = 0, crownV = new Vector3()
   const at = (i: number) => ps.p[i]
   return {
-    advance(steps) {
-      if (!steps) return
+    advance() {
+      ps.step(ground)
+      for (const j of joints) if (j.landing.some((i) => ps.hit[i] > j.hold)) ps.broken.add(j.group)
+      ps.hit.fill(0)
+      const now = at(crown.a).subtract(ps.old[crown.a]).scaleInPlace(1 / STEP)
+      knock = Math.max(knock, now.subtract(crownV).length()); crownV = now
       fastest = 0
-      for (let n = 0; n < steps; n++) {
-        ps.step(ground)
-        for (const j of joints) if (j.landing.some((i) => ps.hit[i] > j.hold)) ps.broken.add(j.group)
-        ps.hit.fill(0)
-        const now = at(crown.a).subtract(ps.old[crown.a]).scaleInPlace(1 / STEP)
-        knock = Math.max(knock, now.subtract(crownV).length()); crownV = now
-      }
-      ps.p.forEach((p, i) => { fastest = Math.max(fastest, Vector3.Distance(p, ps.old[i]) / STEP) })
+      ps.p.forEach((p, i) => { if (ps.w[i]) fastest = Math.max(fastest, Vector3.Distance(p, ps.old[i]) / STEP) })
     },
     pose(k, out) {
       const { a, b, c, rest } = segments[k]
@@ -164,7 +186,6 @@ function fall(wreck: Wreck, ground: Ground, rungs: number): Falling {
       ps.push(x, y, reach, dv)
       for (const j of joints) if (shake(at(j.at), x, y, reach, dv) > j.hold) ps.broken.add(j.group)
     },
-    dispose() {},
   }
 }
 
