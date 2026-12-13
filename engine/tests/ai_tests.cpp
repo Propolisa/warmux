@@ -1183,6 +1183,25 @@ static void TestReachingBlows() {
     CHECK(p.tool == TELEPORTATION && at.x > 780 && at.x < 920 && at.y > 600,
           "into the cell: %s to %.0f,%.0f", p.tactic.c_str(), at.x, at.y);
   }
+  // Bea down beyond a wall, 140 px lower: a tunnel slanting down toward her (a level one
+  // would open into the wall's side above her).
+  {
+    TestGame g;
+    Only(g, { BLOWTORCH });
+    for (int x = 0; x < 700; x++) g.terrain.ground[x] = 560;
+    g.terrain.boxes.push_back({ 700, 300, 760, 700 });
+    g.world.fighters[0].pos = Vec(400, 544);
+    g.world.fighters[1].alive = g.world.fighters[3].alive = false;
+    g.world.fighters[2].pos = Vec(900, 684);
+    TestRoll roll(3);
+    Planner planner(g.world, g.memory, SkillFor("strong"), 0, [&] { return roll(); });
+    while (!planner.Think(2500)) {}
+    float aim = -9;
+    for (const Plan& p : planner.Best())
+      if (p.tactic == "tunnel")
+        for (const Step& s : p.steps) if (s.kind == Step::AIM) aim = s.a;
+    CHECK(aim > 0.2f && aim <= 0.79f, "a tunnel slanting down to her: aim %.2f", aim);
+  }
   // An anvil from a shaky hand is a likely flattening, not a sure one: a strong hand
   // kills Bea with it, a dumb one expects about half of its blow.
   for (const char* skill : { "strong", "dumb" }) {

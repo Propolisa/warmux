@@ -1470,6 +1470,16 @@ void Planner::RefineAround(const Plan& p, int round)
   }
 }
 
+// A gun's clip, emptied at `angle` (what is left of it, mid-use).
+static void Volley(Plan& plan, const ToolSpec& spec, Tool t, bool right, float angle)
+{
+  plan.Select(t).Face(right).Aim(angle);
+  for (int s = 0; s < std::max(1, spec.left); s++) {
+    if (s) plan.Wait(t == SUBMACHINE_GUN ? 100 : 1000);
+    plan.Fire(0);
+  }
+}
+
 void Planner::Hitscan(int who, Tool t)
 {
   const ToolSpec& spec = world.tools[t];
@@ -1510,11 +1520,7 @@ void Planner::Hitscan(int who, Tool t)
     plan.utility = Utility(o, who, t);
     Tally(world, me, o, plan);
     plan.tactic = "hitscan";
-    plan.Select(t).Face(right).Aim(angle);
-    for (int s = 0; s < shots; s++) {
-      if (s) plan.Wait(t == SUBMACHINE_GUN ? 100 : 1000);
-      plan.Fire(0);
-    }
+    Volley(plan, spec, t, right, angle);
     Consider(plan);
   }
 }
@@ -2985,13 +2991,17 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
-  // A wall between us: torch through it (up a gentle slope too), shoot or charge through the hole next time.
-  if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 80 && std::fabs(e.pos.x - me.pos.x) < 600) {
+  // A wall between us: torch through it, level or slanting toward it (down as steep as
+  // the fall into the hole takes us, up only as steep as a walk climbs), shoot or
+  // charge through the hole next time.
+  const float dy = e.pos.y - me.pos.y, gap_x = std::fabs(e.pos.x - me.pos.x);
+  const float slant = std::fabs(dy) < 80 ? 0.f : std::atan2(dy, gap_x);
+  if (!can_see && Usable(BLOWTORCH) && gap_x < 600 && slant < 0.8f && slant > -0.35f) {
     bool right = e.pos.x > me.pos.x;
     Plan p;
     p.actor = who; p.tool = BLOWTORCH; p.victim = goal;
     // The torch digs as its bearer walks: lit, walked on through the wall, put out; then think again.
-    float gap = std::fabs(e.pos.x - me.pos.x);
+    float gap = gap_x;
     float through = std::min(gap - (me.w + e.w) / 2 - 4, 200.f);
     if (through < 20)
       return;
@@ -3001,7 +3011,9 @@ void Planner::Setups(int who)
                                                   kShotWorth * worth * std::min(1.f, 0.4f + through / gap)) - AmmoCost(BLOWTORCH);
     p.tactic = "tunnel";
     p.ends_turn = false;
-    p.Select(BLOWTORCH).Face(right).Aim(TorchLevelAim(me, world.tools[BLOWTORCH].range)).Fire(0).Walk(me.pos.x + (right ? through : -through)).Fire(0);
+    const ToolSpec& torch = world.tools[BLOWTORCH];
+    const float aim = std::max(-torch.max_angle, std::min(-torch.min_angle, slant > 0 ? slant : TorchLevelAim(me, torch.range) + slant));
+    p.Select(BLOWTORCH).Face(right).Aim(aim).Fire(0).Walk(me.pos.x + (right ? through : -through)).Fire(0);
     Consider(p);
   }
 }
@@ -3230,14 +3242,6 @@ Plan Planner::Fallback() const
   if (!pressure.Empty())
     return pressure;
   Plan shot = Speculate();
-  if (!shot.Empty() && capped[shot.tool]) { // every lob spent for the match: a fresh tool's miss, however far
-    const Plan* other = nullptr;
-    for (const auto& tp : pressures)
-      if (!tp.second.Empty() && !capped[tp.second.tool] && (!other || tp.first < pressures[other->tool].first))
-        other = &tp.second;
-    if (other)
-      return *other;
-  }
   if (!shot.Empty())
     return shot;
   for (const Plan& p : best)
@@ -3281,6 +3285,38 @@ Plan Planner::Speculate(bool desperate) const
               found.victim = int(&e - &world.fighters[0]);
             }
         }
+  }
+  // Every lob spent for the match: a fresh tool's miss, however far, rather than the same again.
+  if (!desperate && !found.Empty() && capped[found.tool]) {
+    const Plan* other = nullptr;
+    for (const auto& tp : pressures)
+      if (!tp.second.Empty() && !capped[tp.second.tool] && (!other || tp.first < pressures[other->tool].first))
+        other = &tp.second;
+    if (other)
+      return *other;
+    // None: a fresh gun's volley at the nearest of them, into whatever is between (it chips at it).
+    int foe = found.victim;
+    const Fighter& e = world.fighters[foe >= 0 ? foe : actor];
+    bool right = e.pos.x >= me.pos.x;
+    Vec hand = me.Hand(me.pos, right);
+    float wa = std::atan2(e.pos.y - hand.y, e.pos.x - hand.x), angle = right ? wa : kPi - wa;
+    if (angle > kPi) angle -= 2 * kPi;
+    float liked = 0;
+    Tool gun = NO_TOOL;
+    const Vec clear = hand + Vec(std::cos(wa), std::sin(wa)) * 40; // (not into a wall at the muzzle: its chips fly back)
+    for (Tool t : { GUN, SHOTGUN, SUBMACHINE_GUN, SNIPE_RIFLE, RAIL_GUN })
+      if (foe >= 0 && world.ClearLine(hand, clear) && Usable(t) && !capped[t] && -angle >= world.tools[t].min_angle && -angle <= world.tools[t].max_angle &&
+          Taste(actor, t) * Novelty(actor, t) > liked) {
+        liked = Taste(actor, t) * Novelty(actor, t);
+        gun = t;
+      }
+    if (gun != NO_TOOL) {
+      Plan p;
+      p.actor = actor; p.tool = gun; p.victim = foe;
+      p.tactic = "speculative";
+      Volley(p, world.tools[gun], gun, right, angle);
+      return p;
+    }
   }
   // The last word with nothing in reach (every lob lost off the map): one fired
   // up and towards the foe all the same, rather than a turn that waits out its clock.
