@@ -4,7 +4,10 @@
 // team, head commander), the weapon (stock, icon, name), the turn timer, the
 // hourglass and the game clock, the wind, and every team's energy. Hidden by
 // F9 or while walking, it slides down and the small panel (wind and timer)
-// rises, as the engine's does. Its clicks are the engine's (hud-click).
+// rises, as the engine's does; on a touch screen it comes back once the
+// character rests, and a tap on the small panel brings it back. There, it
+// moves to the top while the view is zoomed out over the map's bottom edge
+// (hud.ts barOnTop), at a calm moment. Its clicks are the engine's (hud-click).
 // In replays the replay toolbar (Interface::DrawReplayInfo) takes its place:
 // play/pause, stop, the progress bar (a click skips 30 s, a long one 60 s),
 // the clocks, the wind (a click shows the normal bar, whose wind brings the
@@ -12,7 +15,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hourglass from './Hourglass.vue'
 import ReplayIcon from './ReplayIcon.vue'
-import { energyColor, hud, publishRect, windColor } from './hud'
+import { barOnTop, energyColor, hud, publishRect, windColor } from './hud'
+import { F, LABEL, character, onFrame, view } from './frame'
 import { command, game } from '../engine/session'
 import { art, catalog } from '../store'
 import { t } from '../i18n'
@@ -45,10 +49,10 @@ function layout() {
   stacked.value = el.clientWidth / u < need
 }
 
-// The rectangle the HUD covers (the bar, or the small panel while hidden),
-// for the touch controls (--hud-*), and for the engine's strength bar.
+// The rectangle the HUD takes, for the touch controls (--hud-*) and the
+// strength bar: the bar's place, shown or not, so that hiding it moves nothing.
 function measure() {
-  const box = bar.value?.shown === false ? smallBox.value : barBox.value
+  const box = barBox.value
   const app = document.getElementById('app')?.getBoundingClientRect()
   if (!box || !app || !bar.value) return publishRect({ left: 0, top: 0, width: 0, height: 0 }, app?.height ?? 0)
   const r = box.getBoundingClientRect()
@@ -67,14 +71,58 @@ onBeforeUnmount(() => {
   removeEventListener('resize', refresh)
   publishRect({ left: 0, top: 0, width: 0, height: 0 }, 0)
 })
-watch(() => [bar.value?.shown, !!bar.value, teamCount.value, game.phase, toolbar.value], () => nextTick(refresh))
+watch(() => [bar.value?.shown, !!bar.value, teamCount.value, game.phase, toolbar.value, hud.top], () => nextTick(refresh))
+
+// Touch screens (the last press a finger's): the view decides where the bar
+// sits, and the bar comes back once the character has rested a second and
+// the view is calm after walking, a jump or a shot hid it (the engine shows
+// it again on a mouse's motion only).
+const touch = ref(matchMedia('(pointer: coarse)').matches)
+let pressed = 0, still = 0, rest = 0, shownAt = 0
+const onDown = (e: PointerEvent) => { touch.value = e.pointerType === 'touch'; pressed++ }
+const onUp = () => { pressed = Math.max(0, pressed - 1) }
+let camera = '', active = ''
+const offFrame = onFrame((d) => {
+  const now = performance.now()
+  const cam = `${Math.round(d[F.worldX] / 2)} ${Math.round(d[F.worldY] / 2)} ${d[F.zoom].toFixed(3)}`
+  if (cam !== camera || pressed || d[F.strength] > 0) still = now // the view moves, a finger is down, a shot charges
+  camera = cam
+  let me = ''
+  for (let i = 0; i < d[F.characters]; i++) {
+    const c = character(d, i)
+    if (c.flags & LABEL.active) me = `${Math.round(d[F.worldX] + c.x / d[F.zoom])} ${Math.round(d[F.worldY] + c.y / d[F.zoom])}`
+  }
+  if (me !== active) rest = now
+  active = me
+  if (!touch.value || game.watching) return void (hud.top = false)
+  const top = barOnTop(hud.top, view.top + (d[F.worldH] - d[F.worldY]) * d[F.zoom] * view.scale, innerHeight, d[F.zoom], d[F.zoomMin])
+  if (top !== hud.top && now - still > 600) hud.top = top // at a calm moment only: not while the camera follows a shot
+  if (bar.value?.shown === false && !hud.hidden && game.turn && now - rest > 1000 && now - still > 600 && now - shownAt > 1500) show()
+})
+function show() {
+  shownAt = performance.now()
+  hud.hidden = false
+  if (bar.value?.shown === false) for (const pressed of [true, false]) command({ type: 'key', action: 'toggle_interface', pressed })
+}
+onMounted(() => {
+  addEventListener('pointerdown', onDown, { capture: true, passive: true })
+  addEventListener('pointerup', onUp, { capture: true, passive: true })
+  addEventListener('pointercancel', onUp, { capture: true, passive: true })
+})
+onBeforeUnmount(() => {
+  offFrame()
+  hud.top = false
+  removeEventListener('pointerdown', onDown, { capture: true })
+  removeEventListener('pointerup', onUp, { capture: true })
+  removeEventListener('pointercancel', onUp, { capture: true })
+})
 watch(barBox, (el) => { if (el) { observer?.observe(el); nextTick(refresh) } })
 watch(smallBox, (el) => { if (el) observer?.observe(el) })
 
 // The touch controls lift above the bar when it leaves them no room beside it
 // (game.turn.bar, fractions of the screen): this HUD's size, not the engine's.
-watch([() => game.turn, () => hud.rect], () => {
-  if (game.turn) game.turn.bar = [hud.rect.width / Math.max(1, innerWidth), (innerHeight - hud.rect.top) / Math.max(1, innerHeight) * +!!hud.rect.height]
+watch([() => game.turn, () => hud.rect, () => hud.top], () => {
+  if (game.turn) game.turn.bar = [hud.rect.width / Math.max(1, innerWidth), (innerHeight - hud.rect.top) / Math.max(1, innerHeight) * +(!!hud.rect.height && !hud.top)]
 }, { immediate: true })
 
 // A press is a click, or a long click once held 600 ms (Mouse::LongClick).
@@ -106,7 +154,9 @@ const press = (target: Target) => ({
 </script>
 
 <template>
-  <div v-if="bar && game.phase !== 'loading'" class="hud" :class="{ stacked }" :style="{ '--n': teamCount }" @contextmenu.prevent="menu">
+  <!-- To the top and back: out one way, in the other (hud.top). -->
+  <Transition name="move" mode="out-in" :duration="250">
+  <div v-if="bar && game.phase !== 'loading'" :key="String(hud.top)" class="hud" :class="{ stacked, top: hud.top }" :style="{ '--n': teamCount }" @contextmenu.prevent="menu">
     <!-- The bar; its box stays put (measured), the panel inside slides. -->
     <div ref="barBox" class="dock">
       <section v-if="replay && toolbar" class="replay panel" :aria-label="t('Replay')">
@@ -146,7 +196,7 @@ const press = (target: Target) => ({
           </span>
         </button>
 
-        <button type="button" class="weapon" :aria-label="`${t('Weapons')}: ${bar.weaponName}, ${stock}`" :aria-expanded="bar.menu" v-bind="press('weapon')">
+        <button type="button" class="weapon" data-weapons-toggle :aria-label="`${t('Weapons')}: ${bar.weaponName}, ${stock}`" :aria-expanded="bar.menu" v-bind="press('weapon')">
           <span class="stock">{{ stock }}</span>
           <img v-if="weaponIcon" class="icon" :src="art(weaponIcon)" alt="" draggable="false" />
           <span class="wname">{{ bar.weaponName }}</span>
@@ -180,12 +230,13 @@ const press = (target: Target) => ({
 
     <!-- The small interface (hidden bar): wind and turn timer. -->
     <div ref="smallBox" class="dock small-dock">
-      <section class="small panel" :class="{ down: bar.shown }" :aria-hidden="bar.shown">
+      <section class="small panel" :class="{ down: bar.shown }" :aria-hidden="bar.shown" @click="show">
         <span class="gauge"><i :style="{ left: `${50 + Math.min(0, wind) / 2}%`, width: `${Math.abs(wind) / 2}%`, background: windColor(wind) }" /></span>
         <span class="turn" :class="{ emergency: time?.emergency, off: time?.turn == null }" role="timer">{{ time?.turn ?? '' }}</span>
       </section>
     </div>
   </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -212,6 +263,13 @@ const press = (target: Target) => ({
   pointer-events: none;
 }
 .small-dock { width: calc(129 * var(--u)); }
+/* At the top: under the pause button's row, the panels going up when hidden. */
+.top .dock { bottom: auto; top: calc(var(--safe-t) + 16px + max(36px, var(--hit))); }
+.top .panel.down { translate: 0 calc(-100% - var(--safe-t) - 24px - max(36px, var(--hit))); }
+.top .small { border-bottom: calc(2 * var(--u)) solid rgb(255 255 255 / 0.93); border-radius: calc(15 * var(--u)); }
+.move-enter-active .dock, .move-leave-active .dock { transition: translate 250ms ease-in-out; }
+.move-enter-from .dock, .move-leave-to .dock { translate: -50% calc(100% + var(--safe-b) + 8px); }
+.top.move-enter-from .dock, .top.move-leave-to .dock { translate: -50% calc(-100% - var(--safe-t) - 24px - max(36px, var(--hit))); }
 
 /* The bar's art (not_skin/background_interface.png) and the weapons menu's
    box (whitetheme/box_big.png): translucent white, a lighter band on top, a
@@ -373,6 +431,6 @@ img { -webkit-user-drag: none; }
 .stacked .speed { font-size: calc(26 * var(--u)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel, .panel.down, .small, .teams li, .tbar i { transition: none; }
+  .panel, .panel.down, .small, .teams li, .tbar i, .move-enter-active .dock, .move-leave-active .dock { transition: none; }
 }
 </style>

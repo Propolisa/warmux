@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Τηλεμεταφορά"
+
+msgid "Build"
+msgstr "Κατασκευή"
+
+msgid "Direction"
+msgstr "Κατεύθυνση"
+
+msgid "Turn"
+msgstr "Περιστροφή"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Πατήστε στον χάρτη για να βάλετε τον στόχο, διαλέξτε από πού έρχονται τα αεροπλάνα και μετά καλέστε τα"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Πατήστε στον χάρτη για να βάλετε τον στόχο και μετά καλέστε το αμόνι"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Πατήστε στον χάρτη εκεί που θέλετε να πάτε και μετά τηλεμεταφερθείτε"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Πατήστε στον χάρτη για να βάλετε τη δοκό, περιστρέψτε την και μετά χτίστε"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Πατήστε στον χάρτη για να σημαδέψετε τον στόχο και μετά τραβήξτε πίσω για βολή"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Τραβήξτε πίσω για εκτόξευση, κατευθύνετε με τα βέλη, πατήστε για να τον ανατινάξετε"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Τραβήξτε πίσω για βολή, πατήστε ξανά για να τον ανατινάξετε"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Πατήστε για να ξεκινήσει το τζετπάκ, μετά δώστε ώθηση και κατευθύνετε με τα βέλη"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Τραβήξτε πίσω για να ρίξετε το σχοινί, αιωρηθείτε και σκαρφαλώστε με τα βέλη, πατήστε για να αφήσετε"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Το αλεξίπτωτο ανοίγει μόνο του καθώς πέφτετε: πηδήξτε και μετά κατευθύνετε με τον μοχλό"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Πατήστε για να μειώσετε τη βαρύτητα μέχρι να αλλάξετε όπλο"
+
+msgid "Hold to drill down"
+msgstr "Κρατήστε πατημένο για να τρυπήσετε προς τα κάτω"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s συνδεδεμένοι, σε παιχνίδι"

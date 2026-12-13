@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "テレポート"
+
+msgid "Build"
+msgstr "建設"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "Turn"
+msgstr "回転"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "マップをタップして目標を置き、飛行機の来る向きを選んでから呼び出す"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "マップをタップして目標を置き、金床を呼び出す"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "行きたい場所をマップでタップしてからテレポート"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "マップをタップして鉄骨を置き、回してから建てる"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "マップをタップして目標を指定し、引いて撃つ"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "引いて発射し、矢印で操縦、押すと爆発"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "引いて撃ち、もう一度押すと爆発"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "押してジェットパックを起動し、矢印で噴射と操縦"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "引いてロープを撃ち、矢印で揺れて登り、押すと離す"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "パラシュートは落下中に自動で開く：飛び降りてスティックで操縦"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "押すと武器を替えるまで重力が弱くなる"
+
+msgid "Hold to drill down"
+msgstr "長押しで下へ掘る"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s 人オンライン、対戦中"

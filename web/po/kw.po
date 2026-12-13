@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Pellharthi"
+
+msgid "Build"
+msgstr "Drehevel"
+
+msgid "Direction"
+msgstr "Tu"
+
+msgid "Turn"
+msgstr "Treylya"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tochya an mappa rag gorra an kostenn, dewis a ble teu an jynn-ebrenn, ena aga gelwel"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tochya an mappa rag gorra an kostenn, ena gelwel an anwen"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tochya an mappa le may fynnydh mos, ena pellharthi"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tochya an mappa rag gorra an gwyth, treylya ev, ena drehevel"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tochya an mappa rag merkya an kostenn, ena tenna war-dhelergh dhe denna"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tenn war-dhelergh dhe lonchya, lewy gans an sethow, gwask dh'y dardha"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tenn war-dhelergh dhe denna, gwask arta dh'y dardha"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Gwask rag dalleth an fardel-jet, ena herdhya ha lewy gans an sethow"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tenn war-dhelergh dhe denna an lovan, swingya ha krambla gans an sethow, gwask dhe asa"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "An lamlen a ygor hy honan ha ty ow koedha: lamm, ena lewy gans an lorgh"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Gwask rag lehe an poesedh bys may chanjydh arv"
+
+msgid "Hold to drill down"
+msgstr "Synsi rag tardhya yn-nans"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s warlinen, ow kwari"

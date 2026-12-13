@@ -20,10 +20,14 @@ export const hud = reactive({
   /** What the HUD covers, in CSS px of the page (#app); zero when nothing is shown.
    *  Also on :root as --hud-rect-{left,top,width,height} and --hud-clear (see publishRect). */
   rect: { left: 0, top: 0, width: 0, height: 0 },
+  /** The bar sits at the top of the screen (barOnTop), not the bottom. */
+  top: false,
+  /** The player hid the bar (Toggle interface): it stays hidden until they show it. */
+  hidden: false,
 })
 
 export function resetHud() {
-  Object.assign(hud, { bar: null, time: null, menu: { open: false }, overlay: null, labels: [], replay: null })
+  Object.assign(hud, { bar: null, time: null, menu: { open: false }, overlay: null, labels: [], replay: null, top: false, hidden: false })
   sink.reset()
 }
 
@@ -34,7 +38,18 @@ export function publishRect(rect: { left: number; top: number; width: number; he
   hud.rect = rect
   const style = document.documentElement.style
   for (const k of ['left', 'top', 'width', 'height'] as const) style.setProperty(`--hud-rect-${k}`, `${Math.round(rect[k])}px`)
-  style.setProperty('--hud-clear', `${Math.max(0, Math.round(rect.height ? pageHeight - rect.top : 0))}px`)
+  style.setProperty('--hud-clear', `${Math.max(0, Math.round(rect.height && !hud.top ? pageHeight - rect.top : 0))}px`)
+}
+
+/** Whether the bar belongs at the top of a touch screen: while the view is
+ *  zoomed well out and the map's bottom edge shows (`edge`: its height on the
+ *  page, CSS px), which the bar at the bottom would cover; back down once
+ *  either is clearly no longer so. Only the view decides, never the bar's own
+ *  size or place, and the gap between the thresholds keeps it from flipping. */
+export function barOnTop(top: boolean, edge: number, height: number, zoom: number, zoomMin: number): boolean {
+  const out = zoomMin >= 1 ? 0 : (zoom - zoomMin) / (1 - zoomMin) // 0: as far out as it goes, 1: the usual view
+  const below = edge - height // from the page's bottom to the map's bottom edge (≤ 0: it shows)
+  return top ? out < 0.6 && below < height * 0.15 : out < 0.4 && below <= 2
 }
 
 type RGB = [number, number, number]

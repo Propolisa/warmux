@@ -5,8 +5,10 @@
 // minimap's terrain image when the ground redraws it.
 
 /** Header fields of the frame array; see overlay.cpp for the layout. */
-export const F = { width: 0, height: 1, strength: 2, lastStrength: 3, water: 4, camX: 5, camY: 6, camW: 7, camH: 8, characters: 9, boxes: 10, zoom: 11, zoomMin: 12, zoomMax: 13 } as const
-const HEADER = 14, CHARACTER = 7, BOX = 4
+export const F = { width: 0, height: 1, strength: 2, lastStrength: 3, water: 4, camX: 5, camY: 6, camW: 7, camH: 8, characters: 9, boxes: 10, zoom: 11, zoomMin: 12, zoomMax: 13,
+  /** The camera's top left and the world's size, in world pixels. */
+  worldX: 14, worldY: 15, worldW: 16, worldH: 17 } as const
+const HEADER = 18, CHARACTER = 7, BOX = 4
 
 export interface CharacterFrame { x: number; y: number; energy: number; lost: number; flags: number; mx: number; my: number }
 export interface BoxFrame { mx: number; my: number; kind: number; frame: number }
@@ -24,6 +26,14 @@ export function box(d: Float32Array, i: number): BoxFrame {
 
 /** The last frame's place on the page (frameToPage): CSS px per frame pixel, origin. */
 export const view = { scale: 1, left: 0, top: 0 }
+/** The last frame's data (a copy), null before the first. */
+export let lastFrame: Float32Array | null = null
+
+/** A page point (CSS px) in world pixels, by frame `d`'s camera; and back. */
+export const toWorld = (d: Float32Array, x: number, y: number): [number, number] =>
+  [d[F.worldX] + (x - view.left) / view.scale / d[F.zoom], d[F.worldY] + (y - view.top) / view.scale / d[F.zoom]]
+export const toPage = (d: Float32Array, x: number, y: number): [number, number] =>
+  [view.left + (x - d[F.worldX]) * d[F.zoom] * view.scale, view.top + (y - d[F.worldY]) * d[F.zoom] * view.scale]
 
 type FrameListener = (d: Float32Array) => void
 type MinimapImage = { width: number; height: number; rgba: Uint8Array<ArrayBuffer> }
@@ -36,13 +46,14 @@ export const sink = {
   frame(d: Float32Array) {
     const canvas = document.getElementById('canvas') as HTMLCanvasElement | null
     if (canvas) Object.assign(view, frameToPage(canvas, d[F.width], d[F.height]))
+    lastFrame = d.slice()
     for (const l of frameListeners) l(d)
   },
   minimap(width: number, height: number, rgba: Uint8Array<ArrayBuffer>) {
     lastMinimap = { width, height, rgba }
     for (const l of minimapListeners) l(lastMinimap)
   },
-  reset() { lastMinimap = null },
+  reset() { lastMinimap = lastFrame = null },
 }
 
 /** Calls `fn` with each frame's data until the returned function is called. */

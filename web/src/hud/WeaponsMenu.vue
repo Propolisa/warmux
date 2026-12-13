@@ -5,12 +5,16 @@
 // gamepad's spatial navigation): its icon, its ammo (∞ for unlimited), an
 // hourglass and the turns left before it comes, greyed when it can't be taken.
 // The engine keeps the logic: it opens and closes the menu (right click,
-// keys, the bar's weapon) and takes the pick (pick-weapon).
-import { computed } from 'vue'
+// keys, the bar's weapon) and takes the pick (pick-weapon). A press anywhere
+// else closes it, and goes no further (no shot, aim or walk), unless it is on
+// a character, whom the engine lets the player pick with the menu open.
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Hourglass from './Hourglass.vue'
 import { hud, menuGrid } from './hud'
 import type { MenuWeapon } from '../engine/bridge'
 import { command } from '../engine/session'
+import { flowOf } from '../touch/launch'
+import { onCharacter, swallow } from '../input/field'
 import { art, catalog } from '../store'
 import { t } from '../i18n'
 
@@ -30,11 +34,28 @@ function close() {
   command({ type: 'close-weapons-menu' })
   ;(document.getElementById('canvas') as HTMLCanvasElement | null)?.focus()
 }
+
+// Outside: the battlefield's press is the menu's, not the engine's, but for a
+// character to pick (the target weapons would take it as their target); the
+// page's own controls still work, but for those that toggle the menu
+// (data-weapons-toggle) and a right click (it toggles it too).
+const root = ref<HTMLElement>()
+function outside(e: PointerEvent) {
+  const el = e.target as Element
+  if (!open.value || root.value?.contains(el) || el.closest?.('[data-weapons-toggle]')) return
+  const field = el.id === 'canvas'
+  if (!field && e.button === 2) return
+  if (field && !flowOf(hud.bar?.weapon).target && onCharacter(e.clientX, e.clientY)) return
+  close()
+  if (field) swallow(e)
+}
+onMounted(() => addEventListener('pointerdown', outside, { capture: true }))
+onBeforeUnmount(() => removeEventListener('pointerdown', outside, { capture: true }))
 </script>
 
 <template>
   <Transition name="slide">
-    <div v-if="open" class="weapons-menu" role="dialog" :aria-label="t('Weapons')" @keydown.esc.stop.prevent="close" @contextmenu.prevent="close">
+    <div v-if="open" ref="root" class="weapons-menu" role="dialog" :aria-label="t('Weapons')" @keydown.esc.stop.prevent="close" @contextmenu.prevent="close">
       <div class="track">
         <div class="box weapons" role="group">
           <div v-for="(row, r) in grid.rows" :key="r" class="row">
@@ -74,10 +95,11 @@ function close() {
 .weapons-menu {
   --top: calc(var(--safe-t) + 8px + max(36px, var(--hit)) + 8px); /* under the pause button row */
   --bottom: calc(var(--hud-clear, 0px) + 8px);
+  --left: calc(var(--safe-l) + 8px); /* at the screen's edge, as the engine's */
   --mu: max(0.7px, min(1.8px, (100vw - var(--safe-l) - var(--safe-r) - 16px) / 404, (100vh - var(--top) - var(--bottom)) / 239));
-  position: fixed; z-index: var(--z-touch); left: 50%; translate: -50% 0;
+  position: fixed; z-index: var(--z-touch); left: var(--left);
   bottom: max(var(--bottom), (100% - var(--top) - var(--bottom) - 239 * var(--mu)) / 2 + var(--bottom));
-  overflow: hidden; padding: calc(2 * var(--mu)); /* the clip rectangle of WeaponsMenu::Draw */
+  padding: calc(2 * var(--mu));
   user-select: none; -webkit-user-select: none;
   font-family: var(--font); font-weight: var(--bold); line-height: 1;
 }
@@ -112,11 +134,10 @@ function close() {
 .wait { position: absolute; left: calc(24 * var(--mu)); bottom: calc(1 * var(--mu)); font-size: calc(12 * var(--mu)); color: rgb(170 170 170); } /* dark_red_color is grey */
 @keyframes turn { 0%, 80% { rotate: 0deg; } 100% { rotate: 180deg; } }
 
-/* ICONS_DRAW_TIME: the boxes slide in from the left in 400 ms. */
-.slide-enter-active .track, .slide-leave-active .track { transition: translate 400ms ease-out; }
-.slide-enter-from .track, .slide-leave-to .track { translate: -100% 0; }
-.slide-enter-active, .slide-leave-active { transition: opacity 400ms step-end; }
+/* ICONS_DRAW_TIME: the boxes slide in from the screen's left edge in 400 ms. */
+.slide-enter-active, .slide-leave-active { transition: translate 400ms ease-out; }
+.slide-enter-from, .slide-leave-to { translate: calc(-100% - var(--left)) 0; }
 @media (prefers-reduced-motion: reduce) {
-  .slide-enter-active .track, .slide-leave-active .track, .wait-glass { transition: none; animation: none; }
+  .slide-enter-active, .slide-leave-active, .wait-glass { transition: none; animation: none; }
 }
 </style>

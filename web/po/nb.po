@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleporter"
+
+msgid "Build"
+msgstr "Bygg"
+
+msgid "Direction"
+msgstr "Retning"
+
+msgid "Turn"
+msgstr "Snu"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Trykk på kartet for å plassere målet, velg hvor flyene kommer fra, og kall dem så inn"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Trykk på kartet for å plassere målet, og kall så inn ambolten"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Trykk på kartet der du vil gå, og teleporter deg så"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Trykk på kartet for å plassere bjelken, snu den, og bygg så"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Trykk på kartet for å merke målet, og trekk så tilbake for å skyte"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Trekk tilbake for å skyte ut, styr med pilene, trykk for å sprenge den"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Trekk tilbake for å skyte, trykk igjen for å sprenge den"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Trykk for å starte jetpakken, og gi så skyvekraft og styr med pilene"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Trekk tilbake for å skyte tauet, sving og klatre med pilene, trykk for å slippe"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Fallskjermen åpner seg selv når du faller: hopp ut, og styr så med spaken"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Trykk for å senke tyngdekraften til du bytter våpen"
+
+msgid "Hold to drill down"
+msgstr "Hold inne for å bore nedover"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s pålogget, spiller"

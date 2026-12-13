@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Телепорт"
+
+msgid "Build"
+msgstr "Построить"
+
+msgid "Direction"
+msgstr "Направление"
+
+msgid "Turn"
+msgstr "Повернуть"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Коснитесь карты, чтобы поставить цель, выберите, откуда летят самолёты, затем вызовите их"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Коснитесь карты, чтобы поставить цель, затем вызовите наковальню"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Коснитесь карты там, куда хотите попасть, затем телепортируйтесь"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Коснитесь карты, чтобы поставить балку, поверните её, затем постройте"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Коснитесь карты, чтобы отметить цель, затем оттяните назад для выстрела"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Оттяните назад для запуска, рулите стрелками, нажмите, чтобы взорвать"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Оттяните назад для выстрела, нажмите ещё раз, чтобы взорвать"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Нажмите, чтобы включить реактивный ранец, затем дайте тягу и рулите стрелками"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Оттяните назад, чтобы выстрелить верёвкой, раскачивайтесь и лезьте стрелками, нажмите, чтобы отпустить"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Парашют раскрывается сам при падении: прыгайте, затем рулите стиком"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Нажмите, чтобы уменьшить гравитацию до смены оружия"
+
+msgid "Hold to drill down"
+msgstr "Удерживайте, чтобы бурить вниз"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s в сети, идёт игра"

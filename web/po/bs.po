@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportuj"
+
+msgid "Build"
+msgstr "Izgradi"
+
+msgid "Direction"
+msgstr "Smjer"
+
+msgid "Turn"
+msgstr "Okreni"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Dodirni mapu da postaviš metu, izaberi odakle dolaze avioni, pa ih pozovi"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Dodirni mapu da postaviš metu, pa pozovi nakovanj"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Dodirni mapu gdje želiš ići, pa se teleportuj"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Dodirni mapu da postaviš gredu, okreni je, pa gradi"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Dodirni mapu da označiš metu, pa povuci nazad da pucaš"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Povuci nazad za lansiranje, upravljaj strelicama, pritisni da ga raznese"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Povuci nazad da pucaš, pritisni ponovo da ga raznese"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Pritisni da pokreneš mlazni ruksak, pa daj potisak i upravljaj strelicama"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Povuci nazad da ispališ uže, ljuljaj se i penji strelicama, pritisni da pustiš"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Padobran se sam otvara dok padaš: skoči, pa upravljaj palicom"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Pritisni da smanjiš gravitaciju dok ne promijeniš oružje"
+
+msgid "Hold to drill down"
+msgstr "Drži da bušiš prema dolje"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s na mreži, igra se"

@@ -67,12 +67,14 @@ std::map<Mouse::pointer_t, MouseCursor> Mouse::cursors;
 
 Mouse::Mouse()
   : lastpos(-1,-1)
+  , moved(false)
   , last_hide_time(0)
   , long_click_timer(0)
   , click_pos(-1,-1)
   , is_long_click(false)
   , was_long_click(false)
   , touch(false)
+  , cancelled(false)
   , clickup_time(0)
 {
   visible = MOUSE_VISIBLE;
@@ -212,7 +214,7 @@ bool Mouse::LongClick()
 void Mouse::CancelPress()
 {
   EndLongClickTimer();
-  was_long_click = true; // its release is no click
+  cancelled = true; // its release is no click, nor its press if it is still to come
 }
 
 static Uint32 HandleLongClick(Uint32 /*interval*/, void *param)
@@ -223,11 +225,18 @@ static Uint32 HandleLongClick(Uint32 /*interval*/, void *param)
 
 bool Mouse::HandleEvent(const SDL_Event& evnt)
 {
+  if (evnt.type == SDL_MOUSEMOTION && evnt.motion.which != SDL_TOUCH_MOUSEID)
+    moved = true;
   if (!HasFocus()) {
     return false;
   }
 
   Point2i pos = GetPosition();
+
+  if (cancelled && (evnt.type == SDL_MOUSEBUTTONDOWN || evnt.type == SDL_MOUSEBUTTONUP) && evnt.button.button == BUTTON_LEFT()) {
+    cancelled = evnt.type == SDL_MOUSEBUTTONDOWN;
+    return true;
+  }
 
   if (click_pos.SquareDistance(pos) > MOUSE_CLICK_SQUARE_DISTANCE) {
     // We have moved too much, consider we are not long-clicking
@@ -246,8 +255,6 @@ bool Mouse::HandleEvent(const SDL_Event& evnt)
   }
 
   if (evnt.type==SDL_MOUSEBUTTONDOWN && evnt.button.button==BUTTON_LEFT()) {
-    if (was_long_click) // cancelled before it came (CancelPress)
-      return true;
     click_pos = pos;
     touch = evnt.button.which == SDL_TOUCH_MOUSEID;
     if (Interface::GetInstance()->ActionClickDown(pos))
@@ -333,6 +340,14 @@ void Mouse::Refresh()
 
   Point2i pos = GetPosition();
 
+#ifdef __EMSCRIPTEN__
+  // In a page the position also changes with no mouse moving (a finger, the
+  // canvas resized, a warp), which would bring the bar back right after
+  // walking or a jump hid it, over and over: only a mouse's motion counts.
+  if (!moved)
+    lastpos = pos;
+  moved = false;
+#endif
   if (lastpos != pos) {
     Show();
     lastpos = pos;

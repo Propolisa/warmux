@@ -179,6 +179,7 @@ void web::ReportOverlay()
 //  (0-1, -1: none), 4 water's top in minimap pixels (-1: none),
 //  5-8 the camera in minimap pixels (x, y, w, h), 9 characters, 10 boxes,
 //  11-13 the camera's zoom, its least and its most (map/camera.h),
+//  14-15 the camera's position, 16-17 the world's size (world pixels),
 //  then per character: x, y (frame pixels, the head's centre and top),
 //  energy, lost energy, flags (1 name, 2 energy bar, 4 loss, 8 dead,
 //  16 active, 32 on the minimap), minimap x, y;
@@ -191,7 +192,7 @@ void web::ReportFrame()
   const Camera* camera = Camera::GetConstInstance();
   const Point2i cam = camera->GetPosition();
   const float zoom = camera->GetZoom();
-  frame.assign(14, -1.0f);
+  frame.assign(18, -1.0f);
   frame[0] = window.GetWidth();
   frame[1] = window.GetHeight();
 
@@ -240,5 +241,9 @@ void web::ReportFrame()
   frame[11] = zoom;
   frame[12] = camera->GetMinZoom();
   frame[13] = Camera::MAX_ZOOM;
+  frame[14] = cam.x;
+  frame[15] = cam.y;
+  frame[16] = GetWorld().GetSize().x;
+  frame[17] = GetWorld().GetSize().y;
   overlay_frame(frame.data(), frame.size());
 }

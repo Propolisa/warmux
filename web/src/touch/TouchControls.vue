@@ -9,11 +9,17 @@
 // keys they are bound to. The battlefield itself takes the gestures the
 // engine knows: tap (target, select), drag (camera), touch and hold (weapons
 // menu), double-tap (drop a bonus box). Coach marks teach all of it (coach.ts).
+// Weapons used otherwise (launch.ts): a target tapped on the map (Target.vue)
+// with its direction or turn above the walking stick, big arrows in its place
+// to steer once launched or hooked, and a line that says what to do.
 // A controller in use hides them (input/gamepad.ts), but not the "more" sheet.
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import CoachMark from './CoachMark.vue'
 import Joystick from './Joystick.vue'
 import Sling from './Sling.vue'
+import Target from './Target.vue'
+import { flowOf, type Steer } from './launch'
+import { pick } from './target'
 import { BOX, DEFAULT_JUMPS, jumpArcs, type Arc } from './jumps'
 import { did, gameEnded, input, offerWalkthrough, startWalkthrough, watchHesitation } from './coach'
 import { Axis, split } from '../input/axis'
@@ -48,7 +54,7 @@ const lift = computed(() => {
   const { left, top, width, height } = hud.rect
   const [w, h] = size.value
   const right = EDGE + (landscape.value ? SLING + CLUSTER : Math.max(ZONE, CLUSTER))
-  return height && (left < EDGE + ZONE || left + width > w - right) ? Math.max(0, h - top) : 0
+  return height && !hud.top && (left < EDGE + ZONE || left + width > w - right) ? Math.max(0, h - top) : 0
 })
 /** The weapons menu takes the screen's middle: the thumbs' controls step aside. */
 const aside = computed(() => !mine.value || hud.menu.open)
@@ -105,6 +111,27 @@ function releaseAll() {
   clearTimeout(holding)
 }
 watch(() => mine.value && shown.value, (on) => on || releaseAll())
+
+// The weapon's way (launch.ts): the steering arrows instead of the walking
+// stick once its angle is locked (or always for one that never aims), and
+// its line for a while once taken (or launched).
+const flow = computed(() => flowOf(game.turn?.weapon))
+const ARROWS: Record<Steer, { label: () => string; turn: number }> = {
+  move_left: { label: () => t('Move left'), turn: 180 }, up: { label: () => t('Up'), turn: -90 },
+  down: { label: () => t('Down'), turn: 90 }, move_right: { label: () => t('Move right'), turn: 0 },
+}
+const steering = computed(() => (mine.value && !game.turn?.aim && (!flow.value.flies || game.turn?.flying) && flow.value.steer) || [])
+// A tux in flight: only its arrows and the detonator, the jumps and weapons aside.
+const flying = computed(() => !!flow.value.flies && steering.value.length > 0)
+const arrows = computed(() => steering.value.map((action) => ({ action, label: ARROWS[action].label(), turn: ARROWS[action].turn })))
+const tip = ref('')
+let tipTimer = 0
+watch(() => mine.value && `${game.turn?.weapon} ${!game.turn?.aim}`, (on) => {
+  clearTimeout(tipTimer)
+  tip.value = (on && flow.value.hint?.()) || ''
+  if (tip.value) tipTimer = setTimeout(() => (tip.value = ''), 8000)
+}, { immediate: true })
+onBeforeUnmount(() => clearTimeout(tipTimer))
 
 const tap = (action: string) => { key(action, true); key(action, false) }
 // The weapon: a tap opens its menu; held, it steps its setting every HOLD_MS,
@@ -179,7 +206,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     v-if="game.phase === 'playing'" class="touch" :class="{ landscape }" @contextmenu.prevent
-    :style="{ '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--sling': `${SLING}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
+    :style="{ '--tip-under': hud.top ? `${hud.rect.height + 8}px` : '0px', '--lift': `${lift}px`, '--zone': `${ZONE}px`, '--sling': `${SLING}px`, '--cluster': `${CLUSTER}px`, '--edge': `${EDGE}px` }"
   >
     <template v-if="shown">
       <nav class="top" data-coach="top" data-label-avoid>
@@ -190,12 +217,44 @@ onBeforeUnmount(() => {
         </button>
       </nav>
 
-      <Joystick class="stick" :class="{ off: aside }" data-coach="move" @move="stick" />
+      <Joystick class="stick" :class="{ off: aside || arrows.length }" data-coach="move" @move="stick" />
+      <div v-if="arrows.length && !aside" class="steer" :class="`n${arrows.length}`">
+        <button
+          v-for="k in arrows" :key="k.action" type="button" class="ctl" :class="[k.action, { on: isHeld(k) }]" :aria-label="k.label"
+          @pointerdown.prevent="press($event, k)" @pointerup="release" @pointercancel="release"
+        >
+          <svg class="arc" viewBox="0 0 48 48" aria-hidden="true" :style="{ rotate: `${k.turn}deg` }">
+            <g v-for="layer in ['edge', 'ink']" :key="layer" :class="layer"><path d="M8 24h22" /><polygon points="42,24 28,13 28,35" /></g>
+          </svg>
+        </button>
+      </div>
+      <Target v-if="mine && flow.target" />
+      <div v-if="mine && !aside && (flow.facing || flow.rotate)" class="options">
+        <button
+          v-if="flow.facing" type="button" class="ctl" :aria-label="t('Direction')" :title="t('Direction')"
+          @pointerdown.prevent @click="pick.facing = pick.facing < 0 ? 1 : -1"
+        >
+          <svg class="arc" viewBox="0 0 48 48" aria-hidden="true" :style="{ scale: `${pick.facing} 1` }">
+            <g v-for="layer in ['edge', 'ink']" :key="layer" :class="layer"><path d="M8 24h22" /><polygon points="42,24 28,13 28,35" /></g>
+          </svg>
+        </button>
+        <template v-if="flow.rotate">
+          <button
+            v-for="up in [true, false]" :key="String(up)" type="button" class="ctl" :aria-label="t('Turn')" :title="t('Turn')"
+            @pointerdown.prevent @click="command({ type: 'wheel', up })"
+          >
+            <svg class="arc" viewBox="0 0 48 48" aria-hidden="true" :style="{ scale: `${up ? 1 : -1} 1` }">
+              <g v-for="layer in ['edge', 'ink']" :key="layer" :class="layer"><path d="M13 33A14 14 0 1 1 31 37" /><polygon points="23,42 35,31 37,44" /></g>
+            </svg>
+          </button>
+        </template>
+      </div>
+      <p v-if="tip && !aside" class="tip wx-box" role="status" data-label-avoid @click="tip = ''">{{ tip }}</p>
       <Sling class="sling" :class="{ off: aside }" data-coach="aim" />
 
-      <div class="actions" :class="{ off: aside, mirrored: facingLeft }">
+      <div class="actions" :class="{ off: aside || flying, mirrored: facingLeft }">
         <button
-          type="button" class="ctl weapon" data-coach="weapon" :aria-label="t('Weapons')"
+          type="button" class="ctl weapon" data-coach="weapon" data-weapons-toggle :aria-label="t('Weapons')"
           @pointerdown.prevent="weaponDown" @pointerup="weaponUp" @pointercancel="weaponUp" @pointerleave="weaponUp"
         >
           <img v-if="weaponIcon" :src="art(weaponIcon)" alt="" />
@@ -226,7 +285,7 @@ onBeforeUnmount(() => {
         <button type="button" class="step" :aria-label="t('Decrease sound volume')" @click="volume(-10)">−</button>
         <button type="button" class="step" :aria-label="t('Increase sound volume')" @click="volume(10)">+</button>
       </div>
-      <button type="button" class="item" @click="tap('toggle_interface')"><img :src="art('menu/resolution.png')" alt="" />{{ t('Toggle interface') }}</button>
+      <button type="button" class="item" @click="hud.hidden = !!hud.bar?.shown; tap('toggle_interface')"><img :src="art('menu/resolution.png')" alt="" />{{ t('Toggle interface') }}</button>
       <button type="button" class="item" @click="sheet = false; startWalkthrough()"><img :src="art('interface/whitetheme/cursors/hand-cursor.png')" alt="" />{{ pad.inUse ? t('Controller') : t('Touch controls') }}</button>
       <button type="button" class="item" @click="sheet = false; tap('help')"><img :src="art('menu/i_help.png')" alt="" />{{ t('Help') }}</button>
       <button v-if="!game.watching" type="button" class="item" @click="sheet = false; downloadSnapshot()"><img :src="art('menu/save.png')" alt="" />{{ t('Download debug snapshot') }}</button>
@@ -234,7 +293,7 @@ onBeforeUnmount(() => {
         <input v-model="chat" class="wx-input" :placeholder="t('Chat')" enterkeyhint="send" />
         <button type="submit" class="step" :aria-label="t('Send')"><img :src="art('menu/send_txt.png')" alt="" /></button>
       </form>
-      <button type="button" class="item close" data-pad-back @click="sheet = false"><img :src="art('menu/cancel.png')" alt="" />{{ t('Close') }}</button>
+      <button type="button" class="item close" data-pad-back @click="sheet = false"><img class="frames" :src="art('menu/cancel.png')" alt="" />{{ t('Close') }}</button>
     </div>
 
     <CoachMark v-if="shown || pad.inUse" />
@@ -296,6 +355,24 @@ onBeforeUnmount(() => {
   background: var(--c-hud-border); color: var(--c-text-light); font-size: var(--f-small); line-height: 1.6em; pointer-events: none;
 }
 
+/* The steering arrows where the walking stick is, big: left and right apart,
+   up over down between them. */
+.steer { left: calc(var(--safe-l) + var(--edge)); bottom: var(--bottom); display: grid; gap: var(--gap-t); align-items: center; grid-auto-flow: column; }
+.steer .ctl { --b: var(--fire); }
+.steer.n3 .up, .steer.n4 .up, .steer.n4 .down { --b: 60px; }
+.steer.n4 { grid-template: 'l u r' 'l d r' / auto auto auto; }
+.steer.n4 .move_left { grid-area: l; } .steer.n4 .up { grid-area: u; } .steer.n4 .down { grid-area: d; } .steer.n4 .move_right { grid-area: r; }
+.steer .arc, .options .arc { width: 64%; height: 64%; }
+.options { left: calc(var(--safe-l) + var(--edge)); bottom: calc(var(--bottom) + var(--zone) + var(--gap-t)); display: flex; gap: var(--gap-t); }
+/* What to do with the weapon in hand (launch.ts hint): under the top bar (or the HUD at the top). */
+.tip {
+  top: calc(var(--safe-t) + 16px + max(36px, var(--hit)) + var(--tip-under, 0px)); left: 50%; translate: -50% 0;
+  width: max-content; max-width: min(22rem, 100vw - 16px); margin: 0; padding: 6px var(--margin);
+  border-radius: 8px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); font-weight: var(--bold); text-align: center;
+  animation: tip-in var(--dur) ease-out;
+}
+@keyframes tip-in { from { opacity: 0; translate: -50% -6px; } }
+
 .off { opacity: 0; pointer-events: none; transition: opacity var(--dur); }
 .stick, .sling, .actions { transition: opacity var(--dur), bottom var(--dur); }
 
@@ -309,6 +386,9 @@ onBeforeUnmount(() => {
   border: 0; background: none; text-align: left; font-weight: var(--bold);
 }
 .sheet .item img { width: 32px; height: 32px; object-fit: contain; }
+/* A two-frame sprite (menu/cancel.png): the first, the second on hover (WxSprite's). */
+.sheet .item img.frames { object-fit: cover; object-position: top; }
+.sheet .item:hover img.frames, .sheet .item:focus-visible img.frames { object-position: bottom; }
 .sheet button.item:active { background: var(--c-list-hover); }
 .sheet .step { width: var(--hit); height: var(--hit); border: 1px solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold); font-size: 1.3em; }
 .sheet .step img { margin: auto; }
