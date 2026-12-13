@@ -81,8 +81,11 @@ jobs:
         timeout-minutes: 5
         run: |
           npm i --no-save --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install --with-deps chromium
-          NODE_PATH=/tmp/pw/node_modules node scripts/web-net-smoke.mjs web/dist
-          NODE_PATH=/tmp/pw/node_modules node scripts/web-net-unreachable.mjs web/dist
+          export NODE_PATH=/tmp/pw/node_modules
+          PART=1 node scripts/web-net-smoke.mjs web/dist & one=$!
+          two=0; PART=2 node scripts/web-net-smoke.mjs web/dist || two=$?
+          wait $one && [ $two = 0 ]
+          node scripts/web-net-unreachable.mjs web/dist
       - uses: actions/upload-pages-artifact@v3
         with: { path: web/dist }
 

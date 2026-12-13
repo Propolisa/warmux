@@ -239,8 +239,11 @@ async function passTurn(pages) {
   await until('the next turn', async () => pages[0].turns > turn || (await play(mover, 1), false), 75_000)
 }
 
+// PART=1 runs rounds 0-1, PART=2 rounds 2-4 (they share nothing), so CI runs both at once.
+const part = (n) => !process.env.PART || process.env.PART === String(n)
 let failed = false
 try {
+  if (part(1)) {
   // --- round 0: a host starts alone; a friend joins the match; the host is alerted ---
   {
     const [h, l] = await Promise.all([player('Hana', DESKTOP), player('Levi', DESKTOP)])
@@ -396,7 +399,9 @@ try {
     await a.getByRole('tab', { name: 'Host a game' }).waitFor({ timeout: 15_000 }) // alone: back to the Online menu
   })
   await a.context().close()
+  }
 
+  if (part(2)) {
   // --- round 2: a short game, back to the lobby, again; the host closes its tab --
   const [c, d] = await Promise.all([player('Carol', DESKTOP), player('Dave', PHONE, { rules: { rules: 'none' } })])
   await step('round 2: host and join', async () => { await host(c, 'smoke-2'); await join(d, 'smoke-2') })
@@ -561,6 +566,7 @@ try {
     await g.getByRole('button', { name: 'Back to battle' }).click()
     await standIn.waitFor({ state: 'detached', timeout: (left + 15) * 1000 })
   })
+  }
 } catch (err) {
   failed = true
   console.error(`FAIL: ${err.message}`)
