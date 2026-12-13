@@ -188,7 +188,9 @@ varying vFloraWorld: vec3f;
   c = mix(c, vec3(1., 0.55, 0.1), ember);
   float across = abs(V(vFlora).y);
   float wa = fwidth(across) + 1e-4;
-  float edge = 1. - min(1.5 * wa, 0.4);
+  mut float most = 0.4;
+  if (paint > 1.5 && paint < 3.5) { most = 0.15; } // (a thin blade's outline: a share of it, not all ink)
+  float edge = 1. - min(1.5 * wa, most);
   mut float ink = smoothstep(edge - 0.5 * wa, edge + 0.5 * wa, across);
   float along = V(vFlora).z;
   float wv = fwidth(along) + 1e-4;
