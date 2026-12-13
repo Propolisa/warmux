@@ -474,14 +474,30 @@ static void Trace(const ai::World& world, const ai::Fighter& me, const ai::Plann
 #endif
 }
 
+// A plan found with a nominal charge for a tool that takes none: released uncharged.
+static ai::Plan Uncharged(const ai::World& world, ai::Plan p)
+{
+  ai::Tool held = ai::NO_TOOL;
+  for (ai::Step& s : p.steps) {
+    if (s.kind == ai::Step::SELECT)
+      held = s.tool;
+    if (s.kind == ai::Step::FIRE && held >= 0)
+      s.a = std::min(s.a, world.tools[held].max_strength);
+  }
+  return p;
+}
+
 void AIBrain::Decide()
 {
   AIMind& mind = AIMind::Get();
-  ai::Plan p = planner->Choose();
-  if (p.Empty() || !ai::Validate(world, p, nullptr))
+  ai::Plan p = Uncharged(world, planner->Choose());
+  std::string invalid;
+  if (!p.Empty() && !ai::Validate(world, p, &invalid))
+    std::cout << "ai-invalid: turn " << world.turn << " " << p.tactic << ": " << invalid << std::endl;
+  if (p.Empty() || !invalid.empty())
     p = planner->Show(); // never a pass
   if (closing && (!p.ends_turn || !ai::IsAttack(p.tool))) { // the last plan of the turn: a shot near them if there is one
-    ai::Plan shot = planner->Speculate();
+    ai::Plan shot = Uncharged(world, planner->Speculate());
     if (!shot.Empty() && ai::Validate(world, shot, nullptr))
       p = shot;
   }
@@ -819,12 +835,13 @@ void AIBrain::Refresh()
   case FINISHED:
     if (game->ReadState() != Game::PLAYING || now - since <= 1500 || actor < 0 || !planner)
       break;
-    // A tool meant to end the turn that never went off (a spot the engine refused;
-    // its action has had time to be handled): the turn is still ours, for one more
-    // think (that spot now out of bounds) and a shot rather than a pass.
-    if (plan.ends_turn && plan.tool >= 0 && !ai::IsAttack(plan.tool) && !closing && AIMind::Get().Uses() == uses_at_play) {
-      std::cout << "ai-refused: turn " << world.turn << " " << plan.tactic << " "
-                << Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(plan.tool))->GetID() << std::endl;
+    // A tool meant to end the turn that left it going (a girder laid, and time left),
+    // or that never went off (a spot the engine refused; its action has had time to be
+    // handled): the turn is still ours, for one more think and a shot rather than a pass.
+    if (plan.ends_turn && plan.tool >= 0 && !ai::IsAttack(plan.tool) && !closing) {
+      if (AIMind::Get().Uses() == uses_at_play)
+        std::cout << "ai-refused: turn " << world.turn << " " << plan.tactic << " "
+                  << Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(plan.tool))->GetID() << std::endl;
       closing = true;
       phase = WAITING;
       break;
@@ -833,7 +850,7 @@ void AIBrain::Refresh()
     // make everyone wait, the least harmful there is, even if it scratches us.
     if (!desperate) {
       desperate = true;
-      ai::Plan shot = planner->Speculate(true);
+      ai::Plan shot = Uncharged(world, planner->Speculate(true));
       if (!shot.Empty() && ai::Validate(world, shot, nullptr)) {
         shot.tactic = "last-shot";
         std::cout << "ai-last-shot: turn " << world.turn << " " << world.fighters[actor].name << std::endl;

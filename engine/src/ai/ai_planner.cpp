@@ -34,7 +34,7 @@ static const float kRescueShare = 1;
 static const float kNoveltyFade = 0.85f;   // a turn on, a tool's last use counts this much less
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
-static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
+static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later (the last one, a saver's, early)
 static const float kTrapSure = 0.5f;        // a mine on an enemy's way, as sure as a victim meets it at best
 static const float kMineFling = 20;        // what a mine's fling may add to its blast (fall damage)
 static const size_t kKeep = 8;             // best plans kept (refinement, blunders)
@@ -572,16 +572,22 @@ float Planner::BoxesOn(const Fighter& me, Vec from, Vec to) const
   return sum;
 }
 
-// Spending a shot of a scarce tool: a flat price (the ammo is gone), plus a share of
-// what it could do later, the larger the fewer are left: the last air strike waits
-// for a crowd, the unlimited bazooka costs nothing. A box may bring more.
+// Spending a shot of a scarce tool: what it could do later, as much as the
+// character cares to save (the cautious and the cunning hoard, the reckless and
+// the show-off spend), the less the more are left (a full stock costs next to
+// nothing) and the later in the match (saving the last air strike for a crowd
+// that never comes is no fun). The unlimited bazooka costs nothing. A box may bring more.
 float Planner::AmmoCost(Tool t) const
 {
   const ToolSpec& spec = world.tools[t];
   if (spec.ammo < 0)
     return 0.f;
-  int left = std::max(1, spec.ammo);
-  return 4.f + 8.f / left + kSaveShare * ToolWorth(spec, t) / left;
+  const Traits& p = world.fighters[actor].traits;
+  float thrift = std::max(0.1f, 1 + 1.2f * (p[CAUTION] - 0.5f) + 0.4f * (p[CUNNING] - 0.5f) -
+                                    0.8f * (p[RECKLESSNESS] - 0.5f) - 0.6f * (p[SHOWMANSHIP] - 0.5f));
+  float late = 1 / (1 + memory.Turns().size() / 20.f);
+  float left = float(std::max(1, spec.ammo));
+  return thrift * late * (4.f + kSaveShare * ToolWorth(spec, t)) / (left * left);
 }
 
 // Tools a trait has a taste for, so that who a character is shows in what it
@@ -595,15 +601,14 @@ static const float kTaste = 2.4f;
 static const ToolStyle kToolStyles[] = {
   { FLAMETHROWER, PYROMANIA }, { DYNAMITE, PYROMANIA }, { CLUSTER_BOMB, PYROMANIA }, { RIOT_BOMB, PYROMANIA },
   { BOUNCE_BALL, SHOWMANSHIP }, { DISCO_GRENADE, SHOWMANSHIP }, { BASEBALL, SHOWMANSHIP }, { SUPERTUX, SHOWMANSHIP },
-  { ANVIL, SHOWMANSHIP }, { FOOTBOMB, DRAMA }, { SUICIDE, DRAMA }, { DISCO_GRENADE, DRAMA }, { ANVIL, DRAMA },
-  { BASEBALL, DRAMA }, { SUPERTUX, DRAMA },
+  { FOOTBOMB, DRAMA }, { SUICIDE, DRAMA }, { ANVIL, DRAMA }, { BASEBALL, DRAMA }, { SUPERTUX, DRAMA },
   { MINE, CUNNING }, { POLECAT, CUNNING }, { GNU, CUNNING }, { AIR_ATTACK, CUNNING }, { RAIL_GUN, CUNNING },
   { AUTO_BAZOOKA, CUNNING },
   { SHOTGUN, AGGRESSION }, { SUBMACHINE_GUN, AGGRESSION }, { SLAP, AGGRESSION }, { BASEBALL, AGGRESSION },
   { DYNAMITE, RECKLESSNESS }, { SLAP, RECKLESSNESS }, { SHOTGUN, RECKLESSNESS }, { FLAMETHROWER, RECKLESSNESS },
-  { SNIPE_RIFLE, CAUTION }, { GUN, CAUTION }, { AUTO_BAZOOKA, CAUTION }, { MINE, CAUTION },
+  { SNIPE_RIFLE, CAUTION }, { GUN, CAUTION }, { MINE, CAUTION },
   { SNIPE_RIFLE, COWARDICE }, { RAIL_GUN, COWARDICE }, { GUN, COWARDICE },
-  { SNIPE_RIFLE, LOYALTY }, { RAIL_GUN, LOYALTY }, { AUTO_BAZOOKA, LOYALTY }, // precise: no friend in the blast
+  { SNIPE_RIFLE, LOYALTY }, { RAIL_GUN, LOYALTY }, { GUN, LOYALTY }, // precise: no friend in the blast
   { SYRINGE, GRUDGE }, // a slow, personal one
 };
 
@@ -850,7 +855,8 @@ void Planner::Consider(Plan p)
   // they dig at its cover rather than skip turn after turn. Nearness counts as
   // the tool's freshness and the character's taste for it do (a tool the team
   // keeps using, or one it has no taste for, is "farther").
-  if (p.tactic == "ballistic" && p.utility >= 0 && !p.kills && p.impact.x >= 0) {
+  if ((p.tactic == "ballistic" || p.tactic == "homing") && p.tool >= 0 && p.utility + AmmoCost(p.tool) >= 0 && !p.kills &&
+      p.impact.x >= 0) { // harmless to ours (what the shot costs in ammo is weighed in PickPressure)
     float stale = 1 / (Novelty(p.actor, p.tool) * Taste(p.actor, p.tool));
     for (const Fighter& f : world.fighters)
       if (f.alive && world.Enemies(world.fighters[p.actor], f) && f.pos.Dist(p.impact) < pressures[p.tool].first) {
@@ -2610,7 +2616,7 @@ void Planner::PickPressure()
     if (tp.second.Empty() || tp.first >= reach)
       continue;
     const Plan& p = tp.second;
-    float score = Novelty(p.actor, p.tool) * Taste(p.actor, p.tool) / (1 + tp.first / kPressureReach);
+    float score = Novelty(p.actor, p.tool) * Taste(p.actor, p.tool) / (1 + (tp.first + 10 * AmmoCost(p.tool)) / kPressureReach);
     if (score > best_score) {
       best_score = score;
       pressure = p;
@@ -2619,13 +2625,20 @@ void Planner::PickPressure()
   }
 }
 
+static bool Moves(const Plan& p);
+
 Plan Planner::Choose()
 {
   PickPressure();
   if (!reposition.Empty() && reposition.utility >= kTemperDesire)
     return reposition;
-  // A harmless shot near an enemy digs at its cover: as good as a blow, when none is
-  // worth it, to the bold (the timid would rather move: the ladder below).
+  // No blow worth it: a move that leads to one first (a tunnel, a shaft, a vantage, a
+  // walk: Setups and Reach), then a harmless shot near an enemy that digs at its
+  // cover, to the bold (the timid would rather move: the ladder below).
+  if (best.empty() || best.front().utility <= 0)
+    for (const Plan& p : best)
+      if (!IsAttack(p.tool) && Moves(p) && p.utility > -kSetupThreshold)
+        return p;
   if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() &&
       pressure_distance < kPressureReach * std::max(0.f, 0.5f + dare))
     return pressure;
