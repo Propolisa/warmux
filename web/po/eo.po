@@ -145,6 +145,9 @@ msgstr "Nuligi"
 msgid "Center the camera"
 msgstr "Centrigi la kameraon"
 
+msgid "Check for updates"
+msgstr "Kontroli ĝisdatigojn"
+
 msgid "Choose a weapon"
 msgstr "Elekti armilon"
 
@@ -478,6 +481,9 @@ msgstr "Ne eblas kontakti la relajsan servilon %s."
 msgid "Unpacking data"
 msgstr "Malpakante datumojn"
 
+msgid "Up to date"
+msgstr "Ĝisdata"
+
 msgid "Use"
 msgstr "Uzi"
 
@@ -549,3 +555,99 @@ msgstr "Teni la ekranon ŝaltita?"
 
 msgid "Alliance"
 msgstr "Alianco"
+
+msgid "%s has joined!"
+msgstr "%s aliĝis!"
+
+msgid "%s is ready"
+msgstr "%s estas preta"
+
+msgid "A player is ready"
+msgstr "Ludanto estas preta"
+
+msgid "A player joins"
+msgstr "Ludanto aliĝas"
+
+msgid "A player leaves"
+msgstr "Ludanto foriras"
+
+msgid "A vote needs you"
+msgstr "Voĉdono atendas vin"
+
+msgid "Alerts"
+msgstr "Atentigoj"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Atentigoj aperas dum la ludo estas malfermita en alia langeto aŭ fenestro, ne post ĝia fermo."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sola? OK komencas nun: la ludo atendas ke amikoj aliĝu"
+
+msgid "Chat messages"
+msgstr "Babilaj mesaĝoj"
+
+msgid "For you"
+msgstr "Por vi"
+
+msgid "It's your turn!"
+msgstr "Estas via vico!"
+
+msgid "Match"
+msgstr "Matĉo"
+
+msgid "Notification"
+msgstr "Sciigo"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Sciigoj estas blokitaj por ĉi tiu retejo: permesu ilin en la retejaj agordoj de la retumilo."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Sciigu min (tenu ĉi tiun langeton malfermita)"
+
+msgid "Ready"
+msgstr "Preta"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Preta: la ludo komenciĝas kiam la ĉeestantaj ludantoj estas pretaj"
+
+msgid "System notifications"
+msgstr "Sistemaj sciigoj"
+
+msgid "Tab title"
+msgstr "Titolo de langeto"
+
+msgid "The connection ends"
+msgstr "La konekto finiĝas"
+
+msgid "The game ends"
+msgstr "La ludo finiĝas"
+
+msgid "The game has started!"
+msgstr "La ludo komenciĝis!"
+
+msgid "The game is over"
+msgstr "La ludo finiĝis"
+
+msgid "The game starts"
+msgstr "La ludo komenciĝas"
+
+msgid "The host changes"
+msgstr "La gastiganto ŝanĝiĝas"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ĉi tiu retumilo ne povas montri sciigojn: la titolo de la langeto tamen atentigas vin."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Atendante amikojn... kunhavigu la ligilon"
+
+msgid "You are kicked"
+msgstr "Oni forpelas vin"
+
+msgid "You may join the match"
+msgstr "Vi povas aliĝi al la matĉo"
+
+msgid "You've been kicked!"
+msgstr "Oni forpelis vin!"
+
+msgid "Your turn"
+msgstr "Via vico"

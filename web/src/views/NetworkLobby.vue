@@ -5,7 +5,9 @@
 // tab (the master picks them, the others see them), the players and their
 // ready state, the chat, and OK: a client validates, the master starts. Rules
 // stay in the engine (it answers with chat lines and questions); Cancel leaves
-// the game.
+// the game. The host needs nobody: OK starts at once, alone (the match then
+// waits for a friend to join it, network/away.h), or Ready starts it once the
+// friends who came are ready. A toggle turns the activity alerts on (notify.ts).
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import WxMenu from '../components/WxMenu.vue'
 import WxTabs from '../components/WxTabs.vue'
@@ -22,6 +24,7 @@ import { vote } from '../engine/vote'
 import { art, catalog, settings, setup } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
+import { alerts, blockedHint, setSystem } from '../notify'
 
 const props = defineProps<{ lobby: Lobby }>()
 const emit = defineEmits<{ leave: [] }>()
@@ -77,6 +80,15 @@ function say() {
 }
 
 function ok() { send({ type: 'lobby-ready' }) }
+
+// The host's Ready: the game starts by itself once at least one friend came and all are ready.
+const hostReady = ref(false)
+watch(() => l.value.master && hostReady.value && others.value.length > 0 && readyCount.value === others.value.length, (go) => go && ok())
+const hint = computed(() => !l.value.master ? (l.value.waiting ? t('Waiting for the host to start the game') : t('Pick your team(s), then OK: ready'))
+  : hostReady.value ? t('Ready: the game starts once the players here are ready')
+    : others.value.length ? t('OK starts the game once everyone is ready') : t('Alone? OK starts now: the game waits for friends to join'))
+// System notifications, asked for by this click.
+const notifying = computed({ get: () => alerts.system, set: (on: boolean) => void setSystem(on) })
 </script>
 
 <template>
@@ -134,7 +146,12 @@ function ok() { send({ type: 'lobby-ready' }) }
             <button v-if="!p.me" type="button" class="kick" :disabled="!!vote.current" :aria-label="t('Vote to kick %s', p.name)" :title="t('Vote to kick %s', p.name)" @click="kick(p.id)"><VoteIcon /></button>
           </li>
         </ul>
-        <WxCheckbox v-if="!room.ai" v-model="settings.aiStandIn" class="small bold" :label="t('The AI plays for me when I am away')" />
+        <div class="toggles">
+          <WxCheckbox v-if="l.master" v-model="hostReady" class="small bold" :label="t('Ready')" />
+          <WxCheckbox v-model="notifying" class="small bold" :label="t('Notify me (keep this tab open)')" />
+          <WxCheckbox v-if="!room.ai" v-model="settings.aiStandIn" class="small bold" :label="t('The AI plays for me when I am away')" />
+        </div>
+        <p v-if="blockedHint()" class="small blocked" role="status">{{ blockedHint() }}</p>
         <p v-if="l.master" class="small bold ready-count" role="status">{{ t('%s / %s ready', readyCount, others.length) }}</p>
         <p v-else-if="l.waiting" class="small bold ready-count" role="status">{{ t('Waiting for the server. All you can do is cancel or chat!') }}</p>
       </div>
@@ -149,7 +166,7 @@ function ok() { send({ type: 'lobby-ready' }) }
         </form>
       </div>
     </div>
-    <p class="hint small bold">{{ l.master ? t('OK starts the game once everyone is ready') : l.waiting ? t('Waiting for the host to start the game') : t('Pick your team(s), then OK: ready') }}</p>
+    <p class="hint small bold">{{ hint }}</p>
   </WxMenu>
 </template>
 
@@ -184,7 +201,7 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--margin); }
 .mode { font-size: var(--f-medium); }
 .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(120 * var(--px))), 1fr)); }
-.players li { display: flex; align-items: center; gap: var(--margin); min-width: 0; }
+.players li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--margin); min-width: 0; } /* the role and flags wrap before anything is cut */
 /* Short of room (phones), the status gives way before the name. */
 .players li .bold, .players li .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .players li .bold { min-width: min(3em, 100%); }
@@ -197,6 +214,8 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .kick:hover:not(:disabled), .kick:focus-visible { opacity: 1; scale: 1.15; outline: none; }
 .kick:disabled { opacity: 0.25; }
 .log .host-notice { color: var(--c-title); }
+.toggles { display: flex; flex-wrap: wrap; gap: 0 var(--gap); }
+.blocked { margin: 0; color: var(--c-text-light); text-shadow: var(--text-shadow); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: rgb(200 60 60); flex: none; }
 .dot.ready { background: rgb(60 200 60); }
 .chat { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--margin); }

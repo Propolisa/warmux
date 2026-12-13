@@ -65,6 +65,8 @@ fetch('catalog.json', { cache: 'no-cache' })
 /** Absolute URL of original art (engine/data path), preferring the upscaled
  *  copy. Absolute, so it also works inside CSS custom properties. */
 export const art = (path: string) => new URL(catalog.value?.art[path] ?? `assets/${path}`, document.baseURI).href
+/** Portrait: the main picture drawn taller (more sky and meadow), for `.wx-scene.tall`. */
+export const tallScene = `url(${new URL('hd/menu/background_main_tall.webp', document.baseURI).href})`
 
 export const PLAYER_KINDS: PlayerKind[] = ['human', 'ai', 'ai_dumb', 'ai_strong']
 export const MAX_TEAMS = 8

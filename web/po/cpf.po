@@ -145,6 +145,9 @@ msgstr "Annuler"
 msgid "Center the camera"
 msgstr "Centre la caméra"
 
+msgid "Check for updates"
+msgstr "Gade si gen mizajou"
+
 msgid "Choose a weapon"
 msgstr "Choisi in arme"
 
@@ -478,6 +481,9 @@ msgstr "Pa pé kontakté sèvè relè %s."
 msgid "Unpacking data"
 msgstr "Décompression bann données"
 
+msgid "Up to date"
+msgstr "Ajou"
+
 msgid "Use"
 msgstr "Sèvi"
 
@@ -549,3 +555,99 @@ msgstr "Gard lékran limé ?"
 
 msgid "Alliance"
 msgstr "Alyans"
+
+msgid "%s has joined!"
+msgstr "%s rantré !"
+
+msgid "%s is ready"
+msgstr "%s paré"
+
+msgid "A player is ready"
+msgstr "On jouè paré"
+
+msgid "A player joins"
+msgstr "On jouè ka rantré"
+
+msgid "A player leaves"
+msgstr "On jouè ka pati"
+
+msgid "A vote needs you"
+msgstr "On vòt ka atann-ou"
+
+msgid "Alerts"
+msgstr "Alèt"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Sé alèt-la ka parèt toutan jé-a ouvè an ròt onglè oben ròt fenèt, pa lè i fèmé."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Ou sèl ? OK ka koumansé atò : jé-a ka atann zanmi rantré"
+
+msgid "Chat messages"
+msgstr "Mesaj chat"
+
+msgid "For you"
+msgstr "Ba-w"
+
+msgid "It's your turn!"
+msgstr "Sé tou a-w !"
+
+msgid "Match"
+msgstr "Pati"
+
+msgid "Notification"
+msgstr "Notifikasyon"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Notifikasyon bloké pou sit-lasa : otorizé-yo an réglaj sit navigatè-a."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Avèti-mwen (kité onglè-lasa ouvè)"
+
+msgid "Ready"
+msgstr "Paré"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Paré : jé-a ka koumansé lè jouè ki la paré"
+
+msgid "System notifications"
+msgstr "Notifikasyon sistèm"
+
+msgid "Tab title"
+msgstr "Tit onglè-a"
+
+msgid "The connection ends"
+msgstr "Konnèksyon-an ka fini"
+
+msgid "The game ends"
+msgstr "Jé-a ka fini"
+
+msgid "The game has started!"
+msgstr "Jé-a koumansé !"
+
+msgid "The game is over"
+msgstr "Jé-a fini"
+
+msgid "The game starts"
+msgstr "Jé-a ka koumansé"
+
+msgid "The host changes"
+msgstr "Lòt-la ka chanjé"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Navigatè-lasa pa sa montré notifikasyon : tit onglè-a ka avèti-w kanmenm."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Ka atann zanmi rantré... pataj lyen-an"
+
+msgid "You are kicked"
+msgstr "Yo ka mété-w dèwò"
+
+msgid "You may join the match"
+msgstr "Ou pé rantré an pati-a"
+
+msgid "You've been kicked!"
+msgstr "Yo mété-w dèwò !"
+
+msgid "Your turn"
+msgstr "Tou a-w"

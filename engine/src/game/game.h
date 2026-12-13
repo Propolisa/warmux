@@ -88,6 +88,7 @@ private:
   std::string         current_mode;
 
   bool                isGameLaunched;
+  bool                lone_start = false; // one alliance in play when it started (AwaitsRivals)
   bool                inGame; // from loading to unloading: Start() is on the stack
   ObjBox              *current_ObjBox;
   // Set that the user requested a pause/end of the game
@@ -204,6 +205,12 @@ public:
   virtual void EndOfGame() = 0;
   // A new alliance joined the running game (network/join.h).
   virtual void GroupJoined(uint /*group*/) { }
+  // A network match its host started alone (docs/ARCHITECTURE.md, "Starting
+  // alone"): with one alliance in play, it is not over but waits for a rival
+  // until another alliance came in (RivalCame). Every peer agrees: it is
+  // read from the starting teams and the frames that bring teams in.
+  bool AwaitsRivals() const { return lone_start && RemainingGroups() == 1; }
+  void RivalCame() { lone_start = false; }
 
   // Read/Set State
   game_loop_state_t ReadState() const { return state; }

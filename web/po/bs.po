@@ -145,6 +145,9 @@ msgstr "Otkaži"
 msgid "Center the camera"
 msgstr "Centriraj kameru"
 
+msgid "Check for updates"
+msgstr "Provjeri ažuriranja"
+
 msgid "Choose a weapon"
 msgstr "Izaberi oružje"
 
@@ -478,6 +481,9 @@ msgstr "Nije moguće kontaktirati relejni server %s."
 msgid "Unpacking data"
 msgstr "Raspakivanje podataka"
 
+msgid "Up to date"
+msgstr "Ažurno"
+
 msgid "Use"
 msgstr "Koristi"
 
@@ -549,3 +555,99 @@ msgstr "Držati ekran upaljenim?"
 
 msgid "Alliance"
 msgstr "Savez"
+
+msgid "%s has joined!"
+msgstr "%s se pridružio!"
+
+msgid "%s is ready"
+msgstr "%s je spreman"
+
+msgid "A player is ready"
+msgstr "Igrač je spreman"
+
+msgid "A player joins"
+msgstr "Igrač se pridružuje"
+
+msgid "A player leaves"
+msgstr "Igrač odlazi"
+
+msgid "A vote needs you"
+msgstr "Glasanje te čeka"
+
+msgid "Alerts"
+msgstr "Upozorenja"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Upozorenja se prikazuju dok je igra otvorena u drugoj kartici ili prozoru, ne kad je zatvorena."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sam? OK počinje odmah: igra čeka da se prijatelji pridruže"
+
+msgid "Chat messages"
+msgstr "Poruke chata"
+
+msgid "For you"
+msgstr "Za tebe"
+
+msgid "It's your turn!"
+msgstr "Tvoj je potez!"
+
+msgid "Match"
+msgstr "Meč"
+
+msgid "Notification"
+msgstr "Obavještenje"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Obavještenja su blokirana za ovu stranicu: dozvoli ih u postavkama stranice u pregledniku."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Obavijesti me (ostavi ovu karticu otvorenom)"
+
+msgid "Ready"
+msgstr "Spreman"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Spreman: igra počinje kad prisutni igrači budu spremni"
+
+msgid "System notifications"
+msgstr "Sistemska obavještenja"
+
+msgid "Tab title"
+msgstr "Naslov kartice"
+
+msgid "The connection ends"
+msgstr "Veza se prekida"
+
+msgid "The game ends"
+msgstr "Igra se završava"
+
+msgid "The game has started!"
+msgstr "Igra je počela!"
+
+msgid "The game is over"
+msgstr "Igra je gotova"
+
+msgid "The game starts"
+msgstr "Igra počinje"
+
+msgid "The host changes"
+msgstr "Domaćin se mijenja"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ovaj preglednik ne može prikazati obavještenja: naslov kartice te ipak upozorava."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Čekam prijatelje... podijeli link"
+
+msgid "You are kicked"
+msgstr "Izbačen si"
+
+msgid "You may join the match"
+msgstr "Možeš se pridružiti meču"
+
+msgid "You've been kicked!"
+msgstr "Izbačen si!"
+
+msgid "Your turn"
+msgstr "Tvoj potez"

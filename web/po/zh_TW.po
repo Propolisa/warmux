@@ -145,6 +145,9 @@ msgstr "取消"
 msgid "Center the camera"
 msgstr "鏡頭置中"
 
+msgid "Check for updates"
+msgstr "檢查更新"
+
 msgid "Choose a weapon"
 msgstr "選擇武器"
 
@@ -478,6 +481,9 @@ msgstr "無法連線至中繼伺服器 %s。"
 msgid "Unpacking data"
 msgstr "正在解壓縮資料"
 
+msgid "Up to date"
+msgstr "已是最新版本"
+
 msgid "Use"
 msgstr "使用"
 
@@ -549,3 +555,99 @@ msgstr "保持螢幕常亮？"
 
 msgid "Alliance"
 msgstr "聯盟"
+
+msgid "%s has joined!"
+msgstr "%s 加入了！"
+
+msgid "%s is ready"
+msgstr "%s 已準備"
+
+msgid "A player is ready"
+msgstr "玩家已準備"
+
+msgid "A player joins"
+msgstr "玩家加入"
+
+msgid "A player leaves"
+msgstr "玩家離開"
+
+msgid "A vote needs you"
+msgstr "有投票等你"
+
+msgid "Alerts"
+msgstr "提醒"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "遊戲在另一個分頁或視窗中開啟時會顯示提醒，關閉後則不會。"
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "一個人？按 OK 立即開始：遊戲會等朋友加入"
+
+msgid "Chat messages"
+msgstr "聊天訊息"
+
+msgid "For you"
+msgstr "與你有關"
+
+msgid "It's your turn!"
+msgstr "輪到你了！"
+
+msgid "Match"
+msgstr "對局"
+
+msgid "Notification"
+msgstr "通知"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "此網站的通知已被封鎖：請在瀏覽器的網站設定中允許。"
+
+msgid "Notify me (keep this tab open)"
+msgstr "通知我（保持此分頁開啟）"
+
+msgid "Ready"
+msgstr "準備"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "已準備：在場玩家都準備好後遊戲開始"
+
+msgid "System notifications"
+msgstr "系統通知"
+
+msgid "Tab title"
+msgstr "分頁標題"
+
+msgid "The connection ends"
+msgstr "連線結束"
+
+msgid "The game ends"
+msgstr "遊戲結束時"
+
+msgid "The game has started!"
+msgstr "遊戲開始了！"
+
+msgid "The game is over"
+msgstr "遊戲結束了"
+
+msgid "The game starts"
+msgstr "遊戲開始時"
+
+msgid "The host changes"
+msgstr "主機變更"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "此瀏覽器無法顯示通知：分頁標題仍會提醒你。"
+
+msgid "Waiting for friends to join... share the link"
+msgstr "等待朋友加入……分享連結"
+
+msgid "You are kicked"
+msgstr "你被踢出時"
+
+msgid "You may join the match"
+msgstr "你可以加入對局時"
+
+msgid "You've been kicked!"
+msgstr "你被踢出了！"
+
+msgid "Your turn"
+msgstr "輪到你時"

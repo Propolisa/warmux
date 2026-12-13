@@ -145,6 +145,9 @@ msgstr "Annuller"
 msgid "Center the camera"
 msgstr "Centrér kameraet"
 
+msgid "Check for updates"
+msgstr "Søg efter opdateringer"
+
 msgid "Choose a weapon"
 msgstr "Vælg et våben"
 
@@ -478,6 +481,9 @@ msgstr "Kan ikke kontakte relæserveren %s."
 msgid "Unpacking data"
 msgstr "Pakker data ud"
 
+msgid "Up to date"
+msgstr "Opdateret"
+
 msgid "Use"
 msgstr "Brug"
 
@@ -549,3 +555,99 @@ msgstr "Hold skærmen tændt?"
 
 msgid "Alliance"
 msgstr "Alliance"
+
+msgid "%s has joined!"
+msgstr "%s er kommet med!"
+
+msgid "%s is ready"
+msgstr "%s er klar"
+
+msgid "A player is ready"
+msgstr "En spiller er klar"
+
+msgid "A player joins"
+msgstr "En spiller kommer"
+
+msgid "A player leaves"
+msgstr "En spiller går"
+
+msgid "A vote needs you"
+msgstr "En afstemning venter på dig"
+
+msgid "Alerts"
+msgstr "Beskeder"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Beskeder vises, mens spillet er åbent i en anden fane eller et andet vindue, ikke når det er lukket."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Alene? OK starter nu: spillet venter på, at venner kommer med"
+
+msgid "Chat messages"
+msgstr "Chatbeskeder"
+
+msgid "For you"
+msgstr "Til dig"
+
+msgid "It's your turn!"
+msgstr "Det er din tur!"
+
+msgid "Match"
+msgstr "Kamp"
+
+msgid "Notification"
+msgstr "Notifikation"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Notifikationer er blokeret for dette websted: tillad dem i browserens webstedsindstillinger."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Giv mig besked (hold denne fane åben)"
+
+msgid "Ready"
+msgstr "Klar"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Klar: spillet starter, når de tilstedeværende spillere er klar"
+
+msgid "System notifications"
+msgstr "Systemnotifikationer"
+
+msgid "Tab title"
+msgstr "Fanens titel"
+
+msgid "The connection ends"
+msgstr "Forbindelsen slutter"
+
+msgid "The game ends"
+msgstr "Spillet slutter"
+
+msgid "The game has started!"
+msgstr "Spillet er begyndt!"
+
+msgid "The game is over"
+msgstr "Spillet er slut"
+
+msgid "The game starts"
+msgstr "Spillet begynder"
+
+msgid "The host changes"
+msgstr "Værten skifter"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Denne browser kan ikke vise notifikationer: fanens titel giver dig stadig besked."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Venter på venner... del linket"
+
+msgid "You are kicked"
+msgstr "Du bliver smidt ud"
+
+msgid "You may join the match"
+msgstr "Du kan deltage i kampen"
+
+msgid "You've been kicked!"
+msgstr "Du er blevet smidt ud!"
+
+msgid "Your turn"
+msgstr "Din tur"

@@ -55,10 +55,11 @@ export interface LobbyPlayer { id: number; name: string; ready: boolean; master:
 /** The room's options (network/away.h): wait for away players, `timeout` minutes at most (0: as long as they are away),
  *  `ai`: then the AI plays for them (else their own choice, `stand-in`, decides; else their teams sit out). */
 export interface RoomOptions { wait: boolean; timeout: number; ai: boolean }
-/** Players away from the network game (network/away.cpp): `for` ms so far,
+/** Players away from the network game (network/away.cpp): `alone`, the host waits alone in a
+ *  match it started alone for a rival to join (no frame, no clock); `for` ms so far,
  *  `out` once their teams sit out (no longer waited for), `ai` once the AI plays
  *  them, `left` a player who left whose teams the AI plays on. */
-export interface Away { wait: boolean; timeout: number; players: { id: number; name: string; team: string; for: number; out: boolean; ai: boolean; left: boolean }[] }
+export interface Away { wait: boolean; timeout: number; alone?: boolean; players: { id: number; name: string; team: string; for: number; out: boolean; ai: boolean; left: boolean }[] }
 /** A ballot of a vote to kick `target` out (web/src/engine/vote.ts). */
 export interface Ballot { voter: number; kind: 'start' | 'yes' | 'no' | 'kicked' | 'kept'; target: number }
 /** Game mode editor values (game_mode_editor.cpp), overriding the mode's file. */

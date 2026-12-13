@@ -145,6 +145,9 @@ msgstr "Avbryt"
 msgid "Center the camera"
 msgstr "Centrera kameran"
 
+msgid "Check for updates"
+msgstr "Sök efter uppdateringar"
+
 msgid "Choose a weapon"
 msgstr "Välj ett vapen"
 
@@ -478,6 +481,9 @@ msgstr "Kan inte kontakta reläservern %s."
 msgid "Unpacking data"
 msgstr "Packar upp data"
 
+msgid "Up to date"
+msgstr "Uppdaterad"
+
 msgid "Use"
 msgstr "Använd"
 
@@ -549,3 +555,99 @@ msgstr "Håll skärmen vaken?"
 
 msgid "Alliance"
 msgstr "Allians"
+
+msgid "%s has joined!"
+msgstr "%s har anslutit!"
+
+msgid "%s is ready"
+msgstr "%s är redo"
+
+msgid "A player is ready"
+msgstr "En spelare är redo"
+
+msgid "A player joins"
+msgstr "En spelare ansluter"
+
+msgid "A player leaves"
+msgstr "En spelare lämnar"
+
+msgid "A vote needs you"
+msgstr "En omröstning väntar på dig"
+
+msgid "Alerts"
+msgstr "Aviseringar"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Aviseringar visas medan spelet är öppet i en annan flik eller ett annat fönster, inte när det är stängt."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Ensam? OK startar nu: spelet väntar på att vänner ansluter"
+
+msgid "Chat messages"
+msgstr "Chattmeddelanden"
+
+msgid "For you"
+msgstr "För dig"
+
+msgid "It's your turn!"
+msgstr "Det är din tur!"
+
+msgid "Match"
+msgstr "Match"
+
+msgid "Notification"
+msgstr "Avisering"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Aviseringar är blockerade för den här webbplatsen: tillåt dem i webbläsarens webbplatsinställningar."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Meddela mig (håll fliken öppen)"
+
+msgid "Ready"
+msgstr "Redo"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Redo: spelet startar när spelarna här är redo"
+
+msgid "System notifications"
+msgstr "Systemaviseringar"
+
+msgid "Tab title"
+msgstr "Flikens titel"
+
+msgid "The connection ends"
+msgstr "Anslutningen avslutas"
+
+msgid "The game ends"
+msgstr "Spelet slutar"
+
+msgid "The game has started!"
+msgstr "Spelet har börjat!"
+
+msgid "The game is over"
+msgstr "Spelet är slut"
+
+msgid "The game starts"
+msgstr "Spelet börjar"
+
+msgid "The host changes"
+msgstr "Värden byts"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Den här webbläsaren kan inte visa aviseringar: flikens titel meddelar dig ändå."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Väntar på vänner... dela länken"
+
+msgid "You are kicked"
+msgstr "Du blir utsparkad"
+
+msgid "You may join the match"
+msgstr "Du kan ansluta till matchen"
+
+msgid "You've been kicked!"
+msgstr "Du har blivit utsparkad!"
+
+msgid "Your turn"
+msgstr "Din tur"

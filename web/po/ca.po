@@ -145,6 +145,9 @@ msgstr "Cancel·la"
 msgid "Center the camera"
 msgstr "Centra la càmera"
 
+msgid "Check for updates"
+msgstr "Comprova si hi ha actualitzacions"
+
 msgid "Choose a weapon"
 msgstr "Tria una arma"
 
@@ -478,6 +481,9 @@ msgstr "No es pot contactar amb el servidor de retransmissió %s."
 msgid "Unpacking data"
 msgstr "Descomprimint les dades"
 
+msgid "Up to date"
+msgstr "Actualitzat"
+
 msgid "Use"
 msgstr "Fes servir"
 
@@ -549,3 +555,99 @@ msgstr "Mantenir la pantalla encesa?"
 
 msgid "Alliance"
 msgstr "Aliança"
+
+msgid "%s has joined!"
+msgstr "%s s'ha unit!"
+
+msgid "%s is ready"
+msgstr "%s està a punt"
+
+msgid "A player is ready"
+msgstr "Un jugador està a punt"
+
+msgid "A player joins"
+msgstr "Arriba un jugador"
+
+msgid "A player leaves"
+msgstr "Se'n va un jugador"
+
+msgid "A vote needs you"
+msgstr "Una votació t'espera"
+
+msgid "Alerts"
+msgstr "Avisos"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Els avisos apareixen mentre el joc està obert en una altra pestanya o finestra, no quan està tancat."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sol? D'acord comença ara: la partida espera que s'hi uneixin amics"
+
+msgid "Chat messages"
+msgstr "Missatges del xat"
+
+msgid "For you"
+msgstr "Per a tu"
+
+msgid "It's your turn!"
+msgstr "És el teu torn!"
+
+msgid "Match"
+msgstr "Partida"
+
+msgid "Notification"
+msgstr "Notificació"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Les notificacions estan blocades per a aquest lloc: permet-les a la configuració del lloc del navegador."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Avisa'm (deixa aquesta pestanya oberta)"
+
+msgid "Ready"
+msgstr "A punt"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "A punt: la partida comença quan els jugadors presents estiguin a punt"
+
+msgid "System notifications"
+msgstr "Notificacions del sistema"
+
+msgid "Tab title"
+msgstr "Títol de la pestanya"
+
+msgid "The connection ends"
+msgstr "La connexió acaba"
+
+msgid "The game ends"
+msgstr "La partida acaba"
+
+msgid "The game has started!"
+msgstr "La partida ha començat!"
+
+msgid "The game is over"
+msgstr "La partida s'ha acabat"
+
+msgid "The game starts"
+msgstr "La partida comença"
+
+msgid "The host changes"
+msgstr "Canvia l'amfitrió"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Aquest navegador no pot mostrar notificacions: el títol de la pestanya t'avisa igualment."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Esperant que s'hi uneixin amics... comparteix l'enllaç"
+
+msgid "You are kicked"
+msgstr "T'expulsen"
+
+msgid "You may join the match"
+msgstr "Pots unir-te a la partida"
+
+msgid "You've been kicked!"
+msgstr "T'han expulsat!"
+
+msgid "Your turn"
+msgstr "El teu torn"

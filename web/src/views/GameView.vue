@@ -19,12 +19,13 @@ import AwayBanner from '../components/AwayBanner.vue'
 import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
 import JoinPanel from '../components/JoinPanel.vue'
+import InviteLink from '../components/InviteLink.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
-import { art, catalog, go, network, replayToWatch, settings, setup } from '../store'
+import { art, catalog, go, network, replayToWatch, settings, setup, tallScene } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -144,7 +145,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 
 <template>
   <div class="game">
-    <div v-if="game.phase === 'loading'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_loading.jpg')})` }">
+    <div v-if="game.phase === 'loading'" class="loading wx-scene tall" :style="{ '--scene': `url(${art('menu/background_loading.jpg')})`, '--scene-tall': tallScene }">
       <p class="huge">{{ t('loading...') }}</p>
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
@@ -163,6 +164,11 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
          messages keep clear of them. -->
     <div class="notices" data-label-avoid>
       <AwayBanner @quit="leaveLobby" />
+      <!-- A match its host started alone: it waits, frozen, until a friend joins by the link. -->
+      <div v-if="game.alone && game.phase === 'playing'" class="alone wx-box wx-panel" role="status">
+        <p>{{ t('Waiting for friends to join... share the link') }}</p>
+        <InviteLink />
+      </div>
       <div v-if="(leftNotice.length || hostNews) && !game.hostAway && game.phase !== 'lobby'" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
         <p v-if="hostNews" class="host-notice">{{ hostNews }}</p>
@@ -194,6 +200,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
             <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
             <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
           </nav>
+          <!-- More friends welcome mid-match: they join by the room's link (network/join.h). -->
+          <InviteLink v-if="game.network && !game.watching" class="invite-box wx-box" />
           <WxCheckbox v-if="game.network && !game.lobby?.room.ai" v-model="settings.aiStandIn" class="stand-in wx-box" :label="t('The AI plays for me when I am away')" />
           <button v-if="!game.watching" type="button" class="snapshot wx-box small bold" @click="downloadSnapshot">{{ t('Download debug snapshot') }}</button>
         </div>
@@ -262,6 +270,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pause h2 { margin: 0; line-height: 0; }
 .pause .stand-in { padding: 0 var(--gap); font-weight: var(--bold); }
+.pause .invite-box { flex: none; justify-content: center; padding: 0 var(--gap); }
 .pause .snapshot { min-height: var(--hit); padding: 2px var(--gap); color: var(--c-text); } /* a bug report's, out of the way */
 .pause .snapshot:hover, .pause .snapshot:focus-visible { border-color: var(--c-hover-frame); outline: none; }
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
@@ -291,6 +300,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   font-size: var(--f-medium); font-weight: var(--bold);
 }
 .left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
+.alone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--margin) var(--gap); pointer-events: auto; font-size: var(--f-medium); font-weight: var(--bold); }
+.alone p { margin: 0; }
+.alone .invite { flex: none; }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
 .save-replay {
   display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);

@@ -145,6 +145,9 @@ msgstr "Anuluj"
 msgid "Center the camera"
 msgstr "Wyśrodkuj kamerę"
 
+msgid "Check for updates"
+msgstr "Sprawdź aktualizacje"
+
 msgid "Choose a weapon"
 msgstr "Wybierz broń"
 
@@ -478,6 +481,9 @@ msgstr "Nie można połączyć się z serwerem pośredniczącym %s."
 msgid "Unpacking data"
 msgstr "Rozpakowywanie danych"
 
+msgid "Up to date"
+msgstr "Aktualna wersja"
+
 msgid "Use"
 msgstr "Użyj"
 
@@ -549,3 +555,99 @@ msgstr "Nie wygaszać ekranu?"
 
 msgid "Alliance"
 msgstr "Sojusz"
+
+msgid "%s has joined!"
+msgstr "%s dołącza!"
+
+msgid "%s is ready"
+msgstr "%s jest gotowy"
+
+msgid "A player is ready"
+msgstr "Gracz jest gotowy"
+
+msgid "A player joins"
+msgstr "Gracz dołącza"
+
+msgid "A player leaves"
+msgstr "Gracz wychodzi"
+
+msgid "A vote needs you"
+msgstr "Głosowanie czeka na ciebie"
+
+msgid "Alerts"
+msgstr "Powiadomienia"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Powiadomienia pojawiają się, gdy gra jest otwarta w innej karcie lub oknie, nie po jej zamknięciu."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sam? OK zaczyna od razu: gra czeka, aż dołączą znajomi"
+
+msgid "Chat messages"
+msgstr "Wiadomości czatu"
+
+msgid "For you"
+msgstr "Dla ciebie"
+
+msgid "It's your turn!"
+msgstr "Twoja kolej!"
+
+msgid "Match"
+msgstr "Mecz"
+
+msgid "Notification"
+msgstr "Powiadomienie"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Powiadomienia są zablokowane dla tej witryny: zezwól na nie w ustawieniach witryny w przeglądarce."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Powiadamiaj mnie (nie zamykaj tej karty)"
+
+msgid "Ready"
+msgstr "Gotowy"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Gotowy: gra zacznie się, gdy obecni gracze będą gotowi"
+
+msgid "System notifications"
+msgstr "Powiadomienia systemowe"
+
+msgid "Tab title"
+msgstr "Tytuł karty"
+
+msgid "The connection ends"
+msgstr "Połączenie się kończy"
+
+msgid "The game ends"
+msgstr "Gra się kończy"
+
+msgid "The game has started!"
+msgstr "Gra się zaczęła!"
+
+msgid "The game is over"
+msgstr "Gra się skończyła"
+
+msgid "The game starts"
+msgstr "Gra się zaczyna"
+
+msgid "The host changes"
+msgstr "Zmienia się gospodarz"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ta przeglądarka nie może pokazywać powiadomień: tytuł karty i tak cię powiadomi."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Czekam na znajomych... udostępnij link"
+
+msgid "You are kicked"
+msgstr "Zostajesz wyrzucony"
+
+msgid "You may join the match"
+msgstr "Możesz dołączyć do meczu"
+
+msgid "You've been kicked!"
+msgstr "Wyrzucono cię!"
+
+msgid "Your turn"
+msgstr "Twoja kolej"

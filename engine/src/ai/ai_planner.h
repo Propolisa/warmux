@@ -161,6 +161,7 @@ private:
   size_t finish_from = 0;     // tasks from here on have the last fifth of the budget
   std::vector<Plan> best;     // the best plans so far, best first
   std::vector<Plan> tool_best; // per tool, its best plan so far (the character's choice among them)
+  std::vector<float> overused; // per tool, how far past its fair share of the match's shots (Novelty)
   Plan pressure;              // the harmless shot landing nearest an enemy (see Consider)
   float pressure_distance = 1e9f;
   float pressure_rank = 1e9f;  // its distance over the tool's freshness (Novelty)
@@ -222,6 +223,7 @@ private:
   void Flamer(int who);
   void Placed(int who, Tool t);
   void Strike(int who, Tool t);
+  float Fit(const Plan& p, int scene) const;
   void Walker(int who, Tool t);
   void Penguin(int who, int target);
   TuxMap tux_map;             // the supertux's ways from the actor

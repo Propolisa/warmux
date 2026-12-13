@@ -145,6 +145,9 @@ msgstr "Mégse"
 msgid "Center the camera"
 msgstr "Kamera középre"
 
+msgid "Check for updates"
+msgstr "Frissítések keresése"
+
 msgid "Choose a weapon"
 msgstr "Fegyver választása"
 
@@ -478,6 +481,9 @@ msgstr "Nem sikerült kapcsolódni a közvetítő szerverhez: %s."
 msgid "Unpacking data"
 msgstr "Adatok kicsomagolása"
 
+msgid "Up to date"
+msgstr "Naprakész"
+
 msgid "Use"
 msgstr "Használat"
 
@@ -549,3 +555,99 @@ msgstr "Maradjon bekapcsolva a képernyő?"
 
 msgid "Alliance"
 msgstr "Szövetség"
+
+msgid "%s has joined!"
+msgstr "%s csatlakozott!"
+
+msgid "%s is ready"
+msgstr "%s kész"
+
+msgid "A player is ready"
+msgstr "Egy játékos kész"
+
+msgid "A player joins"
+msgstr "Egy játékos csatlakozik"
+
+msgid "A player leaves"
+msgstr "Egy játékos kilép"
+
+msgid "A vote needs you"
+msgstr "Egy szavazás vár rád"
+
+msgid "Alerts"
+msgstr "Értesítések"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Az értesítések addig jelennek meg, amíg a játék nyitva van egy másik lapon vagy ablakban, bezárva nem."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Egyedül? Az OK most indít: a játék vár, amíg barátok csatlakoznak"
+
+msgid "Chat messages"
+msgstr "Csevegőüzenetek"
+
+msgid "For you"
+msgstr "Neked"
+
+msgid "It's your turn!"
+msgstr "Te következel!"
+
+msgid "Match"
+msgstr "Meccs"
+
+msgid "Notification"
+msgstr "Értesítés"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Az értesítések tiltva vannak ezen az oldalon: engedélyezd őket a böngésző webhelybeállításaiban."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Értesíts (hagyd nyitva ezt a lapot)"
+
+msgid "Ready"
+msgstr "Kész"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Kész: a játék indul, amint a jelen lévő játékosok készen állnak"
+
+msgid "System notifications"
+msgstr "Rendszerértesítések"
+
+msgid "Tab title"
+msgstr "Lap címe"
+
+msgid "The connection ends"
+msgstr "A kapcsolat megszakad"
+
+msgid "The game ends"
+msgstr "A játék véget ér"
+
+msgid "The game has started!"
+msgstr "A játék elkezdődött!"
+
+msgid "The game is over"
+msgstr "A játéknak vége"
+
+msgid "The game starts"
+msgstr "A játék indul"
+
+msgid "The host changes"
+msgstr "A gazda változik"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ez a böngésző nem tud értesítést mutatni: a lap címe így is jelez."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Barátokra vár... oszd meg a linket"
+
+msgid "You are kicked"
+msgstr "Kirúgnak"
+
+msgid "You may join the match"
+msgstr "Csatlakozhatsz a meccshez"
+
+msgid "You've been kicked!"
+msgstr "Kirúgtak!"
+
+msgid "Your turn"
+msgstr "Te jössz"

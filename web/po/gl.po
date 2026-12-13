@@ -145,6 +145,9 @@ msgstr "Cancelar"
 msgid "Center the camera"
 msgstr "Centrar a cámara"
 
+msgid "Check for updates"
+msgstr "Buscar actualizacións"
+
 msgid "Choose a weapon"
 msgstr "Escoller unha arma"
 
@@ -478,6 +481,9 @@ msgstr "Non se pode contactar co servidor de retransmisión %s."
 msgid "Unpacking data"
 msgstr "Descomprimindo os datos"
 
+msgid "Up to date"
+msgstr "Actualizado"
+
 msgid "Use"
 msgstr "Usar"
 
@@ -549,3 +555,99 @@ msgstr "Manter a pantalla acesa?"
 
 msgid "Alliance"
 msgstr "Alianza"
+
+msgid "%s has joined!"
+msgstr "%s uniuse!"
+
+msgid "%s is ready"
+msgstr "%s está listo"
+
+msgid "A player is ready"
+msgstr "Un xogador está listo"
+
+msgid "A player joins"
+msgstr "Chega un xogador"
+
+msgid "A player leaves"
+msgstr "Vaise un xogador"
+
+msgid "A vote needs you"
+msgstr "Unha votación agárdate"
+
+msgid "Alerts"
+msgstr "Avisos"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Os avisos aparecen mentres o xogo está aberto noutra lapela ou xanela, non cando está pechado."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Só? OK comeza xa: a partida agarda a que se unan amigos"
+
+msgid "Chat messages"
+msgstr "Mensaxes do chat"
+
+msgid "For you"
+msgstr "Para ti"
+
+msgid "It's your turn!"
+msgstr "É a túa quenda!"
+
+msgid "Match"
+msgstr "Partida"
+
+msgid "Notification"
+msgstr "Notificación"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "As notificacións están bloqueadas para este sitio: permíteas na configuración do sitio do navegador."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Avísame (deixa esta lapela aberta)"
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Listo: a partida comeza cando os xogadores presentes estean listos"
+
+msgid "System notifications"
+msgstr "Notificacións do sistema"
+
+msgid "Tab title"
+msgstr "Título da lapela"
+
+msgid "The connection ends"
+msgstr "A conexión remata"
+
+msgid "The game ends"
+msgstr "A partida remata"
+
+msgid "The game has started!"
+msgstr "A partida comezou!"
+
+msgid "The game is over"
+msgstr "A partida rematou"
+
+msgid "The game starts"
+msgstr "A partida comeza"
+
+msgid "The host changes"
+msgstr "Cambia o anfitrión"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Este navegador non pode amosar notificacións: o título da lapela avísate igualmente."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Agardando a que se unan amigos... comparte a ligazón"
+
+msgid "You are kicked"
+msgstr "Expúlsante"
+
+msgid "You may join the match"
+msgstr "Podes unirte á partida"
+
+msgid "You've been kicked!"
+msgstr "Expulsáronte!"
+
+msgid "Your turn"
+msgstr "A túa quenda"

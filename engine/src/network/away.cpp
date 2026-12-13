@@ -199,6 +199,16 @@ int News(uint player, const Entry& e)
   return e.stands_in ? SITS_OUT : STANDS_IN;
 }
 
+// The host alone in a match it started alone, its own teams in play: nobody
+// to play against, so the game waits for a rival as for an away player, no
+// frame and no clock (docs/ARCHITECTURE.md, "Starting alone"), unless the
+// room plays on without waiting. A newcomer in, it goes on.
+bool Alone()
+{
+  return Online() && Away::wait && Net()->IsServer() && !Net()->GetNbPlayersConnected()
+      && Game::GetInstance()->AwaitsRivals() && Net()->GetPlayer().GetNbTeams();
+}
+
 // The host tells the relay's room list whether its match runs, and its
 // seats: its players, and those who left whose teams the AI plays.
 void RoomStatus()
@@ -218,7 +228,7 @@ void RoomStatus()
 #endif
 }
 
-// The page's banner: `away` {wait, timeout (ms, 0: none), players: [{id,
+// The page's banner: `away` {wait, timeout (ms, 0: none), alone (Alone), players: [{id,
 // name, team, for (ms away), out (its teams sit out), ai (the AI plays them),
 // left}]}, on every change; one with no teams (watching) is no news.
 void Report()
@@ -247,8 +257,9 @@ void Report()
              + ",\"left\":" + (e.left ? "true" : "false") + "}";
   }
   web::Emit("away", "{\"wait\":" + std::string(Away::wait ? "true" : "false") + ",\"timeout\":"
-            + std::to_string(Away::timeout * 60000) + ",\"players\":[" + players + "]}");
-  web::Emit("players", "{\"players\":" + web::PlayersJson() + "}"); // they come and go as away news does
+            + std::to_string(Away::timeout * 60000) + ",\"alone\":" + (Alone() ? "true" : "false")
+            + ",\"players\":[" + players + "]}");
+  web::ReportPlayers(true); // they come and go as away news does
 #endif
 }
 
@@ -463,11 +474,18 @@ bool Away::Keeps(const std::string& team)
 void Away::Poll()
 {
   static std::set<const DistantComputer*> silent;
+  static bool alone = false;
+  if (alone != Alone())
+    changed = true;
+  alone = Alone();
   if (changed)
     Report();
   changed = false;
   if (!Online())
     return;
+#ifdef __EMSCRIPTEN__
+  web::ReportPlayers(); // who comes and goes, for the page (its alerts)
+#endif
   if (told != int(mine_ai)) {
     told = mine_ai;
     Announce(Me(), announced, true, mine_ai);
@@ -495,6 +513,9 @@ void Away::Poll()
 // flushed) or back but not yet let in by frame yields to the next. One back
 // but not let in runs only when every other one is away, the lowest of
 // them, and after SETTLE_MS (docs/ARCHITECTURE.md, "AI runner succession").
+// A device with no teams (watching, perhaps still catching up: it may not
+// know who is away) never holds one with teams back, and runs only while
+// every device with teams is away.
 bool Away::Runs()
 {
   if (!Online() || announced)
@@ -503,14 +524,17 @@ bool Away::Runs()
   bool pending = mine != away.end();
   if (pending && SDL_GetTicks() - mine->second.back_at < SETTLE_MS)
     return false;
-  bool runs = true;
+  bool runs = true, watching = Net()->GetPlayer().GetTeams().empty();
   EachPlayer([&](const Player& p) {
     if (p.GetId() == Me())
       return false;
     std::map<uint, Entry>::const_iterator it = away.find(p.GetId());
     bool gone = it != away.end() && it->second.self && !it->second.back;
     bool back = it != away.end() && it->second.back;
-    runs = p.GetId() < Me() ? gone || (back && !pending) : !pending || gone || back;
+    if (watching != p.GetTeams().empty())
+      runs = watching ? gone : true;
+    else
+      runs = p.GetId() < Me() ? gone || (back && !pending) : !pending || gone || back;
     return !runs;
   });
   return runs;
@@ -520,6 +544,8 @@ bool Away::Holds()
 {
   if (!Online())
     return false;
+  if (Alone())
+    return true;
   for (const std::pair<const uint, Entry>& a : away)
     if (Waited(a.first, a.second))
       return true;

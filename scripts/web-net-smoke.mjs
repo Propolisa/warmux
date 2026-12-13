@@ -32,6 +32,9 @@
 //      game goes on. (A host that closes its tab migrates at once: round 2.)
 //      The guest pauses, saying the AI plays for it when it is away: after
 //      the grace the host's AI plays its turn; back, it plays the next.
+//   0. a host starts alone: the match waits for friends (its clock stands
+//      still); with its page hidden, a friend opens the invite link: the host's
+//      title and a notification say so; back, the friend joins the match;
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
 // instead (the relay still runs here). RELAY=<wss url>: play over that relay
@@ -86,6 +89,14 @@ async function player(name, device, setup) {
     window.sockets = []
     window.WebSocket = class extends Socket { constructor(...args) { super(...args); window.sockets.push(this) } }
   })
+  await context.addInitScript(() => { // the system notifications it is shown (notify.ts), allowed when asked
+    window.notified = []
+    const shown = (title, options) => window.notified.push(`${title}: ${options?.body}`)
+    window.Notification = class { static permission = 'default'
+      static async requestPermission() { return (this.permission = 'granted') }
+      constructor(title, options) { shown(title, options) } close() {} }
+    if (window.ServiceWorkerRegistration) ServiceWorkerRegistration.prototype.showNotification = async (title, options) => shown(title, options)
+  })
   if (setup) {
     await context.addInitScript((s) => localStorage.setItem('warmux.setup', JSON.stringify({ map: 'random', mode: 'classic', teams: [], ...s })), setup)
   }
@@ -116,6 +127,7 @@ const inGame = (page, timeout = 90_000) => page.locator('.pause-btn').waitFor({ 
 const hide = (page, hidden) => page.evaluate((hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') })
+  document.hasFocus = () => !hidden
   document.dispatchEvent(new Event('visibilitychange'))
 }, hidden)
 // The game's clock (the bar's), in seconds.
@@ -226,6 +238,42 @@ async function passTurn(pages) {
 
 let failed = false
 try {
+  // --- round 0: a host starts alone; a friend joins the match; the host is alerted ---
+  {
+    const [h, l] = await Promise.all([player('Hana', DESKTOP), player('Levi', DESKTOP)])
+    let link
+    await step('a host starts alone, notified of activity: the match waits', async () => {
+      await host(h, 'smoke-0')
+      await h.getByRole('checkbox', { name: /^Notify me/ }).check()
+      await until('notifications allowed', () => h.getByRole('checkbox', { name: /^Notify me/ }).isChecked())
+      link = await inviteLink(h)
+      await ok(h)
+      await inGame(h)
+      await h.locator('.alone').waitFor({ timeout: 10_000 })
+      const before = await clock(h)
+      await h.waitForTimeout(3000)
+      if (await clock(h) !== before) throw new Error('the match alone did not wait')
+      await shot(h, 'alone-waiting')
+    })
+    await step('hidden, the host hears a friend join', async () => {
+      await hide(h, true)
+      await l.getByLabel("Player's name?").fill(l.name)
+      await l.goto(link)
+      await inGame(l)
+      await until('the host title says so', async () => (await h.title()) === '(smoke-0): Levi has joined!')
+      const notified = await h.evaluate(() => window.notified)
+      if (!notified.includes('smoke-0: Levi has joined!')) throw new Error(`notifications: ${JSON.stringify(notified)}`)
+      await hide(h, false)
+      await h.evaluate(() => dispatchEvent(new Event('focus')))
+      await until('the host title restored', async () => !(await h.title()).includes('Levi'), 5000)
+    })
+    await step('the friend joins the match: it goes on', async () => {
+      await l.getByRole('button', { name: 'Join the match' }).last().click({ timeout: 60_000 })
+      await until('the match goes on', async () => (await h.locator('.alone').count()) === 0 && (await clock(h)) > 0, 60_000)
+    })
+    await Promise.all([h.context().close(), l.context().close()])
+  }
+
   // --- round 1: lobby, a classic game of three, the guests close their tabs ---------
   const [a, b, f] = await Promise.all([player('Alice', DESKTOP), player('Bob', PHONE), player('Fay', DESKTOP)])
   await step('host a room with a password, join it by its invite link', async () => {
