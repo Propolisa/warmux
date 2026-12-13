@@ -156,7 +156,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <NetworkLobby v-if="game.phase === 'lobby' && game.lobby" class="overlay" :lobby="game.lobby" @leave="leaveLobby" />
     <!-- The host left: the room goes on, hosted again by its heir, the others rejoin. -->
     <div v-else-if="game.phase === 'lobby'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_network.jpg')})` }">
-      <p class="label" role="status">{{ hostNotice || t('Connecting to %s...', network?.room ?? '') }}</p>
+      <p class="label" role="status">{{ hostNotice || (game.resyncing ? t('Resynchronizing…') : t('Connecting to %s...', network?.room ?? '')) }}</p>
     </div>
     <!-- Top centre, over the game and the lobby, not in their way: who is away
          (the host dropped: it may come back; the player may not wait), who
@@ -169,8 +169,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
         <p>{{ t('Waiting for friends to join... share the link') }}</p>
         <InviteLink />
       </div>
-      <!-- Our game went out of sync: it takes the match again from the host, play goes on for the others. -->
-      <div v-if="game.resyncing" class="resync wx-box wx-panel" role="status"><p>{{ t('Resynchronizing…') }}</p></div>
+      <!-- Our game went out of sync: it takes the match again from the host, play goes on for the others
+           (the in-game notice; the connecting screen says it in its own words meanwhile). -->
+      <div v-if="game.resyncing && game.phase === 'playing'" class="resync wx-box wx-panel" role="status"><p>{{ t('Resynchronizing…') }}</p></div>
       <div v-if="(leftNotice.length || hostNews) && !game.hostAway && game.phase !== 'lobby'" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
         <p v-if="hostNews" class="host-notice">{{ hostNews }}</p>

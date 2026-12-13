@@ -1085,7 +1085,7 @@ dropped.
 | back after sitting out | `BACK` at the next frame; skipped turns are not given back. |
 | host away (paused, hidden) | Its page still forwards frames (`CheckInactive` polls the network); the runner moves to the next present device; its own teams follow the table like anyone's. |
 | host frozen (a phone's page in the background) | The relay hands the room to a peer within seconds ("Frozen hosts", below); the host's teams follow the table as an away player's; awake, it rejoins as a player. |
-| out of sync (a desync) | The page rejoins by its seat from the host's history within seconds, its teams waited for as a frozen host's ("Desyncs", below); three times in two minutes, it leaves. |
+| out of sync (a desync) | The page rejoins by its seat from the host's history within seconds, its teams waited for as a frozen host's ("Desyncs", below); looping, it leaves. |
 | host left or dropped for good | The relay migrates the room (heir: earliest joined); the heir hosts the match as it runs, its old host's teams kept as a left player's; the others come back to it (below). |
 | AI runner away mid-turn | Its last frames are flushed before its news; the next present device takes over from the last frame everyone executed and plans again. |
 | AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
@@ -1239,7 +1239,13 @@ match leaves with no one else online, the room stays listed for seven days
 with no one online; the first to come back by the invite link gets the
 parts, unseals them, joins as if the host were there, and finds the host gone
 with itself as heir: it hosts the room again (as above) and plays on from the
-start of the last turn. The others come back by their seats. A wrong
+start of the last turn. The others come back by their seats. The history
+it replays may add teams (a newcomer's join frames) for players it lost with
+that host before the frames ran: they go to whoever took that seat back
+(`Away::SeatOf`, the returning host's own page included), else to the left
+player's kept entry (`Away::Adopt`, a player lost with its host kept even
+before it has teams), never left ownerless and abandoned (which once killed
+every character of a brought-back room at once). A wrong
 password fails to unseal and is told so as any join. The Worker keeps the
 parts in its storage (`kept:<i>`), the Node relay in memory.
 
@@ -1281,8 +1287,9 @@ tells a player once: not again while the player is gone, nor for its stale
 frames within `RESYNC_QUIET_MS` (10 s); a page still joining or catching up
 ignores mismatches and orders to resync (they are about its last link's
 frames, still queued at the host), and its catch-up (`ACTION_GAME_JOINED`)
-clears them at the host. A page that has to resync three times
-in two minutes (`RESYNC_MAX`, `RESYNC_MS`) gives up and leaves with "The game
+clears them at the host. A page that has to resync a fourth time in
+a chain, each within two minutes of the last (`RESYNC_MAX`, `RESYNC_MS`: a
+loop, however slow; "three in two minutes" missed a 40 s loop), gives up and leaves with "The game
 went out of sync and could not recover.", telling its host first (its
 teams then follow the table as a left player's, not waited for). Test builds (`WX_TEST_HOOKS`) take a
 `test-desync` command that skews the page's seed.

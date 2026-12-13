@@ -19,6 +19,7 @@
 #include "game/game.h"
 #include "game/game_mode.h"
 #include "include/action_handler.h"
+#include "network/away.h"
 #include "network/join.h"
 #include "network/network.h"
 #include "network/seat.h"
@@ -132,6 +133,7 @@ void Enter(uint player, std::list<std::string> ids)
       turns = std::min(turns, team->TurnsPlayed());
   }
   Network* net = Network::GetInstance();
+  player = Away::SeatOf(player);
   bool mine = player == Me().GetId();
   Player* owner = mine ? &Me() : net->LockRemoteHostsAndGetPlayer(player);
   bool local = owner == &Me() && !Replay::GetConstInstance()->IsPlaying();
@@ -158,7 +160,7 @@ void Enter(uint player, std::list<std::string> ids)
     list.JoinGroup(team);
     if (owner && !Owns(*owner, id))
       owner->AddTeam(team->GetConfig());
-    else if (!owner && !Seat::CatchingUp() && !Replay::GetConstInstance()->IsPlaying())
+    else if (!owner && !Away::Adopt(player, id) && !Seat::CatchingUp() && !Replay::GetConstInstance()->IsPlaying())
       team->Abandon(); // it left meanwhile: the runner takes the team out (Game::AbandonLeftTeams)
     added.insert(id);
     said += " " + id + " (";

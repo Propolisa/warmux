@@ -78,6 +78,7 @@ bool host_lost = false;     // a client lost its host: those who leave now are k
 bool host_frozen = false;   // its host froze (server/protocol.js, takeOver): they come back
 bool alone = false;         // Alone, when last polled (each game starts with it false)
 std::set<uint> resyncing;   // players retaking the match (Resyncs)
+std::map<uint, uint> seats; // a left player's id -> the one who took its seat back (Reseated)
 
 Network* Net() { return Network::GetInstance(); }
 uint Me() { return Net()->GetPlayer().GetId(); }
@@ -351,6 +352,7 @@ void Away::Reset(bool starting)
     HandOver(false);
   alone = false;
   resyncing.clear();
+  seats.clear();
   std::map<uint, Entry> lost; // those who left with our host while the game loaded (Forget)
   if (starting && host_lost)
     for (const std::pair<const uint, Entry>& a : away)
@@ -448,7 +450,8 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
   // (A host lost while our game loads, e.g. a newcomer's catch-up: kept too, past Reset)
   bool online = Online() || (host_lost && GameIsUnderway() && !Net()->IsLocal());
   bool back = resyncing.erase(id); // (it comes back at once)
-  if (online && !kicked.count(id) && !teams.empty() && (host_lost || back || StandsIn(id, teams) || wait)) {
+  // (Lost with our host, it may have no team yet: the history's join frames bring them, Adopt.)
+  if (online && !kicked.count(id) && (!teams.empty() || host_lost) && (host_lost || back || StandsIn(id, teams) || wait)) {
     std::map<uint, Entry>::iterator it = away.find(id);
     Entry& e = away[id];
     if (it == away.end())
@@ -640,6 +643,22 @@ bool Away::LeftWith(const std::string& seat, uint& left)
   return false;
 }
 
+uint Away::SeatOf(uint player)
+{
+  std::map<uint, uint>::const_iterator it = seats.find(player);
+  return it == seats.end() ? player : it->second;
+}
+
+bool Away::Adopt(uint player, const std::string& team)
+{
+  std::map<uint, Entry>::iterator it = away.find(player);
+  if (it == away.end() || !it->second.left)
+    return false;
+  it->second.teams.push_back(team);
+  changed = true;
+  return true;
+}
+
 void Away::Reseat(uint player, uint left)
 {
   Action a(Action::ACTION_PLAYER_SEAT);
@@ -678,6 +697,7 @@ void Away::Reseated(Action* a)
   e.name.clear();
   e.teams.clear();
   away[player] = e;
+  seats[left] = player;
   if (player == Me())
     handed_over = true; // our seat, back in a paused room (web::HostAgain)
   choice[player] = choice[left];

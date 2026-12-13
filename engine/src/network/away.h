@@ -71,6 +71,11 @@ bool LeftWith(const std::string& seat, uint& left);
 // The host: a player took the seat of one who left: its teams are its own
 // again, from the frame that says it is back; everyone hears it (ACTION_PLAYER_SEAT {player, left}).
 void Reseat(uint player, uint left);
+// The history's join frames (Join::Enter) may name a player who left before
+// they ran, as when a page brings back a room the relay kept: the one who took
+// its seat back (SeatOf), else its kept entry (Adopt: false if not kept).
+uint SeatOf(uint player);
+bool Adopt(uint player, const std::string& team);
 void Reseated(Action* a);
 // Who is away, for a player joining the running game (network/seat.h): it
 // applies that once it has run the game's history (Joined).

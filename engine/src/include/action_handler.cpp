@@ -1073,18 +1073,19 @@ static void Action_Network_RandomInit(Action *a)
 // A client out of sync takes the match again from its host, the authority
 // (web::Resync): as a player back by its seat, its teams kept meanwhile
 // (Away::Resyncs), its game warped to the present, while the others play
-// on. After RESYNC_MAX of them in RESYNC_MS it leaves, saying why.
+// on. After RESYNC_MAX of them in a row, each within RESYNC_MS of the last
+// (a loop, however slow), it leaves, saying why.
 static const uint RESYNC_MAX = 3;
 static const uint RESYNC_MS = 120000;
 static void Resync()
 {
-  static std::deque<uint> recent;
+  static std::deque<uint> recent; // this chain's
   Network* net = Network::GetInstance();
   if (!net->IsClient() || web::Resyncing() || web::GaveUpResync())
     return;
   uint now = SDL_GetTicks();
-  while (!recent.empty() && now - recent.front() > RESYNC_MS)
-    recent.pop_front();
+  if (!recent.empty() && now - recent.back() > RESYNC_MS)
+    recent.clear(); // in sync that long: healed
   if (recent.size() >= RESYNC_MAX) {
     recent.clear();
     Action a(Action::ACTION_NETWORK_RESYNC);
