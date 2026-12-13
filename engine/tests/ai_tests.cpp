@@ -797,9 +797,12 @@ static void TestTemperament() {
   Plan risky = Think(hb, 0, "default", 42);
   {
     Work w;
-    Outcome o = Explode(hb.world, risky.impact, hb.world.tools[risky.tool].blast, w);
-    // A plain shot, or the same shot for the pit it digs by the barrel.
-    bool shot = risky.tactic == "ballistic" || risky.tactic.compare(0, 6, "grave:") == 0;
+    World there = hb.world; // from where it shoots (a step aside first)
+    if (!risky.steps.empty() && risky.steps.front().kind == Step::WALK_TO)
+      StandAt(hb.world, risky.steps.front().a, there.fighters[0].pos.y, there.fighters[0].h, &there.fighters[0].pos);
+    Outcome o = Explode(there, risky.impact, hb.world.tools[risky.tool].blast, w);
+    // A plain shot (a step aside first, maybe), or the same shot for the pit it digs by the barrel.
+    bool shot = risky.tactic == "ballistic" || risky.tactic == "step-shot" || risky.tactic.compare(0, 6, "grave:") == 0;
     CHECK(shot && !o.harm[0].killed && o.harm[2].damage > 0,
           "a risky shot by the barrel, not a suicidal one: %s, self %d", risky.tactic.c_str(), o.harm[0].damage);
   }
@@ -1099,8 +1102,35 @@ static void TestLastWord() {
     }
 }
 
+static void TestMatchShare() {
+  // A tool past its share of the match's shots (5%, the match counted from 20
+  // shots spread over the tools on offer) is not used again but for a kill: the
+  // bazooka, fired 3 times in 12, is no one's best non-lethal plan.
+  for (int kill = 0; kill < 2; kill++) {
+    TestGame g;
+    Who bea = g.world.fighters[2].who, abe = g.world.fighters[1].who;
+    for (int k = 0; k < 12; k++) {
+      g.memory.StartTurn(k, k % 2 ? bea : abe);
+      g.memory.UsedTool(k % 2 ? bea : abe, k < 3 ? BAZOOKA : GUN);
+    }
+    g.memory.StartTurn(12, g.world.fighters[0].who);
+    if (kill)
+      g.world.fighters[2].energy = 5;
+    TestRoll roll(5);
+    Planner planner(g.world, g.memory, SkillFor("default"), 0, [&] { return roll(); });
+    while (!planner.Think(2500)) {}
+    const Plan& b = planner.ToolBest()[BAZOOKA];
+    if (!kill)
+      CHECK(b.Empty() || b.kills > 0, "the bazooka is spent for the match: %s", b.tactic.c_str());
+    Plan p = planner.Choose();
+    if (kill)
+      CHECK(p.kills > 0, "a kill still takes any tool: %s, kills %d", p.tactic.c_str(), p.kills);
+  }
+}
+
 int main() {
   TestLastWord();
+  TestMatchShare();
   TestPersonality();
   TestDispositions();
   TestManifest();

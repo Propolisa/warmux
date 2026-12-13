@@ -1333,7 +1333,11 @@ game), so particles and other render-side draws cannot change a decision.
   cost is the turn's, not the search's. The choice is the character's
   (`Personal`): among each tool's best plan within the skill's band of the
   best (no sure kill given up, no worse self-harm), a taste- and
-  novelty-weighted pick whose temperature is the temper's. Plans may span
+  novelty-weighted pick whose temperature is the temper's, looser early in
+  a match (less so for `strong`). A tool past 5% of the match's shots
+  (counted from 20 virtual shots spread over the tools on offer) is kept
+  for kills only, and only if no other tool makes them; a feeble blow
+  gives way to a move or a dig, for at most two quiet turns in a row. Plans may span
   turns (teleport or jetpack to a vantage point, then strike). It never
   passes: without a blow it walks, escapes (tool), digs at a cover (a
   harmless shot near an enemy, any tool near enough, picked by taste and

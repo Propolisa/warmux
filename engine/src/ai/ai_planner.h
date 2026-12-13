@@ -218,6 +218,12 @@ private:
   std::vector<int> Actors() const;
 
   void Ballistic(int who, Tool t, bool right, int angle_index, int strength_index);
+  void SteppedSpots(int who);
+  void SteppedShot(int who, Tool t, int spot, int angle_index);
+  struct StepSpot { Vec at; float drop; };
+  int match_shots = 0;          // the match's attack shots so far
+  std::vector<bool> capped;     // tools past their share of the match's shots: for kills only
+  std::vector<StepSpot> step_spots; // spots a step aside to lob from (SteppedSpots)
   void Hitscan(int who, Tool t);
   void Melee(int who, Tool t);
   void Flamer(int who);

@@ -33,7 +33,13 @@ static const float kPositionTrust = 0.85f, kPositionGain = 10;
 static const float kRescueShare = 1;
 static const float kNoveltyFade = 0.93f;   // a turn on, a tool's last use counts this much less
 static const int kFairShots = 8;           // match shots before a tool's share of them counts
-static const float kOveruse = 1.5f;        // a tool at twice its fair share: as stale as this many fresh reruns
+static const int kMaxQuietTurns = 2;       // own turns in a row that hurt no enemy before a feeble blow will do
+static const float kSkyWorthy = 40;        // damage below which a strike is a scratch
+static const float kClickShake = 600;      // px of a strike's click off its mark per radian of aim noise
+static const float kStrikeSpread = 4;      // an air strike's row of bombs forgives that much more: shaken as much more
+static const float kOveruse = 3.0f;
+static const float kPriorShots = 20;       // virtual shots, evenly over the tools on offer, a match starts with
+static const float kMaxShare = 0.05f;      // a tool's share of the match's shots past which only a kill may use it        // a tool at twice its fair share: as stale as this many fresh reruns
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later (the last one, a saver's, early)
@@ -57,7 +63,7 @@ const Skill& SkillFor(const std::string& ai_name)
   // turn: the share of each turn's time it moves and shoots in (a slow mind
   // leaves time on the clock); the strong one uses all of it.
   //                              budget  ang str ref  aim    power blunder actors setups turn
-  static const Skill dumb    = { "dumb",    120000, 12, 4, 0, 0.080f, 0.10f, 0.30f, 1, false, 0.5f, 0.35f };
+  static const Skill dumb    = { "dumb",    120000, 12, 4, 0, 0.110f, 0.10f, 0.35f, 1, false, 0.5f, 0.35f };
   static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true,  0.8f, 0.45f };
   static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true,  1.0f, 0.60f };
   if (ai_name == "dumb") return dumb;
@@ -355,6 +361,19 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
     if (shots >= kFairShots)
       for (int t = 0; t < TOOL_COUNT; t++)
         overused[t] = std::max(0.f, float(fired[t]) * offered / shots - 1);
+    // Past its share of the match's shots, a tool is done for the match but for a
+    // kill: the character's taste picks what else (unless nothing else is left).
+    // The match starts as if kPriorShots had gone round all the tools on offer evenly.
+    match_shots = shots;
+    capped.assign(TOOL_COUNT, false);
+    bool other = false;
+    const float prior = kPriorShots / std::max(1, offered);
+    for (int t = 0; t < TOOL_COUNT; t++) {
+      capped[t] = IsAttack(Tool(t)) && fired[t] + prior > kMaxShare * (shots + kPriorShots);
+      other = other || (IsAttack(Tool(t)) && Usable(Tool(t)) && t != SUICIDE && !capped[t]);
+    }
+    if (!other)
+      capped.assign(TOOL_COUNT, false);
   }
   pressures.assign(TOOL_COUNT, std::make_pair(1e9f, Plan()));
   targets = Assess(world, memory, actor);
@@ -447,6 +466,16 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
         }
   // What builds on the search above gets a share of the budget kept for it.
   finish_from = tasks.size();
+  // A step aside first, for the active fighter's three liked lobs (who plans setups).
+  if (skill.setups) {
+    tasks.push_back([=] { SteppedSpots(actor); });
+    int n = 0;
+    for (const auto& l : lobs)
+      if (l.first == actor && n++ < 3)
+        for (int a = 0; a < 5; a++)
+          for (int spot = 0; spot < 2; spot++)
+            tasks.push_back([=] { SteppedShot(actor, l.second, spot, a); });
+  }
   if (skill.setups) {
     tasks.push_back([=] { Graves(actor); });
     for (int k = 0; k < kGraveSims; k++) { // half a simulated setup per task: even slices
@@ -859,8 +888,14 @@ void Planner::Flavour(Plan& p)
     p.utility += share * kSetupThreshold;
     return;
   }
+  // The character's own taste in tools already weighs here (half of it): a blow it
+  // relishes is worth a little more to it than the same blow with a tool it doesn't
+  // (a kill is a kill, whatever does it).
   if (p.utility > 0)
-    p.utility *= (1 + share) * Novelty(p.actor, p.tool);
+    p.utility *= (1 + share) * Novelty(p.actor, p.tool) * (p.kills ? 1.f : std::sqrt(Taste(p.actor, p.tool)));
+  // A plane (an anvil) called in for a scratch is a show wasted: worth it for a real blow.
+  if ((p.tool == AIR_ATTACK || p.tool == ANVIL) && p.utility > 0 && p.kills == 0 && p.damage < kSkyWorthy)
+    p.utility *= p.damage / kSkyWorthy;
 }
 
 static void Tally(const World& world, const Fighter& me, const Outcome& o, Plan& plan)
@@ -890,6 +925,9 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  if (p.tool >= 0 && p.tool < TOOL_COUNT && capped[p.tool] && p.kills == 0)
+    return; // seen too much this match: for a kill only
+
   Flavour(p);
   // A switch mid-turn has to be worth it: no fighter swapped in for a trifle.
   // After a walk out of the way, the fighter it was made for is the one expected.
@@ -1310,6 +1348,53 @@ void Planner::Ballistic(int who, Tool t, bool right, int ai, int si)
   }
 }
 
+// A step aside, then the lob (the same turn): out from behind the rise that stops
+// every lob from here. A spot each way within the turn's walk, a coarse look with
+// the character's favourite lobs; the walk and the spot's peril priced in.
+void Planner::SteppedSpots(int who)
+{
+  const Fighter& me = world.fighters[who];
+  float reach = std::min(world.WalkReach(world.MoveMs()), 320.f);
+  for (float dir : { -1.f, 1.f })
+    for (float d : { reach, reach * 0.5f }) {
+      Vec end;
+      float drop = 0;
+      work.Spend(60);
+      if (!Walkable(world, me, me.pos.x + dir * d, &end, &drop) || std::fabs(end.x - me.pos.x) < 60 || drop > 60)
+        continue;
+      step_spots.push_back({ end, drop });
+      break; // the farthest each way
+    }
+}
+
+void Planner::SteppedShot(int who, Tool t, int spot, int ai)
+{
+  if (spot >= int(step_spots.size()))
+    return;
+  const ToolSpec& spec = world.tools[t];
+  const Fighter& me = world.fighters[who];
+  Vec stand = step_spots[spot].at;
+  World there = world;
+  there.fighters[who].pos = stand;
+  float cost = 0.02f * std::fabs(stand.x - me.pos.x) +
+               0.5f * (Peril(there, there.fighters[who], stand) + PathPeril(world, me, stand, step_spots[spot].drop));
+  const int angles = 5, strengths = std::max(2, skill.strengths / 2);
+  float angle = -spec.max_angle + (spec.max_angle - spec.min_angle) * (ai + 0.5f) / angles;
+  for (bool right : { true, false })
+    for (int si = 0; si < (spec.max_strength > 0 ? strengths : 1); si++) {
+      float strength = spec.max_strength > 0 ? spec.max_strength * (si + 1) / strengths : 10.f;
+      Plan p = ScoreBallistic(there, *this, work, who, t, { right, angle, strength, -1 });
+      if (p.Empty() || p.utility <= 0)
+        continue;
+      p.utility -= cost;
+      p.tactic = "step-shot";
+      p.steps.insert(p.steps.begin(), Step());
+      p.steps.front().kind = Step::WALK_TO;
+      p.steps.front().a = stand.x;
+      Consider(p);
+    }
+}
+
 void Planner::Refine(size_t k, int round)
 {
   // Local search around the k-th best plan, if a ballistic shot: half the
@@ -1622,6 +1707,7 @@ void Planner::Placed(int who, Tool t)
 
 // An anvil takes this much energy from whoever it lands on (Anvil::SignalObjectCollision).
 static const int kAnvilDamage = 200;
+static const float kSkyAfter = 0.9f; // a strike's victims: worth this share of the keenest grudge
 
 // The air attack's bombs on `target`, the plane flying right (dir 1) or left
 // (Plane::Shoot, Refresh, DropBomb): the first let go `distance_to_release`
@@ -1679,9 +1765,16 @@ void Planner::Strike(int who, Tool t)
   const Fighter& me = world.fighters[who];
   if ((t == AIR_ATTACK || t == ANVIL) && !world.open_sky)
     return;
+  // What falls from the sky reaches anyone: it is called on the ones this character
+  // is after (its grudge, its focus), not whoever on the map it would pay most to hit.
+  float keenest = 0;
+  for (size_t i = 0; i < world.fighters.size(); i++)
+    keenest = std::max(keenest, targets.worth[i]);
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& e = world.fighters[i];
     if (!e.alive || !world.Enemies(me, e))
+      continue;
+    if ((t == AIR_ATTACK || t == ANVIL) && int(i) != targets.nemesis && targets.worth[i] < kSkyAfter * keenest)
       continue;
     Outcome o;
     o.Resize(world.fighters.size());
@@ -1689,17 +1782,35 @@ void Planner::Strike(int who, Tool t)
     Vec impact(-1, -1);
     bool plane_right = true;
     if (t == ANVIL) {
-      // Falls straight down: the first one under it is flattened.
+      // Falls straight down, the whole anvil: 92 x 63 px, its left edge at the click
+      // (AnvilLauncher::p_Shoot); the first one its box meets is flattened, any ledge
+      // under it stops it. Dropped centred on the victim, or a little to a side where
+      // that clears a ledge over it.
+      const float wide = 92, tall = 63;
       int hit = -1;
-      for (int y = 0; y < world.height && hit < 0; y += 3) {
-        if (world.Solid(int(e.pos.x), y)) break;
-        for (size_t k = 0; k < world.fighters.size(); k++) {
-          const Fighter& f = world.fighters[k];
-          if (f.alive && std::fabs(f.pos.x - e.pos.x) < f.w / 2 && std::fabs(f.pos.y - y) < f.h / 2)
-            hit = int(k);
+      for (float side : { 0.f, -30.f, 30.f, -44.f, 44.f }) {
+        float left = e.pos.x - wide / 2 + side;
+        int first = -1;
+        bool landed = false;
+        for (int y = 0; y < world.height && first < 0 && !landed; y += 2) {
+          float bottom = y + tall;
+          for (float x = left; x <= left + wide && !landed; x += 4)
+            landed = world.Solid(int(x), int(bottom));
+          for (size_t k = 0; k < world.fighters.size() && !landed; k++) {
+            const Fighter& f = world.fighters[k];
+            if (f.alive && f.pos.x + f.w / 2 > left && f.pos.x - f.w / 2 < left + wide &&
+                bottom >= f.pos.y - f.h / 2 && y <= f.pos.y + f.h / 2)
+              first = int(k);
+          }
+        }
+        work.Spend(world.height / 2);
+        if (first == int(i) || (first >= 0 && hit < 0)) {
+          hit = first;
+          click.x = left;
+          if (first == int(i))
+            break;
         }
       }
-      work.Spend(world.height / 12);
       if (hit < 0)
         continue;
       o.Add(world, hit, kAnvilDamage, false);
@@ -2686,7 +2797,7 @@ float Planner::Gauss(float sigma)
 // A plan whose blow is a ballistic shot (the hand shakes, the landing is predicted).
 static bool Lobbed(const Plan& p)
 {
-  return p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic.compare(0, 6, "grave:") == 0;
+  return p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic == "step-shot" || p.tactic.compare(0, 6, "grave:") == 0;
 }
 
 // A harmless shot to dig at their cover: any tool's that lands near enough will
@@ -2700,6 +2811,8 @@ void Planner::PickPressure()
     if (tp.second.Empty() || tp.first >= reach)
       continue;
     const Plan& p = tp.second;
+    if (capped[p.tool])
+      continue;
     const float fresh = Novelty(p.actor, p.tool); // twice: a stale rocket's precision must not win it back
     float score = fresh * fresh * Taste(p.actor, p.tool) / (1 + (tp.first + 10 * AmmoCost(p.tool)) / kPressureReach);
     if (score > best_score) {
@@ -2720,12 +2833,25 @@ Plan Planner::Choose()
   // No blow worth it: a move that leads to one first (a tunnel, a shaft, a vantage, a
   // walk: Setups and Reach), then a harmless shot near an enemy that digs at its
   // cover, to the bold (the timid would rather move: the ladder below).
-  if (best.empty() || best.front().utility <= 0)
+  // A feeble blow (a scratch and no kill) counts as none here: the move, the dig;
+  // but not after two of its own turns in a row that hurt no enemy (then it strikes).
+  int idle = 0;
+  const std::vector<TurnRecord>& past = memory.Turns();
+  for (size_t k = past.size(); k-- > 0 && idle < kMaxQuietTurns;) {
+    if (!(past[k].actor == world.fighters[actor].who))
+      continue;
+    if (past[k].damage_to_enemies > 0)
+      break;
+    idle++;
+  }
+  bool feeble = best.empty() || best.front().utility <= 0 ||
+                (best.front().utility < kSetupThreshold && best.front().kills == 0 && IsAttack(best.front().tool) &&
+                 idle < kMaxQuietTurns);
+  if (feeble)
     for (const Plan& p : best)
       if (!IsAttack(p.tool) && Moves(p) && p.utility > -kSetupThreshold)
         return p;
-  if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() &&
-      pressure_distance < kPressureReach * std::max(0.f, 0.5f + dare))
+  if (feeble && !pressure.Empty() && pressure_distance < kPressureReach * std::max(0.f, 0.5f + dare))
     return pressure;
   if (best.empty() || best.front().utility <= 0) {
     skip_why = best.empty() ? "nothing planned"
@@ -2743,6 +2869,18 @@ Plan Planner::Choose()
   Plan chosen = pick ? best[pick] : Personal();
   if (chosen.utility <= 0)
     chosen = best.front();
+  // A tool spent for the match came in for its kill: another tool that makes the
+  // same kills does it instead (the character's favourite of them).
+  if (chosen.tool >= 0 && chosen.tool < TOOL_COUNT && capped[chosen.tool] && chosen.kills > 0) {
+    const Plan* other = nullptr;
+    for (const Plan& p : tool_best)
+      if (!p.Empty() && p.tool >= 0 && !capped[p.tool] && p.kills >= chosen.kills && p.utility > 0 &&
+          p.self_harm <= std::max(10, chosen.self_harm) &&
+          (!other || p.utility * Taste(p.actor, p.tool) > other->utility * Taste(other->actor, other->tool)))
+        other = &p;
+    if (other)
+      chosen = *other;
+  }
   // The hand's shake: a miss is fine, a shake that would blow us up (or lose the
   // shot with us by it) is a hand that would have held still: shaken again.
   Plan plan;
@@ -2755,6 +2893,9 @@ Plan Planner::Choose()
         s.a += Gauss(skill.aim_noise * 0.5f);
       if (s.kind == Step::FIRE && s.a > 0)
         s.a = std::min(world.tools[plan.tool].max_strength, s.a * (1 + Gauss(skill.power_noise)));
+      // What falls from the sky lands where the hand clicked: a shaky one, off its mark.
+      if (s.kind == Step::CLICK && (plan.tool == AIR_ATTACK || plan.tool == ANVIL))
+        s.p.x += Gauss(skill.aim_noise * kClickShake * (plan.tool == AIR_ATTACK ? kStrikeSpread : 1.f));
     }
     if (plan.tool >= 0) {
       const ToolSpec& spec = world.tools[plan.tool];
@@ -2767,6 +2908,15 @@ Plan Planner::Choose()
     if (!Lobbed(plan) || !ShotOf(plan, &shot))
       break;
     Work scratch;
+    World there; // from where it will stand (a step first)
+    const World* from = &world;
+    if (!plan.steps.empty() && plan.steps.front().kind == Step::WALK_TO) {
+      there = world;
+      const Fighter& me = world.fighters[plan.actor];
+      StandAt(world, plan.steps.front().a, me.pos.y, me.h, &there.fighters[plan.actor].pos);
+      from = &there;
+    }
+    const World& world = *from;
     Plan shaken = ScoreShot(world, *this, scratch, plan.actor, plan.tool, shot);
     // Its fragments too, from where the shaken shot comes to rest.
     const ToolSpec& spec = world.tools[plan.tool];
@@ -2801,10 +2951,17 @@ Plan Planner::Personal()
 {
   const Plan& top = best.front();
   const Traits& tr = world.fighters[top.actor].traits;
+  // Early in a match the pick is more the character's mood than the sums (a wider
+  // band, a looser hand): its favourites show often, not always first.
+  const float settled = std::min(1.f, match_shots / kPriorShots);
   float temper = std::min(1.f, std::max(0.15f, 0.3f + 0.5f * (tr[DRAMA] + tr[RECKLESSNESS] - tr[CAUTION])));
+  // (The strong keep most of their reckoning: a third of the loosening.)
+  const float loose = (1 - settled) * (skill.band >= 0.6f ? 0.33f : 1.f);
+  temper = std::max(temper, 0.6f * loose);
+  const float band = skill.band * (1 - 0.4f * loose), sums = 2 - loose;
   std::vector<const Plan*> fair(1, &top);
   for (const Plan& p : tool_best)
-    if (!p.Empty() && p.tool != top.tool && p.utility > 0 && p.utility >= skill.band * top.utility &&
+    if (!p.Empty() && p.tool != top.tool && p.utility > 0 && p.utility >= band * top.utility &&
         p.self_harm <= std::max(10, top.self_harm) &&
         (p.kills >= top.kills || p.utility >= 0.85f * top.utility)) // never a sure kill given up (a marginal one may be)
       fair.push_back(&p);
@@ -2816,7 +2973,7 @@ Plan Planner::Personal()
   std::vector<float> weight;
   float sum = 0;
   for (const Plan* p : fair) {
-    float like = std::log(Taste(p->actor, p->tool) * Novelty(p->actor, p->tool)) + 2 * (p->utility / top.utility - 1);
+    float like = std::log(Taste(p->actor, p->tool) * Novelty(p->actor, p->tool)) + sums * (p->utility / top.utility - 1);
     if (keen > 1.3f && Plain(p->tool))
       like += std::log(0.8f);
     weight.push_back(std::exp(like / temper));
