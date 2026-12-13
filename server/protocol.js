@@ -53,6 +53,7 @@ export const MIGRATE_MS = 20_000;
 export const HOST_RETURN_MS = 120_000;
 export const PAUSE_MS = 7 * 24 * 3_600_000;
 export const WAIT_MS = { host: HOST_RETURN_MS, heir: MIGRATE_MS, resume: PAUSE_MS }; // a room waits that long for its host, its heir, or anyone
+export const ANSWER_MS = 6_000;
 export const KEPT_PARTS_MAX = 64;
 export const KEPT_PART_MAX = 120 * 1024; // a Durable Object's stored value holds 128 KiB
 
@@ -96,13 +97,13 @@ export const newToken = () => crypto.randomUUID();
 const tell = (peers, msg) => peers.forEach(({ ws }) => ws.send(JSON.stringify(msg)));
 
 // The host left: tells its peers ([{ id, ws }]) and closes their sockets.
-// Returns the heir's token (the earliest joined peer), or null without peers.
-export function migrate(peers) {
+// Returns the heir's token (the earliest joined peer, unless given), or null without peers.
+// (`frozen`: the host was replaced, takeOver: its players come back.)
+export function migrate(peers, heir = Math.min(...peers.map((p) => p.id)), frozen = false) {
   if (!peers.length) return null;
   const token = newToken();
-  const heir = Math.min(...peers.map((p) => p.id));
   for (const { id, ws } of peers) {
-    ws.send(JSON.stringify(id === heir ? { type: 'host-left', token } : { type: 'host-left' }));
+    ws.send(JSON.stringify({ type: 'host-left', ...(id === heir && { token }), ...(frozen && { frozen }) }));
     ws.close(1001, 'host left');
   }
   return token;
@@ -124,13 +125,29 @@ export const paused = (room) => (room.running && room.kept ? { token: room.token
 
 // The first one back to a paused room gets its match (`parts`, in order), and
 // the room as its heir: returns the room's new token.
-export function resume(ws, parts) {
+export function resume(ws, parts, frozen = false) {
   const token = newToken();
   ws.send(JSON.stringify({ type: 'welcome', paused: true }));
   for (const part of parts) ws.send(part);
-  ws.send(JSON.stringify({ type: 'host-left', token }));
+  ws.send(JSON.stringify({ type: 'host-left', token, ...(frozen && { frozen }) }));
   ws.close(1001, 'host left');
   return token;
+}
+
+// A peer's text that the host must answer in time (see the top): its first, or a ping.
+export const PING = '{"type":"ping"}';
+export const asksHost = (room, text, first) => !!(room.live && room.running && room.kept && (first || text === PING));
+
+// The host did not answer peer `id` in time: the room's next state (as
+// hostGone's) once it is handed on, or null if it stays (no match to hand).
+// `peers`: [{ id, ws, answered }]; `parts`: the kept match.
+export function takeOver(room, peers, id, parts) {
+  const answered = peers.filter((p) => p.answered).map((p) => p.id);
+  if (answered.length) return { token: migrate(peers, Math.min(...answered), true), waiting: 'heir' };
+  const newcomer = peers.find((p) => p.id === id);
+  if (!newcomer || !room.running || !room.kept || parts.length < room.kept) return null;
+  migrate(peers.filter((p) => p !== newcomer), 0, true); // (no heir: they join it again)
+  return { token: resume(newcomer.ws, parts, true), waiting: 'heir' };
 }
 
 // The host is back (or its heir came): its peers may hear of it.
@@ -139,13 +156,16 @@ export const hostBack = (room, peers) => room.waiting === 'host' && tell(peers, 
 export const roomInfo = (name, room) => ({ name, version: room.version, locked: room.locked,
   players: room.waiting === 'resume' ? 0 : 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers });
 
-// { running, seats } of a host's status message, or null if it is none.
+// { running, seats, live } of a host's status message, or null if it is none.
 export function parseStatus(text) {
   let s = null;
   try { s = JSON.parse(text); } catch {}
   return s?.type === 'status' && typeof s.running === 'boolean' && Number.isInteger(s.seats) && s.seats >= 0 && s.seats <= MAX_CLIENTS_PER_ROOM + 1
-    ? { running: s.running, seats: s.seats } : null;
+    ? { running: s.running, seats: s.seats, live: s.live === true } : null;
 }
+
+// A room's state after its host's status: a match that starts keeps nothing yet.
+export const withStatus = (room, status) => ({ ...room, ...status, ...(status.running && !room.running && { kept: 0 }) });
 
 // The part count of a host's `kept` message, or null if it is none.
 export function parseKept(text) {

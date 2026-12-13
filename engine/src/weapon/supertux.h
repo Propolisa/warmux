@@ -44,6 +44,7 @@ public:
   virtual void SignalEndOfProjectile();
   bool IsReady() const { return !IsOnCooldownFromShot() && WeaponLauncher::IsReady(); }
   bool IsOnCooldownFromShot() const { return (current_tux || tux_death_time); }
+  bool IsFlying() const { return current_tux; } // a tux is in the air, to steer (web touch controls)
 
   void StartShooting();
   void StopShooting();

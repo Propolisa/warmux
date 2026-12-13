@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportieren"
+
+msgid "Build"
+msgstr "Bauen"
+
+msgid "Direction"
+msgstr "Richtung"
+
+msgid "Turn"
+msgstr "Drehen"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tippe auf die Karte, um das Ziel zu setzen, wähle, woher die Flugzeuge kommen, und rufe sie dann an"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tippe auf die Karte, um das Ziel zu setzen, und fordere dann den Amboss an"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tippe auf die Karte, wohin du willst, und teleportiere dich dann"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tippe auf die Karte, um den Träger zu setzen, drehe ihn und baue ihn dann"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tippe auf die Karte, um das Ziel zu markieren, und ziehe dann zum Schießen zurück"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Zum Starten zurückziehen, mit den Pfeilen lenken, drücken zum Sprengen"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Zum Schießen zurückziehen, erneut drücken zum Sprengen"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Drücke, um das Jetpack zu starten, dann mit den Pfeilen schuben und lenken"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Zurückziehen, um das Seil zu schießen, mit den Pfeilen schwingen und klettern, drücken zum Loslassen"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Der Fallschirm öffnet sich beim Fallen von selbst: spring ab und lenke mit dem Stick"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Drücke, um die Schwerkraft bis zum Waffenwechsel zu verringern"
+
+msgid "Hold to drill down"
+msgstr "Halten, um nach unten zu bohren"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, im Spiel"

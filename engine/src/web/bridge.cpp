@@ -46,6 +46,7 @@
 #include "team/team.h"
 #include "team/teams_list.h"
 #include "tool/config_element.h"
+#include "weapon/supertux.h"
 #include "weapon/weapon.h"
 #include "weapon/weapon_cfg.h"
 #include "weapon/weapon_launcher.h"
@@ -193,7 +194,7 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
-extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
+extern "C" int wx_net_host_left(), wx_net_migration(), wx_net_replaced(); // lib/warmux/net/web_socket.js
 extern "C" char* wx_net_failure();
 extern "C" void wx_net_playing();
 EM_JS(void, set_net_host, (const char* address, int locked), {
@@ -220,6 +221,8 @@ int web::HostMigration()
 // The host leaves a room to its heir for this long (server/protocol.js MIGRATE_MS):
 // the others retry joining it meanwhile.
 static const double MIGRATE_MS = 20000;
+
+bool web::Replaced() { return wx_net_replaced(); }
 
 bool web::HostAgain()
 {
@@ -292,7 +295,8 @@ static void RunNetworkGame()
       Network::GetInstance()->network_menu = NULL;
     }
     host = net.role == "host"; // (the heir of a host that left mid-game hosts it now)
-    migration = host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
+    migration = host && web::Replaced() && !web::NetQuitRequested() ? 1 // (rejoining it as a player)
+      : host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
     if (!migration) {
       // left: the player chose to; host-left: a client's host closed the game;
@@ -339,6 +343,12 @@ static std::string Fuse(Weapon& w)
   if (!launcher || !launcher->GetProjectile()->change_timeout_allowed() || w.IsOnCooldownFromShot()) return "null";
   return "[" + std::to_string(launcher->GetTimeout()) + "," + std::to_string(2 * launcher->cfg().timeout) + "]";
 }
+// A launched thing the player steers is in the air: a tux, or the grapple hooked
+static bool Flying(Weapon& w)
+{
+  if (TuxLauncher* tux = dynamic_cast<TuxLauncher*>(&w)) return tux->IsFlying();
+  return w.GetType() == Weapon::WEAPON_GRAPPLE && w.IsPreventingWeaponAngleChanges();
+}
 static void ReportTurn()
 {
   static std::string last;
@@ -350,6 +360,7 @@ static void ReportTurn()
     turn = std::string("{\"mine\":") + (MyTurn() ? "true" : "false") + ",\"weapon\":" + Quote(ActiveTeam().GetWeapon().GetID())
          + ",\"menu\":" + (hud->weapons_menu.IsDisplayed() ? "true" : "false")
          + ",\"bar\":[" + Fraction(hud->GetWidth(), window.GetWidth()) + "," + Fraction(hud->GetMenuHeight(), window.GetHeight()) + "]"
+         + ",\"flying\":" + (Flying(ActiveTeam().AccessWeapon()) ? "true" : "false")
          + ",\"facing\":" + (ActiveCharacter().GetDirection() == DIRECTION_LEFT ? "-1" : "1")
          + ",\"aim\":" + Aim(ActiveTeam().AccessWeapon()) + ",\"fuse\":" + Fuse(ActiveTeam().AccessWeapon()) + ",\"charge\":" + (ActiveTeam().GetWeapon().GetMaxStrength().IsNotZero() ? "true" : "false")
          + ",\"jumps\":{\"jump\":" + Jump(c.jump_strength, c.jump_angle) + ",\"high_jump\":" + Jump(c.super_jump_strength, c.super_jump_angle)
@@ -1000,6 +1011,15 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
     if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;
     Action* a = type == "aim" ? new Action(Action::ACTION_CHARACTER_AIM, Double(json_num(json, "angle", 0)) * PI / 180, int32_t(json_num(json, "facing", 1)))
                               : new Action(Action::ACTION_WEAPON_SHOOT_AT, Double(json_num(json, "strength", 0)));
+    ActionHandler::GetInstance()->NewAction(a);
+  } else if (type == "target") { // {x, y: world pixels, facing?}: the touch target flows' confirm (air attack, teleport...): as a click there, facing first
+    if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;
+    int facing = int(json_num(json, "facing", 0));
+    Character& c = ActiveCharacter();
+    if (facing && (facing < 0) != (c.GetDirection() == DIRECTION_LEFT))
+      ActionHandler::GetInstance()->NewAction(new Action(Action::ACTION_CHARACTER_AIM, c.GetAbsFiringAngle(), int32_t(facing)));
+    Action* a = new Action(Action::ACTION_WEAPON_SET_TARGET);
+    a->Push(Point2i(int(json_num(json, "x", 0)), int(json_num(json, "y", 0))));
     ActionHandler::GetInstance()->NewAction(a);
   } else if (type == "wheel") { // {up}: the mouse wheel's weapon setting (timer, girder angle...)
     if (!MyTurn() || Game::GetInstance()->ReadState() != Game::PLAYING) return;

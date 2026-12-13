@@ -64,6 +64,7 @@ public:
 private:
   static std::map<pointer_t, MouseCursor> cursors;
   Point2i lastpos;
+  bool moved; // a mouse (not a finger) moved since the last Refresh: the web build's only proof of it
 
   visibility_t visible;
   pointer_t current_pointer;
@@ -74,6 +75,7 @@ private:
   Point2i     click_pos;
   bool        is_long_click, was_long_click;
   bool        touch; // the click comes from a finger
+  bool        cancelled; // the press is no click (CancelPress), up to its release
   uint clickup_time;
 
   void EndLongClickTimer();

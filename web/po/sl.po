@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportiraj"
+
+msgid "Build"
+msgstr "Zgradi"
+
+msgid "Direction"
+msgstr "Smer"
+
+msgid "Turn"
+msgstr "Zavrti"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tapni zemljevid, da postaviš tarčo, izberi, od kod pridejo letala, nato jih pokliči"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tapni zemljevid, da postaviš tarčo, nato pokliči nakovalo"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tapni zemljevid, kamor želiš iti, nato se teleportiraj"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tapni zemljevid, da postaviš nosilec, ga zavrti, nato zgradi"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tapni zemljevid, da označiš tarčo, nato povleci nazaj za strel"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Povleci nazaj za izstrelitev, krmari s puščicami, pritisni, da ga razstreliš"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Povleci nazaj za strel, pritisni znova, da ga razstreliš"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Pritisni, da zaženeš raketni nahrbtnik, nato dodajaj potisk in krmari s puščicami"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Povleci nazaj, da izstreliš vrv, guncaj se in pleši s puščicami, pritisni, da spustiš"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Padalo se med padanjem odpre samo: skoči in nato krmari s palico"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Pritisni, da zmanjšaš težnost, dokler ne zamenjaš orožja"
+
+msgid "Hold to drill down"
+msgstr "Drži za vrtanje navzdol"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s povezanih, v igri"

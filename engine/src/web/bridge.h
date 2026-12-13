@@ -109,6 +109,9 @@ int HostMigration();
 // The heir of a client's host that left mid-game hosts the room again, and
 // the game goes on (the others come back by their seat): false if it cannot.
 bool HostAgain();
+// Whether our room went to another host while our page was frozen (server/protocol.js,
+// takeOver): we leave its match and rejoin it as a player, by our seat.
+bool Replaced();
 
 }
 

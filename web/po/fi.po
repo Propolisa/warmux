@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleporttaa"
+
+msgid "Build"
+msgstr "Rakenna"
+
+msgid "Direction"
+msgstr "Suunta"
+
+msgid "Turn"
+msgstr "Käännä"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Napauta karttaa asettaaksesi kohteen, valitse mistä koneet tulevat ja kutsu ne sitten"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Napauta karttaa asettaaksesi kohteen ja kutsu sitten alasin"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Napauta karttaa siihen, minne haluat mennä, ja teleporttaa sitten"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Napauta karttaa asettaaksesi palkin, käännä sitä ja rakenna sitten"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Napauta karttaa merkitäksesi kohteen ja vedä sitten taaksepäin ampuaksesi"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Vedä taaksepäin laukaistaksesi, ohjaa nuolilla, paina räjäyttääksesi"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Vedä taaksepäin ampuaksesi, paina uudelleen räjäyttääksesi"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Paina käynnistääksesi rakettirepun, työnnä ja ohjaa sitten nuolilla"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Vedä taaksepäin ampuaksesi köyden, heilu ja kiipeä nuolilla, paina päästääksesi irti"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Laskuvarjo aukeaa itsestään pudotessa: hyppää ja ohjaa sitten sauvalla"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Paina vähentääksesi painovoimaa, kunnes vaihdat asetta"
+
+msgid "Hold to drill down"
+msgstr "Pidä pohjassa porataksesi alas"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s paikalla, peli käynnissä"

@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleporti"
+
+msgid "Build"
+msgstr "Konstrui"
+
+msgid "Direction"
+msgstr "Direkto"
+
+msgid "Turn"
+msgstr "Turni"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tuŝu la mapon por meti la celon, elektu de kie venas la aviadiloj, poste alvoku ilin"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tuŝu la mapon por meti la celon, poste alvoku la amboson"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tuŝu la mapon kien vi volas iri, poste teleportiĝu"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tuŝu la mapon por meti la trabon, turnu ĝin, poste konstruu"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tuŝu la mapon por marki la celon, poste tiru malantaŭen por pafi"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tiru malantaŭen por lanĉi, stiru per la sagoj, premu por eksplodigi ĝin"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tiru malantaŭen por pafi, premu denove por eksplodigi ĝin"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Premu por ŝalti la jetdorsosakon, poste puŝu kaj stiru per la sagoj"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tiru malantaŭen por pafi la ŝnuron, svingiĝu kaj grimpu per la sagoj, premu por ellasi"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "La paraŝuto malfermiĝas memstare dum vi falas: saltu, poste stiru per la stirstango"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Premu por malpliigi la graviton ĝis vi ŝanĝos armilon"
+
+msgid "Hold to drill down"
+msgstr "Tenu premite por bori malsupren"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s konektitaj, ludante"

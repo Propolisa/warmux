@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Build: the girder set down where it was placed, turned (the construct's steel beam, its rivets). -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd27a"/>
+      <stop offset="0.5" stop-color="#e08a1e"/>
+      <stop offset="1" stop-color="#8a4a08"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-18 32 36)">
+    <rect x="4" y="28" width="56" height="16" rx="2.5" fill="url(#steel)" stroke="#4a2604" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M10 30l8 12 8-12 8 12 8-12 8 12 4-6" fill="none" stroke="#4a2604" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <g fill="#fff3d6" stroke="#4a2604" stroke-width="1.2">
+      <circle cx="8" cy="32" r="1.8"/><circle cx="8" cy="40" r="1.8"/><circle cx="56" cy="32" r="1.8"/><circle cx="56" cy="40" r="1.8"/>
+    </g>
+    <path d="M7 29.5h50" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 4v14M25.5 12l6.5 7 6.5-7" fill="none" stroke="#2b356c" stroke-width="8"/>
+    <path d="M32 4v14M25.5 12l6.5 7 6.5-7" fill="none" stroke="#5aa8ff" stroke-width="4"/>
+  </g>
+  <path d="M10 58h44" stroke="#5d636c" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6"/>
+</svg>

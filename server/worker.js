@@ -3,14 +3,15 @@
 // peer-to-peer over WebRTC, so DATA frames are not relayed here. One Room
 // object per room and one Lobby object for the room list, both using the
 // WebSocket Hibernation API (no timers but an alarm for a dropped host, an
-// heir that never came back or a paused room's end), so idle sockets cost no
+// heir that never came back, a paused room's end or, while its host is
+// there, a peer's answer due: protocol.js, takeOver), so idle sockets cost no
 // duration. A paused room's match is kept in its storage, a part per value
 // (`kept:<i>`).
 //
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
 import {
-  CLOSE, KEPT_PARTS_MAX, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, frame, hostBack, hostGone, keptPart, newToken, parseFrame,
-  parseKept, parseRoute, parseStatus, paused, resume, roomInfo, welcome,
+  ANSWER_MS, CLOSE, KEPT_PARTS_MAX, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, PING, asksHost, frame, hostBack, hostGone, keptPart,
+  newToken, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, takeOver, welcome, withStatus,
 } from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -67,7 +68,8 @@ export class Room {
       .map((ws) => ({ id: ws.deserializeAttachment().id, ws }));
   }
 
-  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir'|'resume', running, seats, kept }
+  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir'|'resume', running, seats, live, kept }
+  // A peer's attachment: { id, asked (it sent text), answered (the host sent something for it), due (its answer, ms) }
   async fetch(request) {
     const route = parseRoute(request.url);
     const iceServers = JSON.parse(request.headers.get('X-Ice-Servers'));
@@ -78,6 +80,7 @@ export class Room {
       if (room?.token) { // its host back (its old socket may not look dead yet), or its heir
         await this.ctx.storage.deleteAlarm();
         hostBack(room, this.peers());
+        for (const { ws } of this.peers()) ws.serializeAttachment({ ...ws.deserializeAttachment(), due: 0 }); // (it answers again)
         host?.close(4000, 'replaced');
       }
       const token = room?.token ?? newToken();
@@ -101,12 +104,21 @@ export class Room {
   async webSocketMessage(ws, msg) {
     const { host, id } = ws.deserializeAttachment();
     if (!host) {
-      if (typeof msg === 'string') this.host()?.send(frame(SIGNAL, id, msg));
+      const att = ws.deserializeAttachment();
+      if (typeof msg !== 'string' || !this.host()) return;
+      this.host().send(frame(SIGNAL, id, msg));
+      if (att.due || (att.asked && msg !== PING)) return; // (only its first text and its pings ask)
+      ws.serializeAttachment({ ...att, asked: true });
+      if (!asksHost(await this.ctx.storage.get('room'), msg, !att.asked)) return;
+      const due = Date.now() + ANSWER_MS;
+      ws.serializeAttachment({ ...att, asked: true, due });
+      const alarm = await this.ctx.storage.getAlarm();
+      if (!alarm || alarm > due) await this.ctx.storage.setAlarm(due);
       return;
     }
     const status = typeof msg === 'string' && parseStatus(msg);
     if (status) {
-      await this.ctx.storage.put('room', { ...(await this.ctx.storage.get('room')), ...status });
+      await this.ctx.storage.put('room', withStatus(await this.ctx.storage.get('room'), status));
       return this.publish();
     }
     const kept = typeof msg === 'string' && parseKept(msg);
@@ -115,6 +127,8 @@ export class Room {
     const part = keptPart(f);
     if (part) return this.ctx.storage.put(`kept:${f.id}`, part.slice());
     const peer = f && this.peer(f.id);
+    const att = peer?.deserializeAttachment();
+    if (att && (!att.answered || att.due)) peer.serializeAttachment({ ...att, answered: true, due: 0 });
     if (peer && f.type === SIGNAL) peer.send(new TextDecoder().decode(f.payload));
     else if (peer && f.type === CLOSE) peer.close(1000, 'closed by host');
   }
@@ -147,9 +161,30 @@ export class Room {
   // (the room ends, or is paused again), or anyone to a paused room (it ends).
   async alarm() {
     const room = await this.ctx.storage.get('room');
+    if (this.host() && !room?.waiting) return this.answers(room);
     if (!room?.waiting || this.host()) return;
     if (room.waiting === 'host') return this.hostGone(1000);
     return this.wait(room, room.waiting === 'heir' ? paused(room) : { token: null, waiting: null });
+  }
+
+  // Its host must have answered the peers whose answer is due by now, else
+  // the room is handed on (protocol.js, takeOver); the next one due, later.
+  async answers(room) {
+    const peers = this.peers().map((p) => ({ ...p, ...p.ws.deserializeAttachment() }));
+    const late = peers.find((p) => p.due && p.due <= Date.now());
+    if (late) {
+      const keys = Array.from({ length: room.kept || 0 }, (_, i) => `kept:${i}`);
+      const parts = await this.ctx.storage.get(keys);
+      const next = takeOver(room, peers, late.id, keys.map((key) => parts.get(key)).filter(Boolean));
+      if (next) {
+        const host = this.host();
+        await this.wait(room, next); // (waiting: its socket's close is no host gone)
+        return host.close(4000, 'replaced');
+      }
+      late.ws.serializeAttachment({ ...late.ws.deserializeAttachment(), due: 0 });
+    }
+    const due = Math.min(...peers.filter((p) => p.due && p !== late).map((p) => p.due));
+    if (Number.isFinite(due)) await this.ctx.storage.setAlarm(due);
   }
 
   // The first one back to a paused room gets its match, and the room as its heir.

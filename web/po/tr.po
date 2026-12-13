@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Işınlan"
+
+msgid "Build"
+msgstr "İnşa et"
+
+msgid "Direction"
+msgstr "Yön"
+
+msgid "Turn"
+msgstr "Döndür"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Hedefi yerleştirmek için haritaya dokun, uçakların nereden geleceğini seç, sonra onları çağır"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Hedefi yerleştirmek için haritaya dokun, sonra örsü çağır"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Gitmek istediğin yere haritada dokun, sonra ışınlan"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Kirişi yerleştirmek için haritaya dokun, döndür, sonra inşa et"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Hedefi işaretlemek için haritaya dokun, sonra ateş etmek için geri çek"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Fırlatmak için geri çek, oklarla yönlendir, patlatmak için bas"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Ateş etmek için geri çek, patlatmak için tekrar bas"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Jet çantasını başlatmak için bas, sonra oklarla itki ver ve yönlendir"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "İpi atmak için geri çek, oklarla sallan ve tırman, bırakmak için bas"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Paraşüt düşerken kendiliğinden açılır: atla, sonra çubukla yönlendir"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Silah değiştirene kadar yerçekimini azaltmak için bas"
+
+msgid "Hold to drill down"
+msgstr "Aşağı delmek için basılı tut"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s çevrimiçi, oyunda"

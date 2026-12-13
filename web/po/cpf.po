@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Téléporté"
+
+msgid "Build"
+msgstr "Bati"
+
+msgid "Direction"
+msgstr "Direksyon"
+
+msgid "Turn"
+msgstr "Viré"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Touché kat-la pou mèt sib-la, chwazi koté avyon-la ka vini, épi kriyé yo"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Touché kat-la pou mèt sib-la, épi kriyé anklim-la"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Touché kat-la koté ou vlé alé, épi téléporté"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Touché kat-la pou mèt poutrel-la, viré’y, épi bati"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Touché kat-la pou maké sib-la, épi tiré an aryè pou tiré"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tiré an aryè pou lansé, dirijé épi flèch-la, apiyé pou fè’y pété"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tiré an aryè pou tiré, apiyé ankò pou fè’y pété"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Apiyé pou démaré jetpack-la, épi pousé é dirijé épi flèch-la"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tiré an aryè pou voyé kòd-la, balansé é monté épi flèch-la, apiyé pou lagé"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Parachit-la ka ouvè tousèl lè ou ka tonbé: sauté, épi dirijé épi manèt-la"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Apiyé pou bésé lagravité jis ou chanjé zam"
+
+msgid "Hold to drill down"
+msgstr "Kenbé pou fouyé anba"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s an liy, ka jwé"

@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "تله‌پورت"
+
+msgid "Build"
+msgstr "ساختن"
+
+msgid "Direction"
+msgstr "جهت"
+
+msgid "Turn"
+msgstr "چرخاندن"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "روی نقشه بزنید تا هدف را بگذارید، انتخاب کنید هواپیماها از کجا بیایند، سپس آن‌ها را فرا بخوانید"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "روی نقشه بزنید تا هدف را بگذارید، سپس سندان را فرا بخوانید"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "روی نقشه جایی که می‌خواهید بروید بزنید، سپس تله‌پورت کنید"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "روی نقشه بزنید تا تیرآهن را بگذارید، آن را بچرخانید، سپس بسازید"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "روی نقشه بزنید تا هدف را علامت بزنید، سپس برای شلیک به عقب بکشید"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "برای پرتاب به عقب بکشید، با پیکان‌ها هدایت کنید، برای منفجر کردن بزنید"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "برای شلیک به عقب بکشید، برای منفجر کردن دوباره بزنید"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "برای روشن کردن کوله‌پشتی جت بزنید، سپس با پیکان‌ها نیرو بدهید و هدایت کنید"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "برای پرتاب طناب به عقب بکشید، با پیکان‌ها تاب بخورید و بالا بروید، برای رها کردن بزنید"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "چتر نجات هنگام سقوط خودش باز می‌شود: بپرید، سپس با دسته هدایت کنید"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "برای کم کردن جاذبه تا عوض کردن سلاح بزنید"
+
+msgid "Hold to drill down"
+msgstr "برای حفاری به پایین نگه دارید"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s برخط، در حال بازی"

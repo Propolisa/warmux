@@ -248,6 +248,10 @@ void Game::InitEverything()
 
   // Reset time at end of initialisation, so that the first player doesn't loose a few seconds.
   GameTime::GetInstance()->Reset();
+  // The clock's first second counts from there, as on every peer and in a
+  // replay of the game (not from the time the loading took: the first turn
+  // then started a second early on some, and the game went out of sync).
+  last_clock_update = 0;
 
 
   std::cout << std::endl;
@@ -837,6 +841,10 @@ bool Game::Run()
         web::GameOver();
       break;
     }
+    // A host whose room went to another while its page was frozen: it rejoins
+    // it as a player (web::RunNetworkGame), its seat and teams kept there.
+    if (Network::GetInstance()->IsServer() && web::Replaced())
+      break;
 #endif
 
     if (ask_for_menu && MenuQuitPause())

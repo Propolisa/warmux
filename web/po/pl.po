@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportuj"
+
+msgid "Build"
+msgstr "Zbuduj"
+
+msgid "Direction"
+msgstr "Kierunek"
+
+msgid "Turn"
+msgstr "Obróć"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Dotknij mapy, aby umieścić cel, wybierz, skąd nadlecą samoloty, a potem je wezwij"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Dotknij mapy, aby umieścić cel, a potem wezwij kowadło"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Dotknij mapy tam, gdzie chcesz się znaleźć, a potem się teleportuj"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Dotknij mapy, aby umieścić belkę, obróć ją, a potem zbuduj"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Dotknij mapy, aby oznaczyć cel, a potem odciągnij, aby strzelić"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Odciągnij, aby wystrzelić, steruj strzałkami, naciśnij, aby wysadzić"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Odciągnij, aby strzelić, naciśnij ponownie, aby wysadzić"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Naciśnij, aby uruchomić plecak odrzutowy, a potem nadawaj ciąg i steruj strzałkami"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Odciągnij, aby wystrzelić linę, bujaj się i wspinaj strzałkami, naciśnij, aby puścić"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Spadochron otwiera się sam podczas spadania: skocz, a potem steruj drążkiem"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Naciśnij, aby zmniejszyć grawitację do zmiany broni"
+
+msgid "Hold to drill down"
+msgstr "Przytrzymaj, aby wiercić w dół"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, w grze"
