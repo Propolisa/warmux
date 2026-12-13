@@ -26,6 +26,8 @@
 
 class WeaponConfig;
 
+class Character;
+
 class Teleportation : public Weapon
 {
   private:
@@ -41,6 +43,9 @@ class Teleportation : public Weapon
   public:
     Teleportation();
     void ChooseTarget(Point2i mouse_pos);
+    // Whether a character may land centred on `at` (the click): its whole box free of
+    // ground and objects, inside the world. The AI checks its spots with it too.
+    static bool CanLandAt(const Character& c, const Point2i& at);
     virtual void StartShooting() {}
     virtual void StopShooting() {}
     WeaponConfig& cfg();

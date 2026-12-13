@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <functional>
 #include "ai/ai_planner.h"
+#include "ai/ai_gags.h"
 
 namespace ai {
 
@@ -30,6 +31,7 @@ static const float kPositionTrust = 0.85f, kPositionGain = 10;
 // A turn with no blow worth playing from here (every kick would rain its
 // fragments back on us): Positions all the same, with this much budget more.
 static const float kRescueShare = 1;
+static const float kNoveltyFade = 0.85f;   // a turn on, a tool's last use counts this much less
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later, per ammo left
@@ -53,9 +55,9 @@ const Skill& SkillFor(const std::string& ai_name)
   // turn: the share of each turn's time it moves and shoots in (a slow mind
   // leaves time on the clock); the strong one uses all of it.
   //                              budget  ang str ref  aim    power blunder actors setups turn
-  static const Skill dumb    = { "dumb",    60000, 10, 4, 0, 0.060f, 0.08f, 0.20f, 1, false, 0.5f };
-  static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true,  0.8f };
-  static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true,  1.0f };
+  static const Skill dumb    = { "dumb",    60000, 10, 4, 0, 0.080f, 0.10f, 0.30f, 1, false, 0.5f, 0.35f };
+  static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true,  0.8f, 0.45f };
+  static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true,  1.0f, 0.60f };
   if (ai_name == "dumb") return dumb;
   if (ai_name == "strong") return strong;
   return normal;
@@ -79,7 +81,8 @@ Targets Assess(const World& world, const Memory& memory, int actor)
     const Fighter& f = world.fighters[i];
     if (!world.Enemies(me, f))
       continue;
-    float g = memory.GrudgeAgainst(team, f.who) + 2 * memory.PersonalGrudge(me.who, f.who);
+    // (The loyal take the team's wounds, its fallen above all, to heart as their own.)
+    float g = (0.5f + me.traits[LOYALTY]) * memory.GrudgeAgainst(team, f.who) + 2 * memory.PersonalGrudge(me.who, f.who);
     if (g > top) { top = g; responsible = int(i); }
   }
   t.grudge = top;
@@ -94,8 +97,8 @@ Targets Assess(const World& world, const Memory& memory, int actor)
   }
 
   // How much revenge weighs: the personality's grudge, the grudge's heat.
-  float heat = std::min(1.f, top / 60.f);
-  float revenge = (0.4f + 1.6f * grudge_trait) * heat;
+  float heat = std::min(1.f, top / 40.f);
+  float revenge = (0.5f + 2.5f * grudge_trait) * heat; // the grudge-bearer hunts it down
   float best = 0;
   for (size_t i = 0; i < world.fighters.size(); i++) {
     const Fighter& f = world.fighters[i];
@@ -152,10 +155,15 @@ bool LandingAt(const World& world, float x, float h, Vec* out)
 
 bool TeleportSpot(const World& world, const Fighter& f, Vec* spot)
 {
-  // The game wants the whole box free (ParanoiacRectIsInVacuum): lift it a little off the ground.
+  // The game wants the whole box free (Teleportation::CanLandAt, asked when the
+  // ground is the game's): lift it a little off the ground.
   for (float lift = 2; lift <= 10; lift += 4) {
     Vec s = *spot - Vec(0, lift);
-    if (world.Fits(s, f.w + 2, f.h + 2)) { *spot = s; return true; }
+    bool lands = false;
+    if (world.terrain && world.terrain->RulesTeleport(s, &lands) ? lands : world.Fits(s, f.w + 2, f.h + 2)) {
+      *spot = s;
+      return true;
+    }
   }
   return false;
 }
@@ -241,6 +249,7 @@ bool MoveGoal(const Plan& plan, Vec* goal)
   for (const Step& s : plan.steps) {
     if (s.kind == Step::WALK_TO) { *goal = Vec(s.a, -1); return true; }
     if (s.kind == Step::FLY_TO || s.kind == Step::SWING_TO) { *goal = s.p; return true; }
+    if (s.kind == Step::CLICK && plan.tool == TELEPORTATION) { *goal = s.p; return true; }
     if ((s.kind == Step::JUMP || s.kind == Step::HIGH_JUMP || s.kind == Step::BACK_JUMP) && plan.impact.x >= 0) {
       *goal = plan.impact; // where it was to land
       return true;
@@ -327,6 +336,8 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   : world(w), memory(m), skill(s), actor(a), roll(r), field(f ? f : &own_field), budget(s.budget)
 {
   std::fill(favor, favor + TOOL_COUNT, 1.f);
+  tool_best.assign(TOOL_COUNT, Plan());
+  pressures.assign(TOOL_COUNT, std::make_pair(1e9f, Plan()));
   targets = Assess(world, memory, actor);
 
   tasks.push_back([=] { Temper(actor); }); // first: cheap, and never cut short by the budget
@@ -336,21 +347,37 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
     for (int r = 0; r < world.height; r += 8 * DistanceField::kCell)
       tasks.push_back([=] { field->Step(world, 8, &work.used); });
   }
-  tasks.push_back([=] { world.field = field->Ready() ? field : nullptr; });
+  // The field is the turn's ground, not its search: what it cost is added to the
+  // budget (a large map's field would otherwise leave no search at all).
+  tasks.push_back([=] {
+    world.field = field->Ready() ? field : nullptr;
+    search_start = work.used;
+    budget += search_start;
+  });
   searched_from = tasks.size();
+  // Every tool gets its look before the budget runs out: the one-task blows first
+  // (guns, swings, placed, strikes, walkers: cheap), then the lobs and rockets
+  // interleaved, tool by tool at each aim, so that a search cut short has seen each
+  // of them coarsely rather than the first few in full and the rest never.
+  // Each character looks first (and longest) at what it likes and has not seen much of
+  // lately, so a pyromaniac's flamer is never what the budget cut, and a stale rocket is.
+  std::vector<std::pair<int, Tool>> lobs;
   for (int who : Actors()) {
-    for (int t = 0; t < TOOL_COUNT; t++) {
-      Tool tool = Tool(t);
+    std::vector<Tool> liked;
+    for (int t = 0; t < TOOL_COUNT; t++)
+      liked.push_back(Tool(t));
+    std::vector<float> appeal(TOOL_COUNT); // what it likes and has not seen much of lately: first
+    for (int t = 0; t < TOOL_COUNT; t++)
+      appeal[t] = Taste(who, Tool(t)) * Novelty(who, Tool(t));
+    std::stable_sort(liked.begin(), liked.end(), [&](Tool a, Tool b) { return appeal[a] > appeal[b]; });
+    for (Tool tool : liked) {
+      int t = tool;
       if (!Usable(tool))
         continue;
       switch (tool) {
       case BAZOOKA: case CLUZOOKA: case GRENADE: case DISCO_GRENADE:
       case CLUSTER_BOMB: case FOOTBOMB: case BOUNCE_BALL: case RIOT_BOMB:
-        for (int a : SpreadOrder(skill.angles)) // small tasks: Think() slices evenly
-          for (int si = 0; si < (world.tools[t].max_strength > 0 ? skill.strengths : 1); si++) {
-            tasks.push_back([=] { Ballistic(who, tool, true, a, si); });
-            tasks.push_back([=] { Ballistic(who, tool, false, a, si); });
-          }
+        lobs.push_back(std::make_pair(who, tool));
         break;
       case GUN: case SHOTGUN: case SUBMACHINE_GUN: case SNIPE_RIFLE: case RAIL_GUN:
         tasks.push_back([=] { Hitscan(who, tool); });
@@ -388,6 +415,17 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
       }
     }
   }
+  // (The active fighter's first, then each teammate's.)
+  for (int who : Actors())
+    for (int a : SpreadOrder(skill.angles)) // small tasks: Think() slices evenly
+      for (int si : SpreadOrder(skill.strengths))
+        for (const auto& l : lobs) {
+          Tool tool = l.second;
+          if (l.first != who || si >= (world.tools[tool].max_strength > 0 ? skill.strengths : 1))
+            continue;
+          tasks.push_back([=] { Ballistic(who, tool, true, a, si); });
+          tasks.push_back([=] { Ballistic(who, tool, false, a, si); });
+        }
   // What builds on the search above gets a share of the budget kept for it.
   finish_from = tasks.size();
   if (skill.setups) {
@@ -403,6 +441,11 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   for (int r = 0; r < skill.refine; r++)
     for (size_t k = 0; k < kKeep; k++)
       tasks.push_back([=] { Refine(k, r); });
+  // The character's favourite lobs: refined too, a round more, ranked or not.
+  for (const auto& l : lobs)
+    if (l.first == actor && Taste(actor, l.second) > 1.2f)
+      for (int r = 0; r <= skill.refine; r++)
+        tasks.push_back([=] { RefineTool(l.second, r); });
   if (skill.setups)
     tasks.push_back([=] { Setups(actor); });
   if (nested)
@@ -410,7 +453,8 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
   // Reach (when no blow is worth playing, a move toward one): its own share on top,
   // so that a long search for a shot that is not there never leaves the turn idle.
   reach_from = tasks.size();
-  reach_budget = skill.budget / 3;
+  // (However slow the mind, a way out takes as much looking for as an ordinary one's.)
+  reach_budget = std::max(skill.budget, SkillFor("default").budget) / 3;
   budget += reach_budget;
   for (int k = 0; k < ReachParts(world); k++)
     tasks.push_back([=] { Reach(actor, k); });
@@ -468,23 +512,26 @@ std::vector<int> Planner::Actors() const
 bool Planner::Think(long slice)
 {
   long until = work.used + slice;
-  // (A rescue's first task runs past the budget: it grants its own, or ends the search.)
-  while (next < tasks.size() && work.used < until && (work.used < budget || (rescue && next == positions_from))) {
-    if (next < finish_from && work.used >= skill.budget * 4 / 5) {
+  // (The ground first, whatever it costs; a rescue's first task runs past the budget:
+  // it grants its own, or ends the search.)
+  while (next < tasks.size() && work.used < until &&
+         (next < searched_from || work.used < budget || (rescue && next == positions_from))) {
+    long spent = work.used - search_start;
+    if (next >= searched_from && next < finish_from && spent >= skill.budget * 4 / 5) {
       next = finish_from; // the rest of the budget for graves, refinement and setups
       continue;
     }
-    if (reach_from && next < reach_from && work.used >= skill.budget) {
+    if (reach_from && next >= searched_from && next < reach_from && spent >= skill.budget) {
       next = reach_from; // the skill's own budget spent: Reach's share
       continue;
     }
-    if (next < positions_from && work.used >= skill.budget + reach_budget) {
+    if (next >= searched_from && next < positions_from && spent >= skill.budget + reach_budget) {
       next = positions_from; // and Reach's: the rest is a long turn's
       continue;
     }
     tasks[next++]();
   }
-  if (work.used >= budget)
+  if (next >= searched_from && work.used >= budget)
     next = tasks.size(); // out of time: go with what we have
   return Done();
 }
@@ -537,19 +584,53 @@ float Planner::AmmoCost(Tool t) const
   return 4.f + 8.f / left + kSaveShare * ToolWorth(spec, t) / left;
 }
 
-// Tools a trait has a taste for: a pyromaniac's dynamite, a show-off's bat.
+// Tools a trait has a taste for, so that who a character is shows in what it
+// picks: fire to the pyromaniac, a trick shot to the show-off, a trap to the
+// cunning, a blow in the face to the hothead, a shot from afar to the timid.
+// The plain bazooka and grenade are nobody's: anyone's taste for something
+// else wins over them when the blow is close. Each taste scales a blow's worth
+// by exp(kTaste (trait - 0.5)): about 0.5x to 2x over the traits names make.
 struct ToolStyle { Tool tool; Trait trait; };
+static const float kTaste = 2.4f;
 static const ToolStyle kToolStyles[] = {
-  { FLAMETHROWER, PYROMANIA }, { DYNAMITE, PYROMANIA }, { RIOT_BOMB, PYROMANIA },
-  { MINE, CUNNING }, { POLECAT, CUNNING }, { AUTO_BAZOOKA, CUNNING }, { SNIPE_RIFLE, CUNNING },
-  { BASEBALL, SHOWMANSHIP }, { SUPERTUX, SHOWMANSHIP }, { DISCO_GRENADE, SHOWMANSHIP },
-  { ANVIL, SHOWMANSHIP }, { BOUNCE_BALL, SHOWMANSHIP }, { GNU, DRAMA }, { FOOTBOMB, DRAMA },
-  { SHOTGUN, AGGRESSION }, { SUBMACHINE_GUN, AGGRESSION }, { SLAP, AGGRESSION },
-  { SUICIDE, DRAMA },
-  // Up close and personal, or from afar.
-  { BASEBALL, RECKLESSNESS }, { SLAP, RECKLESSNESS }, { DYNAMITE, RECKLESSNESS }, { FLAMETHROWER, RECKLESSNESS },
-  { SNIPE_RIFLE, COWARDICE }, { AIR_ATTACK, COWARDICE }, { ANVIL, CAUTION }, { AUTO_BAZOOKA, CAUTION },
+  { FLAMETHROWER, PYROMANIA }, { DYNAMITE, PYROMANIA }, { CLUSTER_BOMB, PYROMANIA }, { RIOT_BOMB, PYROMANIA },
+  { BOUNCE_BALL, SHOWMANSHIP }, { DISCO_GRENADE, SHOWMANSHIP }, { BASEBALL, SHOWMANSHIP }, { SUPERTUX, SHOWMANSHIP },
+  { ANVIL, SHOWMANSHIP }, { FOOTBOMB, DRAMA }, { SUICIDE, DRAMA }, { DISCO_GRENADE, DRAMA }, { ANVIL, DRAMA },
+  { BASEBALL, DRAMA }, { SUPERTUX, DRAMA },
+  { MINE, CUNNING }, { POLECAT, CUNNING }, { GNU, CUNNING }, { AIR_ATTACK, CUNNING }, { RAIL_GUN, CUNNING },
+  { AUTO_BAZOOKA, CUNNING },
+  { SHOTGUN, AGGRESSION }, { SUBMACHINE_GUN, AGGRESSION }, { SLAP, AGGRESSION }, { BASEBALL, AGGRESSION },
+  { DYNAMITE, RECKLESSNESS }, { SLAP, RECKLESSNESS }, { SHOTGUN, RECKLESSNESS }, { FLAMETHROWER, RECKLESSNESS },
+  { SNIPE_RIFLE, CAUTION }, { GUN, CAUTION }, { AUTO_BAZOOKA, CAUTION }, { MINE, CAUTION },
+  { SNIPE_RIFLE, COWARDICE }, { RAIL_GUN, COWARDICE }, { GUN, COWARDICE },
+  { SNIPE_RIFLE, LOYALTY }, { RAIL_GUN, LOYALTY }, { AUTO_BAZOOKA, LOYALTY }, // precise: no friend in the blast
+  { SYRINGE, GRUDGE }, // a slow, personal one
 };
+
+// Nobody's tool: in no trait's taste (the bazooka, the grenade...).
+static bool Plain(Tool t)
+{
+  for (const ToolStyle& st : kToolStyles)
+    if (st.tool == t)
+      return false;
+  return true;
+}
+
+// A character's taste for a tool; its strongest trait is its signature, tasted
+// half as much again (who it is shows first).
+float Planner::Taste(int who, Tool t) const
+{
+  const Traits& p = world.fighters[who].traits;
+  int top = 0;
+  for (int k = 1; k < TRAIT_COUNT; k++)
+    if (p[Trait(k)] > p[Trait(top)])
+      top = k;
+  float taste = 1;
+  for (const ToolStyle& st : kToolStyles)
+    if (st.tool == t)
+      taste *= std::exp(kTaste * (p[st.trait] - 0.5f) * (st.trait == top ? 1.5f : 1.f));
+  return taste;
+}
 
 float Planner::Utility(const Outcome& o, int who, Tool tool) const
 {
@@ -571,6 +652,7 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
   if (tool != SUICIDE && who < (int)o.harm.size() && !kills && o.harm[who].damage * 3 > me.energy)
     return -1e9f;
   float u = 0;
+  int felled = 0;
   for (size_t i = 0; i < o.harm.size(); i++) {
     const Harm& h = o.harm[i];
     if (h.damage <= 0 && !h.killed)
@@ -581,8 +663,17 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
       u -= self_weight * (hurt + (h.killed ? 3 * kKillBonus : 0));
     else if (!world.Enemies(me, f))
       u -= friend_weight * hurt;
-    else
+    else {
+      // The show: into the water or off the map to the show-off and the drama queen,
+      // the finishing blow and a second kill in one blow to the drama queen.
+      if (h.killed && h.drowned)
+        hurt += kKillBonus * (p[SHOWMANSHIP] + p[DRAMA]);
+      if (h.killed)
+        hurt += 0.5f * kKillBonus * p[DRAMA];
+      if (h.killed && felled++)
+        hurt += kKillBonus * p[DRAMA];
       u += targets.worth[i] * hurt;
+    }
   }
   if (tool >= 0) {
     if (u > 0) {
@@ -598,13 +689,125 @@ float Planner::Utility(const Outcome& o, int who, Tool tool) const
         u *= 1 + 0.8f * style * far;
       }
       u *= favor[tool];
-      for (const ToolStyle& st : kToolStyles)
-        if (st.tool == tool)
-          u *= 1 + 0.8f * (p[st.trait] - 0.5f); // 0.6x to 1.4x, by taste
+      u *= Taste(who, tool);
     }
     u -= AmmoCost(tool);
   }
   return u;
+}
+
+// ---------------------------------------------------------------------------
+// Situational worth: what the board around a fighter makes a tool worth beyond
+// what its blast does (the search prices the blast; the scene prices the fit).
+// One table, read by Flavour for every plan Consider() keeps: a blow's utility
+// grows by the share, a move's (a tool that hurts no one) by that share of a setup.
+
+enum Scene {
+  ADJACENT,  // an enemy at arm's length
+  UNSEEN,    // no enemy in a clear line
+  EXPOSED,   // an enemy under the open sky
+  CLUSTERED, // enemies bunched together
+  FAR_LINE,  // an enemy in a clear line, far off
+  CONFINED,  // boxed in: no walk either way, no enemy in sight
+};
+struct SceneWorth { Scene scene; Tool tool; float share; };
+static const SceneWorth kSceneWorth[] = {
+  // Up close: swings, a blast in the face, a lit stick left at its feet.
+  { ADJACENT, BASEBALL, .6f }, { ADJACENT, SLAP, .6f }, { ADJACENT, SHOTGUN, .4f }, { ADJACENT, FLAMETHROWER, .4f },
+  { ADJACENT, SYRINGE, .4f }, { ADJACENT, DYNAMITE, .4f },
+  // Out of sight: what goes around, over or along the ground to it, and the ways to a vantage.
+  { UNSEEN, GRENADE, .2f }, { UNSEEN, CLUSTER_BOMB, .3f }, { UNSEEN, BOUNCE_BALL, .5f }, { UNSEEN, GNU, .5f },
+  { UNSEEN, POLECAT, .5f }, { UNSEEN, SUPERTUX, .5f }, { UNSEEN, AUTO_BAZOOKA, .4f },
+  { UNSEEN, TELEPORTATION, .5f }, { UNSEEN, JETPACK, .4f }, { UNSEEN, GRAPPLE, .4f }, { UNSEEN, BLOWTORCH, .4f },
+  // Under the sky: what falls from it (a modest edge: the taste for it is the cunning's, the show-off's).
+  { EXPOSED, AIR_ATTACK, .15f }, { EXPOSED, ANVIL, .15f },
+  // A crowd: what spreads.
+  { CLUSTERED, MINE, .4f }, { CLUSTERED, DYNAMITE, .4f }, { CLUSTERED, CLUSTER_BOMB, .3f }, { CLUSTERED, AIR_ATTACK, .1f },
+  // A long clear line: the marksman's guns.
+  { FAR_LINE, SNIPE_RIFLE, .5f }, { FAR_LINE, RAIL_GUN, .5f }, { FAR_LINE, GUN, .3f },
+  // Boxed in: dig, fly, swing, burn or blink out (and the digging bomb).
+  { CONFINED, AIR_HAMMER, .8f }, { CONFINED, TELEPORTATION, .6f }, { CONFINED, JETPACK, .5f }, { CONFINED, GRAPPLE, .5f },
+  { CONFINED, BLOWTORCH, .6f }, { CONFINED, RIOT_BOMB, .3f }, { CONFINED, CONSTRUCT, .3f },
+};
+
+int Planner::Sense(int who)
+{
+  if (scenes.empty())
+    scenes.assign(world.fighters.size(), -1);
+  if (scenes[who] >= 0)
+    return scenes[who];
+  const Fighter& me = world.fighters[who];
+  int mask = 0;
+  bool seen = false;
+  std::vector<const Fighter*> enemies;
+  for (const Fighter& e : world.fighters)
+    if (e.alive && world.Enemies(me, e))
+      enemies.push_back(&e);
+  for (const Fighter* e : enemies) {
+    float d = e->pos.Dist(me.pos);
+    if (d < (me.w + e->w) / 2 + 24 && std::fabs(e->pos.y - me.pos.y) < 40)
+      mask |= 1 << ADJACENT;
+    bool line = world.ClearLine(me.pos + Vec(0, -8), e->pos);
+    seen = seen || line;
+    if (line && d > 500)
+      mask |= 1 << FAR_LINE;
+    if (world.ClearLine(e->pos, Vec(e->pos.x, 0)))
+      mask |= 1 << EXPOSED;
+    for (const Fighter* o : enemies)
+      if (o != e && o->pos.Dist(e->pos) < 120)
+        mask |= 1 << CLUSTERED;
+  }
+  if (!seen) {
+    mask |= 1 << UNSEEN;
+    bool boxed = true;
+    for (float dir : { -1.f, 1.f }) {
+      Vec end;
+      float drop;
+      work.Spend(60);
+      Walkable(world, me, me.pos.x + dir * 150, &end, &drop);
+      boxed = boxed && std::fabs(end.x - me.pos.x) < 40;
+    }
+    if (boxed)
+      mask |= 1 << CONFINED;
+  }
+  return scenes[who] = mask;
+}
+
+// Turns of the team's last few blows that used this tool (the fighter's own count
+// double): the show-off and the drama queen hate a rerun, the cautious mind it least.
+float Planner::Novelty(int who, Tool t) const
+{
+  // What everyone has been firing lately, fading turn by turn: its own blows most,
+  // its team's, then the whole match's (a tool the field has seen a lot of is no
+  // fun to anyone). The rotation it makes is the match's, no tool is ever barred.
+  const Fighter& me = world.fighters[who];
+  const std::vector<TurnRecord>& past = memory.Turns();
+  float reruns = 0, fade = 1;
+  for (size_t k = past.size(); k-- > 0 && fade > 0.05f; fade *= kNoveltyFade) {
+    const TurnRecord& r = past[k];
+    if (r.fired && r.tool == t)
+      reruns += fade * (r.actor == me.who ? 1.f : r.actor.team == me.who.team ? 0.6f : 0.35f);
+  }
+  const Traits& p = me.traits;
+  float bored = std::max(0.f, 0.35f + 0.3f * p[SHOWMANSHIP] + 0.15f * p[DRAMA] - 0.1f * p[CAUTION]);
+  return 1 / (1 + bored * reruns);
+}
+
+void Planner::Flavour(Plan& p)
+{
+  if (p.tool < 0 || p.actor < 0 || p.tool == SKIP_TURN)
+    return;
+  int mask = Sense(p.actor);
+  float share = 0;
+  for (const SceneWorth& w : kSceneWorth)
+    if (w.tool == p.tool && (mask >> w.scene & 1))
+      share += w.share;
+  if (!IsAttack(p.tool)) {
+    p.utility += share * kSetupThreshold;
+    return;
+  }
+  if (p.utility > 0)
+    p.utility *= (1 + share) * Novelty(p.actor, p.tool);
 }
 
 static void Tally(const World& world, const Fighter& me, const Outcome& o, Plan& plan)
@@ -632,6 +835,7 @@ void Planner::Consider(Plan p)
 {
   if (p.utility <= -1e8f)
     return;
+  Flavour(p);
   // A switch mid-turn has to be worth it: no fighter swapped in for a trifle.
   // After a walk out of the way, the fighter it was made for is the one expected.
   if (settled && p.actor != (world.owed >= 0 ? world.owed : actor))
@@ -643,16 +847,28 @@ void Planner::Consider(Plan p)
       if (NearGoal(goal.y < 0 ? Vec(goal.x, b.y) : goal, b, 20))
         return;
   // Harmless shots that land close to an enemy: if nothing better turns up,
-  // they dig at its cover rather than skip turn after turn.
+  // they dig at its cover rather than skip turn after turn. Nearness counts as
+  // the tool's freshness and the character's taste for it do (a tool the team
+  // keeps using, or one it has no taste for, is "farther").
   if (p.tactic == "ballistic" && p.utility >= 0 && !p.kills && p.impact.x >= 0) {
+    float stale = 1 / (Novelty(p.actor, p.tool) * Taste(p.actor, p.tool));
     for (const Fighter& f : world.fighters)
-      if (f.alive && world.Enemies(world.fighters[p.actor], f) && f.pos.Dist(p.impact) < pressure_distance) {
+      if (f.alive && world.Enemies(world.fighters[p.actor], f) && f.pos.Dist(p.impact) < pressures[p.tool].first) {
+        pressures[p.tool] = std::make_pair(f.pos.Dist(p.impact), p);
+        pressures[p.tool].second.tactic = "pressure";
+        pressures[p.tool].second.victim = int(&f - &world.fighters[0]);
+      }
+    for (const Fighter& f : world.fighters)
+      if (f.alive && world.Enemies(world.fighters[p.actor], f) && f.pos.Dist(p.impact) * stale < pressure_rank) {
+        pressure_rank = f.pos.Dist(p.impact) * stale;
         pressure_distance = f.pos.Dist(p.impact);
         pressure = p;
         pressure.tactic = "pressure";
         pressure.victim = int(&f - &world.fighters[0]);
       }
   }
+  if (p.tool >= 0 && p.tool < TOOL_COUNT && IsAttack(p.tool) && p.utility > tool_best[p.tool].utility)
+    tool_best[p.tool] = p;
   auto at = std::find_if(best.begin(), best.end(), [&](const Plan& b) { return p.utility > b.utility; });
   if (best.size() >= kKeep && at == best.end())
     return;
@@ -1042,9 +1258,18 @@ void Planner::Refine(size_t k, int round)
 {
   // Local search around the k-th best plan, if a ballistic shot: half the
   // grid's spacing, then a quarter...
-  if (k >= best.size())
-    return;
-  const Plan p = best[k];
+  if (k < best.size())
+    RefineAround(Plan(best[k]), round);
+}
+
+void Planner::RefineTool(Tool t, int round)
+{
+  if (!tool_best[t].Empty())
+    RefineAround(Plan(tool_best[t]), round);
+}
+
+void Planner::RefineAround(const Plan& p, int round)
+{
   BallisticShot s;
   if (p.tactic == "ballistic" && ShotOf(p, &s)) {
     const ToolSpec& spec = world.tools[p.tool];
@@ -1611,7 +1836,7 @@ void Planner::Temper(int who)
   const Traits& t = me.traits;
   float hurt = std::min(1.f, std::max(0.f, (70.f - me.energy) / 50.f));
   fear = (t[COWARDICE] + 0.5f * t[CAUTION] - 0.5f * t[RECKLESSNESS]) * hurt;
-  dare = t[RECKLESSNESS] + 0.5f * t[AGGRESSION] - 0.5f * t[COWARDICE] - 0.5f * t[CAUTION];
+  dare = 0.75f * (t[RECKLESSNESS] + t[AGGRESSION]) - 0.5f * (t[COWARDICE] + t[CAUTION]);
   if (settled)
     return;
   auto dry = [&](Vec v) { return v.y < world.water_y - 30; };
@@ -1671,7 +1896,7 @@ void Planner::Temper(int who)
   float dir = e.pos.x > me.pos.x ? 1.f : -1.f;
   // As far toward it as the ground allows (stopping short of bumping into
   // it), but never onto a mine, by a barrel or at the edge of the water.
-  for (float step = std::min(200.f, gap - 50); step >= 40; step -= 40) {
+  for (float step = std::min(0.8f * world.WalkReach(world.MoveMs()), gap - 50); step >= 40; step -= 40) {
     work.Spend(60);
     if (Walkable(world, me, me.pos.x + dir * step, &end, &drop) && drop <= 60 && dry(end) &&
         Peril(world, me, end) + PathPeril(world, me, end, drop) < 4 + 10 * dare) { // the bold accept some
@@ -2322,19 +2547,38 @@ void Planner::Setups(int who)
       Consider(p);
     }
   }
-  // A thin wall between us: torch through it, shoot through the hole next time.
-  if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 40 && std::fabs(e.pos.x - me.pos.x) < 300) {
+  // Rock between us, down below: hammer a shaft into its chamber, drop in on it next time.
+  const float shaft = Usable(AIR_HAMMER) ? world.tools[AIR_HAMMER].units * kHammerJoltPx : 0;
+  if (!can_see && shaft > 0 && std::fabs(e.pos.x - me.pos.x) < 150 && e.pos.y - me.pos.y > me.h) {
+    float feet = me.pos.y + me.h / 2, y = feet + 4;
+    while (y < feet + shaft && world.Solid(int(me.pos.x), int(y)))
+      y += 2;
+    work.Spend(40);
+    if (y < feet + shaft && y < world.water_y - 40 && y - feet > 6) { // through, into air above the water
+      Plan p;
+      p.actor = who; p.tool = AIR_HAMMER; p.victim = goal;
+      p.utility = std::min(kSetupThreshold - 1, (0.4f + 0.3f * me.traits[CUNNING] + 0.3f * me.traits[RECKLESSNESS]) *
+                                                    kShotWorth * worth) - AmmoCost(AIR_HAMMER);
+      p.tactic = "shaft";
+      p.Select(AIR_HAMMER).Hold(HammerHoldMs(std::ceil((y - feet) / kHammerJoltPx)));
+      Consider(p);
+    }
+  }
+  // A wall between us: torch through it (up a gentle slope too), shoot or charge through the hole next time.
+  if (!can_see && Usable(BLOWTORCH) && std::fabs(e.pos.y - me.pos.y) < 80 && std::fabs(e.pos.x - me.pos.x) < 600) {
     bool right = e.pos.x > me.pos.x;
     Plan p;
     p.actor = who; p.tool = BLOWTORCH; p.victim = goal;
-    // Worth the shot it opens for next turn (half sure, surer to the cunning), on the
-    // scale of a move (Reach's).
-    p.utility = std::min(kSetupThreshold - 1, (0.5f + 0.5f * me.traits[CUNNING]) * kShotWorth * worth) - AmmoCost(BLOWTORCH);
-    p.tactic = "tunnel";
     // The torch digs as its bearer walks: lit, walked on through the wall, put out; then think again.
-    float through = std::min(std::fabs(e.pos.x - me.pos.x) - (me.w + e.w) / 2 - 4, 150.f);
+    float gap = std::fabs(e.pos.x - me.pos.x);
+    float through = std::min(gap - (me.w + e.w) / 2 - 4, 200.f);
     if (through < 20)
       return;
+    // Worth the shot it opens for next turn, the more of the way it digs (surer to the
+    // cunning, dearer to the hothead who charges through), on the scale of a move (Reach's).
+    p.utility = std::min(kSetupThreshold - 1, (0.4f + 0.3f * me.traits[CUNNING] + 0.3f * me.traits[RECKLESSNESS]) *
+                                                  kShotWorth * worth * std::min(1.f, 0.4f + through / gap)) - AmmoCost(BLOWTORCH);
+    p.tactic = "tunnel";
     p.ends_turn = false;
     p.Select(BLOWTORCH).Face(right).Aim(TorchLevelAim(me, world.tools[BLOWTORCH].range)).Fire(0).Walk(me.pos.x + (right ? through : -through)).Fire(0);
     Consider(p);
@@ -2355,30 +2599,35 @@ static bool Lobbed(const Plan& p)
   return p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic.compare(0, 6, "grave:") == 0;
 }
 
+// A harmless shot to dig at their cover: any tool's that lands near enough will
+// do, so the character's liking and the match's boredom pick which (a confined
+// map's turns are mostly these: always the same rocket otherwise).
+void Planner::PickPressure()
+{
+  const float reach = kPressureReach * std::max(0.f, 0.5f + dare);
+  float best_score = 0;
+  for (const auto& tp : pressures) {
+    if (tp.second.Empty() || tp.first >= reach)
+      continue;
+    const Plan& p = tp.second;
+    float score = Novelty(p.actor, p.tool) * Taste(p.actor, p.tool) / (1 + tp.first / kPressureReach);
+    if (score > best_score) {
+      best_score = score;
+      pressure = p;
+      pressure_distance = tp.first;
+    }
+  }
+}
+
 Plan Planner::Choose()
 {
-  Plan skip;
-  skip.actor = actor;
-  skip.tool = SKIP_TURN;
-  skip.utility = 0;
-  skip.tactic = "skip";
-  skip.Select(SKIP_TURN).Fire(0);
+  PickPressure();
   if (!reposition.Empty() && reposition.utility >= kTemperDesire)
     return reposition;
-  // A harmless shot near an enemy beats a pass; after passes in a row (stuck in a
-  // pit, out of sight), farther ones do too, rather than skipping a game away.
-  // One that costs nothing (unlimited ammo) beats a pass wherever it lands.
-  int idle = 0;
-  const std::vector<TurnRecord>& past = memory.Turns();
-  for (size_t k = past.size(); k-- > 0 && idle < 3;) {
-    if (!(past[k].actor == world.fighters[actor].who))
-      continue;
-    if (past[k].fired)
-      break;
-    idle++;
-  }
+  // A harmless shot near an enemy digs at its cover: as good as a blow, when none is
+  // worth it, to the bold (the timid would rather move: the ladder below).
   if ((best.empty() || best.front().utility <= 0) && !pressure.Empty() &&
-      (pressure_distance < kPressureReach * (1 + idle) || world.tools[pressure.tool].ammo < 0))
+      pressure_distance < kPressureReach * std::max(0.f, 0.5f + dare))
     return pressure;
   if (best.empty() || best.front().utility <= 0) {
     skip_why = best.empty() ? "nothing planned"
@@ -2387,13 +2636,13 @@ Plan Planner::Choose()
       skip_why += ", pressure " + std::to_string(int(pressure_distance)) + " px off";
     if (!reach_note.empty())
       skip_why += ", " + reach_note;
-    return Usable(SKIP_TURN) ? skip : Plan();
+    return Fallback();
   }
   // A blunder: one of the next best (still a sensible plan).
   size_t pick = 0;
   if (best.size() > 1 && roll() < skill.blunder)
     pick = 1 + size_t(roll() * std::min<size_t>(best.size() - 1, 3));
-  Plan chosen = best[pick];
+  Plan chosen = pick ? best[pick] : Personal();
   if (chosen.utility <= 0)
     chosen = best.front();
   // The hand's shake: a miss is fine, a shake that would blow us up (or lose the
@@ -2442,6 +2691,150 @@ Plan Planner::Choose()
   Retreat(plan);
   Plan handover = Handover(plan);
   return handover.Empty() ? plan : handover;
+}
+
+// A player's own choice: among the blows nearly as good as the best (each tool's
+// best, none that hurts us more), the one the character likes, picked as a person
+// would, not by the last point: its taste and the tool's freshness weigh against
+// the worth given up. How near counts as "nearly" is the skill's (the strong keep
+// close to the best); how much liking sways it, the temper's (drama and
+// recklessness let it, caution holds it back).
+Plan Planner::Personal()
+{
+  const Plan& top = best.front();
+  const Traits& tr = world.fighters[top.actor].traits;
+  float temper = std::min(1.f, std::max(0.15f, 0.3f + 0.5f * (tr[DRAMA] + tr[RECKLESSNESS] - tr[CAUTION])));
+  std::vector<const Plan*> fair(1, &top);
+  for (const Plan& p : tool_best)
+    if (!p.Empty() && p.tool != top.tool && p.utility > 0 && p.utility >= skill.band * top.utility &&
+        p.self_harm <= std::max(10, top.self_harm) &&
+        (p.kills >= top.kills || p.utility >= 0.85f * top.utility)) // never a sure kill given up (a marginal one may be)
+      fair.push_back(&p);
+  // A character with a strong taste keeps the plain tools nobody favours for when nothing else will do.
+  float keen = 0;
+  for (const ToolStyle& st : kToolStyles)
+    if (Usable(st.tool))
+      keen = std::max(keen, Taste(top.actor, st.tool));
+  std::vector<float> weight;
+  float sum = 0;
+  for (const Plan* p : fair) {
+    float like = std::log(Taste(p->actor, p->tool) * Novelty(p->actor, p->tool)) + 2 * (p->utility / top.utility - 1);
+    if (keen > 1.3f && Plain(p->tool))
+      like += std::log(0.8f);
+    weight.push_back(std::exp(like / temper));
+    sum += weight.back();
+  }
+  float r = roll() * sum;
+  for (size_t i = 0; i < fair.size(); i++)
+    if ((r -= weight[i]) <= 0)
+      return *fair[i];
+  return top;
+}
+
+// No blow worth playing, and still never a pass (a player always does something
+// with a turn). Down one ladder, the first rung that has a plan: a move (toward
+// the enemies or higher ground, out of a pit with a tool: what Reach and Setups
+// found), a shot near an enemy wherever it lands (it digs, it pushes, it opens
+// the ground), any other plan that changes the board (a girder), and last a show:
+// a word and a hop.
+static bool Moves(const Plan& p)
+{
+  Vec goal;
+  return MoveGoal(p, &goal) || p.tool == TELEPORTATION || p.tool == AIR_HAMMER;
+}
+
+Plan Planner::Fallback() const
+{
+  for (const Plan& p : best)
+    if (!IsAttack(p.tool) && Moves(p))
+      return p;
+  if (!pressure.Empty())
+    return pressure;
+  Plan shot = Speculate();
+  if (!shot.Empty())
+    return shot;
+  for (const Plan& p : best)
+    if (p.tool != SKIP_TURN)
+      return p;
+  return Show();
+}
+
+// A shot that hurts none of ours, landing as near an enemy as a quick sweep finds
+// (it opens the ground on the way, it may push), with the lob the character likes.
+Plan Planner::Speculate(bool desperate) const
+{
+  const Fighter& me = world.fighters[actor];
+  Plan found;
+  float nearest = 1e9f;
+  Work scratch;
+  for (Tool t : { BAZOOKA, GRENADE, CLUZOOKA, CLUSTER_BOMB, RIOT_BOMB, BOUNCE_BALL, DISCO_GRENADE, FOOTBOMB }) {
+    if (!Usable(t))
+      continue;
+    // Nearness, as the character likes the tool, and dearer the scarcer it is.
+    const float stale = 1 / (Novelty(actor, t) * Taste(actor, t)), price = 10 * AmmoCost(t);
+    const ToolSpec& spec = world.tools[t];
+    for (int a : SpreadOrder(7))
+      for (int k = 1; k <= 3; k++)
+        for (bool right : { true, false }) {
+          float angle = -spec.max_angle + (spec.max_angle - spec.min_angle) * (a + 0.5f) / 7;
+          float strength = spec.max_strength > 0 ? spec.max_strength * k / 3 : 10.f;
+          Plan p = ScoreShot(world, *this, scratch, actor, t, { right, angle, strength, -1 });
+          if (p.Empty() || (!desperate && p.utility + AmmoCost(t) < 0)) // ours hurt (desperate: the least)
+            continue;
+          const float hurt = desperate ? 30.f * p.self_harm : 0.f;
+          for (const Fighter& e : world.fighters)
+            if (e.alive && world.Enemies(me, e) && (e.pos.Dist(p.impact) + price + hurt) * stale < nearest) {
+              nearest = (e.pos.Dist(p.impact) + price + hurt) * stale;
+              found = p;
+              found.tactic = "speculative";
+              found.victim = int(&e - &world.fighters[0]);
+            }
+        }
+  }
+  return found;
+}
+
+Plan Planner::Show() const
+{
+  const Fighter& me = world.fighters[actor];
+  int goal = targets.nemesis >= 0 ? targets.nemesis : targets.focus;
+  Plan p;
+  p.actor = actor;
+  p.victim = goal;
+  p.tactic = "show";
+  p.ends_turn = false; // from where it lands, think again
+  p.Bark(LineIndex(kReplanLines[int(roll() * kReplanLineCount)]));
+  // The jump that lands safest, nearest the goal and highest (the engine's own, unhurt).
+  Work scratch;
+  static const Step::Kind kJumps[3] = { Step::JUMP, Step::HIGH_JUMP, Step::BACK_JUMP };
+  float best_score = -1e9f;
+  int jump = -1;
+  bool jump_right = true;
+  for (int j = 0; j < 3; j++)
+    for (bool right : { true, false }) {
+      const World::JumpSpec& js = world.jumps[j];
+      Flight f = Knock(world, actor, me.pos, LaunchSpeed(WorldAngle(right, js.angle), js.strength), scratch,
+                       world.fighter_body.gravity_factor);
+      if (f.end != Flight::GROUND || f.impact_speed > world.safe_fall - 3 || f.pos.y > world.water_y - 40 ||
+          f.pos.Dist(me.pos) < 20) // a hop that lands where it took off changes nothing
+        continue;
+      float score = me.pos.y - f.pos.y - Peril(world, me, f.pos) * 10 -
+                    (goal >= 0 ? f.pos.Dist(world.fighters[goal].pos) - me.pos.Dist(world.fighters[goal].pos) : 0.f);
+      if (score > best_score)
+        best_score = score, jump = j, jump_right = right;
+    }
+  bool right = goal >= 0 ? world.fighters[goal].pos.x > me.pos.x : true;
+  p.Face(right);
+  if (jump >= 0)
+    p.Face(jump_right).Jump(kJumps[jump]);
+  else if (Usable(BLOWTORCH)) { // nowhere to hop to: burn a way toward them
+    p.tool = BLOWTORCH;
+    p.Select(BLOWTORCH).Aim(TorchLevelAim(me, world.tools[BLOWTORCH].range)).Fire(0).Walk(me.pos.x + (right ? 60 : -60)).Fire(0);
+  } else if (Usable(AIR_HAMMER)) { // or dig down out of it
+    p.tool = AIR_HAMMER;
+    p.Select(AIR_HAMMER).Hold(HammerHoldMs(3));
+  }
+  return p;
 }
 
 // When the mode lets us switch fighters at any time, a player gets the one
@@ -2513,7 +2906,9 @@ void Planner::Retreat(Plan& plan)
   if (plan.tool < 0 || plan.actor < 0)
     return;
   const ToolSpec& spec = world.tools[plan.tool];
-  bool timed = spec.timeout > 0 || plan.tool == AIR_ATTACK;
+  // (After any blow, now and then, a coward ducks away all the same.)
+  bool timed = spec.timeout > 0 || plan.tool == AIR_ATTACK ||
+               (plan.actor >= 0 && roll() < world.fighters[plan.actor].traits[COWARDICE] - 0.3f);
   bool fired = false;
   Vec center = plan.impact;
   for (const Step& s : plan.steps) {

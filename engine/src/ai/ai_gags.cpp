@@ -206,7 +206,6 @@ static bool WalkUpTo(const Situation& s, int who, Plan& p, bool* right, float re
 
 static bool Kamikaze(const Situation& s, Plan& p) { p.tool = SUICIDE; p.Select(SUICIDE).Fire(0).Wait(FuseWait(*s.world, SUICIDE)); return true; }
 static bool Swim(const Situation& s, Plan& p) { p.Walk(s.water_walk_x).Wait(3000); return s.water_close; }
-static bool Skip(const Situation& s, Plan& p) { p.tool = SKIP_TURN; p.Select(SKIP_TURN).Fire(0); return s.can(SKIP_TURN); }
 
 static bool Flee(const Situation& s, Plan& p)
 {
@@ -218,8 +217,8 @@ static bool Flee(const Situation& s, Plan& p)
   float drop;
   for (float dist = 200; dist >= 40; dist -= 40)
     if (Walkable(*s.world, me, me.pos.x + dir * dist, &end, &drop) && drop < 60) {
-      p.Walk(end.x);
-      return Skip(s, p);
+      p.Walk(end.x); // and the turn ends there
+      return true;
     }
   return false;
 }
@@ -392,9 +391,9 @@ const Gag kGags[] = {
     [](const Situation& s) { return s.energy <= 15 && s.water_close && s.enemies_near >= 1 && s.enemies > 1; },
     DRAMA, .30f, 99, 1, Swim, NONE,
     { N_("Goodbye, cruel world!"), N_("I'll be at the bottom of the sea. Don't wait up."), N_("I regret nothing! Well, some things.") } },
-  { "white-flag", ON_TURN, REPLACE,
+  { "white-flag", ON_TURN, SAY,
     [](const Situation& s) { return s.losing && s.turn > 10 && s.enemies >= s.allies + 3; },
-    COWARDICE, .25f, 99, 1, Skip, NONE,
+    COWARDICE, .25f, 99, 1, nullptr, NONE, // said, then the turn is played all the same (an AI never passes)
     { N_("White flag! White flag!"), N_("Can we talk about this?"), N_("I surrender! ...Psych! No, really, I surrender.") } },
   { "last-stand-speech", ON_TURN, SAY,
     [](const Situation& s) { return s.last_of_team && s.enemies >= 2; },

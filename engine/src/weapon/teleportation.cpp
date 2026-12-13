@@ -114,12 +114,18 @@ void Teleportation::ChooseTarget(Point2i mouse_pos)
     return;
 
   Character& achar = ActiveCharacter();
-  dst = mouse_pos - achar.GetSize()/2;
-  if (!GetWorld().ParanoiacRectIsInVacuum(Rectanglei(dst, achar.GetSize())) ||
-      !achar.IsInVacuumXY(dst))
+  if (!CanLandAt(achar, mouse_pos))
     return;
+  dst = mouse_pos - achar.GetSize()/2;
   target_chosen = true;
   Shoot();
+}
+
+bool Teleportation::CanLandAt(const Character& c, const Point2i& at)
+{
+  Point2i dst = at - c.GetSize()/2;
+  return !c.IsOutsideWorldXY(dst) && GetWorld().ParanoiacRectIsInVacuum(Rectanglei(dst, c.GetSize())) &&
+         c.IsInVacuumXY(dst);
 }
 
 std::string Teleportation::GetWeaponWinString(const char *TeamName, uint items_count ) const

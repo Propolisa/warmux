@@ -23,6 +23,7 @@
 #include "team/team.h"
 #include "tool/config_element.h"
 #include "weapon/mine.h"
+#include "weapon/teleportation.h"
 #include "weapon/weapon_launcher.h"
 #include "weapon/weapons_list.h"
 
@@ -37,6 +38,12 @@ static_assert(int(BAZOOKA) == int(Weapon::WEAPON_BAZOOKA) && int(SLAP) == int(We
 bool EngineTerrain::Solid(int x, int y) const
 {
   return !GetWorld().IsInVacuum(x, y);
+}
+
+bool EngineTerrain::RulesTeleport(Vec at, bool* lands) const
+{
+  *lands = Teleportation::CanLandAt(ActiveCharacter(), Point2i(int(at.x), int(at.y)));
+  return true;
 }
 
 Who WhoIs(const Character& c)

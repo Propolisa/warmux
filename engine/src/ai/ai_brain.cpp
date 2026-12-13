@@ -11,6 +11,7 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -40,6 +41,8 @@ static const int kMaxStalls = 2;        // moves that got nowhere before the tur
 static const int kMaxMoves = 12;        // plans per turn, against loops (the turn's time bounds the moves)
 static const int kMaxReplans = 2;       // plans cut short and made again, per turn
 static const int kVowCooldown = 5;      // turns between two vows of one character
+
+static double think_ms = 0; // the turn's search, in real time (WARMUX_AI_TRACE)
 
 static int Key(ai::Who w) { return w.team * 16 + w.index; }
 
@@ -108,10 +111,15 @@ void AIMind::TurnStarted(const Team& team)
               << " actual none" << std::endl;
     expected = ai::Vec(-1, -1);
   }
-  if (const ai::TurnRecord* r = memory.LastTurn())
+  if (const ai::TurnRecord* r = memory.LastTurn()) {
     std::cout << "ai-result: turn " << r->turn << " dealt " << r->damage_to_enemies << " to enemies, "
-              << r->damage_to_friends << " to friends, " << r->damage_to_self << " to self, kills "
-              << r->kills << std::endl;
+              << r->damage_to_friends << " to friends, " << r->damage_to_self << " to self, kills " << r->kills
+              << ", fired " << r->fired;
+    const Character* c = ai::FindCharacter(r->actor); // where it ended up: a turn that went nowhere shows
+    if (c && !c->IsDead())
+      std::cout << ", ended at " << c->GetCenterX() << "," << c->GetCenterY();
+    std::cout << std::endl;
+  }
 }
 
 void AIMind::Hurt(const Character& victim, const Character* dealer, int amount, bool fatal)
@@ -156,6 +164,7 @@ void AIMind::Exploded(int x, int y, const char* lost)
 
 void AIMind::Used(int weapon_type)
 {
+  uses++;
   if (ai::IsAttack(ai::Tool(weapon_type)))
     memory.UsedTool(ai::WhoIs(ActiveCharacter()), weapon_type);
 }
@@ -300,6 +309,8 @@ AIBrain::AIBrain(Team& team, const std::string& ai_name)
   , phase(FINISHED)
   , moves(0)
   , stalls(0)
+  , desperate(false)
+  , closing(false)
   , has_goal(false)
   , since(0)
   , actor(-1)
@@ -313,6 +324,8 @@ void AIBrain::PrepareTurn()
   phase = WAITING;
   moves = 0;
   stalls = 0;
+  closing = false;
+  desperate = false;
   has_goal = false;
   blocked.clear();
   visited.clear();
@@ -329,16 +342,6 @@ void AIBrain::PrepareTurn()
   gag = ai::Director::Choice();
 }
 
-static ai::Plan SkipPlan(int actor)
-{
-  ai::Plan p;
-  p.actor = actor;
-  p.tool = ai::SKIP_TURN;
-  p.tactic = "skip";
-  p.utility = 0;
-  p.Select(ai::SKIP_TURN).Fire(0);
-  return p;
-}
 
 void AIBrain::SayLine(ai::Plan& p, const ai::Director::Choice& c) const
 {
@@ -433,12 +436,55 @@ void AIBrain::Begin()
   }
 }
 
+// WARMUX_AI_TRACE (native, for AI-vs-AI studies): who chose, with what temper,
+// after how long a search (real ms), how it stood to the enemies (the nearest,
+// how many in a clear line), what it could have used, its nemesis and the best
+// plans it saw.
+static void Trace(const ai::World& world, const ai::Fighter& me, const ai::Planner& planner)
+{
+#ifndef __EMSCRIPTEN__
+  static const bool trace = getenv("WARMUX_AI_TRACE") != NULL;
+  if (!trace)
+    return;
+  const WeaponsList* weapons = Game::GetInstance()->GetWeaponsList();
+  auto id = [&](int tool) { return tool >= 0 ? weapons->GetWeapon(Weapon::Weapon_type(tool))->GetID() : std::string("-"); };
+  std::cout << "ai-trace: turn " << world.turn << " " << me.name << " clock " << GameTime::GetInstance()->Read() << " traits";
+  for (int t = 0; t < ai::TRAIT_COUNT; t++)
+    std::cout << " " << ai::TraitName(ai::Trait(t)) << "=" << int(100 * me.traits[ai::Trait(t)]);
+  float nearest = 1e9f;
+  int seen = 0;
+  for (const ai::Fighter& e : world.fighters)
+    if (e.alive && world.Enemies(me, e)) {
+      nearest = std::min(nearest, e.pos.Dist(me.pos));
+      seen += world.ClearLine(me.pos + ai::Vec(0, -8), e.pos);
+    }
+  std::cout << " think " << int(think_ms) << " nearest " << int(nearest) << " in-sight " << seen << " tools";
+  for (int t = 0; t < ai::TOOL_COUNT; t++)
+    if (world.tools[t].usable)
+      std::cout << " " << id(t);
+  int nemesis = planner.GetTargets().nemesis;
+  std::cout << std::endl << "ai-best: turn " << world.turn << " nemesis " << (nemesis >= 0 ? world.fighters[nemesis].name : "-");
+  for (const ai::Plan& b : planner.Best())
+    std::cout << " | " << b.tactic << " " << id(b.tool) << " " << int(b.utility) << " dmg " << int(b.damage);
+  std::cout << std::endl << "ai-tools: turn " << world.turn; // each tool's best plan found (none: never generated)
+  for (const ai::Plan& b : planner.ToolBest())
+    if (!b.Empty())
+      std::cout << " " << id(b.tool) << "=" << int(b.utility);
+  std::cout << std::endl;
+#endif
+}
+
 void AIBrain::Decide()
 {
   AIMind& mind = AIMind::Get();
   ai::Plan p = planner->Choose();
   if (p.Empty() || !ai::Validate(world, p, nullptr))
-    p = SkipPlan(actor);
+    p = planner->Show(); // never a pass
+  if (closing && (!p.ends_turn || !ai::IsAttack(p.tool))) { // the last plan of the turn: a shot near them if there is one
+    ai::Plan shot = planner->Speculate();
+    if (!shot.Empty() && ai::Validate(world, shot, nullptr))
+      p = shot;
+  }
   follow = p.then;
   int key = Key(world.fighters[actor].who);
   if (gag.gag) {
@@ -473,14 +519,16 @@ void AIBrain::Decide()
             << " wind " << world.wind << " fear " << planner->Fear() << " dare " << planner->Dare();
   if (p.tactic == "handover" && p.then)
     std::cout << " making way for " << world.fighters[p.then->actor].name << " (" << p.then->tactic << ")";
-  if (p.tool == ai::SKIP_TURN)
-    std::cout << " passing: " << (planner->SkipWhy().empty() ? "no valid plan" : planner->SkipWhy());
+  if (!planner->SkipWhy().empty())
+    std::cout << " no blow: " << planner->SkipWhy();
   std::cout << std::endl;
+  Trace(world, me, *planner);
+  think_ms = 0;
   if (planner->retreat.x >= 0)
     std::cout << "ai-retreat: turn " << world.turn << " " << me.name << " to " << planner->retreat.x << ","
               << planner->retreat.y << " gain " << planner->retreat_gain << " blast at " << p.impact.x << ","
               << p.impact.y << std::endl;
-  if ((p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic == "homing" || p.tactic.compare(0, 6, "grave:") == 0) &&
+  if ((p.tactic == "ballistic" || p.tactic == "pressure" || p.tactic == "speculative" || p.tactic == "homing" || p.tactic.compare(0, 6, "grave:") == 0) &&
       weapon && p.impact.x >= 0)
     mind.Expect(p.impact, weapon->GetID());
   if (p.tactic.compare(0, 6, "grave:") == 0 && p.victim >= 0) {
@@ -611,6 +659,7 @@ void AIBrain::Play(ai::Plan p)
     played.push_back(who);
   owed = p.tactic == "handover" && p.then ? world.fighters[p.then->actor].who : ai::Who{ -1, -1 };
   plan = p;
+  uses_at_play = AIMind::Get().Uses();
   has_goal = ai::MoveGoal(p, &goal);
   command.reset(Compile(plan));
   phase = ACTING;
@@ -738,11 +787,14 @@ void AIBrain::Refresh()
     if (game->ReadState() == Game::PLAYING)
       Begin();
     break;
-  case THINKING:
+  case THINKING: {
+    auto t0 = std::chrono::steady_clock::now();
     planner->Think(kSlice);
+    think_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     if (planner->Done() || now - since > kMaxThinkMs * planner->Budget() / std::max(1L, skill.budget)) // a long turn thinks longer
       Decide();
     break;
+  }
   case ACTING:
     if (!command->Execute()) {
       if (!deviation.empty() && replans < kMaxReplans && game->ReadState() == Game::PLAYING)
@@ -756,12 +808,38 @@ void AIBrain::Refresh()
     deviation.clear();
     command.reset();
     since = now;
-    phase = (!plan.ends_turn && moves < kMaxMoves && stalls < kMaxStalls && game->ReadState() == Game::PLAYING) ? WAITING : FINISHED;
+    if (plan.ends_turn || game->ReadState() != Game::PLAYING || closing)
+      phase = FINISHED;
+    else {
+      // Out of moves: one last think, for a shot to end the turn with rather than a pass.
+      closing = moves >= kMaxMoves || stalls >= kMaxStalls;
+      phase = WAITING;
+    }
     break;
   case FINISHED:
-    // Nothing ended the turn (a walk, a failed shot): end it rather than make everyone wait.
-    if (game->ReadState() == Game::PLAYING && now - since > 1500 && actor >= 0 && world.tools[ai::SKIP_TURN].usable)
-      Play(SkipPlan(actor));
+    if (game->ReadState() != Game::PLAYING || now - since <= 1500 || actor < 0 || !planner)
+      break;
+    // A tool meant to end the turn that never went off (a spot the engine refused;
+    // its action has had time to be handled): the turn is still ours, for one more
+    // think (that spot now out of bounds) and a shot rather than a pass.
+    if (plan.ends_turn && plan.tool >= 0 && !ai::IsAttack(plan.tool) && !closing && AIMind::Get().Uses() == uses_at_play) {
+      std::cout << "ai-refused: turn " << world.turn << " " << plan.tactic << " "
+                << Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(plan.tool))->GetID() << std::endl;
+      closing = true;
+      phase = WAITING;
+      break;
+    }
+    // Nothing ended the turn (a walk, a failed shot): end it with a shot rather than
+    // make everyone wait, the least harmful there is, even if it scratches us.
+    if (!desperate) {
+      desperate = true;
+      ai::Plan shot = planner->Speculate(true);
+      if (!shot.Empty() && ai::Validate(world, shot, nullptr)) {
+        shot.tactic = "last-shot";
+        std::cout << "ai-last-shot: turn " << world.turn << " " << world.fighters[actor].name << std::endl;
+        Play(shot);
+      }
+    }
     break;
   }
 }

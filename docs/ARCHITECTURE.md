@@ -1255,11 +1255,24 @@ game), so particles and other render-side draws cannot change a decision.
 * `ai_planner`: a time-sliced search over the team's tools (ballistic,
   thrown, placed, melee, teleport, airstrike, anvil...), each candidate a
   `Plan` scored as damage dealt minus damage taken, weighted by grudges and
-  by the traits' taste for each tool (`kToolStyles`). Plans may span turns
-  (teleport or jetpack to a vantage point, then strike); without a good
-  plan it plays a pressure shot near an enemy rather than skip. Difficulty
+  by the traits' taste for each tool (`kToolStyles`; the strongest trait is
+  the character's signature). Situational worth is one table
+  (`kSceneWorth`): a scene sensed per fighter (adjacent, unseen, exposed,
+  clustered, long line, boxed in) raises the tools it suits. Each tool is
+  searched in the order of the character's taste and the match's boredom
+  with it (`Novelty`: what everyone fired lately, fading), and the field's
+  cost is the turn's, not the search's. The choice is the character's
+  (`Personal`): among each tool's best plan within the skill's band of the
+  best (no sure kill given up, no worse self-harm), a taste- and
+  novelty-weighted pick whose temperature is the temper's. Plans may span
+  turns (teleport or jetpack to a vantage point, then strike). It never
+  passes: without a blow it walks, escapes (tool), digs at a cover (a
+  harmless shot near an enemy, any tool near enough, picked by taste and
+  novelty), shoots speculatively or hops; a refused tool gets one more
+  think, and a turn nothing ended takes a last shot (`Fallback`,
+  `Speculate`, `Show`). Difficulty
   levels (`dumb`, `default`, `strong`) only change `Skills`: search budget,
-  angle and refine counts, aim noise and lookahead. Temperament shows on
+  angle and refine counts, aim noise, choice band and lookahead. Temperament shows on
   screen: a wounded coward first walks out of the enemies' line of fire
   (or away from them), a reckless one charges its target, and range taste
   makes cowards prefer far targets and long-range tools, hotheads close
@@ -1292,6 +1305,8 @@ game), so particles and other render-side draws cannot change a decision.
   trigger predicate, a chance, a cooldown and personality weights. The
   `Director` spaces them (one gag per four turns game-wide, plus each
   gag's cooldown and cap per game). `WARMUX_AI_GAG=id,...` (native) forces gags for testing.
+  `WARMUX_AI_TRACE=1` (native) logs each decision's traits, think time, the
+  best plans (`ai-best:`) and each tool's best (`ai-tools:`).
 * `ai_brain` / `ai_command`: turns a plan into timed commands (walk, aim,
   charge, fire) and says its barks through `ACTION_AI_SAY`, a frame-less
   action shown like chat, stored in replays and translated with gettext.

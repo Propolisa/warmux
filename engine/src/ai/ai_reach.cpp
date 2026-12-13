@@ -177,7 +177,7 @@ int ReachParts(const World& world) { return TELEPORTS + world.width / kTeleportS
 void Planner::Reach(int who, int part)
 {
   // Only when no blow is worth playing: then it competes with the other moves.
-  if ((!best.empty() && best.front().utility > 0 && IsAttack(best.front().tool)) || pressure_distance < kPressureReach)
+  if (!best.empty() && best.front().utility > 0 && IsAttack(best.front().tool))
     return;
   if (part < WALKS) {
     BuildNav(who, part - NAV);

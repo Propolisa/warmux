@@ -46,6 +46,7 @@ struct Skill {
   int actors;         // how many teammates it considers to play (when it may choose)
   bool setups;        // plans over several turns (teleport, dig, girders...)
   float turn_share;   // of each turn's time it plays (the rest it leaves unused)
+  float band;         // a plan this near the best (share of its worth) is the character's to pick by taste
 };
 const Skill& SkillFor(const std::string& ai_name);
 
@@ -111,16 +112,22 @@ public:
   // Runs search tasks until `slice` work units are spent; true when done.
   bool Think(long slice);
   bool Done() const { return next >= tasks.size(); }
-  // The plan to play (with the hand's shake and blunders), or a setup / skip.
+  // The plan to play (with the hand's shake and blunders), or a setup: never a pass.
   Plan Choose();
+  // The last rungs of Choose's ladder: a shot that hurts none of ours, landing as
+  // near an enemy as a quick sweep finds (none: empty); a word and the safest hop.
+  Plan Speculate(bool desperate = false) const;
+  Plan Show() const;
   // Where the chosen plan's retreat goes after a timed blow (-1: it stays), and what it gains.
   Vec retreat{-1, -1};
   float retreat_gain = 0;
   const std::vector<Plan>& Best() const { return best; }
+  const std::vector<Plan>& ToolBest() const { return tool_best; } // per tool (empty: none found)
   const Targets& GetTargets() const { return targets; }
   long WorkUsed() const { return work.used; }
   long Budget() const { return budget; }
   long ReachBudget() const { return reach_budget; } // of it, kept for Reach
+  long GroundWork() const { return search_start; }   // of it, the turn's ground (distance field)
   // The utility a plan needs to be kept among the best so far.
   float Bar() const;
   // Bias the utility of plans using these tools (a gag's whim: pyromania...).
@@ -131,7 +138,7 @@ public:
   const Plan& Reposition() const { return reposition; }
   float Fear() const { return fear; }   // temperament this turn (logs)
   float Dare() const { return dare; }
-  const std::string& SkipWhy() const { return skip_why; } // why Choose() passed (logs)
+  const std::string& SkipWhy() const { return skip_why; } // why Choose() found no blow (logs)
   // Where moves got stuck this turn: plans heading there again are dropped.
   void Blocked(const std::vector<Vec>& goals) { blocked = goals; }
   // The shot a move was made for (Plan::then): scored again first, from here.
@@ -153,8 +160,12 @@ private:
   size_t next = 0;
   size_t finish_from = 0;     // tasks from here on have the last fifth of the budget
   std::vector<Plan> best;     // the best plans so far, best first
+  std::vector<Plan> tool_best; // per tool, its best plan so far (the character's choice among them)
   Plan pressure;              // the harmless shot landing nearest an enemy (see Consider)
   float pressure_distance = 1e9f;
+  float pressure_rank = 1e9f;  // its distance over the tool's freshness (Novelty)
+  std::vector<std::pair<float, Plan>> pressures; // per tool, its harmless shot nearest an enemy (distance, plan)
+  void PickPressure();         // of those near enough, the one the character likes and the match has seen least
   float favor[TOOL_COUNT];
   bool settled = false;
   // The active fighter's walk to safety before another one acts (a mid-turn switch).
@@ -173,6 +184,7 @@ private:
   size_t reach_from = 0;      // Reach's tasks: a budget of their own (a turn with no blow must still move)
   long reach_budget = 0;
   size_t searched_from = 0;   // the first search task (once the field is ready)
+  long search_start = 0;      // the work the field took (the search's budget comes on top)
   // Positions: the same search from spots in walking reach, each in its world.
   struct Spot {
     Vec at;
@@ -187,6 +199,15 @@ private:
   void Positions();
 
   void Consider(Plan p);
+  Plan Fallback() const;
+  // What the board around each fighter is like (Sense: a mask of ai_planner.cpp's
+  // Scene), what that makes a plan's tool worth (Flavour), and how tired the
+  // fighter and its team are of the tool (Novelty: 1, fresh, down to its taste for reruns).
+  std::vector<int> scenes; // per fighter, -1: not sensed yet
+  int Sense(int who);
+  void Flavour(Plan& p);
+  float Novelty(int who, Tool t) const;
+  float Taste(int who, Tool t) const; // the character's liking for a tool (its traits')
   bool Usable(Tool t) const { return world.tools[t].usable; }
   float AmmoCost(Tool t) const;
   // A box's worth to `me` (a medkit to the hurt, a crate the more our arsenal is spent),
@@ -234,6 +255,9 @@ public:
   float Finisher(const World& after, int who, int victim, Vec at, Tool* tool, int* tries = nullptr);
 private:
   void Refine(size_t k, int round);
+  void RefineAround(const Plan& p, int round);
+  void RefineTool(Tool t, int round); // the character's favourite tools: refined whatever their rank
+  Plan Personal(); // the plan the character likes best among those nearly as good as the best
   float Gauss(float sigma);
 };
 

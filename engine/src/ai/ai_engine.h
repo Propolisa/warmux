@@ -26,6 +26,7 @@ namespace ai {
 class EngineTerrain : public Terrain {
 public:
   bool Solid(int x, int y) const;
+  bool RulesTeleport(Vec at, bool* lands) const;
 };
 
 // The battlefield now, as `team` (the active one) sees it.

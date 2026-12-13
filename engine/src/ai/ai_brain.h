@@ -49,6 +49,7 @@ class AIMind
   ai::Memory memory;
   ai::Director director;
   bool react = false;          // a turn ended: local AIs may react
+  long uses = 0;               // weapons and tools gone off, all game (Used)
   uint32_t seed = 1;           // Roll()'s state
   // Per character key: its last vow, on a character or a whole team.
   struct Vowed { int turn = -100; ai::Who on; int team = -1; };
@@ -79,6 +80,7 @@ public:
   void TurnStarted(const Team& team);
   void Hurt(const Character& victim, const Character* dealer, int amount, bool fatal);
   void Used(int weapon_type);
+  long Uses() const { return uses; } // weapons and tools used so far (a count: did it go off?)
   // A projectile leaves `who`'s hand (WeaponProjectile::Shoot): where the hand is at that aim.
   void Fired(const Character& who, int weapon_type, int hand_x, int hand_y);
   const std::vector<ai::HandSample>& Hands(int weapon_type) { return hands[weapon_type]; }
@@ -110,7 +112,10 @@ class AIBrain : public AIPlayer
   std::unique_ptr<AICommand> command;
   int moves;                   // plans played this turn
   int stalls;                  // of them, moves that got nowhere
+  bool desperate; // the turn's last shot taken (nothing else ended it)
+  bool closing;                // the turn's moves are spent: the next plan is its last (a shot, if any)
   Point2i last_at;             // where the last plan started
+  long uses_at_play = 0;       // AIMind::Uses() when the plan began: its tool went off if it grew
   bool has_goal;               // the last plan's first move, and where it headed
   ai::Vec goal;
   std::vector<ai::Vec> blocked; // this turn's moves that got stuck short of their goal

@@ -185,6 +185,10 @@ class Terrain {
 public:
   virtual ~Terrain() {}
   virtual bool Solid(int x, int y) const = 0;
+  // Whether a teleport centred at `at` lands, as the game itself rules it
+  // (Teleportation::CanLandAt); false where it cannot tell (ground as it will be,
+  // a test's): the planner's own box test decides then.
+  virtual bool RulesTeleport(Vec, bool*) const { return false; }
 };
 
 // Ground as it will be: holes dug (explosions, torches) and girders laid over
