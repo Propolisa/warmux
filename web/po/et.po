@@ -85,6 +85,9 @@ msgstr "Automaatne"
 msgid "Bad version: %s != %s"
 msgstr "Vale versioon: %s != %s"
 
+msgid "Call in"
+msgstr "Kutsu"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Hostini ei jõua: sinu või hosti võrk blokeerib mängijate otseühendused. Proovi teist võrku või palu serveri omanikul TURN sisse lülitada."
 
@@ -140,6 +143,9 @@ msgstr "Vähenda"
 msgid "Delete team"
 msgstr "Kustuta meeskond"
 
+msgid "Detonate"
+msgstr "Lõhka"
+
 msgid "Double-tap"
 msgstr "Topeltpuudutus"
 
@@ -157,6 +163,9 @@ msgstr "Lohista lahinguvälja, et ringi vaadata"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Lohista lahinguvälja, et ringi vaadata, puuduta seda, et sihtmärk valida"
+
+msgid "Drop"
+msgstr "Pane maha"
 
 msgid "Dumb AI"
 msgstr "Rumal TI"
@@ -399,6 +408,9 @@ msgstr "Sinu üle hääletatakse!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Seda mängu pole enam: selle host lahkus või sulges selle."
 
+msgid "Throw"
+msgstr "Viska"
+
 msgid "Touch and hold"
 msgstr "Pikk puudutus"
 
@@ -417,6 +429,9 @@ msgstr "Releeserveriga %s ei saa ühendust."
 
 msgid "Unpacking data"
 msgstr "Andmete lahtipakkimine"
+
+msgid "Use"
+msgstr "Kasuta"
 
 #, c-format
 msgid "Vote to kick %s"

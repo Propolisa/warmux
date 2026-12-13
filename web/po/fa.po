@@ -85,6 +85,9 @@ msgstr "خودکار"
 msgid "Bad version: %s != %s"
 msgstr "نسخه‌ی نادرست: %s != %s"
 
+msgid "Call in"
+msgstr "فراخوان"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "دسترسی به میزبان ممکن نیست: شبکهٔ شما یا شبکهٔ میزبان اتصال مستقیم بین بازیکنان را مسدود می‌کند. شبکهٔ دیگری را امتحان کنید یا از مالک سرور بخواهید TURN را فعال کند."
 
@@ -140,6 +143,9 @@ msgstr "کاهش"
 msgid "Delete team"
 msgstr "حذف تیم"
 
+msgid "Detonate"
+msgstr "انفجار"
+
 msgid "Double-tap"
 msgstr "دو بار لمس"
 
@@ -157,6 +163,9 @@ msgstr "میدان نبرد را بکشید تا اطراف را ببینید"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "میدان نبرد را بکشید تا اطراف را ببینید، آن را لمس کنید تا هدفی انتخاب کنید"
+
+msgid "Drop"
+msgstr "رها کردن"
 
 msgid "Dumb AI"
 msgstr "هوش مصنوعی نادان"
@@ -399,6 +408,9 @@ msgstr "دارند درباره‌ی تو رأی می‌دهند!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "این بازی دیگر وجود ندارد: میزبانش آن را ترک کرده یا بسته است."
 
+msgid "Throw"
+msgstr "پرتاب"
+
 msgid "Touch and hold"
 msgstr "لمس طولانی"
 
@@ -417,6 +429,9 @@ msgstr "ارتباط با سرور رله %s ممکن نیست."
 
 msgid "Unpacking data"
 msgstr "در حال باز کردن داده‌ها"
+
+msgid "Use"
+msgstr "استفاده"
 
 #, c-format
 msgid "Vote to kick %s"

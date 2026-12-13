@@ -85,6 +85,9 @@ msgstr "Automatski"
 msgid "Bad version: %s != %s"
 msgstr "Pogrešna verzija: %s != %s"
 
+msgid "Call in"
+msgstr "Pozovi"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Domaćin nije dostupan: vaša mreža ili mreža domaćina blokira direktne veze između igrača. Pokušajte s drugom mrežom ili zamolite vlasnika servera da uključi TURN."
 
@@ -140,6 +143,9 @@ msgstr "Smanji"
 msgid "Delete team"
 msgstr "Obriši tim"
 
+msgid "Detonate"
+msgstr "Detoniraj"
+
 msgid "Double-tap"
 msgstr "Dupli dodir"
 
@@ -157,6 +163,9 @@ msgstr "Prevuci bojno polje da pogledaš okolo"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Prevuci bojno polje da pogledaš okolo, dodirni ga da izabereš metu"
+
+msgid "Drop"
+msgstr "Spusti"
 
 msgid "Dumb AI"
 msgstr "Glupi AI"
@@ -399,6 +408,9 @@ msgstr "Glasaju o tebi!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ova igra više ne postoji: domaćin ju je napustio ili zatvorio."
 
+msgid "Throw"
+msgstr "Baci"
+
 msgid "Touch and hold"
 msgstr "Dugi dodir"
 
@@ -417,6 +429,9 @@ msgstr "Nije moguće kontaktirati relejni server %s."
 
 msgid "Unpacking data"
 msgstr "Raspakivanje podataka"
+
+msgid "Use"
+msgstr "Koristi"
 
 #, c-format
 msgid "Vote to kick %s"

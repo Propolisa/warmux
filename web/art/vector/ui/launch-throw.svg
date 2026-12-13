@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Throw: a ball and the arc it is flung along (the bounce ball's bronze; the validate check's green). -->
+  <defs>
+    <radialGradient id="ball" cx="0.36" cy="0.32" r="0.72">
+      <stop offset="0" stop-color="#ffe9a8"/>
+      <stop offset="0.35" stop-color="#d99a2b"/>
+      <stop offset="1" stop-color="#7a4a0c"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1f4a0a" fill="#1f4a0a">
+      <path d="M22 34C23 15 45 9 50.5 27" fill="none" stroke-width="9"/>
+      <path d="M53 35.5L42.5 27.5 57.5 22.5z" stroke-width="4.4"/>
+    </g>
+    <g stroke="#52d40b" fill="#52d40b">
+      <path d="M22 34C23 15 45 9 50.5 27" fill="none" stroke-width="4.6"/>
+      <path d="M53 35.5L42.5 27.5 57.5 22.5z" stroke-width="0.1"/>
+    </g>
+    <path d="M25 24C28 18 34 15 40 15" fill="none" stroke="#d9ffb8" stroke-width="1.6"/>
+  </g>
+  <circle cx="18" cy="45" r="12" fill="url(#ball)" stroke="#4a2c04" stroke-width="2.6"/>
+  <ellipse cx="14" cy="40" rx="4.8" ry="3" fill="#fff" opacity="0.85" transform="rotate(-30 14 40)"/>
+</svg>

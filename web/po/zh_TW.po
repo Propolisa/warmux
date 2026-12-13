@@ -85,6 +85,9 @@ msgstr "自動"
 msgid "Bad version: %s != %s"
 msgstr "版本不符：%s != %s"
 
+msgid "Call in"
+msgstr "呼叫"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "無法連線到主機：你或主機的網路封鎖了玩家之間的直接連線。請換一個網路，或請伺服器的擁有者啟用 TURN。"
 
@@ -140,6 +143,9 @@ msgstr "減少"
 msgid "Delete team"
 msgstr "刪除隊伍"
 
+msgid "Detonate"
+msgstr "引爆"
+
 msgid "Double-tap"
 msgstr "點兩下"
 
@@ -157,6 +163,9 @@ msgstr "拖曳戰場來四處看看"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "拖曳戰場來四處看看，點一下戰場來選擇目標"
+
+msgid "Drop"
+msgstr "放下"
 
 msgid "Dumb AI"
 msgstr "笨蛋 AI"
@@ -399,6 +408,9 @@ msgstr "大家正在對你投票!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "此遊戲已不存在：主機已離開或關閉了它。"
 
+msgid "Throw"
+msgstr "投擲"
+
 msgid "Touch and hold"
 msgstr "長按"
 
@@ -417,6 +429,9 @@ msgstr "無法連線至中繼伺服器 %s。"
 
 msgid "Unpacking data"
 msgstr "正在解壓縮資料"
+
+msgid "Use"
+msgstr "使用"
 
 #, c-format
 msgid "Vote to kick %s"

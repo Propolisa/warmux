@@ -85,6 +85,9 @@ msgstr "אוטומטי"
 msgid "Bad version: %s != %s"
 msgstr "גרסה שגויה: %s != %s"
 
+msgid "Call in"
+msgstr "הזעק"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "לא ניתן להגיע למארח: הרשת שלך או של המארח חוסמת חיבורים ישירים בין שחקנים. נסה רשת אחרת, או בקש מבעל השרת להפעיל TURN."
 
@@ -140,6 +143,9 @@ msgstr "הקטן"
 msgid "Delete team"
 msgstr "מחק צוות"
 
+msgid "Detonate"
+msgstr "פוצץ"
+
 msgid "Double-tap"
 msgstr "הקשה כפולה"
 
@@ -157,6 +163,9 @@ msgstr "גרור את שדה הקרב כדי להסתכל מסביב"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "גרור את שדה הקרב כדי להסתכל מסביב, הקש עליו כדי לבחור מטרה"
+
+msgid "Drop"
+msgstr "הנח"
 
 msgid "Dumb AI"
 msgstr "בינה מלאכותית טיפשה"
@@ -399,6 +408,9 @@ msgstr "מצביעים עליך!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "המשחק הזה כבר לא קיים: המארח שלו עזב או סגר אותו."
 
+msgid "Throw"
+msgstr "זרוק"
+
 msgid "Touch and hold"
 msgstr "נגיעה ארוכה"
 
@@ -417,6 +429,9 @@ msgstr "לא ניתן ליצור קשר עם שרת הממסר %s."
 
 msgid "Unpacking data"
 msgstr "פורס נתונים"
+
+msgid "Use"
+msgstr "השתמש"
 
 #, c-format
 msgid "Vote to kick %s"

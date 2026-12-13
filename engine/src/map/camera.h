@@ -69,7 +69,7 @@ private:
   void ScrollCamera();
 
   bool auto_crop;
-  bool overridden;          // the player moved the view this turn: no following until the next
+  bool overridden;          // the player moved the view: no following until a new object (a shot) or turn
   const PhysicalObj* followed_object;
   bool framed;              // the followed object got inside the view's margin (KeepInFrame)
   const PhysicalObj* followed_last; // the object KeepInFrame saw last, and its centre then
@@ -151,7 +151,7 @@ public:
   void SetAutoCrop(bool crop) { auto_crop = crop && !overridden; }
   // A new turn: the camera follows the action again
   void NewTurn() { overridden = false; }
-  // The player moves the view (a drag, the keys, the minimap): following stops until the next turn
+  // The player moves the view (a drag, the keys, the minimap): following stops until a new object or turn
   void Override();
 };
 

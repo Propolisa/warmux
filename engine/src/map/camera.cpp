@@ -575,13 +575,13 @@ void Camera::FollowObject(const PhysicalObj *obj, bool follow_closely)
 
   Mouse::GetInstance()->Hide();
 
-  auto_crop = !overridden; // the player who moved the view this turn keeps it
-
   m_stop = !follow_closely;
   if (followed_object != obj) {
+    overridden = false; // something new (a shot, its blast...): followed again, as in the original
     framed = false;
     followed_last = NULL;
   }
+  auto_crop = !overridden; // the player who moved the view keeps it from the same object's follow
   followed_object = obj;
 }
 

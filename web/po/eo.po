@@ -85,6 +85,9 @@ msgstr "Aŭtomate"
 msgid "Bad version: %s != %s"
 msgstr "Malĝusta versio: %s != %s"
 
+msgid "Call in"
+msgstr "Alvoki"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Ne eblas atingi la gastiganton: via reto aŭ tiu de la gastiganto blokas rektajn konektojn inter ludantoj. Provu alian reton, aŭ petu la posedanton de la servilo ŝalti TURN."
 
@@ -140,6 +143,9 @@ msgstr "Malpliigi"
 msgid "Delete team"
 msgstr "Forigi teamon"
 
+msgid "Detonate"
+msgstr "Eksplodigi"
+
 msgid "Double-tap"
 msgstr "Duobla tuŝeto"
 
@@ -157,6 +163,9 @@ msgstr "Trenu la batalkampon por ĉirkaŭrigardi"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Trenu la batalkampon por ĉirkaŭrigardi, tuŝetu ĝin por elekti celon"
+
+msgid "Drop"
+msgstr "Demeti"
 
 msgid "Dumb AI"
 msgstr "Stulta AI"
@@ -399,6 +408,9 @@ msgstr "Oni voĉdonas pri vi!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ĉi tiu ludo ne plu ekzistas: ĝia gastiganto foriris aŭ fermis ĝin."
 
+msgid "Throw"
+msgstr "Ĵeti"
+
 msgid "Touch and hold"
 msgstr "Longa tuŝo"
 
@@ -417,6 +429,9 @@ msgstr "Ne eblas kontakti la relajsan servilon %s."
 
 msgid "Unpacking data"
 msgstr "Malpakante datumojn"
+
+msgid "Use"
+msgstr "Uzi"
 
 #, c-format
 msgid "Vote to kick %s"

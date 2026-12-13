@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Drop: a lit dynamite stick set down on the ground (the dynamite icon's red stick and spark; the validate check's green). -->
+  <defs>
+    <linearGradient id="stick" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff6b5a"/>
+      <stop offset="0.45" stop-color="#d81f1f"/>
+      <stop offset="1" stop-color="#8e0b0b"/>
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9a6a3c"/>
+      <stop offset="1" stop-color="#5e3b1c"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="52" width="54" height="8" rx="4" fill="url(#ground)" stroke="#3a220c" stroke-width="2.4"/>
+  <path d="M7 53.5h50" stroke="#7cc23a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M34 23c1-6-1-9 3-12" fill="none" stroke="#3a2a1a" stroke-width="3" stroke-linecap="round"/>
+  <rect x="26" y="22" width="16" height="30" rx="4" fill="url(#stick)" stroke="#5c0606" stroke-width="2.6"/>
+  <rect x="29" y="25" width="3.2" height="21" rx="1.6" fill="#fff" opacity="0.6"/>
+  <rect x="26" y="40" width="16" height="4" fill="#5c0606" opacity="0.35"/>
+  <path d="M37 3.5l1.6 4 4.3-.6-2.7 3.4 2.7 3.4-4.3-.6-1.6 4-1.6-4-4.3.6 2.7-3.4-2.7-3.4 4.3.6z" fill="#ffe14d" stroke="#d26a00" stroke-width="1.6" stroke-linejoin="round"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M14 10v24M7 27l7 8 7-8" stroke="#1f4a0a" stroke-width="9"/>
+    <path d="M14 10v24M7 27l7 8 7-8" stroke="#52d40b" stroke-width="4.6"/>
+  </g>
+</svg>

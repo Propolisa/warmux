@@ -85,6 +85,9 @@ msgstr "自動"
 msgid "Bad version: %s != %s"
 msgstr "バージョンが違います：%s != %s"
 
+msgid "Call in"
+msgstr "呼ぶ"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "ホストに接続できません: あなたかホストのネットワークがプレイヤー同士の直接接続をブロックしています。別のネットワークを試すか、サーバーの管理者に TURN を有効にするよう頼んでください。"
 
@@ -140,6 +143,9 @@ msgstr "減らす"
 msgid "Delete team"
 msgstr "チームを削除"
 
+msgid "Detonate"
+msgstr "起爆"
+
 msgid "Double-tap"
 msgstr "ダブルタップ"
 
@@ -157,6 +163,9 @@ msgstr "戦場をドラッグして見回す"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "戦場をドラッグして見回し、タップして標的を選ぶ"
+
+msgid "Drop"
+msgstr "置く"
 
 msgid "Dumb AI"
 msgstr "弱いAI"
@@ -399,6 +408,9 @@ msgstr "あなたについて投票中!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "このゲームはもうありません: ホストが退出したか、閉じました。"
 
+msgid "Throw"
+msgstr "投げる"
+
 msgid "Touch and hold"
 msgstr "長押し"
 
@@ -417,6 +429,9 @@ msgstr "中継サーバー %s に接続できません。"
 
 msgid "Unpacking data"
 msgstr "データを展開中"
+
+msgid "Use"
+msgstr "使う"
 
 #, c-format
 msgid "Vote to kick %s"

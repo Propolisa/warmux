@@ -85,6 +85,9 @@ msgstr "Otomatik"
 msgid "Bad version: %s != %s"
 msgstr "Yanlış sürüm: %s != %s"
 
+msgid "Call in"
+msgstr "Çağır"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Sunucuya ulaşılamıyor: sizin ya da sunucunun ağı oyuncular arasındaki doğrudan bağlantıları engelliyor. Başka bir ağ deneyin ya da sunucunun sahibinden TURN'ü etkinleştirmesini isteyin."
 
@@ -140,6 +143,9 @@ msgstr "Azalt"
 msgid "Delete team"
 msgstr "Takımı sil"
 
+msgid "Detonate"
+msgstr "Patlat"
+
 msgid "Double-tap"
 msgstr "Çift dokunma"
 
@@ -157,6 +163,9 @@ msgstr "Etrafa bakmak için savaş alanını sürükle"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Etrafa bakmak için savaş alanını sürükle, hedef seçmek için ona dokun"
+
+msgid "Drop"
+msgstr "Bırak"
 
 msgid "Dumb AI"
 msgstr "Aptal YZ"
@@ -399,6 +408,9 @@ msgstr "Senin hakkında oylama yapılıyor!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Bu oyun artık yok: ev sahibi ayrıldı ya da kapattı."
 
+msgid "Throw"
+msgstr "Fırlat"
+
 msgid "Touch and hold"
 msgstr "Dokunup basılı tutma"
 
@@ -417,6 +429,9 @@ msgstr "%s aktarma sunucusuyla bağlantı kurulamıyor."
 
 msgid "Unpacking data"
 msgstr "Veriler açılıyor"
+
+msgid "Use"
+msgstr "Kullan"
 
 #, c-format
 msgid "Vote to kick %s"

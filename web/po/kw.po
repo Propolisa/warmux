@@ -85,6 +85,9 @@ msgstr "Awtomatek"
 msgid "Bad version: %s != %s"
 msgstr "Versyon kamm: %s != %s"
 
+msgid "Call in"
+msgstr "Gelwel"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Ny yllir drehedhes an ost: agas rosweyth po rosweyth an ost a lett kevrennow didro yntra gwarioryon. Assayewgh rosweyth aral, po govynnewgh orth perghen an servell gweythresa TURN."
 
@@ -140,6 +143,9 @@ msgstr "Lehe"
 msgid "Delete team"
 msgstr "Dilea para"
 
+msgid "Detonate"
+msgstr "Tardha"
+
 msgid "Double-tap"
 msgstr "Tap dewblek"
 
@@ -157,6 +163,9 @@ msgstr "Tenn an gaslann rag mires a-dro"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Tenn an gaslann rag mires a-dro, tap warnedhi rag dewis kostenn"
+
+msgid "Drop"
+msgstr "Gorra"
 
 msgid "Dumb AI"
 msgstr "SA gokki"
@@ -399,6 +408,9 @@ msgstr "Ymons i ow pysi warnas!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Ny vos an gwari ma na moy: y ost re'n gasas po re'n degeas."
 
+msgid "Throw"
+msgstr "Tewlel"
+
 msgid "Touch and hold"
 msgstr "Tava hir"
 
@@ -417,6 +429,9 @@ msgstr "Ny yll kestava an servyer daskorra %s."
 
 msgid "Unpacking data"
 msgstr "Ow tispaka data"
+
+msgid "Use"
+msgstr "Usya"
 
 #, c-format
 msgid "Vote to kick %s"

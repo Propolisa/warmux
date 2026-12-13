@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Use: a big red push button on a steel base, pressed. -->
+  <defs>
+    <linearGradient id="base" x1="0" x2="1">
+      <stop offset="0" stop-color="#e9edf2"/>
+      <stop offset="0.5" stop-color="#a7adb6"/>
+      <stop offset="1" stop-color="#5d636c"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff6a5a"/>
+      <stop offset="0.5" stop-color="#d41c1c"/>
+      <stop offset="1" stop-color="#7d0909"/>
+    </linearGradient>
+    <radialGradient id="cap" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#ffb4a6"/>
+      <stop offset="0.45" stop-color="#ef3324"/>
+      <stop offset="1" stop-color="#a50d0d"/>
+    </radialGradient>
+  </defs>
+  <path d="M6 44v4c0 6 11.6 10 26 10s26-4 26-10v-4z" fill="#4b5058" stroke="#24272c" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="44" rx="26" ry="10" fill="url(#base)" stroke="#24272c" stroke-width="2.6"/>
+  <path d="M15 32v10c0 4.4 7.6 8 17 8s17-3.6 17-8V32z" fill="url(#side)" stroke="#5c0606" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="32" rx="17" ry="8" fill="url(#cap)" stroke="#5c0606" stroke-width="2.6"/>
+  <ellipse cx="26" cy="29.5" rx="6" ry="2.4" fill="#fff" opacity="0.8"/>
+  <g stroke="#2b356c" stroke-width="3.4" stroke-linecap="round">
+    <path d="M32 6v9M16 11l4.5 6.5M48 11l-4.5 6.5"/>
+  </g>
+</svg>

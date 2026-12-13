@@ -85,6 +85,9 @@ msgstr "Auto"
 msgid "Bad version: %s != %s"
 msgstr "Forkert version: %s != %s"
 
+msgid "Call in"
+msgstr "Tilkald"
+
 msgid "Can't reach the host: your network or the host's blocks direct connections between players. Try another network, or ask the server's owner to enable TURN."
 msgstr "Kan ikke nå værten: dit netværk eller værtens blokerer direkte forbindelser mellem spillere. Prøv et andet netværk, eller bed serverens ejer om at slå TURN til."
 
@@ -140,6 +143,9 @@ msgstr "Formindsk"
 msgid "Delete team"
 msgstr "Slet hold"
 
+msgid "Detonate"
+msgstr "Detonér"
+
 msgid "Double-tap"
 msgstr "Dobbelttryk"
 
@@ -157,6 +163,9 @@ msgstr "Træk i slagmarken for at se dig omkring"
 
 msgid "Drag the battlefield to look around, tap it to pick a target"
 msgstr "Træk i slagmarken for at se dig omkring, tryk på den for at vælge et mål"
+
+msgid "Drop"
+msgstr "Læg"
 
 msgid "Dumb AI"
 msgstr "Dum AI"
@@ -399,6 +408,9 @@ msgstr "De stemmer om dig!"
 msgid "This game no longer exists: its host left or closed it."
 msgstr "Dette spil findes ikke længere: værten forlod eller lukkede det."
 
+msgid "Throw"
+msgstr "Kast"
+
 msgid "Touch and hold"
 msgstr "Tryk og hold"
 
@@ -417,6 +429,9 @@ msgstr "Kan ikke kontakte relæserveren %s."
 
 msgid "Unpacking data"
 msgstr "Pakker data ud"
+
+msgid "Use"
+msgstr "Brug"
 
 #, c-format
 msgid "Vote to kick %s"
