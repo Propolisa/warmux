@@ -1,11 +1,12 @@
 // The relief in front of the play plane (docs/3D-MAPS.md "In front of the
 // plane"), its skirt: where a generated solid's front faces up, a low shelf
 // out of it below the skyline (a ledge), and further down here and there a
-// broad mound, much nearer; both continuous with the plane. Of them only a
-// mound's top is drawn (in a sand of its own: the script's skin made with
-// `top`, holes cut as the plane's): elsewhere, lit as the plane (no shaded
-// bands: clean sand, not a second skyline), the skirt would look as the
-// plane does, its pixels shaded twice for nothing.
+// broad mound, much nearer, a spur of it running on down into the sea to
+// the seabed (no floating platform); both continuous with the plane. Of them
+// only the mounds' tops and spurs are drawn (in the plane's look, a shade
+// of their own: the script's skin made with `top` and `pattern`, holes cut
+// as the plane's): elsewhere the skirt would look as the plane does, its
+// pixels shaded twice for nothing.
 // On the ledge grow grass and bushes; on a mound a few large pieces (a big
 // bush, grass clumps, a rock) that frame the view's bottom and pass by
 // faster as it pans. Every plant's top stays below the skyline. Pure,
@@ -39,6 +40,8 @@ export class Skirt {
   readonly ledge: Ledge
   /** The mounds' centres (image pixels). */
   readonly mounds: { x: number; y: number }[] = []
+  /** At each grid node, the mounds' spurs' depth (≤ 0, 0: none): drawn wherever they jut. */
+  readonly spurs: Float32Array
 
   constructor(readonly surface: Surface, readonly front: Front, readonly seed: number, density: number) {
     const ledge = (this.ledge = front.ledge)
@@ -81,6 +84,22 @@ export class Skirt {
           if (q < 1) this.z[k] = Math.min(this.z[k], -m.depth * (1 - q) * (1 - q) * smooth(0, 120, surface.inset(i * g, j * g)))
         }
     }
+    // Out of each a spur, from inside its top (rounded there, flaring into it) on down to the seabed (the image's bottom, under the sea), as
+    // deep as its middle, winding a little: a dune running down into the sea, not floating; the plane's sand between them.
+    this.spurs = new Float32Array(this.z.length)
+    for (const [n, o] of this.mounds.entries()) {
+      const cap = SPUR.cap * m.up
+      for (let j = Math.max(0, Math.floor((o.y - cap) / g)); j < this.rows; j++) {
+        const y = j * g, dy = y - o.y, ry = Math.min(0, dy) / cap, half = SPUR.width * m.width * (1 + SPUR.flare * (1 - smooth(0, m.up, dy)))
+        const mid = o.x + SPUR.wind * m.width * (noise(seed + 11 + n, dy / SPUR.bend, 0) - 0.5) * smooth(0, m.down, dy)
+        for (let i = Math.max(0, Math.floor((mid - half) / g)); i < c && i * g < mid + half; i++) {
+          const dx = (i * g - mid) / half, q = dx * dx + ry * ry, k = j * c + i
+          if (q >= 1) continue
+          this.spurs[k] = Math.min(this.spurs[k], -m.depth * (1 - q) * (1 - q) * smooth(0, 120, surface.inset(i * g, y)))
+          this.z[k] = Math.min(this.z[k], this.spurs[k])
+        }
+      }
+    }
   }
 
   /** How much lower than `ledge` says the ledge is at x (pixels of inset, 0 … SHIFT): not quite along the skyline. */
@@ -94,10 +113,10 @@ export class Skirt {
   }
 
   /**
-   * The skirt's mesh, its mounds' tops (where one faces up and juts out):
-   * the grid's cells, clipped there (no steps of the grid's); normals the
-   * plane's (lit as it is: its relief seen in what grows on it and as the
-   * view pans).
+   * The skirt's mesh, its mounds' tops (where one faces up and juts out) and spurs:
+   * the grid's cells, clipped there (no steps of the grid's); normals and
+   * insets the plane's (shaded as it is, its band where the plane's is: its
+   * relief seen in its own shade, what grows on it and as the view pans).
    */
   geometry(): { positions: number[]; normals: number[]; uvs2: number[]; indices: number[] } {
     const { columns: c, rows: r, z } = this, g = this.ledge.grid
@@ -106,12 +125,12 @@ export class Skirt {
     type V = number[]
     const node = (i: number, j: number): V => {
       const k = j * c + i, up = (z[Math.max(0, j - 1) * c + i] - z[Math.min(r - 1, j + 1) * c + i]) / (2 * g) // (how much it faces up)
-      return [i * g, j * g, z[k], 0, 0, -1, (up - TOP) / 0.1 - Math.max(0, z[k] + TOP_Z) / RAMP, k]
+      return [i * g, j * g, z[k], 0, 0, -1, Math.max((up - TOP) / 0.1 - Math.max(0, z[k] + TOP_Z) / RAMP, -(this.spurs[k] + TOP_Z) / RAMP), k]
     }
     const emit = (v: V) => {
       if (v[7] >= 0 && index[v[7]] >= 0) return index[v[7]]
       const n = positions.length / 3
-      positions.push(v[0], v[1], v[2]); normals.push(v[3], v[4], v[5]); uvs2.push(0, 0)
+      positions.push(v[0], v[1], v[2]); normals.push(v[3], v[4], v[5]); uvs2.push(this.surface.inset(v[0], v[1]), 0)
       if (v[7] >= 0) index[v[7]] = n
       return n
     }
@@ -127,8 +146,10 @@ export class Skirt {
 }
 
 /** Its top: where it faces up at least this much (its depth's change by y, down), and juts this far (a mound's: the ledge,
- *  thin, has none, no line along the skyline; drawn, the rest is not). */
+ *  thin, has none, no line along the skyline; drawn, with the spurs where they jut that far, the rest is not). */
 const TOP = 0.25, TOP_Z = 30
+/** A mound's spur: its half width (a share of the mound's) and how much wider it flares at its top, its rounded top's reach above the centre (a share of the mound's), how far it winds (a share of the mound's half width) and over how long. */
+const SPUR = { width: 0.3, cap: 0.5, flare: 1.5, wind: 0.5, bend: 400 }
 /** Over how much depth (pixels) its top starts at TOP_Z: a smooth edge, not the grid's steps. */
 const RAMP = 2
 

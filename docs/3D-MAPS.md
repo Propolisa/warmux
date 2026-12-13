@@ -88,7 +88,7 @@ ctx.front([fern])
 | | |
 |---|---|
 | `ctx.scene` | the Babylon scene; what is made in `createScene` or in an event's handler is the script's (placed with the plane, drawn, disposed with it) |
-| `ctx.map` | `name`; `width`, `height` (the ground image's pixels); `seed` (the same on every page); `readFile(file)` (the map's files); `elements` (its merged images, decoded RGBA: sample their colours); `surface` (a generated solid's: inset, depth, `solid(x, y, z)`; null without one); `digs.at(x, y)` (how far outside the nearest hole, < 0: dug); `skin(top?)` (a new material as the play plane's solid looks, holes cut through it as through the plane; `top`: all of it one colour, the pattern's base colour times that rgb: no pattern to shade, cheap) |
+| `ctx.map` | `name`; `width`, `height` (the ground image's pixels); `seed` (the same on every page); `readFile(file)` (the map's files); `elements` (its merged images, decoded RGBA: sample their colours); `surface` (a generated solid's: inset, depth, `solid(x, y, z)`; null without one); `digs.at(x, y)` (how far outside the nearest hole, < 0: dug); `skin(top?, { pattern }?)` (a new material as the play plane's solid looks, holes cut through it as through the plane; `top`: all of it one colour, the pattern's base colour times that rgb: no pattern to shade, cheap; with `pattern`, its pattern and band kept, their colours times `top`) |
 | `ctx.quality` | `'medium'` or `'high'`: draw less on `'medium'` (phones) |
 | `ctx.rng(...keys)` | a random stream (a function returning [0, 1)) from the map's seed and the keys |
 | `ctx.time` | the game's time, seconds |

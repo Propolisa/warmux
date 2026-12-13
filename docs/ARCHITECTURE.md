@@ -316,11 +316,13 @@ What no 3D part covers stays 2D: its layer's image, as always.
   - In front of the plane (`layer3d/skirt.ts`): a height field of relief: a
     low ledge (14 px) under up-facing stretches of the skyline (in stretches
     along it, only where the skyline is straight above) and, 240–420 px
-    under the skyline, broad mounds (200 px nearer). Only the mounds' tops
-    are drawn, a darker sand (`ctx.map.skin(top)`: flat, no pattern; flat
-    normals, lit as the plane; holes cut where the eye's ray through it
-    meets the plane over one): the rest would look as the plane does, its
-    pixels shaded twice. On the ledge, small grass and bushes; on each mound
+    under the skyline, broad mounds (200 px nearer), each with a spur
+    running on down out of it into the sea, to the seabed (the image's
+    bottom: no floating platform). Only the mounds' tops and spurs are
+    drawn, in the plane's look a darker sand (`ctx.map.skin(top, { pattern
+    })`: its pattern and band tinted; flat normals, shaded as the plane;
+    holes cut where the eye's ray through it meets the plane over one): the
+    rest would look as the plane does, its pixels shaded twice. On the ledge, small grass and bushes; on each mound
     a big bush, grass clumps and maybe a rock, each with a soft contact
     shadow; every top stays 10 px below the skyline. The relief is drawn
     with the ground only; the plants again in the `xray` task. Same blasts
