@@ -651,3 +651,9 @@ msgstr "اخراج شدید!"
 
 msgid "Your turn"
 msgstr "نوبت شما"
+
+msgid "Resynchronizing…"
+msgstr "در حال همگام‌سازی دوباره…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "بازی از همگامی خارج شد و نتوانست بازیابی شود."

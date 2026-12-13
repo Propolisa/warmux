@@ -20,8 +20,11 @@
  *****************************************************************************/
 
 #include <algorithm>
+#include <map>
+#include <deque>
 #include <iostream>
 #include <SDL_mutex.h>
+#include <SDL_timer.h>
 #include <WARMUX_debug.h>
 #include <WARMUX_distant_cpu.h>
 #include <WARMUX_file_tools.h>
@@ -1066,6 +1069,61 @@ static void Action_Network_RandomInit(Action *a)
   RandomSync().SetSeed(a->PopInt());
 }
 
+#ifdef __EMSCRIPTEN__
+// A client out of sync takes the match again from its host, the authority
+// (web::Resync): as a player back by its seat, its teams kept meanwhile
+// (Away::Resyncs), its game warped to the present, while the others play
+// on. After RESYNC_MAX of them in RESYNC_MS it leaves, saying why.
+static const uint RESYNC_MAX = 3;
+static const uint RESYNC_MS = 120000;
+static void Resync()
+{
+  static std::deque<uint> recent;
+  Network* net = Network::GetInstance();
+  if (!net->IsClient() || web::Resyncing() || web::GaveUpResync())
+    return;
+  uint now = SDL_GetTicks();
+  while (!recent.empty() && now - recent.front() > RESYNC_MS)
+    recent.pop_front();
+  if (recent.size() >= RESYNC_MAX) {
+    recent.clear();
+    Action a(Action::ACTION_NETWORK_RESYNC);
+    a.Push(int(net->GetPlayer().GetId()));
+    a.Push(1); // we give up: our host is not to wait for us
+    net->SendActionToAll(a);
+    web::Resync(true);
+    ForceGlobalDisconnection();
+    return;
+  }
+  recent.push_back(now);
+  Action a(Action::ACTION_NETWORK_RESYNC);
+  a.Push(int(net->GetPlayer().GetId()));
+  a.Push(0);
+  net->SendActionToAll(a); // our host keeps our teams for us
+  web::Resync(false);
+}
+#endif
+
+// {player, gave_up}: a player retakes the match (from it, to its host), or must (from the host);
+// or, out of sync too often, it gives up and leaves.
+static void Action_Network_Resync(Action *a)
+{
+#ifdef __EMSCRIPTEN__
+  uint player = a->PopInt();
+  bool gave_up = a->PopInt();
+  if (Network::GetInstance()->IsServer())
+    Away::Resyncs(player, !gave_up); // (given up: it leaves as any player does)
+  else if (player == Network::GetInstance()->GetPlayer().GetId() && !Seat::Joining() && !Seat::CatchingUp())
+    Resync(); // (joining, we sent no frames yet: those were our last link's)
+#else
+  (void)a;
+#endif
+}
+
+#ifdef __EMSCRIPTEN__
+static const uint RESYNC_QUIET_MS = 10000; // a player told to retake the match is not told again so soon
+#endif
+
 static void Action_Network_VerifyRandomSync(Action *a)
 {
   uint local_seed = RandomSync().GetSeed();
@@ -1077,6 +1135,32 @@ static void Action_Network_VerifyRandomSync(Action *a)
     Replay *replay = Replay::GetInstance();
     if (replay->IsRecording())
       replay->SaveReplay(GetHome() + PATH_SEPARATOR "bug.wrf", "I'm bugged");
+#ifdef __EMSCRIPTEN__
+    // No question that stops the game: the host is right, whoever is out of step.
+    Network* net = Network::GetInstance();
+    if (!net->IsServer())
+      // (Catching up: frames our last link sent before it left may come after our history.)
+      return Seat::CatchingUp() ? void() : Resync();
+    // The turn master whose frames these are, unless gone: once told, it leaves, and its frames
+    // still queued here are as wrong (it is not told twice, nor again when back).
+    DistantComputer* from = a->GetCreator();
+    const std::list<DistantComputer*>& hosts = net->GetRemoteHosts();
+    if (from && std::find(hosts.begin(), hosts.end(), from) != hosts.end())
+      for (const Player& p : from->GetPlayers()) {
+        // (Frames it sent before it left may also reach us after it is back, a new link.)
+        static std::map<uint, uint> told;
+        uint now = SDL_GetTicks();
+        if (Away::Resyncing(p.GetId()) || (told.count(p.GetId()) && now - told[p.GetId()] < RESYNC_QUIET_MS))
+          continue;
+        told[p.GetId()] = now;
+        Action resync(Action::ACTION_NETWORK_RESYNC);
+        resync.Push(int(p.GetId()));
+        resync.Push(0);
+        net->SendActionToAll(resync);
+        Away::Resyncs(p.GetId());
+      }
+    return;
+#endif
 
     Question question(Question::WARNING);
     question.Set(_("Game is not synchronized anymore! This is BAD, the network game will be "
@@ -1379,6 +1463,7 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_CHARACTER_AIM, "CHARACTER_aim", &Action_Character_Aim);
   ah->Register(Action::ACTION_WEAPON_SHOOT_AT, "WEAPON_shoot_at", &Action_Weapon_ShootAt);
   ah->Register(Action::ACTION_WEAPON_CANCEL_SHOOTING, "WEAPON_cancel_shooting", &Action_Weapon_CancelShooting);
+  ah->Register(Action::ACTION_NETWORK_RESYNC, "NETWORK_resync", &Action_Network_Resync);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

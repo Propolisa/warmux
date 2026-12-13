@@ -651,3 +651,9 @@ msgstr "Atıldın!"
 
 msgid "Your turn"
 msgstr "Senin sıran"
+
+msgid "Resynchronizing…"
+msgstr "Yeniden eşitleniyor…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Oyunun eşitlemesi bozuldu ve düzeltilemedi."

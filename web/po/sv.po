@@ -651,3 +651,9 @@ msgstr "Du har blivit utsparkad!"
 
 msgid "Your turn"
 msgstr "Din tur"
+
+msgid "Resynchronizing…"
+msgstr "Synkroniserar om…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Spelet hamnade ur synk och kunde inte återhämta sig."

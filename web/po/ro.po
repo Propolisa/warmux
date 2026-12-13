@@ -651,3 +651,9 @@ msgstr "Ai fost dat afară!"
 
 msgid "Your turn"
 msgstr "Rândul tău"
+
+msgid "Resynchronizing…"
+msgstr "Se resincronizează…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Jocul s-a desincronizat și nu și-a putut reveni."

@@ -164,6 +164,10 @@ public:
     ACTION_CHARACTER_AIM,
     ACTION_WEAPON_SHOOT_AT,
     ACTION_WEAPON_CANCEL_SHOOTING,
+    // Frame-less: a player's game went out of sync (its random seed is not
+    // its host's): it takes the match again from its host, its teams kept
+    // meanwhile; from the host, it tells that player to (network/away.h).
+    ACTION_NETWORK_RESYNC,
     // ########################################################
     ACTION_END_ENUM
   } Action_t;
@@ -240,7 +244,8 @@ public:
   {
     return m_header.type <= LAST_FRAME_LESS_ACTION || m_header.type == ACTION_VOTE || m_header.type == ACTION_AI_SAY
         || m_header.type == ACTION_GAME_JOIN_RUNNING || m_header.type == ACTION_PLAYER_SEAT
-        || m_header.type == ACTION_GAME_JOIN_ASK || m_header.type == ACTION_SEAT_DIGEST;
+        || m_header.type == ACTION_GAME_JOIN_ASK || m_header.type == ACTION_SEAT_DIGEST
+        || m_header.type == ACTION_NETWORK_RESYNC;
   }
 
   static Action_t GetType(const char *buffer) { return (Action_t)buffer[offsetof(Header, type)]; }

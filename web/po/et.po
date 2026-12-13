@@ -651,3 +651,9 @@ msgstr "Sind visati välja!"
 
 msgid "Your turn"
 msgstr "Sinu kord"
+
+msgid "Resynchronizing…"
+msgstr "Sünkroonin uuesti…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Mäng läks sünkroonist välja ega suutnud taastuda."

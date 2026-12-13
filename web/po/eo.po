@@ -651,3 +651,9 @@ msgstr "Oni forpelis vin!"
 
 msgid "Your turn"
 msgstr "Via vico"
+
+msgid "Resynchronizing…"
+msgstr "Resinkronigante…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "La ludo malsinkroniĝis kaj ne povis restariĝi."

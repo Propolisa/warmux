@@ -1086,6 +1086,7 @@ dropped.
 | back after sitting out | `BACK` at the next frame; skipped turns are not given back. |
 | host away (paused, hidden) | Its page still forwards frames (`CheckInactive` polls the network); the runner moves to the next present device; its own teams follow the table like anyone's. |
 | host frozen (a phone's page in the background) | The relay hands the room to a peer within seconds ("Frozen hosts", below); the host's teams follow the table as an away player's; awake, it rejoins as a player. |
+| out of sync (a desync) | The page rejoins by its seat from the host's history within seconds, its teams waited for as a frozen host's ("Desyncs", below); three times in two minutes, it leaves. |
 | host left or dropped for good | The relay migrates the room (heir: earliest joined); the heir hosts the match as it runs, its old host's teams kept as a left player's; the others come back to it (below). |
 | AI runner away mid-turn | Its last frames are flushed before its news; the next present device takes over from the last frame everyone executed and plans again. |
 | AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
@@ -1267,6 +1268,25 @@ its teams given back (`Seat`, `Away::Reseat`); the page log says
 alone hands the relay its match when the hold begins, so a friend who opens
 the link meanwhile gets it. The page leaves its room on `pagehide` only
 when it is unloaded, not when it goes to the back-forward cache.
+
+**Desyncs.** Every page checks the turn master's random seed
+(`ACTION_NETWORK_VERIFY_RANDOM_SYNC`). On the web a mismatch never stops the
+game with a question: the host is right. A client that finds itself out of
+step, or that the host tells so (`ACTION_NETWORK_RESYNC` with its player id,
+when the host finds the mismatch in its frames), leaves the match and rejoins
+it at once by its seat, running the host's history at catch-up speed
+(`web::Resync`, `RunNetworkGame`'s migration). Its teams are waited for as a
+frozen host's are (`Away::Resyncs`), and the others play on. The page shows a
+quiet "Resynchronizing…" notice, not a dialog, until it is back. The host
+tells a player once: not again while the player is gone, nor for its stale
+frames within `RESYNC_QUIET_MS` (10 s); a page still joining or catching up
+ignores mismatches and orders to resync (they are about its last link's
+frames, still queued at the host), and its catch-up (`ACTION_GAME_JOINED`)
+clears them at the host. A page that has to resync three times
+in two minutes (`RESYNC_MAX`, `RESYNC_MS`) gives up and leaves with "The game
+went out of sync and could not recover.", telling its host first (its
+teams then follow the table as a left player's, not waited for). Test builds (`WX_TEST_HOOKS`) take a
+`test-desync` command that skews the page's seed.
 
 **Room list.** The host tells the relay its match's state, the only text
 message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`

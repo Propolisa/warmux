@@ -651,3 +651,9 @@ msgstr "キックされました！"
 
 msgid "Your turn"
 msgstr "あなたの番"
+
+msgid "Resynchronizing…"
+msgstr "再同期中…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "ゲームの同期がずれ、回復できませんでした。"

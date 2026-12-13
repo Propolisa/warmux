@@ -130,7 +130,7 @@ void NetworkMenu::WebStep()
   SDL_PumpEvents(); // the canvas' input belongs to the page's lobby
   SDL_FlushEvents(SDL_FIRSTEVENT, SDL_LASTEVENT);
   Draw(Point2i()); // player counters, a lost connection closes the lobby, received actions run
-  if (!close_menu && (web::NetQuitRequested() || web::Replaced()) && signal_cancel())
+  if (!close_menu && (web::NetQuitRequested() || web::Replaced() || web::Resyncing()) && signal_cancel())
     close_menu = true;
   std::string json;
   while (!close_menu && web::LobbyNext(json))

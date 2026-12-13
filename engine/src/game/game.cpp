@@ -849,6 +849,9 @@ bool Game::Run()
     // it as a player (web::RunNetworkGame), its seat and teams kept there.
     if (Network::GetInstance()->IsServer() && web::Replaced())
       break;
+    // Out of sync: it takes the match again from its host (web::Resync)
+    if (Network::GetInstance()->IsClient() && web::Resyncing())
+      break;
 #endif
 
     if (ask_for_menu && MenuQuitPause())

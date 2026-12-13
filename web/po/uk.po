@@ -651,3 +651,9 @@ msgstr "Вас виключили!"
 
 msgid "Your turn"
 msgstr "Ваш хід"
+
+msgid "Resynchronizing…"
+msgstr "Повторна синхронізація…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Гра розсинхронізувалася й не змогла відновитися."

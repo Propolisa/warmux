@@ -13,6 +13,7 @@
 #include <WARMUX_file_tools.h>
 
 #include "web/bridge.h"
+#include "network/randomsync.h"
 #include "game/config.h"
 #include "game/game.h"
 #include "game/game_mode.h"
@@ -224,6 +225,19 @@ static const double MIGRATE_MS = 20000;
 
 bool web::Replaced() { return wx_net_replaced(); }
 
+static bool resyncing = false, desync_gave_up = false;
+void web::Resync(bool gave_up)
+{
+  if (gave_up) {
+    desync_gave_up = true;
+    return;
+  }
+  resyncing = true;
+  NetEvent("resyncing");
+}
+bool web::Resyncing() { return resyncing; }
+bool web::GaveUpResync() { return desync_gave_up; }
+
 bool web::HostAgain()
 {
   set_net_host(net.address.c_str(), !net.password.empty());
@@ -295,16 +309,21 @@ static void RunNetworkGame()
       Network::GetInstance()->network_menu = NULL;
     }
     host = net.role == "host"; // (the heir of a host that left mid-game hosts it now)
-    migration = host && web::Replaced() && !web::NetQuitRequested() ? 1 // (rejoining it as a player)
+    bool resync = !host && resyncing && !web::NetQuitRequested();
+    resyncing = false;
+    migration = (host && web::Replaced() && !web::NetQuitRequested()) || resync ? 1 // (rejoining it as a player)
       : host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
     if (!migration) {
       // left: the player chose to; host-left: a client's host closed the game;
       // else the others left (the master) or the connection was lost
-      return NetEvent("disconnected", web::NetQuitRequested() ? "left" : !host && wx_net_host_left() ? "host-left" : "lost");
+      bool desync = desync_gave_up;
+      desync_gave_up = false;
+      return NetEvent("disconnected", web::NetQuitRequested() ? "left" : desync ? "desync"
+                      : !host && wx_net_host_left() ? "host-left" : "lost");
     }
     net.role = migration == 2 ? "host" : "join";
-    NetEvent("migrating", migration == 3 ? "rejoin" : net.role);
+    NetEvent("migrating", resync ? "resync" : migration == 3 ? "rejoin" : net.role);
   }
 }
 
@@ -458,7 +477,13 @@ bool web::WaitForGame()
 }
 
 uint32_t web::StartSeed() { return seed_requested; }
-void web::GameStarted() { web::HudReset(); web::OverlayReset(); wx_net_playing(); emit("game-started", NULL); }
+void web::GameStarted()
+{
+  web::HudReset(); web::OverlayReset(); wx_net_playing(); emit("game-started", NULL);
+#ifdef WX_TEST_HOOKS
+  EM_ASM(globalThis.__wxModule = Module); // (test builds: a test's page sends commands, as test-desync)
+#endif
+}
 
 // The game just played, as ResultsMenu's "Save replay?" tab would save it
 // (the recorder is reset once the results are up): saved again under the
@@ -973,6 +998,10 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
   if (type == "quit" && !GameIsRunning()) return;
   if (!GameIsRunning()) return;
+#ifdef WX_TEST_HOOKS
+  // (Test builds only, never a release: our game goes out of sync, as a bug would make it.)
+  if (type == "test-desync") return RandomSync().SetSeed(RandomSync().GetSeed() ^ 0x5a5a5a5au);
+#endif
   // The view (web/src/camera): {zoom, x, y} zooms about frame pixel x, y; a pinch takes the press over
   if (type == "zoom") return Camera::GetInstance()->SetZoom(json_num(json, "zoom", 1), Point2f(json_num(json, "x", 0), json_num(json, "y", 0)));
   if (type == "cancel-press") return Mouse::GetInstance()->CancelPress();
