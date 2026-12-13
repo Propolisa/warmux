@@ -465,8 +465,9 @@ async function world(engine: AbstractEngine, antialias: boolean, debug: string, 
       // The tasks' lists, evaluated every frame. (Not Babylon's frozen active
       // meshes: frozen frames drew every mesh twice, and a freeze, applied
       // once the meshes are ready, can hold the lists of an earlier frame.)
+      // The 3D layer's particles (its plants' fire and smoke) with what is behind.
       const tasks = { shapes, back, front, xray, screen }
-      for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: [] }
+      for (const k of Object.keys(tasks) as (keyof typeof tasks)[]) tasks[k].objectList = { meshes: lists[k], particleSystems: k === 'back' ? scene.particleSystems : [] }
       // The ground's layer drawn only when what it holds changed, or it moved
       // (panned: where its first draw is) past its margin or, still, by part
       // of a pixel; else kept, moved (to the nearest pixel)

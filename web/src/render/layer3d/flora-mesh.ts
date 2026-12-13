@@ -14,6 +14,12 @@
 //    snaps at its break: its top falls apart in the script's physics
 //    (flora-fall.ts; with too many falling already, it shrinks away). Dug
 //    from under them, plants shrink away.
+//  - Scorch: a blast near chars them where it reached, the more the nearer
+//    (its centre per instance, in the instance's own frame: the shader
+//    measures each vertex's way to it), with an ember rim smouldering a
+//    while; a palm's falling top keeps its own (flora-fall.ts). The nearest
+//    blast's, for the match. Where it hit nearest, fire a moment, then
+//    smoke (flora-fire.ts).
 // Nothing behind comes nearer than the plane.
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
@@ -32,6 +38,7 @@ import { hash01 } from './generators'
 import { SCALE, type DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
 import { CHAIN, createWrecks } from './flora-fall'
+import { createFlames } from './flora-fire'
 import type { Physics } from './physics'
 import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
@@ -57,6 +64,10 @@ export type FloraLayer = {
 
 /** Breaking: within this of a blast's edge a palm snaps (pixels); shaken out to SHAKE radii plus SHAKE_PX. */
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
+/** A blast scorches this far beyond its edge (pixels). */
+const SCORCH = 70
+/** A plant this near a blast's edge catches fire a moment (pixels). */
+const FIRE = 30
 /** A plant this near the water's top goes (pixels: its waves rise and fall about so much). */
 const WET = 12
 /** A contact shadow's place: this much before the skirt (pixels). */
@@ -66,10 +77,12 @@ const shadowKind = 'shadows' as const
 
 type Kind = {
   mesh: Mesh; plants: Plant[]
-  matrices: Float32Array; kicks: Float32Array
+  matrices: Float32Array; kicks: Float32Array; inst: Float32Array; burns: Float32Array
   /** Each plant's own transform, the static one (flattened, tilted). */
-  shape: { flat: number; tilt: number; gone: boolean }[]
+  shape: { flat: number; tilt: number; gone: boolean; scorch: Scorch | null }[]
 }
+/** A blast's scorch: its centre, its reach (image pixels), when (game time, s; −1e4: long ago, its embers out). */
+export type Scorch = { x: number; y: number; reach: number; t: number }
 
 /** The plants of a solid (`surface`), seeded, as dense as `density` (0 … 1), in `colors`; `digs`: the holes dug in it; on
  *  `skirt`, its ledge's (in front of the plane), else its back's. */
@@ -87,11 +100,12 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   let clock = 0 // (game time, seconds)
   const now = () => clock
 
-  /** `g` drawn as `n` thin instances (none: the mesh not drawn, else it would be), each its matrix, its [phase, squash, …]
-   *  (`fixed`: never changed) and its blast's impulse; written by whoever made it, before it is drawn or then marked updated.
+  /** `g` drawn as `n` thin instances (none: the mesh not drawn, else it would be), each its matrix, its [phase, squash,
+   *  scorched when, 0], its blast's impulse and its scorch (flora.glsl's floraBurn); written by whoever made it, before it is
+   *  drawn or then marked updated.
    *  `chained`: in the chains' material, each instance's chain too (CHAIN's buffers), its matrix the identity. */
   let chains: StandardMaterial | null = null
-  const instanced = (name: string, g: Geometry, n: number, inst = new Float32Array(4 * Math.max(1, n)), fixed = false, chained = false) => {
+  const instanced = (name: string, g: Geometry, n: number, inst = new Float32Array(4 * Math.max(1, n)), chained = false) => {
     const mesh = new Mesh(`flora ${name}`, scene)
     const data = Object.assign(new VertexData(), { positions: g.positions, normals: g.normals, indices: g.indices })
     data.applyToMesh(mesh, false)
@@ -104,16 +118,18 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     const matrices = new Float32Array(16 * Math.max(1, n)), kicks = new Float32Array(4 * Math.max(1, n)).fill(-1e4)
     if (chained) for (let i = 0; i < n; i++) Matrix.IdentityReadOnly.copyToArray(matrices, 16 * i)
     mesh.thinInstanceSetBuffer('matrix', matrices, 16, false)
-    mesh.thinInstanceSetBuffer('floraInst', inst, 4, fixed)
+    const burns = new Float32Array(4 * Math.max(1, n))
+    mesh.thinInstanceSetBuffer('floraInst', inst, 4, false)
     mesh.thinInstanceSetBuffer('floraKick', kicks, 4, false)
+    mesh.thinInstanceSetBuffer('floraBurn', burns, 4, false)
     const chain = chained ? CHAIN.map((a) => { const b = new Float32Array(4 * Math.max(1, n)); mesh.thinInstanceSetBuffer(a, b, 4, false); return b }) : []
     mesh.setEnabled(n > 0)
-    return { mesh, matrices, kicks, inst, chain }
+    return { mesh, matrices, kicks, inst, burns, chain }
   }
   const kind = (name: string, g: Geometry, plants: Plant[]): Kind => {
     const inst = new Float32Array(4 * Math.max(1, plants.length))
     plants.forEach((p, i) => inst.set([p.phase, p.squash, 0, 0], 4 * i))
-    const k: Kind = { ...instanced(name, g, plants.length, inst, true), plants, shape: plants.map(() => ({ flat: 1, tilt: 0, gone: false })) }
+    const k: Kind = { ...instanced(name, g, plants.length, inst), plants, shape: plants.map(() => ({ flat: 1, tilt: 0, gone: false, scorch: null })) }
     plants.forEach((_, i) => write(k, i))
     k.mesh.thinInstanceBufferUpdated('matrix')
     return k
@@ -139,9 +155,10 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const stones = kind('rock', rocks, placed.rocks) // (only dug away)
   const kinds = [palmsBase, palmsTop, ...low, stones]
   // (a palm's top falling apart in the script's physics, once it is there: flora-fall.ts)
-  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained),
+  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, chained),
     (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.field.width * SCALE, surface.profile.halfDepth, surface.field.height * SCALE, seed) : null
-  const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
+  const flames = kinds.some((k) => k.plants.length && k !== stones) ? createFlames(scene) : null
+  const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>(), scorched = new Set<Kind>()
   if (skirt) {
     let n = 0
     for (const [k, g] of [...grass.map((k, v) => [k, tufts[v]] as const), ...bushes.map((k, v) => [k, bushParts[v]] as const), [stones, rocks] as const]) {
@@ -169,7 +186,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     const com = pointOf(i, [5, -0.85 * PALM.height, 0]), at = (k: number) => hash01(seed + 31 * i + k)
     const away = Math.sign(com.x - x) || 1, near = Math.max(0, 1 - Math.hypot(com.x - x, com.y - y) / 300)
     const v = new Vector3(away * (60 + 160 * near + 60 * at(1)), -60 - 120 * near * at(2), 0), spin = away * (0.8 + 1.6 * near + 0.6 * at(3))
-    vanish(palmsTop, i, !wrecks?.fall(placed.palms[i], shapeOf({ ...placed.palms[i], squash: 1 }, palmsTop.shape[i], 1), com, v, spin))
+    vanish(palmsTop, i, !wrecks?.fall(placed.palms[i], shapeOf({ ...placed.palms[i], squash: 1 }, palmsTop.shape[i], 1), com, v, spin, palmsTop.shape[i].scorch))
   }
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
 
@@ -192,6 +209,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     update(t) {
       clock = t
       wrecks?.update(t)
+      flames?.update(t)
       plugin.time = t
       vanishing = vanishing.filter((a) => {
         const s = Math.min(1, (t - a.from) / 0.35)
@@ -202,10 +220,12 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       })
       for (const k of dirty) (k === shadowKind ? shadows?.mesh : k.mesh)?.thinInstanceBufferUpdated('matrix')
       for (const k of kicked) k.mesh.thinInstanceBufferUpdated('floraKick')
-      dirty.clear(); kicked.clear()
+      for (const k of scorched) { k.mesh.thinInstanceBufferUpdated('floraInst'); k.mesh.thinInstanceBufferUpdated('floraBurn') }
+      dirty.clear(); kicked.clear(); scorched.clear()
     },
     dispose() {
       wrecks?.dispose()
+      flames?.dispose()
       for (const k of kinds) k.mesh.dispose()
       shadows?.mesh.dispose(false, true)
       material.dispose()
@@ -221,6 +241,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       if (palmsBase.shape[i].gone) return
       const top = [p.x + p.lean * PALM.height * p.scale, p.y - PALM.height * p.scale]
       const d = segmentDistance(x, y, p.x, p.y, top[0], top[1]) - radius
+      scorch([palmsBase, palmsTop], i, x, y, radius, d, animate, nearest(x, y, p.x, p.y, top[0], top[1]))
       if (dug(p, 3)) { vanish(palmsBase, i, animate); breakPalm(i, x, y, animate) } else if (d < SNAP * p.scale) breakPalm(i, x, y, animate)
       else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
     })
@@ -229,12 +250,28 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     for (const k of low) k.plants.forEach((p, i) => {
       if (k.shape[i].gone) return
       const d = Math.hypot(p.x - x, p.y - y) - radius
-      if (dug(p, 4 * p.scale)) vanish(k, i, animate)
-      else if (d < FLATTEN) {
+      if (dug(p, 4 * p.scale)) return vanish(k, i, animate)
+      if (d < FLATTEN) {
         Object.assign(k.shape[i], { flat: 0.4, tilt: 0.9 * Math.sign(p.x - x) })
         write(k, i); dirty.add(k)
-      } else if (animate && d < SHAKE * radius + SHAKE_PX) kick([k], i, x, y, radius, d, t + d / 500) // (the ripple, outward)
+      }
+      scorch([k], i, x, y, radius, d, animate, [p.x, p.y - 6 * p.scale])
+      if (d >= FLATTEN && animate && d < SHAKE * radius + SHAKE_PX) if (animate && d < SHAKE * radius + SHAKE_PX) kick([k], i, x, y, radius, d, t + d / 500) // (the ripple, outward)
     })
+  }
+  /** A plant `d` from a blast's edge scorched, if it is the nearest blast yet: its centre into each kind's frame; alight at
+   *  `hit` (its point nearest the blast, image pixels) if near. */
+  function scorch(ks: Kind[], i: number, x: number, y: number, radius: number, d: number, animate: boolean, hit: number[]) {
+    const p = ks[0].plants[i], was = ks[0].shape[i].scorch, depth = (s: Scorch) => s.reach - Math.hypot(p.x - s.x, p.y - s.y)
+    const reach = radius + SCORCH
+    if (d >= SCORCH || (was && depth(was) > depth({ x, y, reach, t: 0 }))) return
+    for (const k of ks) {
+      const s = k.shape[i].scorch = { x, y, reach, t: animate ? now() : -1e4 }
+      const c = Vector3.TransformCoordinates(new Vector3(x, y, 0), Matrix.Invert(shapeOf(k.plants[i], k.shape[i], 1)))
+      k.burns.set([c.x, c.y, c.z, reach], 4 * i); k.inst[4 * i + 2] = s.t
+      scorched.add(k)
+    }
+    if (animate && d < FIRE) flames?.light(hit[0], hit[1], p.z, ks[0] === palmsBase ? p.scale : 0.5 * p.scale, now())
   }
   function kick(ks: Kind[], i: number, x: number, y: number, radius: number, d: number, start: number) {
     const p = ks[0].plants[i], l = Math.hypot(p.x - x, p.y - 40 - y) || 1
@@ -267,9 +304,15 @@ function shapeOf(p: Plant, shape: { flat: number; tilt: number }, shrink: number
     .multiply(Matrix.Scaling(1, 1, p.squash)).multiply(Matrix.Translation(p.x, p.y, p.z))
 }
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+/** The point of segment a … b nearest p. */
+function nearest(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)))
-  return Math.hypot(px - ax - t * dx, py - ay - t * dy)
+  return [ax + t * dx, ay + t * dy]
+}
+
+function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+  const [x, y] = nearest(px, py, ax, ay, bx, by)
+  return Math.hypot(px - x, py - y)
 }
 
 /** The map's palette: from its merged images (RGBA), the one with the most green (its palm); else Island's. */
@@ -304,7 +347,7 @@ class FloraPlugin extends MaterialPluginBase {
   override getClassName() { return 'FloraPlugin' }
   override isCompatible() { return true }
   override prepareDefines(defines: Record<string, unknown>) { defines.FLORA = true; defines.FLORA_CHAIN = this.chain }
-  override getAttributes(attributes: string[]) { for (const a of ['normal', 'floraLook', 'floraInst', 'floraKick', ...(this.chain ? CHAIN : [])]) if (!attributes.includes(a)) attributes.push(a) }
+  override getAttributes(attributes: string[]) { for (const a of ['normal', 'floraLook', 'floraInst', 'floraKick', 'floraBurn', ...(this.chain ? CHAIN : [])]) if (!attributes.includes(a)) attributes.push(a) }
   override getUniforms(language: ShaderLanguage = ShaderLanguage.GLSL) {
     const declare = SECTIONS.get(`uniforms ${language === ShaderLanguage.WGSL ? 'wgsl' : 'glsl'}`)!
     return { ubo: UNIFORMS.map((name) => ({ name, size: 4, type: 'vec4' })), vertex: declare, fragment: declare }

@@ -4,27 +4,32 @@
 // apart, and its crown's fronds, soft: they bend, droop and flop as they
 // land. The pieces tumble and come to rest on the solid (dug holes out),
 // never before the play plane. Hard knocks of the crown shed leaves (a few
-// flakes: gravity, drag, a sideways sway). A wreck at rest lies a while,
+// flakes: gravity, drag, a sideways sway); the snap throws splinters (flakes
+// too: spinning, bouncing). Each piece keeps the palm's scorch (flora.glsl's
+// floraBurn: a cup's blast in its own frame, a frond's at its foot and
+// tip, a leaf's all over). A wreck at rest lies a while,
 // then shrinks away; a blast near it throws it again. Drawn as thin
 // instances: one cup mesh for every segment, the fronds along their chains
-// (flora.glsl), the leaves. All local to the page.
+// (flora.glsl), the flakes. All local to the page.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { hash01 } from './generators'
+import type { Scorch } from './flora-mesh'
 import { cup, frondChain, frondChains, PAINT, PALM, spine, trunkRadius, type Geometry, type Plant } from './flora'
 import { STEP, STEPS, type Falling, type Ground, type Physics, type Wreck } from './physics'
 
 /** A kind's mesh drawn as thin instances (flora-mesh.ts makes them): its buffers, written in place; a chained one's
  *  chains (CHAIN's: its points 0 … 3, the first's w its width; the way across it). */
-export type Instanced = { mesh: Mesh; matrices: Float32Array; inst: Float32Array; chain: Float32Array[] }
+export type Instanced = { mesh: Mesh; matrices: Float32Array; inst: Float32Array; burns: Float32Array; chain: Float32Array[] }
 export const CHAIN = ['floraC0', 'floraC1', 'floraC2', 'floraC3', 'floraSide']
 
 export type Wrecks = {
   /** The script's physics (till then, none fall). */
   use(physics: Physics): void
   /** A palm's top falls apart: `shape` the palm's matrix, `com` its top's centre of mass (image pixels), thrown at `v`
-   *  (pixels/s) turning at `spin` (radians/s, as the view turns); false if it cannot (no physics, WRECKS falling). */
-  fall(p: Plant, shape: Matrix, com: Vector3, v: Vector3, spin: number): boolean
+   *  (pixels/s) turning at `spin` (radians/s, as the view turns), scorched by `scorch`; false if it cannot (no physics,
+   *  WRECKS falling). */
+  fall(p: Plant, shape: Matrix, com: Vector3, v: Vector3, spin: number, scorch: Scorch | null): boolean
   /** The water's top (image pixels): what sinks under it goes. */
   water(y: number): void
   /** A hole dug (image pixels; replayed ones too): the ground there looked at again. */
@@ -49,23 +54,32 @@ const BLAST = 450
 const STILL = 18, STILL_FOR = 0.5, GRID = 8, REACH = 400
 /** How far behind the solid's back (pixels) what falls may go: a crown's fronds reach that far, and lie there on its top. */
 const BACK = 80
-/** A leaf's fall: its drag (1/s), its sway (pixels/s, sideways only), its life (s), gravity (pixels/s²). */
-const DRAG = 4, FLUTTER = 50, LIFE = 2, GRAVITY = 700
+/** A flake's fall: its drag (1/s), its sway (pixels/s, sideways only), what it keeps of its fall as it bounces (landing
+ *  faster than BOUNCE, pixels/s); its life (s), gravity (pixels/s²). */
+const LEAF = { drag: 4, flutter: 50, bounce: 0 }, SPLINTER = { drag: 0.6, flutter: 0, bounce: 0.5 }
+const BOUNCE = 140, LIFE = 2.5, GRAVITY = 700
+/** Splinters at once; so many a snap. */
+const SPLINTERS = 36, SPLIT = 14
 
 type Fall = { slot: number; falling: Falling; local: Matrix[]; start: number; still: number; rest: number
-  scale: number; shed: number; shedAt: number }
+  scale: number; shed: number; shedAt: number; burnt: number; burntAt: number }
 type Leaf = { at: Vector3; v: Vector3; turn: Vector3; spin: Vector3; from: number; size: number; lying: boolean }
+/** A kind of flakes: its instances, each a flake or none, its fall (LEAF's). */
+type Flakes = typeof LEAF & { kind: Instanced; flakes: (Leaf | null)[]; touched: boolean }
 
 /** `make` the kinds (a segment's cup, the fronds' chains, the leaves); `solid` the ground (dug holes out), as deep as
  *  `depth`, as high as `height` (image pixels). */
 export function createWrecks(make: (name: string, g: Geometry, n: number, chained?: boolean) => Instanced,
   solid: (x: number, y: number, z: number) => boolean, width: number, depth: number, height: number, seed: number): Wrecks {
-  const cups = make('palm segment', cup(), WRECKS * SEGMENTS), leafKind = make('leaf', leaf(), LEAVES)
+  const cups = make('palm segment', cup(), WRECKS * SEGMENTS)
+  const flakesOf = (name: string, g: Geometry, n: number, fall: typeof LEAF): Flakes =>
+    ({ ...fall, kind: make(name, g, n), flakes: Array(n).fill(null), touched: false })
+  const leaves = flakesOf('leaf', flake(PAINT.frond, 9, 5), LEAVES, LEAF), splinters = flakesOf('splinter', flake(PAINT.trunk, 8, 2.4), SPLINTERS, SPLINTER)
   const rest = frondChains(seed), fronds = make('fronds', frondChain(), WRECKS * FRONDS, true)
   for (let i = 0; i < WRECKS * FRONDS; i++) { hide(fronds, i); fronds.inst.set([0, 1, 0, 0], 4 * i) } // (unsquashed: the chain is as it is)
   fronds.mesh.thinInstanceBufferUpdated('floraInst')
   for (const a of CHAIN) fronds.mesh.thinInstanceBufferUpdated(a)
-  let physics: Physics | null = null, wrecks: Fall[] = [], leaves: (Leaf | null)[] = Array(LEAVES).fill(null)
+  let physics: Physics | null = null, wrecks: Fall[] = []
   let clock = 0, simulated = 0, salt = 0, sea = Infinity
   const random = () => hash01(seed * 7919 + ++salt)
   const m = new Matrix(), chain = [0, 1, 2, 3].map(() => new Vector3()), side = new Vector3()
@@ -119,19 +133,22 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
   /** A crown's place now (image pixels). */
   const crown = (w: Fall) => { w.falling.pose(SEGMENTS - 1, m); return m.getTranslation() }
 
+  /** A flake thrown from `at` at `v`, sized `size`, scorched `burnt` (0 … 1) at `burntAt`: into a free instance, else the oldest's. */
+  const toss = (f: Flakes, at: Vector3, v: Vector3, size: number, burnt = 0, burntAt = -1e4) => {
+    const free = f.flakes.indexOf(null), slot = free >= 0 ? free : f.flakes.reduce((a, l, i) => (l!.from < f.flakes[a]!.from ? i : a), 0)
+    f.flakes[slot] = { at, v, size, from: clock, lying: false,
+      turn: new Vector3(random() * 6, random() * 6, random() * 6), spin: new Vector3(random() * 16 - 8, random() * 16 - 8, random() * 16 - 8).scaleInPlace(f.bounce ? 2 : 0.5) }
+    f.kind.inst.set([0, 1, burntAt, 0], 4 * slot); f.kind.burns.set([0, 0, 0, -burnt], 4 * slot)
+    f.touched = true
+  }
   /** A knocked crown's leaves, shed where it is, falling. */
   const shed = (w: Fall, count: number) => {
     if (count <= 0) return
     w.shed += count; w.shedAt = clock
     const at = crown(w)
     for (let n = 0; n < count; n++) {
-      const free = leaves.indexOf(null), slot = free >= 0 ? free : leaves.reduce((a, l, i) => (l!.from < leaves[a]!.from ? i : a), 0)
-      leaves[slot] = {
-        at: at.add(new Vector3((random() - 0.5) * 80 * w.scale, (random() - 0.5) * 30 * w.scale, random() * 20)),
-        v: new Vector3((random() - 0.5) * 160, -20 - 80 * random(), 0),
-        turn: new Vector3(random() * 6, random() * 6, random() * 6), spin: new Vector3(random() * 8 - 4, random() * 8 - 4, random() * 8 - 4),
-        from: clock, size: w.scale * (0.8 + 0.5 * random()), lying: false,
-      }
+      toss(leaves, at.add(new Vector3((random() - 0.5) * 80 * w.scale, (random() - 0.5) * 30 * w.scale, random() * 20)),
+        new Vector3((random() - 0.5) * 160, -20 - 80 * random(), 0), w.scale * (0.8 + 0.5 * random()), w.burnt, w.burntAt)
     }
   }
 
@@ -141,16 +158,32 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
       for (let i = Math.max(0, Math.floor((x - radius) / GRID)); i <= Math.min(columns - 1, Math.ceil((x + radius) / GRID)); i++) scan(i, false)
     },
     water(y) { sea = y },
-    fall(p, shape, com, v, spin) {
+    fall(p, shape, com, v, spin, scorch) {
       const slot = [...Array(WRECKS).keys()].find((s) => !wrecks.some((w) => w.slot === s))
       if (!physics || slot === undefined) return false
       const { wreck, cups: local } = breakOff(p, shape, rest, com, v, spin, random)
       const falling = physics.solver.fall(wreck, ground)
-      cups.inst.fill(0, 4 * SEGMENTS * slot, 4 * SEGMENTS * (slot + 1))
-      for (let k = 0; k < SEGMENTS; k++) cups.inst.set([p.phase, 1, 0, 0], 4 * (SEGMENTS * slot + k)) // (round: its bodies keep it behind the plane)
-      cups.mesh.thinInstanceBufferUpdated('floraInst')
+      // Its scorch: a cup's blast in the cup's frame (as it broke off), a frond's at its foot and tip; its leaves the crown's.
+      const t = scorch?.t ?? -1e4, burnt = (q: Vector3) => scorch ? Math.max(0, 1 - Math.hypot(q.x - scorch.x, q.y - scorch.y) / scorch.reach) : 0
+      wreck.segments.forEach((s, k) => {
+        const c = scorch ? Vector3.TransformCoordinates(new Vector3(scorch.x, scorch.y, 0), Matrix.Invert(local[k].multiply(Matrix.Translation(s.at.x, s.at.y, s.at.z)))) : Vector3.Zero()
+        cups.inst.set([p.phase, 1, t, 0], 4 * (SEGMENTS * slot + k)) // (round: its bodies keep it behind the plane)
+        cups.burns.set([c.x, c.y, c.z, scorch?.reach ?? 0], 4 * (SEGMENTS * slot + k))
+      })
+      wreck.fronds.forEach((f, k) => {
+        fronds.inst.set([0, 1, t, 0], 4 * (FRONDS * slot + k))
+        fronds.burns.set([burnt(f.points[0]), burnt(f.points[f.points.length - 1]), 0, 0], 4 * (FRONDS * slot + k))
+      })
+      for (const kind of [cups, fronds]) { kind.mesh.thinInstanceBufferUpdated('floraInst'); kind.mesh.thinInstanceBufferUpdated('floraBurn') }
+      // Splinters from the snap (its side nearest the blast), thrown up and away from it.
+      const snap = wreck.segments[0], at = snap.at.subtract(snap.axis.scale(snap.length / 2)), away = Math.sign(at.x - (scorch?.x ?? at.x - v.x)) || 1
+      for (let n = 0; n < SPLIT; n++) {
+        toss(splinters, at.add(new Vector3(away * snap.radius * random(), 0, (random() - 0.5) * 2 * snap.radius)),
+          new Vector3(away * (60 + 300 * random()) + 0.3 * v.x, -180 - 320 * random(), 0), p.scale * (0.7 + 0.8 * random()))
+      }
       wrecks.push({ slot, falling, local,
-        start: clock, still: 0, rest: 0, scale: p.scale, shed: 0, shedAt: -1 })
+        start: clock, still: 0, rest: 0, scale: p.scale, shed: 0, shedAt: -1,
+        burnt: wreck.fronds.reduce((a, f) => a + burnt(f.points[f.points.length - 1]), 0) / FRONDS, burntAt: t })
       return true
     },
     blast(x, y, radius) {
@@ -189,21 +222,28 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
         cups.mesh.thinInstanceBufferUpdated('matrix')
         for (const a of CHAIN) fronds.mesh.thinInstanceBufferUpdated(a)
       }
-      // The leaves: flakes, falling slowly, fluttering, turning; lying where they land; gone after LIFE.
-      leaves.forEach((l, i) => {
-        if (l && !l.lying) {
-          l.v.y += GRAVITY * dt
-          l.v.scaleInPlace(Math.exp(-DRAG * dt))
-          l.at.addInPlace(l.v.scale(dt)).addInPlaceFromFloats(FLUTTER * Math.sin(6 * (t - l.from) + 5 * l.size) * dt, 0, 0)
-          l.turn.addInPlace(l.spin.scale(dt))
-          if (solid(l.at.x, l.at.y, l.at.z)) { l.lying = true; l.turn.x = l.turn.z = 0 }
-        }
-        const s = l ? l.size * Math.min(1, Math.max(0, (LIFE - (t - l.from)) / 0.5)) : 0
-        if (l && s <= 0) leaves[i] = null
-        ;(l && s > 0 ? Matrix.Scaling(s, s, s).multiply(Matrix.RotationYawPitchRoll(l.turn.y, l.turn.x, l.turn.z)).multiply(Matrix.Translation(l.at.x, l.at.y, l.at.z)) : Matrix.Scaling(0, 0, 0))
-          .copyToArray(leafKind.matrices, 16 * i)
-      })
-      leafKind.mesh.thinInstanceBufferUpdated('matrix')
+      // The flakes: falling (leaves slowly, fluttering), turning; bouncing (splinters), then lying where they land; gone
+      // after LIFE.
+      for (const f of [leaves, splinters]) {
+        f.flakes.forEach((l, i) => {
+          if (l && !l.lying) {
+            l.v.y += GRAVITY * dt
+            l.v.scaleInPlace(Math.exp(-f.drag * dt))
+            l.at.addInPlace(l.v.scale(dt)).addInPlaceFromFloats(f.flutter * Math.sin(6 * (t - l.from) + 5 * l.size) * dt, 0, 0)
+            l.turn.addInPlace(l.spin.scale(dt))
+            if (solid(l.at.x, l.at.y, l.at.z)) {
+              if (f.bounce && l.v.y > BOUNCE) { l.at.subtractInPlace(l.v.scale(dt)); l.v.set(0.7 * l.v.x, -f.bounce * l.v.y, 0); l.spin.scaleInPlace(-0.7) }
+              else { l.lying = true; l.turn.x = l.turn.z = 0 }
+            }
+          }
+          const s = l ? l.size * Math.min(1, Math.max(0, (LIFE - (t - l.from)) / 0.5)) : 0
+          if (l && s <= 0) f.flakes[i] = null
+          ;(l && s > 0 ? Matrix.Scaling(s, s, s).multiply(Matrix.RotationYawPitchRoll(l.turn.y, l.turn.x, l.turn.z)).multiply(Matrix.Translation(l.at.x, l.at.y, l.at.z)) : Matrix.Scaling(0, 0, 0))
+            .copyToArray(f.kind.matrices, 16 * i)
+        })
+        f.kind.mesh.thinInstanceBufferUpdated('matrix')
+        if (f.touched) { f.kind.mesh.thinInstanceBufferUpdated('floraInst'); f.kind.mesh.thinInstanceBufferUpdated('floraBurn'); f.touched = false }
+      }
     },
     dispose() {
       for (const w of wrecks) drop(w)
@@ -243,12 +283,13 @@ function hide(k: Instanced, i: number) {
   k.chain.forEach((b, n) => b.set(n < 4 ? [n, 0, 0, 0] : [0, 0, 1, 0], 4 * i))
 }
 
-/** A leaf: a bit of a frond, a short ribbon folded along its midrib, flat (its root at its middle). */
-function leaf(): Geometry {
+/** A flake: a short ribbon `2 × half` long, `width` wide at its middle (a fifth at its ends), folded along its midrib, flat
+ *  (its root at its middle), in `paint`: a leaf (a bit of a frond), a splinter. */
+function flake(paint: number, half: number, width: number): Geometry {
   const g: Geometry = { positions: [], normals: [], looks: [], indices: [] }
   for (let k = 0; k <= 2; k++) for (const u of [-1, 0, 1]) {
-    const w = k === 1 ? 5 : 1
-    g.positions.push(9 * (k - 1), u ? 1.5 : 0, u * w); g.normals.push(0, -1, 0); g.looks.push(PAINT.frond, u, 0, 0)
+    const w = k === 1 ? width : width / 5
+    g.positions.push(half * (k - 1), u ? 0.3 * width : 0, u * w); g.normals.push(0, -1, 0); g.looks.push(paint, u, 0, 0)
   }
   for (let k = 0; k < 2; k++) for (const c of [0, 1]) { const a = 3 * k + c; g.indices.push(a, a + 3, a + 1, a + 1, a + 3, a + 4) }
   return g
