@@ -76,6 +76,7 @@ bool changed = false;       // the page has yet to hear of a player who left
 bool playing = false;       // a game runs (Reset)
 bool host_lost = false;     // a client lost its host: those who leave now are kept
 bool host_frozen = false;   // its host froze (server/protocol.js, takeOver): they come back
+bool alone = false;         // Alone, when last polled (each game starts with it false)
 
 Network* Net() { return Network::GetInstance(); }
 uint Me() { return Net()->GetPlayer().GetId(); }
@@ -347,6 +348,7 @@ void Away::Reset(bool starting)
   playing = starting;
   if (handed_over)
     HandOver(false);
+  alone = false;
   std::map<uint, Entry> lost; // those who left with our host while the game loaded (Forget)
   if (starting && host_lost)
     for (const std::pair<const uint, Entry>& a : away)
@@ -493,7 +495,6 @@ bool Away::Keeps(const std::string& team)
 void Away::Poll()
 {
   static std::set<const DistantComputer*> silent;
-  static bool alone = false;
   bool now_alone = Alone();
   if (alone != now_alone) {
     changed = true;

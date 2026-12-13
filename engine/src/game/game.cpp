@@ -248,10 +248,14 @@ void Game::InitEverything()
 
   // Reset time at end of initialisation, so that the first player doesn't loose a few seconds.
   GameTime::GetInstance()->Reset();
-  // The clock's first second counts from there, as on every peer and in a
-  // replay of the game (not from the time the loading took: the first turn
-  // then started a second early on some, and the game went out of sync).
+  // The clock's first second counts from there, and the first turn's end
+  // offers a box, as on every peer and in a replay of the game: not from the
+  // time the loading took, nor as the last game left it (its first turn then
+  // started a second early on a page that played before: out of sync).
   last_clock_update = 0;
+  give_objbox = true;
+  SetCurrentBox(NULL); // (the last game's, deleted with its objects)
+  character_already_chosen = false;
 
 
   std::cout << std::endl;
