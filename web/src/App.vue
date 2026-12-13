@@ -30,9 +30,8 @@ const current = computed(() => VIEWS[view.value])
   <TitleBar />
   <canvas id="canvas" v-show="view === 'game'" tabindex="0" @contextmenu.prevent />
   <div v-if="catalogError" class="fatal"><p>{{ t('Could not load game data (%s).', catalogError) }}</p><CopyLog /></div>
-  <Transition v-else-if="catalog" name="fade" mode="out-in">
-    <component :is="current" :key="view" />
-  </Transition>
+  <!-- Swapped in the same frame, as the original's menus: never a blank frame between. -->
+  <component :is="current" v-else-if="catalog" :key="view" />
   <PadToast />
   <!-- The engine's questions (gui/question.cpp), in game or not: it waits for the answer. -->
   <WxQuestion v-if="game.question" :key="game.question.text" class="engine-question" :message="t(game.question.text)" :warning="game.question.warning" @close="answer" />
@@ -49,6 +48,6 @@ const current = computed(() => VIEWS[view.value])
 }
 .engine-question { z-index: calc(var(--z-overlay) + 1); }
 .fatal { display: grid; gap: var(--gap); padding: var(--s-5); text-align: center; }
-.fade-enter-active, .fade-leave-active { transition: opacity var(--dur-2) var(--ease); }
+.fade-enter-active, .fade-leave-active { transition: opacity var(--dur); }
 .fade-enter-from, .fade-leave-to { opacity: 0; }
 </style>

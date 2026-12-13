@@ -4,7 +4,7 @@
 // (Benchmark and Quit have no meaning in a browser tab.)
 import { computed } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
-import { art, go, type View } from '../store'
+import { art, go, tallScene, type View } from '../store'
 import { play } from '../sound'
 import { install, installPrompt } from '../pwa'
 import { t } from '../i18n'
@@ -19,14 +19,12 @@ const items = computed((): { view: View; label: string; icon: string }[] => [
 ])
 const open = (v: View) => { play('clic'); go(v) }
 // Footer: when this build was published (in the player's own time and format) and its commit.
-// Portrait: the same picture drawn taller (more sky and meadow), in place of the 4:3 one.
-const tall = new URL('hd/menu/background_main_tall.webp', document.baseURI).href
 const build = __BUILD__
 const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · ${build.commit.slice(0, 7)}`
 </script>
 
 <template>
-  <main class="main wx-scene" :style="{ '--scene': `url(${art('menu/background_main.jpg')})`, '--scene-tall': `url(${tall})` }">
+  <main class="main wx-scene tall" :style="{ '--scene': `url(${art('menu/background_main.jpg')})`, '--scene-tall': tallScene }">
     <h1 class="visually-hidden">Warmux</h1>
     <nav class="grid wx-box">
       <WxButtonPic v-for="item in items" :key="item.view" :icon="item.icon" :label="item.label" @click="open(item.view)" />
@@ -50,7 +48,6 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
 /* Portrait: the menu below the whole picture (title, goat, penguin). */
 @media (orientation: portrait) {
   .main { place-items: end center; padding-bottom: calc(var(--safe-b) + 2 * var(--gap) + 1.5vh + 2.5em + 28px); } /* just above the footer */
-  .main.wx-scene { background: rgb(198 217 221) var(--scene-tall) center top / cover no-repeat; }
 }
 /* GridBox(2 rows, 4 columns), filled left to right. Its pixel shrinks so the
    box (cols × 126 + 10 by rows × 116 + 10 engine px) always fits the safe area. */

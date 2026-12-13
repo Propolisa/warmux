@@ -117,6 +117,8 @@ kbd {
    like the original in landscape; in portrait shown whole on top (title and
    logo never cropped), continued below by its own bottom-edge colors. */
 .wx-scene { background: #000 var(--scene) center / 100% 100% no-repeat; }
+/* `.tall` scenes show the taller picture (--scene-tall) in portrait instead. */
+@media (orientation: portrait) { .wx-scene.tall { background: rgb(198 217 221) var(--scene-tall) center top / cover no-repeat; } }
 /* The title sits on the scene as its own layer, so it always fits the screen. */
 .wx-scene::before {
   content: ''; position: absolute; left: 50%; translate: -50%; pointer-events: none;

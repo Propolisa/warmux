@@ -25,7 +25,7 @@ import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
-import { art, catalog, go, network, replayToWatch, settings, setup } from '../store'
+import { art, catalog, go, network, replayToWatch, settings, setup, tallScene } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -145,7 +145,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 
 <template>
   <div class="game">
-    <div v-if="game.phase === 'loading'" class="loading wx-scene" :style="{ '--scene': `url(${art('menu/background_loading.jpg')})` }">
+    <div v-if="game.phase === 'loading'" class="loading wx-scene tall" :style="{ '--scene': `url(${art('menu/background_loading.jpg')})`, '--scene-tall': tallScene }">
       <p class="huge">{{ t('loading...') }}</p>
       <div class="progress" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100">
         <i :style="{ width: `${percent}%` }" />
