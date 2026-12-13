@@ -4,9 +4,10 @@
 // (Benchmark and Quit have no meaning in a browser tab.)
 import { computed } from 'vue'
 import WxButtonPic from '../components/WxButtonPic.vue'
+import WxSprite from '../components/WxSprite.vue'
 import { art, go, tallScene, type View } from '../store'
 import { play } from '../sound'
-import { install, installPrompt } from '../pwa'
+import { checkForUpdate, install, installPrompt, updateCheck } from '../pwa'
 import { t } from '../i18n'
 
 const items = computed((): { view: View; label: string; icon: string }[] => [
@@ -33,7 +34,13 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
       <img :src="art('icon/install_64x64.png')" alt="" /><span class="bold small">{{ t('Install') }}</span>
     </button>
     <footer>
-      <p>{{ t('Version') }} {{ published }}</p>
+      <p class="version">
+        {{ t('Version') }} {{ published }}
+        <!-- Checking: it spins; up to date: the original's tick for a moment (said aloud too). -->
+        <WxSprite v-if="updateCheck === 'latest'" src="menu/validate.png" class="refresh" vertical :label="t('Up to date')" :w="20" :h="20" @click="play('clic'); checkForUpdate()" />
+        <WxSprite v-else src="menu/refresh.png" class="refresh" :class="{ checking: updateCheck === 'checking' }" :label="t('Check for updates')" :w="20" :h="20" @click="play('clic'); checkForUpdate()" />
+        <span class="visually-hidden" role="status">{{ updateCheck === 'latest' ? t('Up to date') : '' }}</span>
+      </p>
       <p><a :href="`https://github.com/propolisa/warmux/commit/${build.commit}`" target="_blank" rel="noopener">github.com/propolisa/warmux</a></p>
     </footer>
   </main>
@@ -77,4 +84,9 @@ footer {
   text-align: center; color: var(--c-orange); font-weight: var(--bold); text-shadow: var(--text-shadow); line-height: 1.25;
 }
 footer a { color: inherit; text-decoration: none; }
+.version { display: flex; align-items: center; justify-content: center; gap: var(--gap); }
+.refresh { min-width: 0; min-height: 0; padding: calc((var(--hit) - 20 * var(--px)) / 2); box-sizing: content-box; margin: calc((20 * var(--px) - var(--hit)) / 2) 0; }
+.refresh.checking { animation: spin 1s linear infinite; }
+@keyframes spin { to { rotate: -360deg; } }
+@media (prefers-reduced-motion: reduce) { .refresh.checking { animation: none; opacity: 0.5; } }
 </style>

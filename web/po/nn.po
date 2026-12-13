@@ -97,6 +97,9 @@ msgstr "Avbryt"
 msgid "Center the camera"
 msgstr "Midtstill kameraet"
 
+msgid "Check for updates"
+msgstr "Sjå etter oppdateringar"
+
 msgid "Choose a weapon"
 msgstr "Vel eit våpen"
 
@@ -429,6 +432,9 @@ msgstr "Kan ikkje kontakte reléserveren %s."
 
 msgid "Unpacking data"
 msgstr "Pakkar ut data"
+
+msgid "Up to date"
+msgstr "Oppdatert"
 
 msgid "Use"
 msgstr "Bruk"

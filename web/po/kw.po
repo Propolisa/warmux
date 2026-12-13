@@ -97,6 +97,9 @@ msgstr "Hedhi"
 msgid "Center the camera"
 msgstr "Kresenni an kamera"
 
+msgid "Check for updates"
+msgstr "Checkya nowedhyansow"
+
 msgid "Choose a weapon"
 msgstr "Dewis arv"
 
@@ -429,6 +432,9 @@ msgstr "Ny yll kestava an servyer daskorra %s."
 
 msgid "Unpacking data"
 msgstr "Ow tispaka data"
+
+msgid "Up to date"
+msgstr "Nowedhys"
 
 msgid "Use"
 msgstr "Usya"

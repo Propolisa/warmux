@@ -97,6 +97,9 @@ msgstr "Cancelar"
 msgid "Center the camera"
 msgstr "Centrar a câmara"
 
+msgid "Check for updates"
+msgstr "Procurar atualizações"
+
 msgid "Choose a weapon"
 msgstr "Escolher uma arma"
 
@@ -429,6 +432,9 @@ msgstr "Não é possível contactar o servidor de retransmissão %s."
 
 msgid "Unpacking data"
 msgstr "A descompactar dados"
+
+msgid "Up to date"
+msgstr "Atualizado"
 
 msgid "Use"
 msgstr "Usar"

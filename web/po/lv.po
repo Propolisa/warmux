@@ -97,6 +97,9 @@ msgstr "Atcelt"
 msgid "Center the camera"
 msgstr "Centrēt kameru"
 
+msgid "Check for updates"
+msgstr "Meklēt atjauninājumus"
+
 msgid "Choose a weapon"
 msgstr "Izvēlēties ieroci"
 
@@ -429,6 +432,9 @@ msgstr "Nevar sazināties ar starpniekserveri %s."
 
 msgid "Unpacking data"
 msgstr "Atpako datus"
+
+msgid "Up to date"
+msgstr "Atjaunināts"
 
 msgid "Use"
 msgstr "Lietot"

@@ -97,6 +97,9 @@ msgstr "取消"
 msgid "Center the camera"
 msgstr "镜头居中"
 
+msgid "Check for updates"
+msgstr "检查更新"
+
 msgid "Choose a weapon"
 msgstr "选择武器"
 
@@ -429,6 +432,9 @@ msgstr "无法连接中继服务器 %s。"
 
 msgid "Unpacking data"
 msgstr "正在解压数据"
+
+msgid "Up to date"
+msgstr "已是最新版本"
 
 msgid "Use"
 msgstr "使用"

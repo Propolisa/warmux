@@ -97,6 +97,9 @@ msgstr "Anuluj"
 msgid "Center the camera"
 msgstr "Wyśrodkuj kamerę"
 
+msgid "Check for updates"
+msgstr "Sprawdź aktualizacje"
+
 msgid "Choose a weapon"
 msgstr "Wybierz broń"
 
@@ -429,6 +432,9 @@ msgstr "Nie można połączyć się z serwerem pośredniczącym %s."
 
 msgid "Unpacking data"
 msgstr "Rozpakowywanie danych"
+
+msgid "Up to date"
+msgstr "Aktualna wersja"
 
 msgid "Use"
 msgstr "Użyj"

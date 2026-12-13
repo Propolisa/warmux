@@ -97,6 +97,9 @@ msgstr "Annulla"
 msgid "Center the camera"
 msgstr "Centra la visuale"
 
+msgid "Check for updates"
+msgstr "Cerca aggiornamenti"
+
 msgid "Choose a weapon"
 msgstr "Scegli un'arma"
 
@@ -429,6 +432,9 @@ msgstr "Impossibile contattare il server relay %s."
 
 msgid "Unpacking data"
 msgstr "Estrazione dei dati"
+
+msgid "Up to date"
+msgstr "Aggiornato"
 
 msgid "Use"
 msgstr "Usa"

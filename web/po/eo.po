@@ -97,6 +97,9 @@ msgstr "Nuligi"
 msgid "Center the camera"
 msgstr "Centrigi la kameraon"
 
+msgid "Check for updates"
+msgstr "Kontroli ĝisdatigojn"
+
 msgid "Choose a weapon"
 msgstr "Elekti armilon"
 
@@ -429,6 +432,9 @@ msgstr "Ne eblas kontakti la relajsan servilon %s."
 
 msgid "Unpacking data"
 msgstr "Malpakante datumojn"
+
+msgid "Up to date"
+msgstr "Ĝisdata"
 
 msgid "Use"
 msgstr "Uzi"

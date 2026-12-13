@@ -97,6 +97,9 @@ msgstr "ביטול"
 msgid "Center the camera"
 msgstr "מרכז את המצלמה"
 
+msgid "Check for updates"
+msgstr "בדיקת עדכונים"
+
 msgid "Choose a weapon"
 msgstr "בחר כלי נשק"
 
@@ -429,6 +432,9 @@ msgstr "לא ניתן ליצור קשר עם שרת הממסר %s."
 
 msgid "Unpacking data"
 msgstr "פורס נתונים"
+
+msgid "Up to date"
+msgstr "מעודכן"
 
 msgid "Use"
 msgstr "השתמש"

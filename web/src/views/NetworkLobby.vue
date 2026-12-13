@@ -201,7 +201,7 @@ img.pic, .pic img { width: calc(40 * var(--px)); height: calc(40 * var(--px)); o
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--margin); }
 .mode { font-size: var(--f-medium); }
 .players { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px var(--gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(120 * var(--px))), 1fr)); }
-.players li { display: flex; align-items: center; gap: var(--margin); min-width: 0; }
+.players li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--margin); min-width: 0; } /* the role and flags wrap before anything is cut */
 /* Short of room (phones), the status gives way before the name. */
 .players li .bold, .players li .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .players li .bold { min-width: min(3em, 100%); }

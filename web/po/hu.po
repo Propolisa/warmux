@@ -97,6 +97,9 @@ msgstr "Mégse"
 msgid "Center the camera"
 msgstr "Kamera középre"
 
+msgid "Check for updates"
+msgstr "Frissítések keresése"
+
 msgid "Choose a weapon"
 msgstr "Fegyver választása"
 
@@ -429,6 +432,9 @@ msgstr "Nem sikerült kapcsolódni a közvetítő szerverhez: %s."
 
 msgid "Unpacking data"
 msgstr "Adatok kicsomagolása"
+
+msgid "Up to date"
+msgstr "Naprakész"
 
 msgid "Use"
 msgstr "Használat"

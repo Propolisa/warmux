@@ -97,6 +97,9 @@ msgstr "Отмена"
 msgid "Center the camera"
 msgstr "Центрировать камеру"
 
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
 msgid "Choose a weapon"
 msgstr "Выбрать оружие"
 
@@ -429,6 +432,9 @@ msgstr "Не удаётся связаться с сервером-ретран�
 
 msgid "Unpacking data"
 msgstr "Распаковка данных"
+
+msgid "Up to date"
+msgstr "Последняя версия"
 
 msgid "Use"
 msgstr "Использовать"

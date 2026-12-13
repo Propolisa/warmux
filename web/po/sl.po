@@ -97,6 +97,9 @@ msgstr "Prekliči"
 msgid "Center the camera"
 msgstr "Osredini kamero"
 
+msgid "Check for updates"
+msgstr "Preveri posodobitve"
+
 msgid "Choose a weapon"
 msgstr "Izberi orožje"
 
@@ -429,6 +432,9 @@ msgstr "Ni mogoče vzpostaviti stika s posredovalnim strežnikom %s."
 
 msgid "Unpacking data"
 msgstr "Razširjanje podatkov"
+
+msgid "Up to date"
+msgstr "Posodobljeno"
 
 msgid "Use"
 msgstr "Uporabi"
