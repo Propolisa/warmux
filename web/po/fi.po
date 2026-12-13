@@ -651,3 +651,9 @@ msgstr "Sinut potkittiin ulos!"
 
 msgid "Your turn"
 msgstr "Sinun vuorosi"
+
+msgid "Resynchronizing…"
+msgstr "Synkronoidaan uudelleen…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Peli meni epätahtiin eikä palautunut."

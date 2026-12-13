@@ -651,3 +651,9 @@ msgstr "העיפו אותך!"
 
 msgid "Your turn"
 msgstr "תורך"
+
+msgid "Resynchronizing…"
+msgstr "מסנכרן מחדש…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "המשחק יצא מסנכרון ולא הצליח להתאושש."

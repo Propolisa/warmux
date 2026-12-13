@@ -651,3 +651,9 @@ msgstr "Yo mété-w dèwò !"
 
 msgid "Your turn"
 msgstr "Tou a-w"
+
+msgid "Resynchronizing…"
+msgstr "Ka rézinkronizé…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Jé-a pèd sinkronizasyon é i pa té sa répran."

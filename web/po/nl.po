@@ -651,3 +651,9 @@ msgstr "Je bent eruit gezet!"
 
 msgid "Your turn"
 msgstr "Jouw beurt"
+
+msgid "Resynchronizing…"
+msgstr "Opnieuw synchroniseren…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Het spel raakte uit sync en kon niet herstellen."

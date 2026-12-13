@@ -304,8 +304,12 @@ void Seat::Received(Action* a)
   }
 }
 
-void Seat::Caught(Action*)
+void Seat::Caught(Action* a)
 {
+  // The host: whatever it told that player to before it caught up is moot (its last link's frames).
+  if (Network::GetInstance()->IsServer() && a->GetCreator())
+    for (const Player& p : a->GetCreator()->GetPlayers())
+      Away::Resyncs(p.GetId(), false);
   if (!catching_up)
     return; // its host left first: we host the game now (web::HostAgain)
   catching_up = false;

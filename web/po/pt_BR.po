@@ -651,3 +651,9 @@ msgstr "Você foi expulso!"
 
 msgid "Your turn"
 msgstr "Sua vez"
+
+msgid "Resynchronizing…"
+msgstr "Ressincronizando…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "O jogo perdeu a sincronia e não conseguiu se recuperar."

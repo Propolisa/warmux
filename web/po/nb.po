@@ -651,3 +651,9 @@ msgstr "Du er kastet ut!"
 
 msgid "Your turn"
 msgstr "Din tur"
+
+msgid "Resynchronizing…"
+msgstr "Synkroniserer på nytt…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Spillet kom ut av synk og klarte ikke å komme seg."

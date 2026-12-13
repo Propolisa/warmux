@@ -651,3 +651,9 @@ msgstr "你被踢出了！"
 
 msgid "Your turn"
 msgstr "輪到你時"
+
+msgid "Resynchronizing…"
+msgstr "正在重新同步…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "遊戲失去同步，無法恢復。"

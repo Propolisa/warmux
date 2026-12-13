@@ -57,6 +57,8 @@ export const game = reactive({
   away: null as (Away & { at: number }) | null,
   /** We host a match we started alone, and it waits for a friend to join it (network/away.h). */
   alone: false,
+  /** Our game went out of sync: we take the match again from the host (when, ms), else 0. */
+  resyncing: 0,
 })
 
 /** The players of the network game (the lobby's; in a match, those who left aside), and us. */
@@ -201,6 +203,12 @@ function onNet({ state, message }: EngineEvents['net']) {
   const host = hostPlayer(), name = host?.me ? undefined : host?.name // (us already, when we resume a paused room)
   game.hostAway = state === 'host-away' ? name ?? t('The host') : ''
   if (state === 'host-away' || state === 'host-back') return
+  // Out of sync: back in a moment, warped to the present (the notice stays until it plays again)
+  if (state === 'resyncing') return void (game.resyncing = Date.now())
+  if (state === 'migrating' && message === 'resync') {
+    const playing = game.phase === 'playing' || game.phase === 'paused'
+    return void Object.assign(game, { net: 'connecting', lobby: null, phase: playing ? 'lobby' : game.phase, resyncing: game.resyncing || Date.now() })
+  }
   if (state === 'connected') return void (game.net = 'connected')
   if (state === 'migrating' && message === 'rejoin') return void Object.assign(game, { net: 'connecting', lobby: null }) // its host is back
   if (state === 'migrating') {
@@ -213,13 +221,20 @@ function onNet({ state, message }: EngineEvents['net']) {
   }
   const wasMaster = game.lobby?.master
   game.net = 'closed'
+  game.resyncing = 0
   game.lobby = null
   if (state === 'error') game.netMessage = JOIN_FAILURES[message ?? '']?.() ?? (message || t('Unable to contact the host.'))
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
-    game.netMessage = message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
+    game.netMessage = message === 'desync' ? t('The game went out of sync and could not recover.')
+      : message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
   }
   if (view.value === 'game' && game.phase !== 'results') go('online')
 }
+
+// Back in the match after a resync: the notice goes once its warp to the present is over
+watch(() => game.phase, (phase) => {
+  if (phase === 'playing' && game.resyncing) setTimeout(() => game.phase === 'playing' && (game.resyncing = 0), 3000)
+})
 
 const config = () => ({ ...settings, language: language.value })
 // Our own stand-in choice reaches the engine as it changes (the lobby, the pause menu); it tells the others.
@@ -242,7 +257,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null, alone: false })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null, alone: false, resyncing: 0 })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

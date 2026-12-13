@@ -651,3 +651,9 @@ msgstr "Kirúgtak!"
 
 msgid "Your turn"
 msgstr "Te jössz"
+
+msgid "Resynchronizing…"
+msgstr "Újraszinkronizálás…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "A játék kiesett a szinkronból, és nem tudott helyreállni."

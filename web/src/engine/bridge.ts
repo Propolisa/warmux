@@ -113,11 +113,13 @@ export interface EngineEvents {
   error: { message: string }
   /** A network game: connected (the lobby follows), error (could not connect:
    *  `message`), disconnected (`message`: left, by the player's choice,
-   *  host-left, a client's host closed the game, or lost), migrating (its
-   *  host left: `message` host, we host the room again, or join, its heir;
-   *  rejoin, its host came back after it dropped), host-away, host-back (the
-   *  host's link went silent, it may be back, or spoke again: web_socket.js). */
-  net: { state: 'connected' | 'error' | 'disconnected' | 'migrating' | 'host-away' | 'host-back'; message?: string }
+   *  host-left, a client's host closed the game, desync, out of sync too
+   *  often, or lost), migrating (its host left: `message` host, we host the
+   *  room again, or join, its heir; rejoin, its host came back after it
+   *  dropped; resync, we take the match again from the host), resyncing (our
+   *  game went out of sync), host-away, host-back (the host's link went
+   *  silent, it may be back, or spoke again: web_socket.js). */
+  net: { state: 'connected' | 'error' | 'disconnected' | 'migrating' | 'resyncing' | 'host-away' | 'host-back'; message?: string }
   /** The network lobby, on change, while it runs. */
   lobby: Lobby
   /** A network game's map whose pack must be mounted (Engine.mountMap) before it loads. */

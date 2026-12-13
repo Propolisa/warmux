@@ -76,6 +76,8 @@ bool changed = false;       // the page has yet to hear of a player who left
 bool playing = false;       // a game runs (Reset)
 bool host_lost = false;     // a client lost its host: those who leave now are kept
 bool host_frozen = false;   // its host froze (server/protocol.js, takeOver): they come back
+bool alone = false;         // Alone, when last polled (each game starts with it false)
+std::set<uint> resyncing;   // players retaking the match (Resyncs)
 
 Network* Net() { return Network::GetInstance(); }
 uint Me() { return Net()->GetPlayer().GetId(); }
@@ -347,6 +349,8 @@ void Away::Reset(bool starting)
   playing = starting;
   if (handed_over)
     HandOver(false);
+  alone = false;
+  resyncing.clear();
   std::map<uint, Entry> lost; // those who left with our host while the game loaded (Forget)
   if (starting && host_lost)
     for (const std::pair<const uint, Entry>& a : away)
@@ -443,13 +447,14 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
     teams.push_back(t.id);
   // (A host lost while our game loads, e.g. a newcomer's catch-up: kept too, past Reset)
   bool online = Online() || (host_lost && GameIsUnderway() && !Net()->IsLocal());
-  if (online && !kicked.count(id) && !teams.empty() && (host_lost || StandsIn(id, teams) || wait)) {
+  bool back = resyncing.erase(id); // (it comes back at once)
+  if (online && !kicked.count(id) && !teams.empty() && (host_lost || back || StandsIn(id, teams) || wait)) {
     std::map<uint, Entry>::iterator it = away.find(id);
     Entry& e = away[id];
     if (it == away.end())
       e = { SDL_GetTicks(), true, false, false, false, false, false, -1, 0, "", {} };
     e.left = true;
-    e.frozen = host_frozen;
+    e.frozen = host_frozen || back;
     e.back = false;
     e.sent = -1;
     e.name = player.GetNickname();
@@ -460,6 +465,15 @@ void Away::Forget(const Player& player) // while its host is being deleted: repo
   }
   changed = true;
 }
+
+void Away::Resyncs(uint player, bool back)
+{
+  if (back)
+    resyncing.insert(player);
+  else
+    resyncing.erase(player);
+}
+bool Away::Resyncing(uint player) { return resyncing.count(player) != 0; }
 
 void Away::HostLost(bool frozen)
 {
@@ -493,7 +507,6 @@ bool Away::Keeps(const std::string& team)
 void Away::Poll()
 {
   static std::set<const DistantComputer*> silent;
-  static bool alone = false;
   bool now_alone = Alone();
   if (alone != now_alone) {
     changed = true;

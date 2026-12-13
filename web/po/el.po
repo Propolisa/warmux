@@ -651,3 +651,9 @@ msgstr "Σας έδιωξαν!"
 
 msgid "Your turn"
 msgstr "Η σειρά σας"
+
+msgid "Resynchronizing…"
+msgstr "Επανασυγχρονισμός…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Το παιχνίδι αποσυγχρονίστηκε και δεν μπόρεσε να ανακάμψει."

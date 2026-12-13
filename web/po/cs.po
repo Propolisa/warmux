@@ -651,3 +651,9 @@ msgstr "Byl jsi vyhozen!"
 
 msgid "Your turn"
 msgstr "Tvůj tah"
+
+msgid "Resynchronizing…"
+msgstr "Znovu se synchronizuje…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Hra se rozsynchronizovala a nepodařilo se ji obnovit."

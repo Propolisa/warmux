@@ -651,3 +651,9 @@ msgstr "T'han expulsat!"
 
 msgid "Your turn"
 msgstr "El teu torn"
+
+msgid "Resynchronizing…"
+msgstr "Tornant a sincronitzar…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "La partida s’ha dessincronitzat i no s’ha pogut recuperar."

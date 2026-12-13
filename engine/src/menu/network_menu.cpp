@@ -355,7 +355,7 @@ bool NetworkMenu::signal_ok()
     if (Network::GetInstance()->IsConnected()
         && (Network::GetInstance()->GetNbPlayersConnected() != 0 || alone) // started alone: back to its room
 #ifdef __EMSCRIPTEN__
-        && !web::Replaced() // its room has another host now: it rejoins it
+        && !web::Replaced() && !web::Resyncing() // its room has another host now, or it is out of sync: it rejoins it
 #endif
         && play_in_loop->GetValue()) {
       PrepareForNewGame();

@@ -59,6 +59,11 @@ void Forget(const Player& player); // it left the game: its teams are kept, or a
 // relay replaced the host, its page frozen (server/protocol.js, takeOver),
 // they are waited for as players away (they come back by their seats).
 void HostLost(bool frozen = false);
+// That player retakes the match, out of sync (ACTION_NETWORK_RESYNC): when it
+// leaves, its teams are waited for, as an away player's, until it is back;
+// back false: it gave up, and leaves as any player does.
+void Resyncs(uint player, bool back = true);
+bool Resyncing(uint player); // (told already, not yet gone)
 void Kicked(uint player);    // voted out: its teams are never kept
 bool Keeps(const std::string& team); // a left player's team, kept
 // The host: the left player whose seat (digest) this is (false: none, or not kept).

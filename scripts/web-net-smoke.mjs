@@ -277,7 +277,7 @@ try {
     // A phone's page in the background: frozen, its sockets alive (the browser answers pings)
     const cdp = await h.context().newCDPSession(h)
     await step('hidden, then frozen, the host is replaced: the friend hosts the match, waiting for it', async () => {
-      await until('the first turn', async () => h.turns > 0 && l.turns > 0, 30_000)
+      // (before the first turn starts, at 2 s: it starts there again for the old host, back)
       const heir = l.waitForEvent('console', { predicate: (m) => m.text().includes('we host the room now'), timeout: 30_000 })
       await hide(h, true)
       await cdp.send('Page.setWebLifecycleState', { state: 'frozen' })
@@ -293,7 +293,8 @@ try {
       await cdp.send('Page.setWebLifecycleState', { state: 'active' })
       await hide(h, false)
       await rejoins
-      await h.waitForEvent('console', { predicate: (m) => m.text().startsWith('Caught up'), timeout: 60_000 })
+      await h.waitForEvent('console', { predicate: (m) => m.text().includes('[warmux] net connected'), timeout: 30_000 }) // (in by its seat)
+      await inGame(h, 60_000) // ("Caught up" only when it had to: not on a slow runner's short history)
       await l.locator('.away', { hasText: 'Hana is away' }).waitFor({ state: 'detached', timeout: 30_000 })
       const before = await clock(l)
       await until('the match goes on', async () => (await clock(l)) > before && (await clock(h)) > before, 30_000)

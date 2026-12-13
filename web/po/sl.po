@@ -651,3 +651,9 @@ msgstr "Vrgli so te ven!"
 
 msgid "Your turn"
 msgstr "Tvoja poteza"
+
+msgid "Resynchronizing…"
+msgstr "Ponovno sinhroniziranje…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "Igra je izgubila sinhronizacijo in si ni mogla opomoči."

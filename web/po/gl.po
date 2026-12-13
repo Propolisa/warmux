@@ -651,3 +651,9 @@ msgstr "Expulsáronte!"
 
 msgid "Your turn"
 msgstr "A túa quenda"
+
+msgid "Resynchronizing…"
+msgstr "Resincronizando…"
+
+msgid "The game went out of sync and could not recover."
+msgstr "A partida desincronizouse e non se puido recuperar."

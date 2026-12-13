@@ -112,6 +112,11 @@ bool HostAgain();
 // Whether our room went to another host while our page was frozen (server/protocol.js,
 // takeOver): we leave its match and rejoin it as a player, by our seat.
 bool Replaced();
+// Our game went out of sync: we retake the match from our host, as a player
+// back by our seat (`net` resyncing), or, after too many, leave it (gave_up).
+void Resync(bool gave_up);
+bool Resyncing();
+bool GaveUpResync(); // (until this network game is over: its frames still queued are not checked)
 
 }
 

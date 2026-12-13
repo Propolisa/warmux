@@ -169,6 +169,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
         <p>{{ t('Waiting for friends to join... share the link') }}</p>
         <InviteLink />
       </div>
+      <!-- Our game went out of sync: it takes the match again from the host, play goes on for the others. -->
+      <div v-if="game.resyncing" class="resync wx-box wx-panel" role="status"><p>{{ t('Resynchronizing…') }}</p></div>
       <div v-if="(leftNotice.length || hostNews) && !game.hostAway && game.phase !== 'lobby'" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
         <p v-if="hostNews" class="host-notice">{{ hostNews }}</p>
@@ -305,6 +307,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
 .alone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--margin) var(--gap); pointer-events: auto; font-size: var(--f-medium); font-weight: var(--bold); }
 .alone p { margin: 0; }
+.resync { font-size: var(--f-medium); font-weight: var(--bold); }
+.resync p { margin: 0; }
 .alone .invite { flex: none; }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
 .save-replay {
