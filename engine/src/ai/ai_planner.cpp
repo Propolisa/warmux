@@ -31,7 +31,9 @@ static const float kPositionTrust = 0.85f, kPositionGain = 10;
 // A turn with no blow worth playing from here (every kick would rain its
 // fragments back on us): Positions all the same, with this much budget more.
 static const float kRescueShare = 1;
-static const float kNoveltyFade = 0.85f;   // a turn on, a tool's last use counts this much less
+static const float kNoveltyFade = 0.93f;   // a turn on, a tool's last use counts this much less
+static const int kFairShots = 8;           // match shots before a tool's share of them counts
+static const float kOveruse = 1.5f;        // a tool at twice its fair share: as stale as this many fresh reruns
 static const float kKillBonus = 40;        // a kill is worth this much damage on top
 static const float kFuelUnitMs = 100;       // a jetpack fuel unit lasts this long (DELTA_FUEL_DOWN)
 static const float kSaveShare = 0.3f;        // of a scarce weapon's worth kept for later (the last one, a saver's, early)
@@ -55,7 +57,7 @@ const Skill& SkillFor(const std::string& ai_name)
   // turn: the share of each turn's time it moves and shoots in (a slow mind
   // leaves time on the clock); the strong one uses all of it.
   //                              budget  ang str ref  aim    power blunder actors setups turn
-  static const Skill dumb    = { "dumb",    60000, 10, 4, 0, 0.080f, 0.10f, 0.30f, 1, false, 0.5f, 0.35f };
+  static const Skill dumb    = { "dumb",    120000, 12, 4, 0, 0.080f, 0.10f, 0.30f, 1, false, 0.5f, 0.35f };
   static const Skill normal  = { "default", 200000, 14, 6, 1, 0.020f, 0.03f, 0.06f, 3, true,  0.8f, 0.45f };
   static const Skill strong  = { "strong",  400000, 18, 8, 2, 0.006f, 0.01f, 0.00f, 6, true,  1.0f, 0.60f };
   if (ai_name == "dumb") return dumb;
@@ -337,6 +339,23 @@ Planner::Planner(const World& w, const Memory& m, const Skill& s, int a, Roll r,
 {
   std::fill(favor, favor + TOOL_COUNT, 1.f);
   tool_best.assign(TOOL_COUNT, Plan());
+  // The match's shots so far, tool by tool, against a fair share of them (one over
+  // the attack tools this game offers): what the field has seen too much of.
+  overused.assign(TOOL_COUNT, 0.f);
+  {
+    int offered = 0, shots = 0;
+    for (int t = 0; t < TOOL_COUNT; t++)
+      offered += IsAttack(Tool(t)) && Usable(Tool(t));
+    std::vector<int> fired(TOOL_COUNT, 0);
+    for (const TurnRecord& r : memory.Turns())
+      if (r.fired && r.tool >= 0 && r.tool < TOOL_COUNT && IsAttack(Tool(r.tool))) {
+        fired[r.tool]++;
+        shots++;
+      }
+    if (shots >= kFairShots)
+      for (int t = 0; t < TOOL_COUNT; t++)
+        overused[t] = std::max(0.f, float(fired[t]) * offered / shots - 1);
+  }
   pressures.assign(TOOL_COUNT, std::make_pair(1e9f, Plan()));
   targets = Assess(world, memory, actor);
 
@@ -791,11 +810,40 @@ float Planner::Novelty(int who, Tool t) const
   for (size_t k = past.size(); k-- > 0 && fade > 0.05f; fade *= kNoveltyFade) {
     const TurnRecord& r = past[k];
     if (r.fired && r.tool == t)
-      reruns += fade * (r.actor == me.who ? 1.f : r.actor.team == me.who.team ? 0.6f : 0.35f);
+      reruns += fade * (r.actor == me.who ? 1.f : r.actor.team == me.who.team ? 0.7f : 0.6f);
   }
+  reruns += kOveruse * overused[t]; // and the whole match's: past its fair share
   const Traits& p = me.traits;
   float bored = std::max(0.f, 0.35f + 0.3f * p[SHOWMANSHIP] + 0.15f * p[DRAMA] - 0.1f * p[CAUTION]);
   return 1 / (1 + bored * reruns);
+}
+
+// How well a blow fits the scene that prices it, 0 to 1 (1 for a move, which sets
+// the scene up rather than meets it): what falls from the sky by the share of its
+// victim open to it (none under a roof or an overhang), a spread on a crowd only
+// if it reaches two of them.
+float Planner::Fit(const Plan& p, int scene) const
+{
+  if (!IsAttack(p.tool))
+    return 1;
+  if (scene == CLUSTERED)
+    return p.reached >= 2 ? 1.f : 0.f;
+  if (scene == EXPOSED) {
+    if (p.victim < 0)
+      return 0;
+    const Fighter& v = world.fighters[p.victim];
+    const int cols = 5;
+    int open = 0;
+    bool over = true;
+    for (int k = 0; k < cols; k++) {
+      float x = v.pos.x - v.w / 2 + v.w * k / (cols - 1);
+      bool sky = world.ClearLine(Vec(x, v.pos.y - v.h / 2 - 2), Vec(x, 0));
+      open += sky;
+      if (k == cols / 2) over = sky;
+    }
+    return over ? float(open) / cols : 0.f;
+  }
+  return 1;
 }
 
 void Planner::Flavour(Plan& p)
@@ -806,7 +854,7 @@ void Planner::Flavour(Plan& p)
   float share = 0;
   for (const SceneWorth& w : kSceneWorth)
     if (w.tool == p.tool && (mask >> w.scene & 1))
-      share += w.share;
+      share += w.share * Fit(p, w.scene);
   if (!IsAttack(p.tool)) {
     p.utility += share * kSetupThreshold;
     return;
@@ -819,6 +867,7 @@ static void Tally(const World& world, const Fighter& me, const Outcome& o, Plan&
 {
   plan.damage = 0;
   plan.kills = 0;
+  plan.reached = 0;
   for (size_t i = 0; i < o.harm.size(); i++)
     if (&world.fighters[i] == &me)
       plan.self_harm = o.harm[i].damage;
@@ -827,6 +876,7 @@ static void Tally(const World& world, const Fighter& me, const Outcome& o, Plan&
     if (world.Enemies(me, world.fighters[i])) {
       plan.damage += o.harm[i].damage;
       plan.kills += o.harm[i].killed;
+      plan.reached += o.harm[i].damage > 0;
       if (o.harm[i].damage > most) { most = float(o.harm[i].damage); plan.victim = int(i); }
     }
 }
@@ -1575,27 +1625,52 @@ static const int kAnvilDamage = 200;
 
 // The air attack's bombs on `target`, the plane flying right (dir 1) or left
 // (Plane::Shoot, Refresh, DropBomb): the first let go `distance_to_release`
-// short of the target, each next once the last has fallen clear of the plane.
-static std::vector<Launch> AirStrikeBombs(const World& world, const ToolSpec& spec, Vec target, float dir)
+// short of the target (flying left, OnTopOfTarget counts from its tail: 100 px
+// later), each next once the last has fallen clear of the plane. `push`: DropBomb's
+// random push across, -50 to 0 (its FORCE_X range), backwards.
+static std::vector<Launch> AirStrikeBombs(const World& world, const ToolSpec& spec, Vec target, float dir, float push)
 {
-  const float plane_h = 40, clear = plane_h + 60; // px: the plane's height, the gap a bomb waits for
-  const float vx = dir * (spec.speed - 25.f / 30), vy = 20.f / 30; // DropBomb's mean random push
+  const float plane_h = 65, clear = 60; // px: the plane's height (bombs start under it), the fall a bomb waits for
+  const float plane_w = 200, nose = 100;          // px: the plane, Plane::obus_dx
+  const float vx = dir * (spec.speed + push / 30), vy = 20.f / 30; // DropBomb's push (its mean down)
   float release = spec.speed * std::sqrt(2 * target.y);
-  if (dir > 0 ? release > target.x : release > world.width - target.x - 100)
+  if (dir > 0 ? release > target.x : release > world.width - target.x - nose)
     release = 0;
+  float first = dir > 0 ? target.x - release : target.x + release + plane_w - nose;
   // Each bomb waits for the last to fall `clear` px: t with g t²/2 + vy t = clear (m).
   float g = world.gravity, h = clear / kPixelPerMeter;
   float wait = (-vy + std::sqrt(vy * vy + 2 * g * h)) / g;
   std::vector<Launch> bombs;
   for (int k = 0; k < spec.count; k++) {
     Launch l;
-    l.from = Vec(target.x - dir * release + dir * k * spec.speed * wait * kPixelPerMeter, plane_h);
+    l.from = Vec(first + dir * k * spec.speed * wait * kPixelPerMeter, plane_h);
     l.speed = Vec(vx, vy);
     l.body = spec.body;
     l.max_time = 8;
     bombs.push_back(l);
   }
   return bombs;
+}
+
+// One run of the strike's bombs: a fighter the first bomb reached has likely been
+// thrown clear of the next (the search's world stands still), so those count less.
+static Outcome AirStrikeRun(const World& world, const ToolSpec& spec, Vec target, float dir, float push, Work& work)
+{
+  Outcome run;
+  run.Resize(world.fighters.size());
+  std::vector<int> hits(world.fighters.size(), 0);
+  for (const Launch& l : AirStrikeBombs(world, spec, target, dir, push)) {
+    Flight f = Fly(world, l, work);
+    if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
+      continue;
+    Outcome one = Explode(world, f.pos, spec.blast, work);
+    for (size_t k = 0; k < one.harm.size(); k++)
+      if (one.harm[k].damage || one.harm[k].killed) {
+        int dealt = hits[k]++ ? int(one.harm[k].damage * 0.6f) : one.harm[k].damage;
+        run.Add(world, int(k), dealt, one.harm[k].drowned);
+      }
+  }
+  return run;
 }
 
 void Planner::Strike(int who, Tool t)
@@ -1629,22 +1704,31 @@ void Planner::Strike(int who, Tool t)
         continue;
       o.Add(world, hit, kAnvilDamage, false);
     } else if (t == AIR_ATTACK) {
-      // A row of bombs from the plane, flying the better way (the way we face).
+      // A row of bombs from the plane, flying the better way (the way we face),
+      // judged at its middling push; then that way at its push's spread (the
+      // bombs drift a metre or two over a long fall), what it deals on average,
+      // a kill or a drowning only if most runs make it.
       Outcome way[2];
-      for (int w = 0; w < 2; w++) {
-        way[w].Resize(world.fighters.size());
-        for (const Launch& l : AirStrikeBombs(world, spec, e.pos, w ? -1.f : 1.f)) {
-          Flight f = Fly(world, l, work);
-          if (f.end == Flight::WATER || f.end == Flight::OUTSIDE)
-            continue;
-          Outcome one = Explode(world, f.pos, spec.blast, work);
-          for (size_t k = 0; k < one.harm.size(); k++)
-            if (one.harm[k].damage || one.harm[k].killed)
-              way[w].Add(world, int(k), one.harm[k].damage, one.harm[k].drowned);
-        }
-      }
+      for (int w = 0; w < 2; w++)
+        way[w] = AirStrikeRun(world, spec, e.pos, w ? -1.f : 1.f, -25, work);
       plane_right = Utility(way[0], who, t) >= Utility(way[1], who, t);
-      o = way[plane_right ? 0 : 1];
+      float dir = plane_right ? 1.f : -1.f;
+      Outcome runs[3] = { way[plane_right ? 0 : 1], AirStrikeRun(world, spec, e.pos, dir, -42, work),
+                          AirStrikeRun(world, spec, e.pos, dir, -8, work) };
+      o.Resize(world.fighters.size());
+      for (size_t k = 0; k < world.fighters.size(); k++) {
+        int sum = 0, drowned = 0;
+        for (const Outcome& r : runs) {
+          sum += r.harm[k].damage;
+          drowned += r.harm[k].drowned;
+        }
+        if (drowned >= 2)
+          o.Add(world, int(k), 0, true);
+        else if (sum)
+          o.Add(world, int(k), std::min(sum / 3, world.fighters[k].energy - 1), false);
+        if (drowned < 2 && sum && runs[0].harm[k].killed + runs[1].harm[k].killed + runs[2].harm[k].killed >= 2)
+          o.Add(world, int(k), world.fighters[k].energy, false);
+      }
     } else if (spec.shape.known) {
       // AUTO_BAZOOKA: shot as a bazooka, then homing on the click (Homing).
       bool right = e.pos.x >= me.pos.x;
@@ -2616,7 +2700,8 @@ void Planner::PickPressure()
     if (tp.second.Empty() || tp.first >= reach)
       continue;
     const Plan& p = tp.second;
-    float score = Novelty(p.actor, p.tool) * Taste(p.actor, p.tool) / (1 + (tp.first + 10 * AmmoCost(p.tool)) / kPressureReach);
+    const float fresh = Novelty(p.actor, p.tool); // twice: a stale rocket's precision must not win it back
+    float score = fresh * fresh * Taste(p.actor, p.tool) / (1 + (tp.first + 10 * AmmoCost(p.tool)) / kPressureReach);
     if (score > best_score) {
       best_score = score;
       pressure = p;
@@ -2784,7 +2869,7 @@ Plan Planner::Speculate(bool desperate) const
     if (!Usable(t))
       continue;
     // Nearness, as the character likes the tool, and dearer the scarcer it is.
-    const float stale = 1 / (Novelty(actor, t) * Taste(actor, t)), price = 10 * AmmoCost(t);
+    const float fresh = Novelty(actor, t), stale = 1 / (fresh * fresh * Taste(actor, t)), price = 10 * AmmoCost(t);
     const ToolSpec& spec = world.tools[t];
     for (int a : SpreadOrder(7))
       for (int k = 1; k <= 3; k++)
@@ -2803,6 +2888,22 @@ Plan Planner::Speculate(bool desperate) const
               found.victim = int(&e - &world.fighters[0]);
             }
         }
+  }
+  // The last word with nothing in reach (every lob lost off the map): one fired
+  // up and towards the foe all the same, rather than a turn that waits out its clock.
+  if (desperate && found.Empty()) {
+    int foe = targets.focus >= 0 ? targets.focus : targets.nemesis;
+    bool right = foe < 0 || world.fighters[foe].pos.x >= me.pos.x;
+    for (Tool t : { BAZOOKA, GRENADE, CLUZOOKA, CLUSTER_BOMB, RIOT_BOMB, BOUNCE_BALL, DISCO_GRENADE, FOOTBOMB })
+      if (Usable(t)) {
+        const ToolSpec& spec = world.tools[t];
+        found.actor = actor;
+        found.tool = t;
+        found.victim = foe;
+        found.tactic = "speculative";
+        found.Shoot(t, right, std::max(-spec.max_angle, -0.8f), spec.max_strength > 0 ? spec.max_strength * 0.6f : 10.f);
+        break;
+      }
   }
   return found;
 }

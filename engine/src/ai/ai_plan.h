@@ -57,6 +57,7 @@ struct Plan {
   float utility = -1e9f;
   float damage = 0;          // expected damage to enemies
   int kills = 0;             // expected kills
+  int reached = 0;           // enemies it is expected to hurt
   int self_harm = 0;         // expected damage to the actor (logs)
   Vec impact{-1, -1};        // where the blow is expected to land (logs, tests)
   Vec corner{-1, -1};        // its projectile's corner there (where fragments start)

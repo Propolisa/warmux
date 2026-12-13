@@ -1080,7 +1080,27 @@ static void TestDropDown() {
   }
 }
 
+static void TestLastWord() {
+  // The turn's last word, a shot when nothing else ended it (or the engine would not
+  // take the plan's tool): there is always one while a lob is in hand, even walled
+  // in at the bottom of a shaft, where every lob comes back down on it.
+  for (int k = 0; k < 2; k++)
+    for (Tool t : { BAZOOKA, GRENADE }) {
+      TestGame g;
+      Only(g, { t });
+      if (k == 1)
+        for (int x = 240; x < 360; x++) g.terrain.ground[x] = (x < 280 || x >= 320) ? 0 : 700;
+      TestRoll roll(3);
+      Planner planner(g.world, g.memory, SkillFor("default"), 0, [&] { return roll(); });
+      while (!planner.Think(2500)) {}
+      Plan p = planner.Speculate(true);
+      CHECK(!p.Empty() && p.tool == t && Validate(g.world, p, nullptr), "a last shot (%s, tool %d): %s",
+            k ? "in a shaft" : "in the open", int(t), p.tactic.c_str());
+    }
+}
+
 int main() {
+  TestLastWord();
   TestPersonality();
   TestDispositions();
   TestManifest();

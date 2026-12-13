@@ -40,6 +40,9 @@ static const uint kMaxThinkMs = 6000;   // game time a turn may be thought about
 static const int kMaxStalls = 2;        // moves that got nowhere before the turn gives up moving
 static const int kMaxMoves = 12;        // plans per turn, against loops (the turn's time bounds the moves)
 static const int kMaxReplans = 2;       // plans cut short and made again, per turn
+static const uint kStuckMs = 3000;      // a last shot that has not gone off by then: another
+static const uint kHungMs = 20000;      // a plan's commands still going, nothing fired: dropped
+static const int kMaxTries = 4;         // last shots per turn
 static const int kVowCooldown = 5;      // turns between two vows of one character
 
 static double think_ms = 0; // the turn's search, in real time (WARMUX_AI_TRACE)
@@ -326,6 +329,8 @@ void AIBrain::PrepareTurn()
   stalls = 0;
   closing = false;
   desperate = false;
+  tries = 0;
+  refused.clear();
   has_goal = false;
   blocked.clear();
   visited.clear();
@@ -369,6 +374,8 @@ void AIBrain::Begin()
   AIMind& mind = AIMind::Get();
   ai::Capture(world, team);
   world.turn = mind.Memory().Turn();
+  for (int t : refused)
+    world.tools[t].usable = false;
   // Its skill's share of the turn: the time it leaves on the clock is not its to use.
   world.time_left_ms = std::max(0.f, world.time_left_ms - world.turn_ms * (1 - skill.turn_share));
   actor = -1;
@@ -676,6 +683,7 @@ void AIBrain::Play(ai::Plan p)
   owed = p.tactic == "handover" && p.then ? world.fighters[p.then->actor].who : ai::Who{ -1, -1 };
   plan = p;
   uses_at_play = AIMind::Get().Uses();
+  played_at = GameTime::GetInstance()->Read();
   has_goal = ai::MoveGoal(p, &goal);
   command.reset(Compile(plan));
   phase = ACTING;
@@ -786,6 +794,20 @@ AICommand* AIBrain::Compile(const ai::Plan& p)
   return list;
 }
 
+// The plan's tool never went off (the engine would not take it, or its commands
+// hung): logged, barred for the rest of the turn, and one more think (its last).
+void AIBrain::Refuse()
+{
+  if (plan.tool >= 0 && AIMind::Get().Uses() == uses_at_play) {
+    std::cout << "ai-refused: turn " << world.turn << " " << plan.tactic << " "
+              << Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(plan.tool))->GetID() << std::endl;
+    if (std::find(refused.begin(), refused.end(), plan.tool) == refused.end())
+      refused.push_back(plan.tool);
+  }
+  closing = true;
+  phase = WAITING;
+}
+
 void AIBrain::Refresh()
 {
   if (Replaying() || &ActiveTeam() != &team)
@@ -812,6 +834,15 @@ void AIBrain::Refresh()
     break;
   }
   case ACTING:
+    // A plan whose commands hang (waiting on something that never comes) with
+    // nothing fired: let it go and think again, as for a tool refused.
+    if (AIMind::Get().Uses() == uses_at_play && now - played_at > kHungMs && game->ReadState() == Game::PLAYING) {
+      std::cout << "ai-stuck-acting: turn " << world.turn << " " << plan.tactic << std::endl;
+      command.reset();
+      deviation.clear();
+      Refuse();
+      break;
+    }
     if (!command->Execute()) {
       if (!deviation.empty() && replans < kMaxReplans && game->ReadState() == Game::PLAYING)
         Replan();
@@ -838,24 +869,32 @@ void AIBrain::Refresh()
     // A tool meant to end the turn that left it going (a girder laid, and time left),
     // or that never went off (a spot the engine refused; its action has had time to be
     // handled): the turn is still ours, for one more think and a shot rather than a pass.
-    if (plan.ends_turn && plan.tool >= 0 && !ai::IsAttack(plan.tool) && !closing) {
-      if (AIMind::Get().Uses() == uses_at_play)
-        std::cout << "ai-refused: turn " << world.turn << " " << plan.tactic << " "
-                  << Game::GetInstance()->GetWeaponsList()->GetWeapon(Weapon::Weapon_type(plan.tool))->GetID() << std::endl;
-      closing = true;
-      phase = WAITING;
+    if (plan.ends_turn && plan.tool >= 0 && !closing && (!ai::IsAttack(plan.tool) || AIMind::Get().Uses() == uses_at_play)) {
+      Refuse();
       break;
     }
     // Nothing ended the turn (a walk, a failed shot): end it with a shot rather than
-    // make everyone wait, the least harmful there is, even if it scratches us.
-    if (!desperate) {
-      desperate = true;
+    // make everyone wait, the least harmful there is, even if it scratches us. One the
+    // engine would not take either: another, its tool barred, until the clock runs out.
+    if (desperate && (AIMind::Get().Uses() != uses_at_play || now - since <= kStuckMs))
+      break;
+    if (desperate && plan.tool >= 0 && std::find(refused.begin(), refused.end(), plan.tool) == refused.end()) {
+      refused.push_back(plan.tool);
+      world.tools[plan.tool].usable = false; // the planner's world
+    }
+    if (tries >= kMaxTries)
+      break;
+    desperate = true;
+    tries++;
+    since = now;
+    {
       ai::Plan shot = Uncharged(world, planner->Speculate(true));
       if (!shot.Empty() && ai::Validate(world, shot, nullptr)) {
         shot.tactic = "last-shot";
         std::cout << "ai-last-shot: turn " << world.turn << " " << world.fighters[actor].name << std::endl;
         Play(shot);
-      }
+      } else
+        std::cout << "ai-no-last-shot: turn " << world.turn << " " << world.fighters[actor].name << std::endl;
     }
     break;
   }

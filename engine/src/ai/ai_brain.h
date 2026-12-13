@@ -116,6 +116,9 @@ class AIBrain : public AIPlayer
   bool closing;                // the turn's moves are spent: the next plan is its last (a shot, if any)
   Point2i last_at;             // where the last plan started
   long uses_at_play = 0;       // AIMind::Uses() when the plan began: its tool went off if it grew
+  uint played_at = 0;          // when it began (game time)
+  int tries = 0;               // last shots tried this turn (one the engine would not take: another)
+  std::vector<int> refused;    // this turn's tools the engine would not fire: not planned again
   bool has_goal;               // the last plan's first move, and where it headed
   ai::Vec goal;
   std::vector<ai::Vec> blocked; // this turn's moves that got stuck short of their goal
@@ -136,6 +139,7 @@ class AIBrain : public AIPlayer
   float Retune(const ai::Plan& p, float strength);
   void Decide();
   void Play(ai::Plan p);
+  void Refuse();
   AICommand* Compile(const ai::Plan& p);
   void SayLine(ai::Plan& p, const ai::Director::Choice& c) const;
 

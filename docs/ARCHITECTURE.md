@@ -1311,9 +1311,11 @@ game), so particles and other render-side draws cannot change a decision.
   turns (teleport or jetpack to a vantage point, then strike). It never
   passes: without a blow it walks, escapes (tool), digs at a cover (a
   harmless shot near an enemy, any tool near enough, picked by taste and
-  novelty), shoots speculatively or hops; a refused tool gets one more
-  think, and a turn nothing ended takes a last shot (`Fallback`,
-  `Speculate`, `Show`). Difficulty
+  novelty), shoots speculatively or hops; a tool that never went off
+  (refused by the engine, or its commands hung 20 s) is barred for the
+  turn and gets one more think, and a turn nothing ended takes a last
+  shot, another every 3 s while none goes off (`Fallback`, `Speculate`,
+  `Show`, `AIBrain::Refuse`). Difficulty
   levels (`dumb`, `default`, `strong`) only change `Skills`: search budget,
   angle and refine counts, aim noise, choice band and lookahead. Temperament shows on
   screen: a wounded coward first walks out of the enemies' line of fire
