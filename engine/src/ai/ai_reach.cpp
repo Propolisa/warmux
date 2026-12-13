@@ -42,6 +42,7 @@ static float HurtPrice(const World& world, const Fighter& me, int hurt)
   return hurt * std::max(1.f, float(world.start_energy)) / float(me.energy);
 }
 static const float kWalkCost = 0.0025f; // per px walked: nearer by a walk is a gain
+static const float kBlastThrough = 110;  // px: a blast's reach through a cell's wall (a bazooka's range and more)
 static const float kTorchReach = 120;  // px of wall a blowtorch's ammo cuts through (a guess, on the safe side)
 static const float kSwingMs = 4000;    // a swing's least time (hook, climb, a few pumps)
 static const float kSwingRisk = 6;     // a swing may miss its landing (about half do, by 40 px)
@@ -112,8 +113,10 @@ float Prospect(const World& world, const Fighter& me, Vec at, bool melee_only)
     if (!e.alive || !world.Enemies(me, e))
       continue;
     float d = e.pos.Dist(at);
+    // (No line, but a wall's thickness away: a blast, a flame, a stick of dynamite reaches through it.)
     float v = melee_only ? 1.2f - d / 1000
-            : world.ClearLine(at + Vec(0, -8), e.pos + Vec(0, -8)) ? 1.2f - d / 1000 : 0.4f * (1 - d / 2000);
+            : world.ClearLine(at + Vec(0, -8), e.pos + Vec(0, -8)) ? 1.2f - d / 1000
+            : d < kBlastThrough ? 0.9f : 0.4f * (1 - d / 2000);
     best = std::max(best, v);
   }
   return best;
@@ -529,19 +532,31 @@ void Planner::Reach(int who, int part)
     return;
   }
 
-  // Teleporting anywhere on the map.
-  if (part >= TELEPORTS && Usable(TELEPORTATION))
-    for (float x = 20 + (part - TELEPORTS) * kTeleportStrip; x < std::min(world.width - 20, (part - TELEPORTS + 1) * kTeleportStrip); x += 60) {
+  // Teleporting anywhere on the map: onto the top of each column, and into the caves
+  // and ledges under it (the way's standing spots, every few columns: a closed map's cells).
+  if (part >= TELEPORTS && Usable(TELEPORTATION)) {
+    const float x0 = (part - TELEPORTS) * kTeleportStrip, x1 = std::min(world.width - 20.f, x0 + kTeleportStrip);
+    std::vector<Vec> spots;
+    for (float x = 20 + x0; x < x1; x += 60) {
       Vec spot;
-      if (std::fabs(x - me.pos.x) < 100 || !LandingAt(world, x, me.h, &spot) || !dry(spot) || !TeleportSpot(world, me, &spot))
+      if (LandingAt(world, x, me.h, &spot))
+        spots.push_back(spot);
+    }
+    for (int c = int(x0) / Nav::kCol + 2; c < int(x1) / Nav::kCol && c < (int)nav.cols.size(); c += 5)
+      for (int n : nav.cols[c])
+        if (std::none_of(spots.begin(), spots.end(), [&](Vec v) { return v.Dist(nav.at[n]) < 40; }))
+          spots.push_back(nav.at[n]);
+    for (Vec spot : spots) {
+      if (std::fabs(spot.x - me.pos.x) < 100 || !dry(spot) || !TeleportSpot(world, me, &spot))
         continue;
-      work.Spend(80);
+      work.Spend(80 + 40 * int(world.fighters.size())); // its lines to everyone (prospect, exposure)
       Plan p;
       p.tool = TELEPORTATION;
       p.tactic = "reach-teleport";
       p.Select(TELEPORTATION).Click(spot);
       offer(p, spot, worth(spot, Peril(world, me, spot)) - here - AmmoCost(TELEPORTATION), me.pos);
     }
+  }
 
   // A jetpack flight to ground the fuel and the time reach: up, then across, through open air.
   if (part == JETPACK_FLIGHT && Usable(JETPACK))

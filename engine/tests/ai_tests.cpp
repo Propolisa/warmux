@@ -585,8 +585,8 @@ static void TestFlamer() {
 }
 
 static void TestWalkers() {
-  // Hopping along the ground to Bea, set off by her; not past a step higher than
-  // a polecat's hops (1 to 2 m/s across, three times that up).
+  // Hopping along the ground to Bea (or Ben), set off by them; past a step higher
+  // than a polecat's hops (1 to 2 m/s across, three times that up) only lobbed over it.
   for (bool step : { false, true })
     for (Tool t : { GNU, POLECAT }) {
       if (step && t == GNU)
@@ -598,8 +598,16 @@ static void TestWalkers() {
       g.world.fighters[2].pos.x = 550;
       if (step) g.terrain.boxes.push_back({ 420, 670, 440, 700 });
       Plan p = Think(g, 0);
-      bool walks = p.tactic == "walker" && p.impact.Dist(g.world.fighters[2].pos) < kWalkerNear;
-      CHECK(walks == !step, "%s %s: %s", t == GNU ? "gnu" : "polecat", step ? "at a step" : "on flat ground", p.tactic.c_str());
+      bool walks = p.tactic == "walker" && (p.impact.Dist(g.world.fighters[2].pos) < kWalkerNear ||
+                                            p.impact.Dist(g.world.fighters[3].pos) < kWalkerNear);
+      float aim = 0, charge = 0;
+      for (const Step& s : p.steps) {
+        if (s.kind == Step::AIM) aim = s.a;
+        if (s.kind == Step::FIRE) charge = s.a;
+      }
+      bool lobbed = aim < -0.8f || charge > 0.45f * 25;
+      CHECK(walks && (lobbed || !step), "%s %s: %s aim %.2f charge %.1f", t == GNU ? "gnu" : "polecat",
+            step ? "at a step" : "on flat ground", p.tactic.c_str(), aim, charge);
     }
 }
 
@@ -1128,6 +1136,70 @@ static void TestMatchShare() {
   }
 }
 
+static void TestReachingBlows() {
+  // Up on a ledge too high to walk (60 px): a jump from the wall's foot, then a slap
+  // that finishes Bea there (the move first, thinking again where it lands).
+  {
+    TestGame g;
+    Only(g, { SLAP });
+    g.terrain.boxes.push_back({ 760, 640, 900, 700 });
+    g.world.fighters[1].alive = g.world.fighters[3].alive = false;
+    g.world.fighters[2].pos = Vec(830, 640 - 16);
+    g.world.fighters[2].energy = 8;
+    Plan p = Think(g, 0);
+    bool jumps = false;
+    for (const Step& s : p.steps) jumps = jumps || s.kind == Step::JUMP || s.kind == Step::HIGH_JUMP || s.kind == Step::BACK_JUMP;
+    CHECK(p.tool == SLAP && p.tactic.compare(0, 9, "approach-") == 0 && !p.ends_turn && jumps && p.impact.y < 650,
+          "a slap up a ledge: %s, ends %d, jumps %d, lands %.0f,%.0f", p.tactic.c_str(), p.ends_turn, jumps, p.impact.x, p.impact.y);
+  }
+  // From the plateau's edge (y 500), dynamite tossed down onto Bea below it (y 700).
+  {
+    TestGame g;
+    Only(g, { DYNAMITE });
+    for (int x = 0; x < 600; x++) g.terrain.ground[x] = 500;
+    g.world.fighters[0].pos = Vec(400, 484);
+    g.world.fighters[1].alive = g.world.fighters[3].alive = false;
+    g.world.fighters[2].pos = Vec(625, 684);
+    Plan p = Think(g, 0);
+    float stand = -1;
+    for (const Step& s : p.steps) if (s.kind == Step::WALK_TO && stand < 0) stand = s.a;
+    CHECK(p.tool == DYNAMITE && p.impact.Dist(g.world.fighters[2].pos) < 60 && stand > 500 && stand < 600 && p.damage > 20,
+          "dynamite off the edge: %s, from %.0f, lands %.0f,%.0f, damage %.0f", p.tactic.c_str(), stand, p.impact.x, p.impact.y, p.damage);
+  }
+  // Bea walled in a closed cell (a roof over walls too high to jump), nothing to throw:
+  // a teleport into the cell beside her, not onto its roof.
+  {
+    TestGame g;
+    Only(g, { TELEPORTATION, BAZOOKA });
+    g.world.tools[BAZOOKA].ammo = 0; g.world.tools[BAZOOKA].usable = false;
+    g.terrain.boxes.push_back({ 760, 560, 940, 600 });
+    g.terrain.boxes.push_back({ 760, 600, 780, 700 });
+    g.terrain.boxes.push_back({ 920, 600, 940, 700 });
+    g.world.fighters[1].alive = g.world.fighters[3].alive = false;
+    g.world.fighters[2].pos = Vec(830, 684);
+    Plan p = Think(g, 0);
+    Vec at(-1, -1);
+    for (const Step& s : p.steps) if (s.kind == Step::CLICK) at = s.p;
+    CHECK(p.tool == TELEPORTATION && at.x > 780 && at.x < 920 && at.y > 600,
+          "into the cell: %s to %.0f,%.0f", p.tactic.c_str(), at.x, at.y);
+  }
+  // An anvil from a shaky hand is a likely flattening, not a sure one: a strong hand
+  // kills Bea with it, a dumb one expects about half of its blow.
+  for (const char* skill : { "strong", "dumb" }) {
+    TestGame g;
+    Only(g, { ANVIL });
+    g.world.open_sky = true;
+    g.world.fighters[3].alive = false;
+    TestRoll roll(3);
+    Planner planner(g.world, g.memory, SkillFor(skill), 0, [&] { return roll(); });
+    while (!planner.Think(2500)) {}
+    const Plan& a = planner.ToolBest()[ANVIL];
+    bool strong = std::string(skill) == "strong";
+    CHECK(!a.Empty() && (strong ? a.kills == 1 : a.kills == 0 && a.damage > 40 && a.damage < 150),
+          "anvil, %s hand: kills %d, damage %.0f", skill, a.kills, a.damage);
+  }
+}
+
 int main() {
   TestLastWord();
   TestMatchShare();
@@ -1144,6 +1216,7 @@ int main() {
   TestParachute();
   TestFlamer();
   TestWalkers();
+  TestReachingBlows();
   TestTemperament();
   TestGags();
   TestObserve();

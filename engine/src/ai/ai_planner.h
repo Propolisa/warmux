@@ -225,12 +225,22 @@ private:
   std::vector<bool> capped;     // tools past their share of the match's shots: for kills only
   std::vector<StepSpot> step_spots; // spots a step aside to lob from (SteppedSpots)
   void Hitscan(int who, Tool t);
-  void Melee(int who, Tool t);
-  void Flamer(int who);
-  void Placed(int who, Tool t);
+  // The blows at arm's length; `from`: a world where `who` stands elsewhere (Approach).
+  void Melee(int who, Tool t, const World* from = nullptr);
+  void Flamer(int who, const World* from = nullptr);
+  void Placed(int who, Tool t, const World* from = nullptr);
+  // A place a move gets `who` to this turn: on foot either way (`walks`), a jump from
+  // here or where a walk stops, a step off the edge there; `ms`: what it takes.
+  struct Way { Vec at; Plan move; float ms; };
+  std::vector<Way> Ways(int who, float move_ms, float risk, bool walks);
+  // Those blows from where a jump or a step off a ledge lands near an enemy: the
+  // move, then think again there (Consider turns each into the move, by `via`).
+  void Approach(int who, int k); // k: 0 finds the ways, then each close tool
+  std::vector<Way> approach_ways;
+  const Way* via = nullptr;
   void Strike(int who, Tool t);
   float Fit(const Plan& p, int scene) const;
-  void Walker(int who, Tool t);
+  void Walker(int who, Tool t, int nth); // at the nth enemy (the one we are after, then the nearest)
   void Penguin(int who, int target);
   TuxMap tux_map;             // the supertux's ways from the actor
   float TuxSeconds() const;
