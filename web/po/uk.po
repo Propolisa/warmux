@@ -501,3 +501,99 @@ msgstr "Не вимикати екран?"
 
 msgid "Alliance"
 msgstr "Союз"
+
+msgid "%s has joined!"
+msgstr "%s приєднався!"
+
+msgid "%s is ready"
+msgstr "%s готовий"
+
+msgid "A player is ready"
+msgstr "Гравець готовий"
+
+msgid "A player joins"
+msgstr "Гравець приєднується"
+
+msgid "A player leaves"
+msgstr "Гравець виходить"
+
+msgid "A vote needs you"
+msgstr "На вас чекає голосування"
+
+msgid "Alerts"
+msgstr "Сповіщення"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Сповіщення показуються, поки гра відкрита в іншій вкладці чи вікні, але не після її закриття."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Сам? OK запускає одразу: гра чекає, поки приєднаються друзі"
+
+msgid "Chat messages"
+msgstr "Повідомлення чату"
+
+msgid "For you"
+msgstr "Для вас"
+
+msgid "It's your turn!"
+msgstr "Ваш хід!"
+
+msgid "Match"
+msgstr "Матч"
+
+msgid "Notification"
+msgstr "Сповіщення"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Сповіщення для цього сайту заблоковано: дозвольте їх у налаштуваннях сайту в браузері."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Сповіщати мене (не закривайте вкладку)"
+
+msgid "Ready"
+msgstr "Готовий"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Готовий: гра почнеться, коли присутні гравці будуть готові"
+
+msgid "System notifications"
+msgstr "Системні сповіщення"
+
+msgid "Tab title"
+msgstr "Заголовок вкладки"
+
+msgid "The connection ends"
+msgstr "З'єднання обривається"
+
+msgid "The game ends"
+msgstr "Гра закінчується"
+
+msgid "The game has started!"
+msgstr "Гра почалася!"
+
+msgid "The game is over"
+msgstr "Гру закінчено"
+
+msgid "The game starts"
+msgstr "Гра починається"
+
+msgid "The host changes"
+msgstr "Змінюється хост"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Цей браузер не може показувати сповіщення: заголовок вкладки все одно попередить вас."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Чекаємо друзів... поділіться посиланням"
+
+msgid "You are kicked"
+msgstr "Вас виключають"
+
+msgid "You may join the match"
+msgstr "Ви можете приєднатися до матчу"
+
+msgid "You've been kicked!"
+msgstr "Вас виключили!"
+
+msgid "Your turn"
+msgstr "Ваш хід"

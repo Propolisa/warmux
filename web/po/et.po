@@ -501,3 +501,99 @@ msgstr "Hoida ekraan sees?"
 
 msgid "Alliance"
 msgstr "Liit"
+
+msgid "%s has joined!"
+msgstr "%s liitus!"
+
+msgid "%s is ready"
+msgstr "%s on valmis"
+
+msgid "A player is ready"
+msgstr "Mängija on valmis"
+
+msgid "A player joins"
+msgstr "Mängija liitub"
+
+msgid "A player leaves"
+msgstr "Mängija lahkub"
+
+msgid "A vote needs you"
+msgstr "Hääletus ootab sind"
+
+msgid "Alerts"
+msgstr "Teated"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Teated ilmuvad, kui mäng on avatud teisel vahekaardil või aknas, mitte siis, kui see on suletud."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Üksi? OK alustab kohe: mäng ootab, kuni sõbrad liituvad"
+
+msgid "Chat messages"
+msgstr "Vestlussõnumid"
+
+msgid "For you"
+msgstr "Sulle"
+
+msgid "It's your turn!"
+msgstr "Sinu kord!"
+
+msgid "Match"
+msgstr "Mäng"
+
+msgid "Notification"
+msgstr "Teavitus"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Teavitused on sellel saidil blokeeritud: luba need brauseri saidiseadetes."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Teavita mind (hoia see vahekaart lahti)"
+
+msgid "Ready"
+msgstr "Valmis"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Valmis: mäng algab, kui kohalolevad mängijad on valmis"
+
+msgid "System notifications"
+msgstr "Süsteemiteavitused"
+
+msgid "Tab title"
+msgstr "Vahekaardi pealkiri"
+
+msgid "The connection ends"
+msgstr "Ühendus lõpeb"
+
+msgid "The game ends"
+msgstr "Mäng lõpeb"
+
+msgid "The game has started!"
+msgstr "Mäng algas!"
+
+msgid "The game is over"
+msgstr "Mäng on läbi"
+
+msgid "The game starts"
+msgstr "Mäng algab"
+
+msgid "The host changes"
+msgstr "Host vahetub"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "See brauser ei saa teavitusi näidata: vahekaardi pealkiri annab ikkagi märku."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Ootan sõpru... jaga linki"
+
+msgid "You are kicked"
+msgstr "Sind visatakse välja"
+
+msgid "You may join the match"
+msgstr "Saad mänguga liituda"
+
+msgid "You've been kicked!"
+msgstr "Sind visati välja!"
+
+msgid "Your turn"
+msgstr "Sinu kord"

@@ -501,3 +501,99 @@ msgstr "Tenere lo schermo acceso?"
 
 msgid "Alliance"
 msgstr "Alleanza"
+
+msgid "%s has joined!"
+msgstr "%s si è unito!"
+
+msgid "%s is ready"
+msgstr "%s è pronto"
+
+msgid "A player is ready"
+msgstr "Un giocatore è pronto"
+
+msgid "A player joins"
+msgstr "Arriva un giocatore"
+
+msgid "A player leaves"
+msgstr "Un giocatore se ne va"
+
+msgid "A vote needs you"
+msgstr "Una votazione ti aspetta"
+
+msgid "Alerts"
+msgstr "Avvisi"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Gli avvisi compaiono mentre il gioco è aperto in un'altra scheda o finestra, non quando è chiuso."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Da solo? OK inizia subito: la partita aspetta che si uniscano gli amici"
+
+msgid "Chat messages"
+msgstr "Messaggi della chat"
+
+msgid "For you"
+msgstr "Per te"
+
+msgid "It's your turn!"
+msgstr "Tocca a te!"
+
+msgid "Match"
+msgstr "Partita"
+
+msgid "Notification"
+msgstr "Notifica"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Le notifiche sono bloccate per questo sito: consentile nelle impostazioni del sito del browser."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Avvisami (tieni aperta questa scheda)"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Pronto: la partita inizia quando i giocatori presenti sono pronti"
+
+msgid "System notifications"
+msgstr "Notifiche di sistema"
+
+msgid "Tab title"
+msgstr "Titolo della scheda"
+
+msgid "The connection ends"
+msgstr "La connessione termina"
+
+msgid "The game ends"
+msgstr "La partita finisce"
+
+msgid "The game has started!"
+msgstr "La partita è iniziata!"
+
+msgid "The game is over"
+msgstr "La partita è finita"
+
+msgid "The game starts"
+msgstr "La partita inizia"
+
+msgid "The host changes"
+msgstr "Cambia l'host"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Questo browser non può mostrare notifiche: il titolo della scheda ti avvisa comunque."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "In attesa che si uniscano amici... condividi il link"
+
+msgid "You are kicked"
+msgstr "Vieni espulso"
+
+msgid "You may join the match"
+msgstr "Puoi unirti alla partita"
+
+msgid "You've been kicked!"
+msgstr "Sei stato espulso!"
+
+msgid "Your turn"
+msgstr "Il tuo turno"

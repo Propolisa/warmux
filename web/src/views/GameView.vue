@@ -19,6 +19,7 @@ import AwayBanner from '../components/AwayBanner.vue'
 import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
 import JoinPanel from '../components/JoinPanel.vue'
+import InviteLink from '../components/InviteLink.vue'
 import { command, game, hostNotice, startGame } from '../engine/session'
 import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
@@ -163,6 +164,11 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
          messages keep clear of them. -->
     <div class="notices" data-label-avoid>
       <AwayBanner @quit="leaveLobby" />
+      <!-- A match its host started alone: it waits, frozen, until a friend joins by the link. -->
+      <div v-if="game.alone && game.phase === 'playing'" class="alone wx-box wx-panel" role="status">
+        <p>{{ t('Waiting for friends to join... share the link') }}</p>
+        <InviteLink />
+      </div>
       <div v-if="(leftNotice.length || hostNews) && !game.hostAway && game.phase !== 'lobby'" class="left-notice wx-box wx-panel" role="alert">
         <img :src="art('menu/warning.png')" alt="" />
         <p v-if="hostNews" class="host-notice">{{ hostNews }}</p>
@@ -291,6 +297,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   font-size: var(--f-medium); font-weight: var(--bold);
 }
 .left-notice img { grid-row: span 9; width: calc(32 * var(--px)); }
+.alone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--margin) var(--gap); pointer-events: auto; font-size: var(--f-medium); font-weight: var(--bold); }
+.alone p { margin: 0; }
+.alone .invite { flex: none; }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */
 .save-replay {
   display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);

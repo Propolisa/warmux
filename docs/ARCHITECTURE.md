@@ -1142,6 +1142,47 @@ Dropped at once, on a peer's request run mid-frame, it fell a frame earlier
 on the turn master than elsewhere, its turn ended a frame earlier, and each
 side then waited for the other's frames.
 
+**Starting alone** (`Game::AwaitsRivals`, `Away` `Alone`). A host needs
+nobody to start: alone in its lobby, its OK starts the match with whatever
+teams it has, one or more (`NetworkMenu::signal_ok`; elsewhere a match still
+needs two alliances). A match that started with one alliance in play is not
+over while that alliance is the only one, until another comes in by a join
+frame (`Game::RivalCame`): every peer reads it from the starting teams and
+the frames, joiners and replays included. While its host is alone in such a
+match, with its own teams and the room's "Wait for paused players" on (the
+default), the turn master holds every frame as for an away player: no clock,
+nothing sent, the relay quiet but for the paused-room parts kept at the
+first turn's start; the page shows "Waiting for friends to join... share the
+link" with the invite (`away` {alone}). With waiting off, it plays its own
+teams on. A friend who opens the link is a newcomer to a running match
+(below): it catches up, the game goes on, and it joins with its teams at the
+next turn, as a new alliance. The lobby's host also has Ready: the game then
+starts by itself once at least one friend came and every one is ready (the
+page sends OK). A host whose page is hidden still takes newcomers in: its
+inactive loop polls the network on every wake (the page's timer events would
+never let a quiet 100 ms pass), and a device with no teams (watching, maybe
+still catching up) never keeps one with teams from running the game
+(`Away::Runs`), so a host back from hiding lets its newcomer catch up.
+
+**Activity alerts** (`web/src/notify.ts`, the Options' Alerts tab, the lobby's
+"Notify me"). While the page is hidden or its window not in front, a network
+game's events reach the player as they chose per kind (one table, `KINDS`,
+whose ids a later push sender could reuse): in the tab's title,
+"(<room>): Levi has joined!", alternating with the page's title until it is
+back in front; and as a system notification, through the service worker's
+registration (an installed app's too; a click focuses the game,
+`public/sw.js`), once turned on, which is when the browser's permission is
+asked. Kinds: a player joins, leaves, is ready, chats; the game starts, our
+turn, the game ends, the host changes; a vote needs us, we may join the
+match, we are kicked, the connection ends. By default the title tells of
+joins, the start, our turn and a kick; notifications are off until turned
+on. Events are those the page already hears; joins, leaves and readiness
+come from diffing the players (the engine reports them also while the page
+is hidden, `web::ReportPlayers`), chat from the lobby's lines. Only a living
+page alerts: a closed tab, or an app the phone's system stopped, hears
+nothing (Web Push would need a server key). A hidden page's game loop does
+not run, so "your turn" alerts only a page in the background but visible.
+
 **Returning after leaving** (`network/seat.h`). Every page keeps a seat
 token per relay and room (`invite.ts` `seatToken`, the 50 latest rooms) and
 sends it with its handshake; the host keeps each player's, and a left

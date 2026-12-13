@@ -501,3 +501,99 @@ msgstr "Pidä näyttö päällä?"
 
 msgid "Alliance"
 msgstr "Liittouma"
+
+msgid "%s has joined!"
+msgstr "%s liittyi!"
+
+msgid "%s is ready"
+msgstr "%s on valmis"
+
+msgid "A player is ready"
+msgstr "Pelaaja on valmis"
+
+msgid "A player joins"
+msgstr "Pelaaja liittyy"
+
+msgid "A player leaves"
+msgstr "Pelaaja lähtee"
+
+msgid "A vote needs you"
+msgstr "Äänestys odottaa sinua"
+
+msgid "Alerts"
+msgstr "Ilmoitukset"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Ilmoitukset näkyvät, kun peli on auki toisessa välilehdessä tai ikkunassa, ei suljettuna."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Yksin? OK aloittaa heti: peli odottaa, että ystävät liittyvät"
+
+msgid "Chat messages"
+msgstr "Chat-viestit"
+
+msgid "For you"
+msgstr "Sinulle"
+
+msgid "It's your turn!"
+msgstr "Sinun vuorosi!"
+
+msgid "Match"
+msgstr "Ottelu"
+
+msgid "Notification"
+msgstr "Ilmoitus"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Ilmoitukset on estetty tältä sivustolta: salli ne selaimen sivustoasetuksissa."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Ilmoita minulle (pidä tämä välilehti auki)"
+
+msgid "Ready"
+msgstr "Valmis"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Valmis: peli alkaa, kun paikalla olevat pelaajat ovat valmiita"
+
+msgid "System notifications"
+msgstr "Järjestelmäilmoitukset"
+
+msgid "Tab title"
+msgstr "Välilehden otsikko"
+
+msgid "The connection ends"
+msgstr "Yhteys päättyy"
+
+msgid "The game ends"
+msgstr "Peli päättyy"
+
+msgid "The game has started!"
+msgstr "Peli on alkanut!"
+
+msgid "The game is over"
+msgstr "Peli on ohi"
+
+msgid "The game starts"
+msgstr "Peli alkaa"
+
+msgid "The host changes"
+msgstr "Isäntä vaihtuu"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Tämä selain ei voi näyttää ilmoituksia: välilehden otsikko ilmoittaa silti."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Odotetaan ystäviä... jaa linkki"
+
+msgid "You are kicked"
+msgstr "Sinut potkitaan ulos"
+
+msgid "You may join the match"
+msgstr "Voit liittyä otteluun"
+
+msgid "You've been kicked!"
+msgstr "Sinut potkittiin ulos!"
+
+msgid "Your turn"
+msgstr "Sinun vuorosi"

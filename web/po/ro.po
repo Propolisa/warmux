@@ -501,3 +501,99 @@ msgstr "Păstrezi ecranul aprins?"
 
 msgid "Alliance"
 msgstr "Alianță"
+
+msgid "%s has joined!"
+msgstr "%s s-a alăturat!"
+
+msgid "%s is ready"
+msgstr "%s este gata"
+
+msgid "A player is ready"
+msgstr "Un jucător este gata"
+
+msgid "A player joins"
+msgstr "Vine un jucător"
+
+msgid "A player leaves"
+msgstr "Pleacă un jucător"
+
+msgid "A vote needs you"
+msgstr "Un vot te așteaptă"
+
+msgid "Alerts"
+msgstr "Alerte"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Alertele apar cât timp jocul e deschis în altă filă sau fereastră, nu după ce e închis."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Singur? OK pornește acum: jocul așteaptă să se alăture prieteni"
+
+msgid "Chat messages"
+msgstr "Mesaje de chat"
+
+msgid "For you"
+msgstr "Pentru tine"
+
+msgid "It's your turn!"
+msgstr "E rândul tău!"
+
+msgid "Match"
+msgstr "Meci"
+
+msgid "Notification"
+msgstr "Notificare"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Notificările sunt blocate pentru acest site: permite-le în setările site-ului din browser."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Anunță-mă (lasă fila deschisă)"
+
+msgid "Ready"
+msgstr "Gata"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Gata: jocul pornește când jucătorii prezenți sunt gata"
+
+msgid "System notifications"
+msgstr "Notificări de sistem"
+
+msgid "Tab title"
+msgstr "Titlul filei"
+
+msgid "The connection ends"
+msgstr "Conexiunea se încheie"
+
+msgid "The game ends"
+msgstr "Jocul se termină"
+
+msgid "The game has started!"
+msgstr "Jocul a început!"
+
+msgid "The game is over"
+msgstr "Jocul s-a terminat"
+
+msgid "The game starts"
+msgstr "Jocul începe"
+
+msgid "The host changes"
+msgstr "Gazda se schimbă"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Acest browser nu poate afișa notificări: titlul filei te anunță totuși."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Se așteaptă prieteni... trimite linkul"
+
+msgid "You are kicked"
+msgstr "Ești dat afară"
+
+msgid "You may join the match"
+msgstr "Te poți alătura meciului"
+
+msgid "You've been kicked!"
+msgstr "Ai fost dat afară!"
+
+msgid "Your turn"
+msgstr "Rândul tău"

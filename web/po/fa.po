@@ -501,3 +501,99 @@ msgstr "صفحه روشن بماند؟"
 
 msgid "Alliance"
 msgstr "اتحاد"
+
+msgid "%s has joined!"
+msgstr "%s پیوست!"
+
+msgid "%s is ready"
+msgstr "%s آماده است"
+
+msgid "A player is ready"
+msgstr "یک بازیکن آماده است"
+
+msgid "A player joins"
+msgstr "یک بازیکن می‌پیوندد"
+
+msgid "A player leaves"
+msgstr "یک بازیکن می‌رود"
+
+msgid "A vote needs you"
+msgstr "یک رأی‌گیری منتظر شماست"
+
+msgid "Alerts"
+msgstr "هشدارها"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "هشدارها تا وقتی بازی در زبانه یا پنجرهٔ دیگری باز است نشان داده می‌شوند، نه پس از بسته شدن."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "تنها هستید؟ OK همین حالا شروع می‌کند: بازی منتظر پیوستن دوستان می‌ماند"
+
+msgid "Chat messages"
+msgstr "پیام‌های گفتگو"
+
+msgid "For you"
+msgstr "برای شما"
+
+msgid "It's your turn!"
+msgstr "نوبت شماست!"
+
+msgid "Match"
+msgstr "مسابقه"
+
+msgid "Notification"
+msgstr "اعلان"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "اعلان‌ها برای این سایت مسدود است: در تنظیمات سایت مرورگر اجازه دهید."
+
+msgid "Notify me (keep this tab open)"
+msgstr "به من خبر بده (این زبانه را باز نگه دارید)"
+
+msgid "Ready"
+msgstr "آماده"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "آماده: بازی وقتی بازیکنان حاضر آماده باشند شروع می‌شود"
+
+msgid "System notifications"
+msgstr "اعلان‌های سیستم"
+
+msgid "Tab title"
+msgstr "عنوان زبانه"
+
+msgid "The connection ends"
+msgstr "اتصال قطع می‌شود"
+
+msgid "The game ends"
+msgstr "بازی تمام می‌شود"
+
+msgid "The game has started!"
+msgstr "بازی شروع شد!"
+
+msgid "The game is over"
+msgstr "بازی تمام شد"
+
+msgid "The game starts"
+msgstr "بازی شروع می‌شود"
+
+msgid "The host changes"
+msgstr "میزبان عوض می‌شود"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "این مرورگر نمی‌تواند اعلان نشان دهد: عنوان زبانه همچنان به شما هشدار می‌دهد."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "در انتظار پیوستن دوستان... پیوند را هم‌رسانی کنید"
+
+msgid "You are kicked"
+msgstr "اخراج می‌شوید"
+
+msgid "You may join the match"
+msgstr "می‌توانید به مسابقه بپیوندید"
+
+msgid "You've been kicked!"
+msgstr "اخراج شدید!"
+
+msgid "Your turn"
+msgstr "نوبت شما"

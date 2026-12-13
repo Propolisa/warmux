@@ -316,10 +316,17 @@ bool AppWarmux::CheckInactive(SDL_Event& evnt)
     Away::SetMine(true);
 
     for (;;) {
-      if (!SDL_WaitEventTimeout(&evnt, 100)) {
-        NetworkThread::Poll(); // a host still passes the others' frames on
+      // The network, whatever wakes us: a host still passes the others'
+      // frames on, and takes newcomers in (the page's own events may never
+      // leave a quiet 100 ms).
+      bool woken = SDL_WaitEventTimeout(&evnt, 100);
+      NetworkThread::Poll();
+#ifdef __EMSCRIPTEN__
+      if (GameIsRunning())
+        web::ReportPlayers(); // who comes and goes, for the page's alerts (web/src/notify.ts)
+#endif
+      if (!woken)
         continue;
-      }
       if (evnt.type == SDL_QUIT) AppWarmux::EmergencyExit();
       if (evnt.type == SDL_WINDOWEVENT && evnt.window.event == WINDOW_ACTIVE) {
         PAUSE_LOG("Active\n");

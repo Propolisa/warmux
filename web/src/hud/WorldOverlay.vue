@@ -135,7 +135,7 @@ function update(d: Float32Array) {
       </ol>
       <ol v-if="ov.author" ref="author" class="author"><li>{{ ov.author[0] }}</li><li>{{ ov.author[1] }}</li></ol>
       <p v-if="ov.fps" class="fps">{{ ov.fps }}</p>
-      <p v-if="ov.waiting && !game.away" class="waiting" role="status">{{ ov.waiting }}</p>
+      <p v-if="ov.waiting && !game.away && !game.alone" class="waiting" role="status">{{ ov.waiting }}</p>
       <Transition name="help">
         <div v-if="ov.help" class="help" :style="{ '--bg': `url(${art('interface/not_skin/background_help.png')})` }" role="note">
           <img v-if="helpIcon" :src="helpIcon" alt="" draggable="false" />

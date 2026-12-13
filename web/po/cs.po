@@ -501,3 +501,99 @@ msgstr "Nechat obrazovku zapnutou?"
 
 msgid "Alliance"
 msgstr "Aliance"
+
+msgid "%s has joined!"
+msgstr "%s se připojil!"
+
+msgid "%s is ready"
+msgstr "%s je připraven"
+
+msgid "A player is ready"
+msgstr "Hráč je připraven"
+
+msgid "A player joins"
+msgstr "Hráč se připojí"
+
+msgid "A player leaves"
+msgstr "Hráč odejde"
+
+msgid "A vote needs you"
+msgstr "Čeká na tebe hlasování"
+
+msgid "Alerts"
+msgstr "Upozornění"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Upozornění se zobrazují, dokud je hra otevřená v jiné kartě nebo okně, ne po jejím zavření."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sám? OK začne hned: hra čeká, až se připojí přátelé"
+
+msgid "Chat messages"
+msgstr "Zprávy chatu"
+
+msgid "For you"
+msgstr "Pro tebe"
+
+msgid "It's your turn!"
+msgstr "Jsi na tahu!"
+
+msgid "Match"
+msgstr "Zápas"
+
+msgid "Notification"
+msgstr "Oznámení"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Oznámení jsou pro tento web blokována: povol je v nastavení webu v prohlížeči."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Upozorni mě (nech tuto kartu otevřenou)"
+
+msgid "Ready"
+msgstr "Připraven"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Připraven: hra začne, až budou přítomní hráči připraveni"
+
+msgid "System notifications"
+msgstr "Systémová oznámení"
+
+msgid "Tab title"
+msgstr "Název karty"
+
+msgid "The connection ends"
+msgstr "Spojení končí"
+
+msgid "The game ends"
+msgstr "Hra končí"
+
+msgid "The game has started!"
+msgstr "Hra začala!"
+
+msgid "The game is over"
+msgstr "Hra skončila"
+
+msgid "The game starts"
+msgstr "Hra začíná"
+
+msgid "The host changes"
+msgstr "Mění se hostitel"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Tento prohlížeč neumí zobrazit oznámení: název karty tě přesto upozorní."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Čekám na přátele... sdílej odkaz"
+
+msgid "You are kicked"
+msgstr "Jsi vyhozen"
+
+msgid "You may join the match"
+msgstr "Můžeš se připojit k zápasu"
+
+msgid "You've been kicked!"
+msgstr "Byl jsi vyhozen!"
+
+msgid "Your turn"
+msgstr "Tvůj tah"

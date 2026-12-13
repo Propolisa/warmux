@@ -501,3 +501,99 @@ msgstr "Не выключать экран?"
 
 msgid "Alliance"
 msgstr "Союз"
+
+msgid "%s has joined!"
+msgstr "%s присоединился!"
+
+msgid "%s is ready"
+msgstr "%s готов"
+
+msgid "A player is ready"
+msgstr "Игрок готов"
+
+msgid "A player joins"
+msgstr "Игрок присоединяется"
+
+msgid "A player leaves"
+msgstr "Игрок уходит"
+
+msgid "A vote needs you"
+msgstr "Вас ждёт голосование"
+
+msgid "Alerts"
+msgstr "Оповещения"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Оповещения показываются, пока игра открыта в другой вкладке или окне, но не после её закрытия."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Один? OK запускает сразу: игра ждёт, пока присоединятся друзья"
+
+msgid "Chat messages"
+msgstr "Сообщения чата"
+
+msgid "For you"
+msgstr "Для вас"
+
+msgid "It's your turn!"
+msgstr "Ваш ход!"
+
+msgid "Match"
+msgstr "Матч"
+
+msgid "Notification"
+msgstr "Уведомление"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Уведомления для этого сайта заблокированы: разрешите их в настройках сайта в браузере."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Уведомлять меня (не закрывайте вкладку)"
+
+msgid "Ready"
+msgstr "Готов"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Готов: игра начнётся, когда присутствующие игроки будут готовы"
+
+msgid "System notifications"
+msgstr "Системные уведомления"
+
+msgid "Tab title"
+msgstr "Заголовок вкладки"
+
+msgid "The connection ends"
+msgstr "Соединение обрывается"
+
+msgid "The game ends"
+msgstr "Игра заканчивается"
+
+msgid "The game has started!"
+msgstr "Игра началась!"
+
+msgid "The game is over"
+msgstr "Игра окончена"
+
+msgid "The game starts"
+msgstr "Игра начинается"
+
+msgid "The host changes"
+msgstr "Меняется хост"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Этот браузер не умеет показывать уведомления: заголовок вкладки всё равно предупредит вас."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Ждём друзей... поделитесь ссылкой"
+
+msgid "You are kicked"
+msgstr "Вас исключают"
+
+msgid "You may join the match"
+msgstr "Вы можете присоединиться к матчу"
+
+msgid "You've been kicked!"
+msgstr "Вас исключили!"
+
+msgid "Your turn"
+msgstr "Ваш ход"

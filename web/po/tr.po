@@ -501,3 +501,99 @@ msgstr "Ekran açık kalsın mı?"
 
 msgid "Alliance"
 msgstr "İttifak"
+
+msgid "%s has joined!"
+msgstr "%s katıldı!"
+
+msgid "%s is ready"
+msgstr "%s hazır"
+
+msgid "A player is ready"
+msgstr "Bir oyuncu hazır"
+
+msgid "A player joins"
+msgstr "Bir oyuncu katılıyor"
+
+msgid "A player leaves"
+msgstr "Bir oyuncu ayrılıyor"
+
+msgid "A vote needs you"
+msgstr "Bir oylama seni bekliyor"
+
+msgid "Alerts"
+msgstr "Uyarılar"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Uyarılar, oyun başka bir sekmede veya pencerede açıkken görünür, kapatıldığında görünmez."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Yalnız mısın? Tamam hemen başlatır: oyun arkadaşların katılmasını bekler"
+
+msgid "Chat messages"
+msgstr "Sohbet mesajları"
+
+msgid "For you"
+msgstr "Senin için"
+
+msgid "It's your turn!"
+msgstr "Sıra sende!"
+
+msgid "Match"
+msgstr "Maç"
+
+msgid "Notification"
+msgstr "Bildirim"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Bu site için bildirimler engellendi: tarayıcının site ayarlarından izin ver."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Bana haber ver (bu sekmeyi açık tut)"
+
+msgid "Ready"
+msgstr "Hazır"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Hazır: buradaki oyuncular hazır olunca oyun başlar"
+
+msgid "System notifications"
+msgstr "Sistem bildirimleri"
+
+msgid "Tab title"
+msgstr "Sekme başlığı"
+
+msgid "The connection ends"
+msgstr "Bağlantı sona eriyor"
+
+msgid "The game ends"
+msgstr "Oyun bitiyor"
+
+msgid "The game has started!"
+msgstr "Oyun başladı!"
+
+msgid "The game is over"
+msgstr "Oyun bitti"
+
+msgid "The game starts"
+msgstr "Oyun başlıyor"
+
+msgid "The host changes"
+msgstr "Ev sahibi değişiyor"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Bu tarayıcı bildirim gösteremiyor: sekme başlığı yine de seni uyarır."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Arkadaşlar bekleniyor... bağlantıyı paylaş"
+
+msgid "You are kicked"
+msgstr "Atılıyorsun"
+
+msgid "You may join the match"
+msgstr "Maça katılabilirsin"
+
+msgid "You've been kicked!"
+msgstr "Atıldın!"
+
+msgid "Your turn"
+msgstr "Senin sıran"

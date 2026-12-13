@@ -170,6 +170,7 @@ void Enter(uint player, std::list<std::string> ids)
   if (!mine)
     net->UnlockRemoteHosts();
   Game::GetInstance()->GroupJoined(group);
+  Game::GetInstance()->RivalCame();
 }
 
 } // namespace

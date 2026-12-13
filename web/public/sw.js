@@ -30,3 +30,13 @@ self.addEventListener('fetch', (e) => {
     ? fetch(e.request).then(put).catch(() => cached().then((r) => r || caches.match('./')))
     : cached().then((r) => r || fetch(e.request).then(put)))
 })
+
+// An activity alert of the page (src/notify.ts), clicked: back to the game's
+// window (the installed app's or the tab), else the app opened anew.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const client = list.find((c) => c.focused) || list[0]
+    return client ? client.focus() : self.clients.openWindow('./')
+  }))
+})

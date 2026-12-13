@@ -501,3 +501,99 @@ msgstr "Manter o ecrã ligado?"
 
 msgid "Alliance"
 msgstr "Aliança"
+
+msgid "%s has joined!"
+msgstr "%s juntou-se!"
+
+msgid "%s is ready"
+msgstr "%s está pronto"
+
+msgid "A player is ready"
+msgstr "Um jogador está pronto"
+
+msgid "A player joins"
+msgstr "Chega um jogador"
+
+msgid "A player leaves"
+msgstr "Sai um jogador"
+
+msgid "A vote needs you"
+msgstr "Uma votação espera por si"
+
+msgid "Alerts"
+msgstr "Alertas"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Os alertas aparecem enquanto o jogo está aberto noutro separador ou janela, não depois de fechado."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sozinho? OK começa já: o jogo espera que os amigos se juntem"
+
+msgid "Chat messages"
+msgstr "Mensagens do chat"
+
+msgid "For you"
+msgstr "Para si"
+
+msgid "It's your turn!"
+msgstr "É a sua vez!"
+
+msgid "Match"
+msgstr "Partida"
+
+msgid "Notification"
+msgstr "Notificação"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "As notificações estão bloqueadas para este site: permita-as nas definições do site do navegador."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Avisar-me (manter este separador aberto)"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Pronto: o jogo começa quando os jogadores presentes estiverem prontos"
+
+msgid "System notifications"
+msgstr "Notificações do sistema"
+
+msgid "Tab title"
+msgstr "Título do separador"
+
+msgid "The connection ends"
+msgstr "A ligação termina"
+
+msgid "The game ends"
+msgstr "O jogo termina"
+
+msgid "The game has started!"
+msgstr "O jogo começou!"
+
+msgid "The game is over"
+msgstr "O jogo acabou"
+
+msgid "The game starts"
+msgstr "O jogo começa"
+
+msgid "The host changes"
+msgstr "O anfitrião muda"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Este navegador não consegue mostrar notificações: o título do separador avisa-o na mesma."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "À espera que os amigos se juntem... partilhe a ligação"
+
+msgid "You are kicked"
+msgstr "É expulso"
+
+msgid "You may join the match"
+msgstr "Pode juntar-se à partida"
+
+msgid "You've been kicked!"
+msgstr "Foi expulso!"
+
+msgid "Your turn"
+msgstr "A sua vez"

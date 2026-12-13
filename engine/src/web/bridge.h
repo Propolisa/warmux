@@ -79,6 +79,10 @@ bool LobbyQueue(const std::string& json); // false: no lobby open
 bool LobbyNext(std::string& json);
 void LobbyReport(const std::string& json);
 std::string PlayersJson(); // the network game's players, as the lobby's
+// `players` {players: PlayersJson} to the page when they changed, looked at
+// every 250 ms at most (`force`: now, told anyway), also while the page is
+// hidden and the game waits (CheckInactive).
+void ReportPlayers(bool force = false);
 // The page asked to leave the network game (quit out of a running game).
 bool NetQuitRequested();
 // The host name of the network game's relay: peers have no address of their own.

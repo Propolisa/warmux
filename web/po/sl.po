@@ -501,3 +501,99 @@ msgstr "Ohrani zaslon prižgan?"
 
 msgid "Alliance"
 msgstr "Zavezništvo"
+
+msgid "%s has joined!"
+msgstr "%s se je pridružil!"
+
+msgid "%s is ready"
+msgstr "%s je pripravljen"
+
+msgid "A player is ready"
+msgstr "Igralec je pripravljen"
+
+msgid "A player joins"
+msgstr "Igralec se pridruži"
+
+msgid "A player leaves"
+msgstr "Igralec odide"
+
+msgid "A vote needs you"
+msgstr "Glasovanje te čaka"
+
+msgid "Alerts"
+msgstr "Opozorila"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Opozorila se prikazujejo, dokler je igra odprta v drugem zavihku ali oknu, ne ko je zaprta."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Sam? V redu začne takoj: igra čaka, da se pridružijo prijatelji"
+
+msgid "Chat messages"
+msgstr "Sporočila klepeta"
+
+msgid "For you"
+msgstr "Zate"
+
+msgid "It's your turn!"
+msgstr "Na vrsti si!"
+
+msgid "Match"
+msgstr "Tekma"
+
+msgid "Notification"
+msgstr "Obvestilo"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Obvestila so za to spletno mesto blokirana: dovoli jih v nastavitvah spletnega mesta v brskalniku."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Obvesti me (pusti ta zavihek odprt)"
+
+msgid "Ready"
+msgstr "Pripravljen"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Pripravljen: igra se začne, ko so navzoči igralci pripravljeni"
+
+msgid "System notifications"
+msgstr "Sistemska obvestila"
+
+msgid "Tab title"
+msgstr "Naslov zavihka"
+
+msgid "The connection ends"
+msgstr "Povezava se konča"
+
+msgid "The game ends"
+msgstr "Igra se konča"
+
+msgid "The game has started!"
+msgstr "Igra se je začela!"
+
+msgid "The game is over"
+msgstr "Igre je konec"
+
+msgid "The game starts"
+msgstr "Igra se začne"
+
+msgid "The host changes"
+msgstr "Gostitelj se zamenja"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ta brskalnik ne more prikazati obvestil: naslov zavihka te vseeno opozori."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "Čakam na prijatelje... deli povezavo"
+
+msgid "You are kicked"
+msgstr "Vržejo te ven"
+
+msgid "You may join the match"
+msgstr "Lahko se pridružiš tekmi"
+
+msgid "You've been kicked!"
+msgstr "Vrgli so te ven!"
+
+msgid "Your turn"
+msgstr "Tvoja poteza"
