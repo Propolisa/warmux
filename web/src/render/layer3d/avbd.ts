@@ -26,7 +26,7 @@ const KEEP = 60
 const SEGMENT = 1.2, CROWN = 3, POINT = 0.04
 /** A weld's bending force that breaks it (N), at strength 0 (more up to 1); a frond foot's; springs' stiffness (N/m):
  *  rails and rungs, shear, bending, the first rung's hold on the crown. */
-const WELD = 12, WELD_MORE = 40, FOOT = 25, RAIL = 400, SHEAR = 200, BEND = 120, HOLD = 150
+const WELD = 12, WELD_MORE = 40, FOOT = 3, RAIL = 400, SHEAR = 200, BEND = 120, HOLD = 150
 
 /** The GPU solver, its shaders compiled (a small fall, unseen, stepped and read back). */
 export async function createAvbd(): Promise<{ solver: Solver; dispose(): void }> {
@@ -91,12 +91,12 @@ function fall(pipeline: AvbdSolverPipeline, wreck: Wreck, ground: Ground): Falli
       return { point, at }
     }))
     const spring = (a: AvbdRigid, b: AvbdRigid, stiffness: number) => scene.addSpring(a, b, [0, 0, 0], [0, 0, 0], { stiffness, rest: -1 })
+    const foot = { constraints: [] as { slot: number }[], hold: holds(strength), at: [bodies.indexOf(rails[0][0].point)] } // (foot and first rung: one)
+    joints.push(foot)
     rails.forEach(([a, b], r) => {
       spring(a.point, b.point, RAIL)
-      const foot = { constraints: [] as { slot: number }[], hold: holds(strength), at: [bodies.indexOf(a.point)] }
       if (r === 0) for (const q of [a, b]) foot.constraints.push(scene.addJoint(crown, q.point, offset(q.at, centre), [0, 0, 0], { breakForce: FOOT * s, breakOnPull: true }))
       if (r === 1) for (const q of [a, b]) foot.constraints.push(scene.addSpring(crown, q.point, [0, 0, 0], [0, 0, 0], { stiffness: HOLD, rest: -1, breakForce: FOOT * s }))
-      if (foot.constraints.length) joints.push(foot)
       if (r + 1 < rails.length) {
         const [c, d] = rails[r + 1]
         spring(a.point, c.point, RAIL); spring(b.point, d.point, RAIL); spring(a.point, d.point, SHEAR); spring(b.point, c.point, SHEAR)
