@@ -3,16 +3,16 @@
 // segments, each a body, jointed until a blast or a hard landing breaks them
 // apart, and its crown's fronds, soft: they bend, droop and flop as they
 // land. The pieces tumble and come to rest on the solid (dug holes out),
-// never before the play plane. Hard knocks of the crown shed leaves (a few
-// flakes: gravity, drag, a sideways sway). A wreck at rest lies a while,
-// then shrinks away; a blast near it throws it again. Drawn as thin
+// never before the play plane; what stays rooted sways back. Hard knocks of
+// the crown shed leaves (a few flakes: gravity, drag, a sideways sway). A
+// wreck settles and stays; a blast near it throws it again. Drawn as thin
 // instances: one cup mesh for every segment, the fronds along their chains
 // (flora.glsl), the leaves. All local to the page.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh.js'
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { hash01 } from './generators'
 import { cup, frondChain, frondChains, PAINT, PALM, spine, trunkRadius, type Geometry, type Plant } from './flora'
-import { STEP, STEPS, type Falling, type Ground, type Physics, type Wreck } from './physics'
+import type { Falling, Ground, Physics, World, Wreck } from './physics'
 
 /** A kind's mesh drawn as thin instances (flora-mesh.ts makes them): its buffers, written in place; a chained one's
  *  chains (CHAIN's: its points 0 … 3, the first's w its width; the way across it). */
@@ -20,15 +20,13 @@ export type Instanced = { mesh: Mesh; matrices: Float32Array; inst: Float32Array
 export const CHAIN = ['floraC0', 'floraC1', 'floraC2', 'floraC3', 'floraSide']
 
 export type Wrecks = {
-  /** The script's physics (till then, none fall). */
-  use(physics: Physics): void
-  /** A palm's top falls apart: `shape` the palm's matrix, `com` its top's centre of mass (image pixels), thrown at `v`
-   *  (pixels/s) turning at `spin` (radians/s, as the view turns); false if it cannot (no physics, WRECKS falling). */
-  fall(p: Plant, shape: Matrix, com: Vector3, v: Vector3, spin: number): boolean
-  /** The water's top (image pixels): what sinks under it goes. */
-  water(y: number): void
+  /** The script's physics, its world made of the palms as they stand (each its plant and matrix): settled once it is. */
+  use(physics: Physics, palms: { p: Plant; shape: Matrix }[]): Promise<void>
+  /** Palm `i` breaks at joint `cut` (−1: torn out), `shape` its matrix now; above the cut thrown at `v` (pixels/s) turning
+   *  at `spin` (radians/s, as the view turns) about `com` (image pixels); false if it cannot (no physics yet). */
+  fall(i: number, p: Plant, shape: Matrix, cut: number, com: Vector3, v: Vector3, spin: number): boolean
   /** A hole dug (image pixels; replayed ones too): the ground there looked at again. */
-  dig(x: number, radius: number): void
+  dig(x: number, y: number, radius: number): void
   /** A blast: the wrecks near it thrown. */
   blast(x: number, y: number, radius: number): void
   /** Each frame, at game time `t` (seconds). */
@@ -36,10 +34,10 @@ export type Wrecks = {
   dispose(): void
 }
 
-/** Wrecks at once; leaves at once; a wreck's times (s): falling at most, lying, shrinking away. */
-const WRECKS = 4, LEAVES = 40, FALL = 8, LIE = 6, VANISH = 0.8
-/** The trunk's segments that fall (from the snap up); fronds a crown. */
-const SEGMENTS = PALM.segments - PALM.snap, FRONDS = PALM.fronds
+/** Leaves at once. */
+const LEAVES = 40
+/** A palm's segments (root to crown); fronds a crown. */
+const SEGMENTS = PALM.segments, FRONDS = PALM.fronds
 /** A knock of the crown (its velocity's change, pixels/s) that sheds leaves (one each SHED more), at most so many a knock,
  *  so many a wreck, so often (s). */
 const KNOCK = 220, SHED = 120, SHEDS = 3, SHED_MOST = 9, SHED_EVERY = 0.25
@@ -52,22 +50,24 @@ const BACK = 80
 /** A leaf's fall: its drag (1/s), its sway (pixels/s, sideways only), its life (s), gravity (pixels/s²). */
 const DRAG = 4, FLUTTER = 50, LIFE = 2, GRAVITY = 700
 
-type Fall = { slot: number; falling: Falling; local: Matrix[]; start: number; still: number; rest: number
+type Fall = { slot: number; falling: Falling; local: Matrix[]; still: number; resting: boolean
   scale: number; shed: number; shedAt: number }
 type Leaf = { at: Vector3; v: Vector3; turn: Vector3; spin: Vector3; from: number; size: number; lying: boolean }
 
-/** `make` the kinds (a segment's cup, the fronds' chains, the leaves); `solid` the ground (dug holes out), as deep as
- *  `depth`, as high as `height` (image pixels). */
-export function createWrecks(make: (name: string, g: Geometry, n: number, chained?: boolean) => Instanced,
+/** `make` the kinds (a segment's cup, the fronds' chains, the leaves) for `palms` palms; `solid` the ground (dug holes out),
+ *  as deep as `depth`, as high as `height` (image pixels). */
+export function createWrecks(make: (name: string, g: Geometry, n: number, chained?: boolean) => Instanced, palms: number,
   solid: (x: number, y: number, z: number) => boolean, width: number, depth: number, height: number, seed: number): Wrecks {
-  const cups = make('palm segment', cup(), WRECKS * SEGMENTS), leafKind = make('leaf', leaf(), LEAVES)
-  const rest = frondChains(seed), fronds = make('fronds', frondChain(), WRECKS * FRONDS, true)
-  for (let i = 0; i < WRECKS * FRONDS; i++) { hide(fronds, i); fronds.inst.set([0, 1, 0, 0], 4 * i) } // (unsquashed: the chain is as it is)
+  const cups = make('palm segment', cup(), palms * SEGMENTS), leafKind = make('leaf', leaf(), LEAVES)
+  const rest = frondChains(seed), fronds = make('fronds', frondChain(), palms * FRONDS, true)
+  for (let i = 0; i < palms * FRONDS; i++) { hide(fronds, i); fronds.inst.set([0, 1, 0, 0], 4 * i) } // (unsquashed: the chain is as it is)
   fronds.mesh.thinInstanceBufferUpdated('floraInst')
   for (const a of CHAIN) fronds.mesh.thinInstanceBufferUpdated(a)
-  let physics: Physics | null = null, wrecks: Fall[] = [], leaves: (Leaf | null)[] = Array(LEAVES).fill(null)
-  let clock = 0, simulated = 0, salt = 0, sea = Infinity
+  let world: World | null = null, wrecks: Fall[] = [], leaves: (Leaf | null)[] = Array(LEAVES).fill(null)
+  let clock = 0, salt = 0
   const random = () => hash01(seed * 7919 + ++salt)
+  /** Palm `i`'s joints' strengths (0 … 1; its fronds' feet after its segments'), the same each time it is asked. */
+  const strengths = (i: number) => (k: number) => hash01(seed * 131 + 977 * i + k)
   const m = new Matrix(), chain = [0, 1, 2, 3].map(() => new Vector3()), side = new Vector3()
 
   // The ground: the solid's top sampled every GRID pixels (x) and depths (z), each column looked down from the image's top
@@ -87,7 +87,7 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
   }
   for (let i = 0; i < columns; i++) scan(i, true)
   const ground: Ground = {
-    width, height, depth: depth + BACK,
+    width, height, depth: depth + BACK, solid,
     top(x, z) {
       const at = (i: number, j: number) => tops[Math.min(columns - 1, Math.max(0, i)) * depths.length + Math.min(depths.length - 1, Math.max(0, j))]
       const i = Math.floor(x / GRID), j = Math.floor(z / GRID), u = x / GRID - i, v = Math.min(1, Math.max(0, z / GRID - j))
@@ -95,24 +95,17 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
     },
   }
 
-  const drop = (w: Fall) => {
-    w.falling.dispose()
-    cups.matrices.fill(0, 16 * SEGMENTS * w.slot, 16 * SEGMENTS * (w.slot + 1))
-    for (let f = 0; f < FRONDS; f++) hide(fronds, w.slot * FRONDS + f)
-  }
-  /** A wreck into its buffers, shrunk by `shrink` toward each piece's centre. */
-  const draw = (w: Fall, shrink: number) => {
+  /** A wreck into its buffers. */
+  const draw = (w: Fall) => {
     w.local.forEach((local, k) => {
       w.falling.pose(k, m)
       local.multiplyToRef(m, m)
-      if (shrink < 1) { const c = m.getTranslation(); m.multiplyToRef(Matrix.Translation(-c.x, -c.y, -c.z).multiply(Matrix.Scaling(shrink, shrink, shrink)).multiply(Matrix.Translation(c.x, c.y, c.z)), m) }
       m.copyToArray(cups.matrices, 16 * (w.slot * SEGMENTS + k))
     })
     for (let f = 0; f < FRONDS; f++) {
       w.falling.frond(f, chain, side)
-      if (shrink < 1) for (const q of chain) Vector3.LerpToRef(chain[0], q, shrink, q)
       const i = w.slot * FRONDS + f
-      chain.forEach((q, k) => fronds.chain[k].set([q.x, q.y, q.z, k ? 0 : rest[f].width * w.scale * shrink], 4 * i))
+      chain.forEach((q, k) => fronds.chain[k].set([q.x, q.y, q.z, k ? 0 : rest[f].width * w.scale], 4 * i))
       fronds.chain[4].set([side.x, side.y, side.z, 0], 4 * i)
     }
   }
@@ -136,21 +129,20 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
   }
 
   return {
-    use(p) { physics = p },
-    dig(x, radius) {
-      for (let i = Math.max(0, Math.floor((x - radius) / GRID)); i <= Math.min(columns - 1, Math.ceil((x + radius) / GRID)); i++) scan(i, false)
+    async use(physics, standing) {
+      world = await physics.world(standing.map(({ p, shape }, i) => breakOff(p, shape, rest, strengths(i)).wreck), ground)
     },
-    water(y) { sea = y },
-    fall(p, shape, com, v, spin) {
-      const slot = [...Array(WRECKS).keys()].find((s) => !wrecks.some((w) => w.slot === s))
-      if (!physics || slot === undefined) return false
-      const { wreck, cups: local } = breakOff(p, shape, rest, com, v, spin, random)
-      const falling = physics.solver.fall(wreck, ground)
-      cups.inst.fill(0, 4 * SEGMENTS * slot, 4 * SEGMENTS * (slot + 1))
+    dig(x, y, radius) {
+      for (let i = Math.max(0, Math.floor((x - radius) / GRID)); i <= Math.min(columns - 1, Math.ceil((x + radius) / GRID)); i++) scan(i, false)
+      world?.dig(x, y, radius)
+    },
+    fall(slot, p, shape, cut, com, v, spin) {
+      if (!world) return false
+      const { wreck, cups: local } = breakOff(p, shape, rest, strengths(slot))
+      const falling = world.fall(slot, wreck, { cut, v, spin, com })
       for (let k = 0; k < SEGMENTS; k++) cups.inst.set([p.phase, 1, 0, 0], 4 * (SEGMENTS * slot + k)) // (round: its bodies keep it behind the plane)
       cups.mesh.thinInstanceBufferUpdated('floraInst')
-      wrecks.push({ slot, falling, local,
-        start: clock, still: 0, rest: 0, scale: p.scale, shed: 0, shedAt: -1 })
+      wrecks.push({ slot, falling, local, still: 0, resting: false, scale: p.scale, shed: 0, shedAt: -1 })
       return true
     },
     blast(x, y, radius) {
@@ -159,33 +151,23 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
         const c = crown(w)
         if (Math.hypot(c.x - x, c.y - y) > reach + 200) continue
         w.falling.push(x, y, reach, BLAST)
-        Object.assign(w, { rest: 0, still: 0, start: clock })
+        Object.assign(w, { resting: false, still: 0 })
       }
     },
     update(t) {
       const dt = Math.max(0, t - clock)
       clock = t
-      // Fixed steps from the last one taken (behind: at most STEPS a frame, the rest dropped; none while all rest).
-      const moving = wrecks.some((w) => !w.rest)
-      if (!moving || t < simulated || t - simulated > 0.5) simulated = moving ? t - STEP : t
-      const steps = Math.min(STEPS, Math.floor((t - simulated) / STEP))
-      simulated = steps === STEPS ? Math.max(simulated + steps * STEP, t - STEP) : simulated + steps * STEP
-      wrecks = wrecks.filter((w) => {
-        if (!w.rest) {
-          w.falling.advance(steps)
-          const knock = w.falling.knock()
-          if (knock > KNOCK && clock - w.shedAt > SHED_EVERY) shed(w, Math.min(SHEDS, SHED_MOST - w.shed, Math.floor((knock - KNOCK) / SHED) + 1))
-          w.still = w.falling.speed() < STILL ? w.still + dt : 0
-          if (w.still > STILL_FOR || t - w.start > FALL) w.rest = t
-        }
-        if ((!w.rest || w.rest > t - LIE) && crown(w).y > sea) w.rest = t - LIE // (sunk: going at once)
-        const shrink = w.rest ? 1 - Math.min(1, Math.max(0, t - w.rest - LIE) / VANISH) : 1
-        draw(w, shrink)
-        if (shrink > 0) return true
-        drop(w)
-        return false
-      })
-      if (wrecks.length || steps) {
+      // Stepped while one moves (settled, all stay as they lie).
+      const moving = wrecks.filter((w) => !w.resting)
+      if (moving.length) world?.advance(dt)
+      for (const w of moving) {
+        const knock = w.falling.knock()
+        if (knock > KNOCK && clock - w.shedAt > SHED_EVERY) shed(w, Math.min(SHEDS, SHED_MOST - w.shed, Math.floor((knock - KNOCK) / SHED) + 1))
+        w.still = w.falling.speed() < STILL ? w.still + dt : 0
+        w.resting = w.still > STILL_FOR
+        draw(w)
+      }
+      if (moving.length) {
         cups.mesh.thinInstanceBufferUpdated('matrix')
         for (const a of CHAIN) fronds.mesh.thinInstanceBufferUpdated(a)
       }
@@ -206,7 +188,7 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
       leafKind.mesh.thinInstanceBufferUpdated('matrix')
     },
     dispose() {
-      for (const w of wrecks) drop(w)
+      world?.dispose()
       wrecks = []
     },
   }
@@ -215,11 +197,10 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
 /** A palm's top as it breaks off (`shape` the palm's matrix, `rest` its fronds' chains; thrown as `fall` says): its trunk's
  *  segments, each a cup from ring k to k + 1 (its centre, its axis), and its fronds, image pixels; and for each segment
  *  the matrix that draws the cup mesh there from its centre. */
-export function breakOff(p: Plant, shape: Matrix, rest: ReturnType<typeof frondChains>, com: Vector3, v: Vector3, spin: number,
-  random: () => number): { wreck: Wreck; cups: Matrix[] } {
+export function breakOff(p: Plant, shape: Matrix, rest: ReturnType<typeof frondChains>, strength: (k: number) => number): { wreck: Wreck; cups: Matrix[] } {
   const at = (q: number[], g = shape) => Vector3.TransformCoordinates(new Vector3(...q), g)
   const segments = [...Array(SEGMENTS).keys()].map((n) => {
-    const k = PALM.snap + n, t0 = k / PALM.segments, t1 = (k + 1) / PALM.segments, a = spine(t0), b = spine(t1)
+    const k = n, t0 = k / PALM.segments, t1 = (k + 1) / PALM.segments, a = spine(t0), b = spine(t1)
     const foot = at(a), head = at(b), along = head.subtract(foot), centre = foot.add(head).scaleInPlace(0.5)
     const tilt = Math.atan2(b[0] - a[0], a[1] - b[1]), r = trunkRadius(t0)
     const cup = Matrix.Scaling(r, (a[1] - b[1]) / (PALM.height / PALM.segments), r).multiply(Matrix.RotationZ(-tilt))
@@ -229,10 +210,10 @@ export function breakOff(p: Plant, shape: Matrix, rest: ReturnType<typeof frondC
   const crown = Matrix.Translation(...(spine(1) as [number, number, number])).multiply(shape)
   return {
     wreck: {
-      segments, v, spin, com, scale: p.scale,
-      fronds: rest.map((f) => ({ points: f.points.map((q) => at(q, crown)), side: Vector3.TransformNormal(new Vector3(...f.side), crown).normalize(),
-        width: f.width * p.scale, strength: random() })),
-      strength: segments.slice(1).map(() => random()),
+      segments, scale: p.scale,
+      fronds: rest.map((f, n) => ({ points: f.points.map((q) => at(q, crown)), side: Vector3.TransformNormal(new Vector3(...f.side), crown).normalize(),
+        width: f.width * p.scale, strength: strength(SEGMENTS + n) })),
+      strength: segments.slice(1).map((_, k) => strength(k)),
     },
     cups: segments.map((s) => s.cup),
   }

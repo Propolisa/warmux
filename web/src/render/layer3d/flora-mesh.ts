@@ -33,7 +33,7 @@ import { SCALE, type DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
 import { CHAIN, createWrecks } from './flora-fall'
 import type { Physics } from './physics'
-import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
+import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, spine, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
 export type FloraLayer = {
   readonly meshes: Mesh[]
@@ -48,8 +48,8 @@ export type FloraLayer = {
   wind(strength: number): void
   /** The water's top (image pixels; it only rises): what it reaches goes. */
   water(y: number): void
-  /** The script's physics: palms' tops fall apart in it (till then, they shrink away). */
-  usePhysics(physics: Physics): void
+  /** The script's physics: palms fall apart in it (till then, their tops shrink away); settled once its world is made. */
+  usePhysics(physics: Physics): Promise<void>
   /** Each frame, at game time `t` (seconds): the wind, the falling tops. */
   update(t: number): void
   dispose(): void
@@ -138,8 +138,8 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const low = [...grass, ...bushes] // (flattened, not broken)
   const stones = kind('rock', rocks, placed.rocks) // (only dug away)
   const kinds = [palmsBase, palmsTop, ...low, stones]
-  // (a palm's top falling apart in the script's physics, once it is there: flora-fall.ts)
-  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained),
+  // (palms falling apart in the script's physics, once it is there: flora-fall.ts)
+  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained), placed.palms.length,
     (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.field.width * SCALE, surface.profile.halfDepth, surface.field.height * SCALE, seed) : null
   const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
   if (skirt) {
@@ -161,15 +161,21 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     if (animate) vanishing.push({ k, i, from: now() })
     else { k.shape[i].gone = true; write(k, i); dirty.add(k) }
   }
-  /** Where a palm's top (its trunk from the break up, its crown) is in its fall's frame: points of it, image pixels. */
-  const pointOf = (i: number, local: number[]) => Vector3.TransformCoordinates(new Vector3(...local), shapeOf(placed.palms[i], palmsTop.shape[i], 1))
-  const breakPalm = (i: number, x: number, y: number, animate: boolean) => {
-    if (palmsTop.shape[i].gone) return
-    if (!animate) return vanish(palmsTop, i, false)
-    const com = pointOf(i, [5, -0.85 * PALM.height, 0]), at = (k: number) => hash01(seed + 31 * i + k)
+  /** A palm's matrix, round (as its bodies fall), and a point `t` (0 … 1) up its trunk in it (image pixels). */
+  const roundShape = (i: number) => shapeOf({ ...placed.palms[i], squash: 1 }, palmsTop.shape[i], 1)
+  const upTrunk = (i: number, t: number) => Vector3.TransformCoordinates(new Vector3(...spine(t)), roundShape(i))
+  /** A palm breaks at the joint nearest the blast at (x, y), or torn out (`uproot`): what is above is thrown away from it. */
+  const breakPalm = (i: number, x: number, y: number, animate: boolean, uproot = false) => {
+    if (palmsTop.shape[i].gone) return uproot ? vanish(palmsBase, i, animate) : undefined
+    if (!animate) { if (uproot) vanish(palmsBase, i, false); return vanish(palmsTop, i, false) }
+    const joints = [...Array(PALM.segments - 1).keys()]
+    const cut = uproot ? -1 : joints.reduce((a, k) => (Vector3.Distance(upTrunk(i, (k + 1) / PALM.segments), new Vector3(x, y, 0)) <
+      Vector3.Distance(upTrunk(i, (a + 1) / PALM.segments), new Vector3(x, y, 0)) ? k : a), 0)
+    const com = upTrunk(i, (1 + (cut + 1) / PALM.segments) / 2), at = (k: number) => hash01(seed + 31 * i + k)
     const away = Math.sign(com.x - x) || 1, near = Math.max(0, 1 - Math.hypot(com.x - x, com.y - y) / 300)
     const v = new Vector3(away * (60 + 160 * near + 60 * at(1)), -60 - 120 * near * at(2), 0), spin = away * (0.8 + 1.6 * near + 0.6 * at(3))
-    vanish(palmsTop, i, !wrecks?.fall(placed.palms[i], shapeOf({ ...placed.palms[i], squash: 1 }, palmsTop.shape[i], 1), com, v, spin))
+    if (!wrecks?.fall(i, placed.palms[i], roundShape(i), cut, com, v, spin)) { if (uproot) vanish(palmsBase, i, true); return vanish(palmsTop, i, true) }
+    vanish(palmsBase, i, false); vanish(palmsTop, i, false) // (drawn by its fall now, whole)
   }
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
 
@@ -179,7 +185,6 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     dig(x, y, radius, animate) { blast(x, y, radius, animate) },
     wind(strength) { plugin.wind = Math.max(-1, Math.min(1, strength / 100)) },
     water(y) {
-      wrecks?.water(y)
       for (const k of kinds) k.plants.forEach((p, i) => { if (p.y > y - WET) vanish(k, i, false) })
     },
     avoid([x, y, w, h]) {
@@ -188,7 +193,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
         if (cx + r > x && cx - r < x + w && p.y + 4 > y && top < y + h) { vanish(palmsBase, i, false); vanish(palmsTop, i, false) }
       })
     },
-    usePhysics(physics) { wrecks?.use(physics) },
+    usePhysics(physics) { return wrecks?.use(physics, placed.palms.map((p, i) => ({ p, shape: roundShape(i) }))) ?? Promise.resolve() },
     update(t) {
       clock = t
       wrecks?.update(t)
@@ -216,12 +221,12 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   /** A blast: `animate` false for those dug before the plants were made (their state, at once). */
   function blast(x: number, y: number, radius: number, animate: boolean) {
     const t = now()
-    wrecks?.dig(x, radius)
+    wrecks?.dig(x, y, radius)
     placed.palms.forEach((p, i) => {
       if (palmsBase.shape[i].gone) return
       const top = [p.x + p.lean * PALM.height * p.scale, p.y - PALM.height * p.scale]
       const d = segmentDistance(x, y, p.x, p.y, top[0], top[1]) - radius
-      if (dug(p, 3)) { vanish(palmsBase, i, animate); breakPalm(i, x, y, animate) } else if (d < SNAP * p.scale) breakPalm(i, x, y, animate)
+      if (dug(p, 3) || d < SNAP * p.scale) breakPalm(i, x, y, animate, dug(p, 3))
       else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
     })
     if (animate) wrecks?.blast(x, y, radius) // (the tops it broke too)

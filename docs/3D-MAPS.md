@@ -116,33 +116,41 @@ at once, without motion, so the scene is as it was.
 
 ## Physics
 
-`ctx.physics()` gives the script's solver (`layer3d/physics.ts`), made on
-the first call; it costs nothing until something falls. Everything is in
-the ground image's pixels (x right, y down, z away) and local to the page:
-nothing is sent, so nothing has to land alike on every page.
+`ctx.physics()` gives the script's physics (`layer3d/physics.ts`), made on
+the first call. Everything is in the ground image's pixels (x right, y
+down, z away) and local to the page: nothing is sent, so nothing has to
+land alike on every page.
 
-- `physics.solver.fall(wreck, ground)` makes a breakable body fall: trunk
-  segments (each a body, jointed to the next until a blast or a hard
-  landing breaks the joint) and soft fronds (ribbons whose foot holds on
-  the crown until wrenched off), thrown at a velocity and spin. `ground`
-  gives the solid's top at (x, z) and how far the body may go. The result
-  steps (`advance(steps)`, fixed 1/60 s steps of game time: only while it
-  moves), tells each segment's motion (`pose`) and each frond's midrib
-  (`frond`), its speed and the knocks its crown took, and takes blasts
-  (`push`).
+- `physics.world(palms, ground)` makes, as the map loads, a world of
+  breakable bodies (palms, whole as they stand: trunk segments on elastic
+  joints, the root segment on an elastic joint to the ground, soft fronds
+  whose feet hold on the crown until wrenched off) on `ground` (whether a
+  point is solid, the solid's top at (x, z), how far a body may go).
+  Return its promise from `createScene`: the map's loading waits for it.
+  The world's `fall(i, wreck, how)` breaks palm `i` at a joint (or tears it
+  out), throwing what is above at a velocity and spin while the stump stays,
+  swaying on its root; the result tells each segment's motion (`pose`) and
+  each frond's midrib (`frond`), its speed and the knocks its crown took,
+  and takes blasts (`push`: joints shaken past their hold break). The
+  world steps (`advance(dt)`, fixed 1/60 s steps of game time: call it only
+  while something moves) and forgets the ground a dig takes (`dig`).
+  Broken palms settle and stay.
 - Nothing crosses the play plane's wall (z < `WALL`, 2 px).
 - Two solvers, by the Quality:
   - **High, with WebGPU** (a secure page with an adapter): AVBD's
-    (`avbd-babylon`, `layer3d/avbd.ts`), on the GPU, a small world per
-    falling body (a heightfield of the ground, the wall, the
-    solid's back), its poses read back a frame late at most. Its code
-    (about 140 KB gzipped) is fetched, and its shaders compiled on a small
-    unseen fall, only after 5 s of play, when the page is idle; never as a
-    map loads, and the service worker does not precache it.
-  - **Otherwise** (Medium; High without WebGPU, or until AVBD is ready, or
-    if it fails): a tiny verlet of our own (`layer3d/verlet.ts`): a segment
-    is a rigid triangle of particles (a box that tumbles), joined to the
-    next by links that break when strained; a frond is a ribbon of
+    (`avbd-babylon`, `layer3d/avbd.ts`), on the GPU: one world, built as the
+    map loads (its code, about 140 KB gzipped, fetched then; never
+    precached): the ground as cells of the solid (static boxes, a dig turns
+    its own off), a wall 60 px behind the plane, every palm whole, its
+    pieces touching nothing till it breaks. A break moves its pieces to
+    where the palm stands and throws them: nothing is made as the game
+    plays. Stepped by the library's own fixed steps; the broken palms' poses
+    read back a frame late at most (the steps go on while it reads).
+  - **Otherwise** (Medium; High without WebGPU, or if AVBD fails): a tiny
+    verlet of our own (`layer3d/verlet.ts`), a palm's particles made as it
+    breaks: a segment is a rigid triangle of particles (a box that
+    tumbles), joined to the next by springy links that break when strained;
+    the stump's foot held, sprung upright; a frond is a ribbon of
     particles, four rungs at High, a hinged plane (foot and tip) at Medium.
     Nothing to fetch; well under 0.1 ms a step.
 - Both throw, pull down and slow alike (`thrust`, `GRAVITY`, `AIR` and

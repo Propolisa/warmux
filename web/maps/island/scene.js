@@ -42,7 +42,7 @@ export function createScene(ctx) {
   ctx.on('wind', (strength) => layers.forEach((l) => l.wind(strength)))
   ctx.on('water', (y) => layers.forEach((l) => l.water(y)))
   ctx.on('frame', (time) => layers.forEach((l) => l.update(time)))
-  // Palms' tops fall apart in the script's physics: segments and soft fronds.
+  // Palms fall apart in the script's physics: segments and soft fronds. Its world is made as the map loads (waited for).
   const physics = ctx.physics()
-  layers.forEach((l) => l.usePhysics(physics))
+  return Promise.all(layers.map((l) => l.usePhysics(physics))).then(() => {})
 }
