@@ -326,18 +326,19 @@ export function tallness(...gs: Geometry[]): number {
   return t
 }
 
-/** A tuft of grass: blades as tapered ribbons, bending outward, facing the viewer; two greens. */
+/** A tuft of grass: blades as tapered ribbons, bending outward, facing the viewer; two greens. Few and broad, as the map's
+ *  art draws (its fill wider than its outline at zoom 1, never a tuft of ink). */
 export function tuft(seed: number): Geometry {
-  const g = geometry(), blades = 7
+  const g = geometry(), blades = 5
   for (let b = 0; b < blades; b++) {
     const at = (salt: number) => hash01(seed * 977 + b * 29 + salt)
-    const x0 = 7 * (at(1) - 0.5), z0 = 4 * at(2), out = Math.sign(x0 || 1) * (0.15 + 0.5 * at(3)), tall = 11 + 9 * at(4)
+    const x0 = 9 * (at(1) - 0.5), z0 = 4 * at(2), out = Math.sign(x0 || 1) * (0.15 + 0.45 * at(3)), tall = 10 + 8 * at(4)
     const paint = at(5) < 0.45 ? PAINT.grassDark : PAINT.grass
     const n = 4, first = g.positions.length / 3
     for (let k = 0; k <= n; k++) {
       const s = k / n, lean = out * (0.4 + s) // bending as it rises
       const c = [x0 + tall * lean * s * s * 0.8, 3 - (tall + 3) * s, z0]
-      const w = 1.6 * (1 - s) + 0.05
+      const w = 2.8 * (1 - s * s) + 0.1
       const tangent = norm([lean, -1, 0]), across = norm(cross(tangent, [0, 0, 1]))
       for (const u of [-1, 1]) put(g, c.map((v, i) => v + u * w * across[i]), [0, -0.3, -1], [paint, u, 0, SWAY.grass * s * s])
     }
