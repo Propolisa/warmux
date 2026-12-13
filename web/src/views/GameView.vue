@@ -200,6 +200,8 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
             <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
             <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
           </nav>
+          <!-- More friends welcome mid-match: they join by the room's link (network/join.h). -->
+          <InviteLink v-if="game.network && !game.watching" class="invite-box wx-box" />
           <WxCheckbox v-if="game.network && !game.lobby?.room.ai" v-model="settings.aiStandIn" class="stand-in wx-box" :label="t('The AI plays for me when I am away')" />
           <button v-if="!game.watching" type="button" class="snapshot wx-box small bold" @click="downloadSnapshot">{{ t('Download debug snapshot') }}</button>
         </div>
@@ -268,6 +270,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause .scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pause h2 { margin: 0; line-height: 0; }
 .pause .stand-in { padding: 0 var(--gap); font-weight: var(--bold); }
+.pause .invite-box { flex: none; justify-content: center; padding: 0 var(--gap); }
 .pause .snapshot { min-height: var(--hit); padding: 2px var(--gap); color: var(--c-text); } /* a bug report's, out of the way */
 .pause .snapshot:hover, .pause .snapshot:focus-visible { border-color: var(--c-hover-frame); outline: none; }
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
