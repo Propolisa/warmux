@@ -8,6 +8,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Move with WASD? (Q: weapons, T: talk)"
+msgstr "使用 WASD 移动？（Q：武器，T：聊天）"
+
 msgid "Teleport"
 msgstr "传送"
 

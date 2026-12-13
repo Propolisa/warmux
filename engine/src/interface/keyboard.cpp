@@ -89,6 +89,7 @@ Keyboard::Keyboard()
   : ManMachineInterface()
   , modifier_bits(0)
   , modifier_only_bits(0)
+  , wasd(false)
 {
   SetDefaultConfig();
 
@@ -275,6 +276,16 @@ bool Keyboard::HandleKeyEvent(const SDL_Event& evnt)
     return false;
 
   SDL_Keycode basic_key_code = evnt.key.keysym.sym;
+  if (wasd) // (a web setting) WASD as the arrows; what W and S did, Q and T do
+    switch (basic_key_code) {
+    case SDLK_w: basic_key_code = SDLK_UP; break;
+    case SDLK_a: basic_key_code = SDLK_LEFT; break;
+    case SDLK_s: basic_key_code = SDLK_DOWN; break;
+    case SDLK_d: basic_key_code = SDLK_RIGHT; break;
+    case SDLK_q: basic_key_code = SDLK_w; break;
+    case SDLK_t: basic_key_code = SDLK_s; break;
+    default: break;
+    }
 
 #ifdef DEBUG
   if (IsLOGGING("killsynchro")

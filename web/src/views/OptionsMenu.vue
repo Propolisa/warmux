@@ -71,6 +71,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
       </div>
       <div v-else-if="tab === 'misc'" class="wx-grid option-page misc">
         <WxCheck v-model="draft.lefthanded" :label="t('Left-handed mouse?')" icon="menu/left-right_mouse.png" />
+        <WxCheck v-model="draft.wasd" :label="t('Move with WASD? (Q: weapons, T: talk)')" icon="menu/left-right_mouse.png" />
         <WxCheck v-model="draft.scrollOnBorder" :label="t('Scroll on border')" icon="menu/scroll_on_border.png" />
         <WxSpin v-model="draft.scrollBorderSize" :label="t('Scroll border size')" icon="menu/scroll_on_border.png" :min="5" :max="80" :step="5" />
         <WxCheck v-model="draft.twoSticks" :label="t('Two joysticks (move, aim)?')" icon="menu/player_local_human.png" />

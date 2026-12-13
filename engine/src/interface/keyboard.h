@@ -49,6 +49,7 @@ protected:
   void SetDefaultConfig();
 
 public:
+  bool wasd; // WASD move and aim as the arrows do
   bool HandleKeyEvent(const SDL_Event& evnt);
   void SetConfig(const xmlNode *node);
   void SaveConfig(xmlNode *node) const;

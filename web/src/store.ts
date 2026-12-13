@@ -27,7 +27,7 @@ export const settings = persisted<Config & { relay: string; twoSticks: boolean; 
   language: '', // (system language)
   graphics: 'auto', remastered: true, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
-  lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50,
+  lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50, wasd: false,
   relay: '', twoSticks: false, nickname: '', awake: true, aiStandIn: false,
 })
 // `?server=wss://relay.example` wins over the saved relay, and is remembered.

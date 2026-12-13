@@ -8,6 +8,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Move with WASD? (Q: weapons, T: talk)"
+msgstr "Gwaya gans WASD? (Q: arvow, T: kewsel)"
+
 msgid "Teleport"
 msgstr "Pellharthi"
 
