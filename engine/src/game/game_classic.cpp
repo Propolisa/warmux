@@ -209,5 +209,5 @@ void GameClassic::ApplyDeathMode () const
 
 bool GameClassic::IsGameFinished() const
 {
-  return (RemainingGroups() <= 1);
+  return !AwaitsRivals() && (RemainingGroups() <= 1);
 }

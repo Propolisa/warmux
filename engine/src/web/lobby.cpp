@@ -204,6 +204,20 @@ std::string web::PlayersJson()
   return "[" + list + "]";
 }
 
+void web::ReportPlayers(bool force)
+{
+  static std::string told;
+  static uint at = 0; // a few times a second at most, unless forced
+  if (Network::GetInstance()->IsLocal() || (!force && SDL_GetTicks() - at < 250))
+    return;
+  at = SDL_GetTicks();
+  std::string json = "{\"players\":" + web::PlayersJson() + "}";
+  if (json == told && !force)
+    return;
+  told = json;
+  Emit("players", json);
+}
+
 // {master, server, waiting (validated, waits for the master), mode, rules (its
 // values and weapons, as wx_game_mode), room {wait, timeout} (network/away.h), maxTeams (per player),
 // teams: [{id, name, player, group, characters, ai, local}],

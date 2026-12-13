@@ -501,3 +501,99 @@ msgstr "Garder l’écran allumé ?"
 
 msgid "Alliance"
 msgstr "Alliance"
+
+msgid "%s has joined!"
+msgstr "%s a rejoint la partie !"
+
+msgid "%s is ready"
+msgstr "%s est prêt"
+
+msgid "A player is ready"
+msgstr "Un joueur est prêt"
+
+msgid "A player joins"
+msgstr "Un joueur arrive"
+
+msgid "A player leaves"
+msgstr "Un joueur part"
+
+msgid "A vote needs you"
+msgstr "Un vote vous attend"
+
+msgid "Alerts"
+msgstr "Alertes"
+
+msgid "Alerts show while the game is open in another tab or window, not once it is closed."
+msgstr "Les alertes s’affichent tant que le jeu est ouvert dans un autre onglet ou une autre fenêtre, pas une fois fermé."
+
+msgid "Alone? OK starts now: the game waits for friends to join"
+msgstr "Seul ? OK lance la partie : elle attend que des amis la rejoignent"
+
+msgid "Chat messages"
+msgstr "Messages du chat"
+
+msgid "For you"
+msgstr "Pour vous"
+
+msgid "It's your turn!"
+msgstr "C’est votre tour !"
+
+msgid "Match"
+msgstr "Partie"
+
+msgid "Notification"
+msgstr "Notification"
+
+msgid "Notifications are blocked for this site: allow them in the browser's site settings."
+msgstr "Les notifications sont bloquées pour ce site : autorisez-les dans les paramètres du site du navigateur."
+
+msgid "Notify me (keep this tab open)"
+msgstr "Me notifier (garder cet onglet ouvert)"
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Ready: the game starts once the players here are ready"
+msgstr "Prêt : la partie commence dès que les joueurs présents sont prêts"
+
+msgid "System notifications"
+msgstr "Notifications système"
+
+msgid "Tab title"
+msgstr "Titre de l’onglet"
+
+msgid "The connection ends"
+msgstr "La connexion se termine"
+
+msgid "The game ends"
+msgstr "La partie se termine"
+
+msgid "The game has started!"
+msgstr "La partie a commencé !"
+
+msgid "The game is over"
+msgstr "La partie est finie"
+
+msgid "The game starts"
+msgstr "La partie commence"
+
+msgid "The host changes"
+msgstr "L’hôte change"
+
+msgid "This browser can't show notifications: the tab's title still alerts you."
+msgstr "Ce navigateur ne peut pas afficher de notifications : le titre de l’onglet vous alerte quand même."
+
+msgid "Waiting for friends to join... share the link"
+msgstr "En attente d’amis... partagez le lien"
+
+msgid "You are kicked"
+msgstr "Vous êtes exclu"
+
+msgid "You may join the match"
+msgstr "Vous pouvez rejoindre la partie"
+
+msgid "You've been kicked!"
+msgstr "Vous avez été exclu !"
+
+msgid "Your turn"
+msgstr "Votre tour"

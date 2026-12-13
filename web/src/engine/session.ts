@@ -55,6 +55,8 @@ export const game = reactive({
   hostAway: '',
   /** Who is away from the match (`at`: when we heard, ms), null when nobody. */
   away: null as (Away & { at: number }) | null,
+  /** We host a match we started alone, and it waits for a friend to join it (network/away.h). */
+  alone: false,
 })
 
 /** The players of the network game (the lobby's; in a match, those who left aside), and us. */
@@ -143,7 +145,10 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
     case 'peer-left': game.left.push({ name: (d as EngineEvents['peer-left']).name, at: Date.now() }); break
     case 'join': game.joinMax = (d as EngineEvents['join']).max; break
     case 'players': game.roster = (d as EngineEvents['players']).players; break
-    case 'away': game.away = (d as Away).players.length ? { ...(d as Away), at: Date.now() } : null; break
+    case 'away':
+      game.away = (d as Away).players.length ? { ...(d as Away), at: Date.now() } : null
+      game.alone = !!(d as Away).alone
+      break
     case 'vote': onVote(d); break
     case 'menu': game.menu = (d as EngineEvents['menu']).name; game.phase = 'paused'; break
     case 'game-over': game.results = d; game.phase = 'results'; break
@@ -163,11 +168,14 @@ function onEvent<K extends EngineEvent>(type: K, data: EngineEvents[K]) {
   }
 }
 
+/** What a player voted out is told. */
+export const VOTED_OUT = () => t('You were voted out. No hard feelings!')
+
 // A ballot of a vote to kick (vote.ts). Voted out, we leave as by Quit (GameView), and are told why.
 function onVote(b: EngineEvents['vote']) {
   onBallot(b, hostPlayer()?.id ?? -1)
   if (b.kind !== 'kicked' || b.target !== me.value?.id) return
-  Object.assign(game, { leaving: true, netMessage: t('You were voted out. No hard feelings!') })
+  Object.assign(game, { leaving: true, netMessage: VOTED_OUT() })
   if (view.value === 'game') go('online')
 }
 
@@ -234,7 +242,7 @@ const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null, alone: false })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

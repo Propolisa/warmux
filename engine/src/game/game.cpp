@@ -346,8 +346,9 @@ void Game::InitMap()
 
 void Game::InitTeams()
 {
-  // Check the number of teams
-  if (GetTeamsList().playing_list.size() < 2)
+  // Check the number of teams (one is a network match its host started alone: AwaitsRivals)
+  size_t teams = GetTeamsList().playing_list.size();
+  if (!teams || (teams < 2 && Network::GetInstance()->IsLocal() && !Replay::GetConstInstance()->IsPlaying()))
     Error(_("You need at least two valid teams!"));
   ASSERT (GetTeamsList().playing_list.size() <= GameMode::GetInstance()->max_teams);
 
@@ -801,6 +802,7 @@ bool Game::Run()
 
   Away::Reset(true);
   Join::Reset();
+  lone_start = RemainingGroups() <= 1; // a network host started alone (AwaitsRivals)
 #ifdef __EMSCRIPTEN__
   web::GameStarted();
 #endif

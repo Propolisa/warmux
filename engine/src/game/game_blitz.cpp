@@ -230,5 +230,5 @@ bool GameBlitz::IsGameFinished() const
   }
 
   // If more than one group with time left > 0 and alive character, game not finished
-  return (num < 2);
+  return !AwaitsRivals() && (num < 2);
 }

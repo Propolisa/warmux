@@ -257,7 +257,15 @@ bool NetworkMenu::signal_ok()
   bool found       = false;
   uint first_group;
 
-  if (playing_list.size() <= 1) {
+#ifdef __EMSCRIPTEN__
+  // The host may start alone, with any teams of its own: the match waits for
+  // a rival to join it (Game::AwaitsRivals, docs/ARCHITECTURE.md, "Starting alone").
+  const bool alone = Network::GetInstance()->IsGameMaster() && !Network::GetInstance()->GetNbPlayersConnected();
+#else
+  const bool alone = false;
+#endif
+
+  if (playing_list.empty() || (playing_list.size() == 1 && !alone)) {
     Question q(Question::WARNING);
     uint num = playing_list.size();
     q.Set(Format(ngettext("There is only %u team.", "There are only %u teams.", num),
@@ -274,7 +282,7 @@ bool NetworkMenu::signal_ok()
     }
   }
 
-  if (!found) {
+  if (!found && !alone) {
     Question q(Question::WARNING);
     q.Set(_("Please select a group different from your opponent!"), true, 0);
     q.Ask();
@@ -305,7 +313,7 @@ bool NetworkMenu::signal_ok()
     }
 
   } else {
-    if (Network::GetInstance()->GetNbPlayersConnected() == 0) {
+    if (Network::GetInstance()->GetNbPlayersConnected() == 0 && !alone) {
       Message(_("You are alone. :-/"), c_red);
       goto error;
     }
@@ -345,7 +353,7 @@ bool NetworkMenu::signal_ok()
     Game::GetInstance()->Start();
 
     if (Network::GetInstance()->IsConnected()
-        && Network::GetInstance()->GetNbPlayersConnected() != 0
+        && (Network::GetInstance()->GetNbPlayersConnected() != 0 || alone) // started alone: back to its room
         && play_in_loop->GetValue()) {
       PrepareForNewGame();
       return false;

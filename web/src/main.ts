@@ -6,6 +6,7 @@ import App from './App.vue'
 import './pwa'
 import './wake'
 import { useEngine } from './engine/session'
+import './notify' // activity alerts of a network game, as the player chose
 import './engine/snapshot' // ?snapshot=<url>, or a file dropped on the page
 
 createApp(App).mount('#app')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // OptionMenu (menu/options_menu.cpp): Graphics, Language, Key bindings,
 // Teams editor, Misc and Sound tabs (the relay server is set in the Network
-// Game menu). Everything is sent to the engine's Config (wx_set_config).
+// Game menu), and the network game's Alerts (AlertSettings, notify.ts). Everything is sent to the engine's Config (wx_set_config).
 // As in the original, OK applies the page (and saves the edited custom team),
 // Cancel drops it; only the sound settings play live, and Cancel restores them.
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
@@ -13,13 +13,14 @@ import { catalog, go, settings, view } from '../store'
 import TeamsEditor from '../components/TeamsEditor.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import CopyLog from '../components/CopyLog.vue'
+import AlertSettings from '../components/AlertSettings.vue'
 import { t } from '../i18n'
 
 // Same tabs as the original; no Teams editor during a game (bug #12193 there).
 const tabs = computed(() => [
   { id: 'graphics', label: t('Graphics') }, { id: 'language', label: t('Language') }, { id: 'keys', label: t('Key bindings') },
   ...(view.value === 'game' ? [] : [{ id: 'teams', label: t('Teams editor') }]),
-  { id: 'misc', label: t('Misc') }, { id: 'sound', label: t('Sound') },
+  { id: 'misc', label: t('Misc') }, { id: 'sound', label: t('Sound') }, { id: 'alerts', label: t('Alerts') },
 ])
 const tab = ref('graphics')
 const props = defineProps<{ back?: () => void }>()
@@ -91,6 +92,7 @@ const languages = computed(() => [{ code: '', name: t('(system language)') }, ..
         </li>
       </ul>
       <KeyBindings v-else-if="tab === 'keys'" />
+      <AlertSettings v-else-if="tab === 'alerts'" />
       <!-- kept while on other tabs, as the original keeps its fields until OK -->
       <TeamsEditor v-if="view !== 'game'" v-show="tab === 'teams'" ref="teamsEditor" />
     </WxTabs>
