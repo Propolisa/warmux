@@ -191,37 +191,47 @@ const put = (g: Geometry, p: number[], n: number[], look: number[]) => {
 const norm = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((x) => x / l) }
 const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
-/** A palm's size: trunk height, and where it snaps (a blast): its top's first ring; where its top's trunk breaks in two
- *  (a fall, flora-mesh.ts: rigid pieces). */
-export const PALM = { height: 170, segments: 11, snap: 4, split: 8, sides: 8, fronds: 9, frond: 100 }
+/** A palm's size: trunk height, its rings, and where it snaps (a blast): its top's first ring (its top then falls apart, a
+ *  body each ring: flora-fall.ts). */
+export const PALM = { height: 170, segments: 11, snap: 4, sides: 8, fronds: 9, frond: 100 }
 /** Sway at the trunk's top, at a frond's tip (pixels). */
 const SWAY = { top: 5, tip: 9, grass: 2.5 }
 
-/** The trunk's axis at t (0 … 1 up): a slight bow. */
+/** The trunk's axis at t (0 … 1 up): a slight bow; its radius there. */
 export const spine = (t: number) => [5 * t * t, -PALM.height * t + 6 * (1 - t), 0]
+export const trunkRadius = (t: number) => 11 - 3 * t
 
-/** A palm: its base (the trunk up to the snap) and its top (the rest, the crown), apart (a blast breaks it there); and its
- *  top's trunk in the pieces it falls apart in: to the split, the rest (its fronds then each a chain: frondChain). */
-export function palm(seed: number): { base: Geometry; top: Geometry; pieces: [Geometry, Geometry] } {
-  const base = geometry(), top = geometry(), pieces: [Geometry, Geometry] = [geometry(), geometry()]
-  const { segments, sides } = PALM
-  // The trunk: stacked cups, each wider at its lip (the 2D art's), an outline at each lip.
-  for (const g of [base, top, pieces[0], pieces[1]]) for (let k = 0; k < segments; k++) {
-    if ((g === base) !== (k < PALM.snap) || (g === pieces[0] && k >= PALM.split) || (g === pieces[1] && k < PALM.split)) continue
-    const t0 = k / segments, t1 = (k + 1) / segments, r = (t: number) => 11 - 3 * t
-    const rings = [[t0, 0.72 * r(t0), 0], [t1, 1.08 * r(t1), 1]]
-    const first = g.positions.length / 3
-    for (const [t, radius, v] of rings) for (let s = 0; s <= sides; s++) {
-      const a = (2 * Math.PI * s) / sides, c = spine(t), dir = [Math.cos(a), 0, Math.sin(a)]
-      put(g, [c[0] + radius * dir[0], c[1], c[2] + radius * dir[2]], norm([dir[0], -0.35, dir[2]]), [PAINT.trunk, 0, v, SWAY.top * t * t])
-    }
-    for (let s = 0; s < sides; s++) {
-      const a = first + s, b = a + 1, c = a + sides + 1, d = c + 1
-      g.indices.push(a, c, b, b, c, d)
-    }
+/** A palm: its base (the trunk up to the snap) and its top (the rest, the crown), apart (a blast breaks it there). */
+export function palm(seed: number): { base: Geometry; top: Geometry } {
+  const base = geometry(), top = geometry()
+  for (let k = 0; k < PALM.segments; k++) {
+    const t0 = k / PALM.segments, t1 = (k + 1) / PALM.segments
+    trunkCup(k < PALM.snap ? base : top, spine(t0), spine(t1), trunkRadius(t0), trunkRadius(t1), SWAY.top * t0 * t0, SWAY.top * t1 * t1)
   }
   fronds(top, spine(1), seed, PALM.fronds, PALM.frond, 0.45, 1.5, SWAY.top)
-  return { base, top, pieces }
+  return { base, top }
+}
+
+/** A segment of the trunk on its own (a falling one, flora-fall.ts): a cup of radius 1 (its lip's as tapered as a palm's
+ *  are), its foot at 0, its lip a segment's height up (−y). */
+export function cup(): Geometry {
+  const g = geometry(), h = PALM.height / PALM.segments
+  trunkCup(g, [0, 0, 0], [0, -h, 0], 1, trunkRadius(1 / PALM.segments) / trunkRadius(0), 0, 0)
+  return g
+}
+
+/** The trunk's stacked cups, each wider at its lip (the 2D art's), an outline at each lip: one from `a` (radius `r0`) to `b`
+ *  (`r1`), its sway at each. */
+function trunkCup(g: Geometry, a: number[], b: number[], r0: number, r1: number, sway0: number, sway1: number) {
+  const first = g.positions.length / 3
+  for (const [c, radius, v, sway] of [[a, 0.72 * r0, 0, sway0], [b, 1.08 * r1, 1, sway1]] as const) for (let s = 0; s <= PALM.sides; s++) {
+    const angle = (2 * Math.PI * s) / PALM.sides, dir = [Math.cos(angle), 0, Math.sin(angle)]
+    put(g, [c[0] + radius * dir[0], c[1], c[2] + radius * dir[2]], norm([dir[0], -0.35, dir[2]]), [PAINT.trunk, 0, v, sway])
+  }
+  for (let s = 0; s < PALM.sides; s++) {
+    const p = first + s, q = p + 1, c = p + PALM.sides + 1, d = c + 1
+    g.indices.push(p, c, q, q, c, d)
+  }
 }
 
 /** The ribbons of a frond: FROND segments; its width's profile along it (0 … 1: narrow at both ends, serrated). */

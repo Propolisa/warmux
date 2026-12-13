@@ -12,7 +12,8 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_, bundle) { files = Object.keys(bundle) },
     writeBundle({ dir }) {
-      const shell = ['./', 'catalog.json', 'manifest.webmanifest', 'assets/font/Ubuntu-R.ttf', ...files.filter((f) => f !== 'sw.js')]
+      // (all but AVBD's physics: fetched only where it runs, high Quality with WebGPU; then cached as it is used)
+      const shell = ['./', 'catalog.json', 'manifest.webmanifest', 'assets/font/Ubuntu-R.ttf', ...files.filter((f) => f !== 'sw.js' && !/^assets\/avbd-/.test(f))]
       const version = createHash('sha1').update(files.join()).digest('hex').slice(0, 10)
       const sw = `${dir}/sw.js`
       writeFileSync(sw, `self.__PRECACHE__ = ${JSON.stringify(shell)}\nself.__VERSION__ = '${version}'\n${readFileSync(sw, 'utf8')}`)

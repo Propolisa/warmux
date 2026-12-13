@@ -12,9 +12,8 @@
 //    grass ripples outward (a per-instance impulse: way, strength, start,
 //    damped in the vertex shader). Nearer, grass is flattened and a palm
 //    snaps at its break: its top falls apart in the script's physics
-//    (flora-fall.ts); without it, as a tiny rigid body in the plane of the
-//    view (gravity, spin, bounces, settling on the solid at its depth), lies
-//    a while, then shrinks away. Dug from under them, plants shrink away.
+//    (flora-fall.ts; with too many falling already, it shrinks away). Dug
+//    from under them, plants shrink away.
 // Nothing behind comes nearer than the plane.
 import type { Scene } from '@babylonjs/core/scene.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
@@ -30,7 +29,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh.js'
 import { CONSTANTS, toGlsl, toWgsl } from './material'
 import SOURCE from './flora.glsl?raw'
 import { hash01 } from './generators'
-import type { DigField } from './digs'
+import { SCALE, type DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
 import { CHAIN, createWrecks } from './flora-fall'
 import type { Physics } from './physics'
@@ -49,25 +48,21 @@ export type FloraLayer = {
   wind(strength: number): void
   /** The water's top (image pixels; it only rises): what it reaches goes. */
   water(y: number): void
-  /** The script's physics world (once there): palms' tops fall apart in it (else as before, in the view's plane). */
+  /** The script's physics: palms' tops fall apart in it (till then, they shrink away). */
   usePhysics(physics: Physics): void
-  /** Each frame, at game time `t` (seconds): the wind, the falling tops (in fixed steps: the same on every page). */
+  /** Each frame, at game time `t` (seconds): the wind, the falling tops. */
   update(t: number): void
   dispose(): void
 }
 
 /** Breaking: within this of a blast's edge a palm snaps (pixels); shaken out to SHAKE radii plus SHAKE_PX. */
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
-/** Falling tops at once at most; their fall's limits (s); gravity (pixels/s²). */
-const FALLING = 4, FALL = 4, LIE = 6, VANISH = 0.8, GRAVITY = 700
 /** A plant this near the water's top goes (pixels: its waves rise and fall about so much). */
 const WET = 12
 /** A contact shadow's place: this much before the skirt (pixels). */
 const SHADE_Z = -0.5
 /** The shadows' buffer, as a kind marked dirty. */
 const shadowKind = 'shadows' as const
-/** The falls' integration step (s). */
-const STEP = 1 / 120
 
 type Kind = {
   mesh: Mesh; plants: Plant[]
@@ -89,7 +84,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const placed = skirt && flora.front
     ? placeFront(skirt, flora.front, seed, density, { grass: size(...tufts), bush: size(...bushParts), rock: size(rocks) }, VARIANTS)
     : placeFlora(surface, flora, seed, density, { palm: reach(palmParts.base, palmParts.top), grass: reach(...tufts) }, PALM.height)
-  let clock = 0, simulated = 0 // (game time, seconds: now, and how far the falls are integrated)
+  let clock = 0 // (game time, seconds)
   const now = () => clock
 
   /** `g` drawn as `n` thin instances (none: the mesh not drawn, else it would be), each its matrix, its [phase, squash, …]
@@ -144,8 +139,8 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   const stones = kind('rock', rocks, placed.rocks) // (only dug away)
   const kinds = [palmsBase, palmsTop, ...low, stones]
   // (a palm's top falling apart in the script's physics, once it is there: flora-fall.ts)
-  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained), palmParts.pieces,
-    (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.profile.halfDepth, surface.field.height * 2, seed) : null
+  const wrecks = placed.palms.length ? createWrecks((name, g, n, chained) => instanced(name, g, n, undefined, false, chained),
+    (x, y, z) => surface.solid(x, y, z) && digs.at(x, y)[0] > 0, surface.field.width * SCALE, surface.profile.halfDepth, surface.field.height * SCALE, seed) : null
   const dirty = new Set<Kind | typeof shadowKind>(), kicked = new Set<Kind>()
   if (skirt) {
     let n = 0
@@ -158,11 +153,9 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     shadows.mesh.setEnabled(n > 0)
   }
 
-  // Motions under way: a plant shrinking away, a falling top.
+  // Plants shrinking away.
   type Vanish = { k: Kind; i: number; from: number }
-  type Fall = { i: number; from: number; com: Vector3; at: Vector3; v: Vector3; angle: number; spin: number; still: number; rest: number }
   let vanishing: Vanish[] = []
-  let falling: Fall[] = []
   const vanish = (k: Kind, i: number, animate: boolean) => {
     if (k.shape[i].gone) return
     if (animate) vanishing.push({ k, i, from: now() })
@@ -170,20 +163,14 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
   }
   /** Where a palm's top (its trunk from the break up, its crown) is in its fall's frame: points of it, image pixels. */
   const pointOf = (i: number, local: number[]) => Vector3.TransformCoordinates(new Vector3(...local), shapeOf(placed.palms[i], palmsTop.shape[i], 1))
-  const probes = (i: number) => {
-    const top = -PALM.height, r = 0.6 * PALM.frond
-    return [[0, -PALM.height * (PALM.snap / PALM.segments), 0], [5, top, 0], [5 - r, top + 25, 0], [5 + r, top + 25, 0], [5, top - 25, 0]].map((p) => pointOf(i, p))
-  }
   const breakPalm = (i: number, x: number, y: number, animate: boolean) => {
     if (palmsTop.shape[i].gone) return
-    if (!animate || falling.length >= FALLING) return vanish(palmsTop, i, animate)
+    if (!animate) return vanish(palmsTop, i, false)
     const com = pointOf(i, [5, -0.85 * PALM.height, 0]), at = (k: number) => hash01(seed + 31 * i + k)
     const away = Math.sign(com.x - x) || 1, near = Math.max(0, 1 - Math.hypot(com.x - x, com.y - y) / 300)
     const v = new Vector3(away * (60 + 160 * near + 60 * at(1)), -60 - 120 * near * at(2), 0), spin = away * (0.8 + 1.6 * near + 0.6 * at(3))
-    if (wrecks?.fall(placed.palms[i], shapeOf(placed.palms[i], palmsTop.shape[i], 1), com, v, spin)) return vanish(palmsTop, i, false)
-    falling.push({ i, from: now(), com, at: com.clone(), v, angle: 0, spin, still: 0, rest: 0 })
+    vanish(palmsTop, i, !wrecks?.fall(placed.palms[i], shapeOf({ ...placed.palms[i], squash: 1 }, palmsTop.shape[i], 1), com, v, spin))
   }
-  const solid = (q: Vector3, z: number) => surface.solid(q.x, q.y, z) && digs.at(q.x, q.y)[0] > 0
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
 
   const layer: FloraLayer = {
@@ -213,11 +200,6 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
         dirty.add(a.k)
         return s < 1
       })
-      // (from the last step integrated: whole steps of STEP, none skipped over a long gap but the last half second's)
-      simulated = t < simulated - 1 ? t : Math.max(simulated, t - 0.5) // (back in time: a replay sought)
-      const steps = Math.max(0, Math.floor((t - simulated) / STEP))
-      simulated += steps * STEP
-      falling = falling.filter((f) => step(f, t, steps))
       for (const k of dirty) (k === shadowKind ? shadows?.mesh : k.mesh)?.thinInstanceBufferUpdated('matrix')
       for (const k of kicked) k.mesh.thinInstanceBufferUpdated('floraKick')
       dirty.clear(); kicked.clear()
@@ -231,58 +213,10 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     },
   }
 
-  // A falling top, one frame: integrated in steps of at most 1/120 s; false once gone.
-  function step(f: Fall, t: number, steps: number): boolean {
-    const p = placed.palms[f.i]
-    if (f.rest && t - f.rest > LIE) {
-      const s = Math.min(1, (t - f.rest - LIE) / VANISH)
-      place(f, 1 - s)
-      if (s >= 1) { palmsTop.shape[f.i].gone = true; write(palmsTop, f.i); dirty.add(palmsTop) }
-      return s < 1
-    }
-    if (!f.rest) {
-      for (let n = steps, h = STEP; n > 0; n--) {
-        f.v.y += GRAVITY * h
-        f.at.addInPlace(f.v.scale(h))
-        f.angle += f.spin * h
-        // Resting on the solid at the palm's depth (or the image's bottom): pushed out, bounced, rubbed, turned toward lying.
-        const pts = probes(f.i).map((q) => fallen(f, q))
-        const under = pts.filter((q) => q.y > surface.field.height * 2 - 2 || solid(q, p.z))
-        if (under.length) {
-          let lift = 0
-          while (lift < 60 && pts.some((q) => q.y - lift > surface.field.height * 2 - 2 || solid(new Vector3(q.x, q.y - lift, 0), p.z))) lift += 1
-          f.at.y -= lift
-          if (f.v.y > 0) f.v.y *= -0.25
-          f.v.x *= 0.8
-          const c = under.reduce((s, q) => s + q.x, 0) / under.length
-          f.spin = 0.85 * f.spin + 0.9 * Math.sign(f.at.x - c) * Math.min(1, Math.abs(f.at.x - c) / 30)
-        }
-        f.spin *= 0.995
-      }
-      const moving = f.v.length() > 25 || Math.abs(f.spin) > 0.4
-      f.still = moving ? 0 : f.still + steps * STEP
-      if (f.still > 0.3 || t - f.from > FALL) f.rest = t
-    }
-    place(f, 1)
-    return true
-  }
-  /** A point of the top where its fall has taken it: turned about its centre of mass, moved with it. */
-  function fallen(f: Fall, q: Vector3) {
-    const dx = q.x - f.com.x, dy = q.y - f.com.y, c = Math.cos(f.angle), s = Math.sin(f.angle)
-    return new Vector3(f.at.x + c * dx - s * dy, f.at.y + s * dx + c * dy, q.z)
-  }
-  function place(f: Fall, shrink: number) {
-    // (about the centre of mass: turned in the view's plane, z kept)
-    const m = Matrix.Translation(-f.com.x, -f.com.y, 0).multiply(Matrix.RotationZ(f.angle)).multiply(Matrix.Translation(f.at.x, f.at.y, 0))
-    write(palmsTop, f.i, shrink, m)
-    dirty.add(palmsTop)
-  }
-
   /** A blast: `animate` false for those dug before the plants were made (their state, at once). */
   function blast(x: number, y: number, radius: number, animate: boolean) {
     const t = now()
     wrecks?.dig(x, radius)
-    if (animate) wrecks?.blast(x, y, radius)
     placed.palms.forEach((p, i) => {
       if (palmsBase.shape[i].gone) return
       const top = [p.x + p.lean * PALM.height * p.scale, p.y - PALM.height * p.scale]
@@ -290,6 +224,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       if (dug(p, 3)) { vanish(palmsBase, i, animate); breakPalm(i, x, y, animate) } else if (d < SNAP * p.scale) breakPalm(i, x, y, animate)
       else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
     })
+    if (animate) wrecks?.blast(x, y, radius) // (the tops it broke too)
     stones.plants.forEach((p, i) => { if (dug(p, 10 * p.scale)) vanish(stones, i, animate) })
     for (const k of low) k.plants.forEach((p, i) => {
       if (k.shape[i].gone) return

@@ -1,145 +1,110 @@
-// Rigid bodies for a map's scene script (docs/3D-MAPS.md "Physics"): Havok,
-// its wasm loaded once and early (index.ts starts it as a 3D map loads, in
-// parallel, so that a first break has no hitch; the service worker keeps it,
-// as every built file), then a world per script. The world is in the
-// script's frame (the ground image's pixels, x right, y down, z away) as
-// Havok likes it: in metres (UNIT pixels each), y up. Its bodies' nodes are
-// in a scene of their own that is never drawn: what draws a body takes its
-// place in the image's frame (`placed`). A static wall fills all in front of
-// the play plane (z < WALL), so that nothing crosses it; the solid a script
-// gives as `terrain` patches, built where they are needed. Stepped on the
-// game's time, in fixed steps, only when asked (nothing moving: not at all).
-// All local to the page: nothing is sent, nothing of the engine's is read.
-import HavokPhysics from '@babylonjs/havok'
-import wasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
-import { Scene } from '@babylonjs/core/scene.js'
-import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine.js'
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
-import { Mesh } from '@babylonjs/core/Meshes/mesh.js'
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js'
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js'
-import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js'
-import { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody.js'
-import { PhysicsShapeBox, PhysicsShapeMesh } from '@babylonjs/core/Physics/v2/physicsShape.js'
-import { PhysicsMotionType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js'
-import type { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine.js'
-import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js' // (Scene.enablePhysics)
+// Soft and rigid bodies for a map's scene script (docs/3D-MAPS.md
+// "Physics"), all local to the page: nothing is sent, nothing of the
+// engine's is read, so nothing needs to land alike on every page. Two
+// solvers, by the Quality:
+//  - high, where WebGPU is (a secure page): AVBD's (avbd-babylon), on the
+//    GPU. Its code is fetched, and its shaders compiled, only once the game
+//    has played a while, when the page is idle: never as a map loads.
+//  - else (medium; high without WebGPU, or till AVBD is there, or if it
+//    fails): a tiny verlet of our own (verlet.ts), in JavaScript, nothing
+//    to fetch.
+// Both are stepped on the game's time, in fixed steps, and only while
+// something moves. Frame: the ground image's pixels (x right, y down, z
+// away); the play plane's wall (z < WALL) is never crossed.
+import type { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import type { Quality } from './script'
+import { verlet } from './verlet'
 
-/** Pixels a metre. */
+/** Pixels a metre (AVBD's world is in metres, y up). */
 export const UNIT = 100
 /** In front of this depth (pixels), the play plane's wall: nothing goes nearer. */
 export const WALL = 2
-/** The fixed step (s); at most this many a frame. */
-const STEP = 1 / 60, STEPS = 6
-/** Gravity (pixels/s², down). */
-const GRAVITY = 700
+/** The fixed step (s); at most STEPS a frame; gravity (pixels/s², down). */
+export const STEP = 1 / 60, STEPS = 4, GRAVITY = 700
+/** Air drag (a step's velocity kept): a trunk's, a frond's (a leafy sail). */
+export const AIR = 0.995, SAIL = 0.96
 
-let loading: ReturnType<typeof HavokPhysics> | null = null
-/** Starts loading Havok (once): early, so it is there when a script asks. */
-export function preloadPhysics() {
-  loading ??= HavokPhysics({ locateFile: () => wasm })
-  return loading
+/** The solid under what falls: its top's y at (x, z), smooth (the image's bottom where none), and how far what falls may
+ *  go (pixels): the image's width and height, a depth behind the play plane. */
+export type Ground = { width: number; height: number; depth: number; top(x: number, z: number): number }
+
+/** A body built of trunk segments and fronds (a palm's top, as it breaks off: image pixels, as it stood). */
+export type Wreck = {
+  /** Bottom to top, the last the crown: each its centre, its axis (unit, up the trunk), its length and radius. */
+  segments: { at: Vector3; axis: Vector3; length: number; radius: number }[]
+  /** Each its midrib (points from its foot on the crown to its tip), the way across it, its width, how hard its foot holds
+   *  (0 … 1). */
+  fronds: { points: Vector3[]; side: Vector3; width: number; strength: number }[]
+  /** Thrown at `v` (pixels/s), turning at `spin` (radians/s, as the view turns) about `com`; how big it is (1: as drawn). */
+  v: Vector3; spin: number; com: Vector3; scale: number
+  /** Per joint between segments (0 … 1): how hard it holds. */
+  strength: number[]
 }
 
-/** The image's frame to the world's: y flipped, in metres. */
-const FLIP = Matrix.Scaling(1 / UNIT, -1 / UNIT, 1 / UNIT), UNFLIP = Matrix.Scaling(UNIT, -UNIT, UNIT)
-
-export class Physics {
-  readonly scene: Scene
-  readonly plugin: HavokPlugin
-  /** The play plane's wall: a static slab in front of it. */
-  readonly wall: PhysicsBody
-  private simulated = 0
-  private patches: { body: PhysicsBody; mesh: Mesh; x0: number; x1: number }[] = []
-
-  constructor(engine: AbstractEngine, havok: Awaited<ReturnType<typeof HavokPhysics>>, readonly width: number, readonly height: number) {
-    this.scene = new Scene(engine, { virtual: true })
-    this.plugin = new HavokPlugin(true, havok)
-    this.scene.enablePhysics(new Vector3(0, -GRAVITY / UNIT, 0), this.plugin)
-    // The wall, and a floor (the image's bottom: nothing falls for ever), wider than the image.
-    this.wall = this.box(width / 2, height / 2, WALL - 1000, 3 * width, 3 * height, 2000)
-    this.box(width / 2, height + 500, 0, 3 * width, 1000, 4000)
-  }
-
-  /** A static box: its centre, its size (image pixels). */
-  box(x: number, y: number, z: number, width: number, height: number, depth: number): PhysicsBody {
-    const body = new PhysicsBody(new TransformNode('box', this.scene), PhysicsMotionType.STATIC, false, this.scene)
-    body.shape = new PhysicsShapeBox(this.world(x, y, z), Quaternion.Identity(), new Vector3(width, height, depth).scale(1 / UNIT), this.scene)
-    return body
-  }
-
-  /** A point of the image (pixels) in the world (metres); as well a velocity (pixels/s; a spin about z turns its sign). */
-  world(x: number, y: number, z: number): Vector3 {
-    return new Vector3(x / UNIT, -y / UNIT, z / UNIT)
-  }
-  /** A point of the world in the image. */
-  image(v: Vector3): Vector3 {
-    return new Vector3(v.x * UNIT, -v.y * UNIT, v.z * UNIT)
-  }
-
-  /** Where a body has taken what it carries: `local` (the thing in the image's frame as it was when the body was made at
-   *  `from`, image pixels) moved as the body has, into `out`. */
-  placed(node: TransformNode, local: Matrix, from: Vector3, out: Matrix): Matrix {
-    // the image → the body's frame at the start (its centre at `from`, unturned) → the world now → the image
-    const world = Matrix.Compose(Vector3.One(), node.rotationQuaternion ?? Quaternion.Identity(), node.position)
-    return local.multiplyToRef(Matrix.Translation(-from.x, -from.y, -from.z).multiply(FLIP).multiply(world).multiply(UNFLIP), out)
-  }
-
-  /**
-   * A static patch of the solid, from x0 to x1 (pixels), between depths z0 and z1: its top surface, `top(x, z)` the image's
-   * y there (or null: none), sampled every `step` pixels. It replaces those there before (overlapping it): keep patches
-   * in aligned chunks, so that a change makes only its own again.
-   */
-  terrain(x0: number, x1: number, z0: number, z1: number, top: (x: number, z: number) => number | null, step = 8) {
-    for (const p of this.patches.filter((p) => p.x1 > x0 && p.x0 < x1)) this.dropPatch(p)
-    const nx = Math.max(2, Math.ceil((x1 - x0) / step) + 1), nz = Math.max(2, Math.ceil((z1 - z0) / step) + 1)
-    const positions: number[] = [], indices: number[] = [], ys: (number | null)[] = []
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = Math.min(x1, x0 + i * step), z = Math.min(z1, z0 + j * step), y = top(x, z)
-      ys.push(y)
-      positions.push(x / UNIT, -(y ?? 0) / UNIT, z / UNIT)
-    }
-    for (let j = 0; j + 1 < nz; j++) for (let i = 0; i + 1 < nx; i++) {
-      const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1
-      if ([a, b, c, d].some((k) => ys[k] === null)) continue
-      indices.push(a, c, b, b, c, d)
-    }
-    if (!indices.length) return
-    const mesh = new Mesh('terrain', this.scene)
-    Object.assign(new VertexData(), { positions, indices }).applyToMesh(mesh, false)
-    const body = new PhysicsBody(mesh, PhysicsMotionType.STATIC, false, this.scene)
-    body.shape = new PhysicsShapeMesh(mesh, this.scene)
-    this.patches.push({ body, mesh, x0, x1 })
-  }
-  private dropPatch(p: Physics['patches'][number]) {
-    p.body.shape?.dispose(); p.body.dispose(); p.mesh.dispose()
-    this.patches.splice(this.patches.indexOf(p), 1)
-  }
-
-  /** Steps the world to the game's time `t` (s), in fixed steps (behind, at most STEPS a frame, longer: slower pages keep up;
-   *  over a long gap, the rest dropped); `moving` false: nothing to step (the clock kept up). */
-  step(t: number, moving: boolean) {
-    if (!moving || t < this.simulated || t - this.simulated > 0.5) this.simulated = moving ? t - STEP : t
-    const engine = this.scene.getPhysicsEngine() as PhysicsEngine | null, steps = Math.min(STEPS, Math.floor((t - this.simulated) / STEP))
-    const h = Math.min(2 * STEP, (t - this.simulated) / Math.max(1, steps))
-    for (let n = 0; n < steps; n++) {
-      this.simulated += h
-      if (engine) this.plugin.executeStep(h, engine.getBodies())
-    }
-  }
-
-  dispose() {
-    for (const p of [...this.patches]) this.dropPatch(p)
-    this.scene.dispose()
-  }
+/** A wreck as it moves: what draws it reads it after each frame. */
+export interface Falling {
+  /** `steps` fixed steps further. */
+  advance(steps: number): void
+  /** Segment `k`'s motion since it broke off (a rotation about its centre then a move, image pixels), into `out`. */
+  pose(k: number, out: Matrix): void
+  /** Frond `f`'s midrib now, as 4 points (foot to tip, for a cubic), and the way across it, into `chain` and `side`. */
+  frond(f: number, chain: Vector3[], side: Vector3): void
+  /** Its fastest part's speed (pixels/s), and the crown's sharpest change of velocity since the last call (a knock). */
+  speed(): number
+  knock(): number
+  /** A blast at (x, y) (image pixels) reaching `reach`: its parts thrown away from it, at most at `dv` (pixels/s) (`shake`),
+   *  the joints it shakes harder than they hold broken. */
+  push(x: number, y: number, reach: number, dv: number): void
+  dispose(): void
 }
 
-/** A world for a script, once Havok is there (it is being loaded, early); null if it cannot be. */
-export async function createPhysics(engine: AbstractEngine, width: number, height: number): Promise<Physics | null> {
-  try {
-    return new Physics(engine, await preloadPhysics(), width, height)
-  } catch (err) {
-    console.warn('[warmux] physics:', err)
-    return null
+/** How hard a blast at (x, y) reaching `reach`, `dv` at its centre, shakes a point `at` (pixels/s). */
+export const shake = (at: Vector3, x: number, y: number, reach: number, dv: number) => dv * Math.max(0, 1 - Math.hypot(at.x - x, at.y - y) / reach)
+/** A blast's throw of a point `at` (pixels/s, into `out`): away from it, as hard as it shakes it (zero out of reach). */
+export function thrust(at: Vector3, x: number, y: number, reach: number, dv: number, out: Vector3) {
+  const v = shake(at, x, y, reach, dv) / (Math.hypot(at.x - x, at.y - y) || 1)
+  return out.set((at.x - x) * v, (at.y - y) * v, 0)
+}
+/** How hard a shake or a landing (pixels/s) a joint of `strength` (0 … 1) takes before it breaks. */
+export const holds = (strength: number) => 160 + 300 * strength
+
+/** A solver's way to make wrecks fall. */
+export type Solver = { fall(w: Wreck, ground: Ground): Falling }
+
+export type Physics = {
+  /** The solver now: AVBD's once it is there, the verlet till then. */
+  readonly solver: Solver
+  /** Each frame, at game time `t` (s): AVBD fetched and warmed when the time comes. */
+  frame(t: number): void
+  dispose(): void
+}
+
+/** After this much game time (s), at the page's next idle moment, AVBD is fetched and its shaders compiled. */
+const WARM_AFTER = 5
+/** As much of WebGPU as is asked here (whether the page has an adapter). */
+type GPU = { requestAdapter(): Promise<object | null> }
+
+/** The physics of a script at `quality`. */
+export function createPhysics(quality: Quality): Physics {
+  const cheap = verlet(quality)
+  let solver = cheap, gpu: { solver: Solver; dispose(): void } | null = null, alive = true, asked = false
+  const webgpu = quality === 'high' && typeof navigator !== 'undefined' && 'gpu' in navigator && globalThis.isSecureContext
+  const fail = (err: unknown) => { console.warn('[warmux] AVBD (WebGPU) physics unavailable, verlet kept:', err); solver = cheap }
+  return {
+    get solver() { return solver },
+    frame(t) {
+      if (!webgpu || asked || t < WARM_AFTER) return
+      asked = true
+      const idle = (f: () => void) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 500))
+      idle(() => void (navigator as Navigator & { gpu: GPU }).gpu.requestAdapter().then((adapter) => {
+        if (!adapter) throw new Error('no WebGPU adapter')
+        return import('./avbd')
+      }).then((m) => m.createAvbd()).then((made) => {
+        if (!alive) return made.dispose()
+        gpu = made
+        solver = { fall(w, ground) { try { return made.solver.fall(w, ground) } catch (err) { fail(err); return cheap.fall(w, ground) } } }
+      }, fail))
+    },
+    dispose() { alive = false; gpu?.dispose() },
   }
 }

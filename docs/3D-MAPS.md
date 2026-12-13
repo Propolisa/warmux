@@ -93,7 +93,7 @@ ctx.front([fern])
 | `ctx.rng(...keys)` | a random stream (a function returning [0, 1)) from the map's seed and the keys |
 | `ctx.time` | the game's time, seconds |
 | `ctx.front(meshes, { xray })` | puts meshes in front of the plane (above) |
-| `ctx.physics()` | a promise of the script's physics world (below), or null if Havok cannot run |
+| `ctx.physics()` | the script's soft and rigid body solver (below) |
 | `ctx.on(event, handler)` | the events below |
 
 Events (positions in the ground image's pixels):
@@ -116,30 +116,41 @@ at once, without motion, so the scene is as it was.
 
 ## Physics
 
-`ctx.physics()` resolves to a Havok world of the script's own
-(`layer3d/physics.ts`), made on the first call. Havok's wasm starts loading
-as the 3D map does, in parallel. Ask for it in `createScene` and return the
-promise of what you make with it (colliders, say): the game's loading
-waits for a promise `createScene` returns, so none of that is made as the
-game plays. Its frame is the image's, in metres (`UNIT` = 100
-pixels), y up; `world(x, y, z)` and `image(v)` convert points and
-velocities, `placed(node, local, from, out)` gives the matrix that draws a
-body's mesh (made at `from`, image pixels) where the body is now.
+`ctx.physics()` gives the script's solver (`layer3d/physics.ts`), made on
+the first call; it costs nothing until something falls. Everything is in
+the ground image's pixels (x right, y down, z away) and local to the page:
+nothing is sent, so nothing has to land alike on every page.
 
-- A static wall fills all in front of the play plane (z < `WALL`, 2 px):
-  nothing crosses it. A floor lies under the image.
-- `terrain(x0, x1, z0, z1, top, step)` adds a static mesh patch of a solid's
-  top (`top(x, z)`: its y, or null), replacing those it overlaps (keep them
-  in aligned chunks: a dig then makes only its own again, cheap);
-  `box(...)` a static box.
-- `step(t, moving)` steps it to the game's time in 1/60 s steps; call it
-  each frame, `moving` false when nothing moves (then it costs nothing).
-- Bodies: Babylon's physics v2 (`PhysicsBody`, shapes, constraints) on
-  nodes of `physics.scene`, never drawn: draw your meshes from them.
+- `physics.solver.fall(wreck, ground)` makes a breakable body fall: trunk
+  segments (each a body, jointed to the next until a blast or a hard
+  landing breaks the joint) and soft fronds (ribbons whose foot holds on
+  the crown until wrenched off), thrown at a velocity and spin. `ground`
+  gives the solid's top at (x, z) and how far the body may go. The result
+  steps (`advance(steps)`, fixed 1/60 s steps of game time: only while it
+  moves), tells each segment's motion (`pose`) and each frond's midrib
+  (`frond`), its speed and the knocks its crown took, and takes blasts
+  (`push`).
+- Nothing crosses the play plane's wall (z < `WALL`, 2 px).
+- Two solvers, by the Quality:
+  - **High, with WebGPU** (a secure page with an adapter): AVBD's
+    (`avbd-babylon`, `layer3d/avbd.ts`), on the GPU, a small world per
+    falling body (a heightfield of the ground, the wall, the
+    solid's back), its poses read back a frame late at most. Its code
+    (about 140 KB gzipped) is fetched, and its shaders compiled on a small
+    unseen fall, only after 5 s of play, when the page is idle; never as a
+    map loads, and the service worker does not precache it.
+  - **Otherwise** (Medium; High without WebGPU, or until AVBD is ready, or
+    if it fails): a tiny verlet of our own (`layer3d/verlet.ts`): a segment
+    is a rigid triangle of particles (a box that tumbles), joined to the
+    next by links that break when strained; a frond is a ribbon of
+    particles, four rungs at High, a hinged plane (foot and tip) at Medium.
+    Nothing to fetch; well under 0.1 ms a step.
+- Both throw, pull down and slow alike (`thrust`, `GRAVITY`, `AIR` and
+  `SAIL` in `physics.ts`): a fall looks the same whichever is used.
 
-Keep it small (Island 3D's wrecks: at most 12 bodies, gone after resting)
-and cosmetic: frame rates differ, so a body may not land the same on every
-page. Low quality has no 3D layer, so no physics.
+AVBD's CPU backend is not used: it is a reference implementation, too slow
+for phones (a fallen palm with soft fronds: 15–20 ms a step on a desktop).
+Low quality has no 3D layer, so no physics.
 
 ## Determinism
 

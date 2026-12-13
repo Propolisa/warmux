@@ -243,8 +243,7 @@ What no 3D part covers stays 2D: its layer's image, as always.
 - **Made while the game loads**: `babylon.ts` starts the parts as soon as
   the engine has written its ground's shapes (well before the game starts),
   not at the ground's first draw. `Module.layer3dReady()` settles once they
-  are made, the scene script's `createScene` promise has settled (Island
-  3D: its physics world and colliders) and every part's and script mesh's
+  are made, the scene script's `createScene` promise has settled and every part's and script mesh's
   shader is compiled. `engine/session.ts` keeps the loading screen up after
   `game-started` until then (at most 10 s; typically under a second, the
   island's model generation being the longest part), so nothing of the 3D
@@ -285,34 +284,24 @@ What no 3D part covers stays 2D: its layer's image, as always.
   - Blasts: dug from under them, plants shrink away; near, grass is
     flattened and palms snap; farther, shaken. Palms keep clear of the
     images merged into the ground.
-  - Falls (`layer3d/flora-fall.ts`, `physics.ts`): a snapped palm's top is
-    three Havok rigid bodies (two trunk capsules; the crown a small hub box
-    turning only in the view's plane) joined by a lock and a ball joint that
-    hard knocks break. They land on static mesh chunks of the solid's top
-    (128 px wide, sampled every 8 px and depth, all made as the map loads; a
-    dig looks at its columns again from their top down and makes its chunks
-    again, one a frame) between a wall in front of the play plane (z < 2 px)
-    and one behind the solid; a floor under the image. A fall is made once,
-    unseen, as the map loads (Havok's first bodies, joints and contacts are
-    the costly ones). Each frond is its own chain of 4 points
-    in JavaScript (verlet: gravity, damping, its lengths; pinned at the hub,
-    pulled toward its shape about it), drawn along the chain by the vertex
-    shader (a cubic through the points; per-instance buffers): it lands on
-    the same ground, splays, droops, bends against it; damped hard once the
-    hub rests and asleep once still. Only real knocks count: above 120 px/s
-    of speed change (a blast's push on the crown counts, its fronds thrown),
-    the fronds go limper, harder ones snap up to 3 off to fall free, and leaf
-    flakes are shed (a few a knock, 9 a wreck at most, one shedding a
-    quarter second; falling down, never up, drag-bound, a sideways sway;
-    gone in 2 s); none once at rest. At most 4 wrecks (12
-    bodies, 36 fronds); damped (rolling resistance); stepped on game time
-    in 1/60 s steps only while one moves; at rest (or after 6 s, or sunk
-    under the water) a wreck lies 6 s, then shrinks away.
-    Havok's wasm (2 MB, precached by the service worker) loads with the
-    map's parts, in parallel, and the loading waits for its world; without
-    it (or past 4 wrecks) a top falls as before, a small rigid body in the
-    view's plane. Local and cosmetic: frame rates differ, so wrecks may
-    land differently on each page.
+  - Falls (`layer3d/flora-fall.ts`, `physics.ts`): a snapped palm's top
+    falls apart in the script's physics (docs/3D-MAPS.md "Physics"): its
+    trunk's 7 segments, each a body (drawn as one cup mesh, thin
+    instances), jointed until a blast or a hard landing breaks them apart,
+    and its 9 fronds, soft ribbons (drawn along their midribs by the vertex
+    shader: a cubic through 4 points), their feet on the crown until
+    wrenched off. At High with WebGPU, AVBD's GPU solver (welded boxes,
+    point-and-spring ribbons, a heightfield of the ground); else
+    our verlet (rigid particle triangles, breakable links; ribbons of 4
+    rungs at High, hinged planes at Medium). The ground: the solid's top
+    sampled every 8 px and depth as the map loads, a dig's columns looked
+    at again; between the play plane's wall (z < 2 px) and 80 px behind the
+    solid's back. Hard knocks of the crown shed leaf flakes (a few a knock,
+    9 a wreck at most; falling down, drag-bound, a sideways sway; gone in
+    2 s). At most 4 wrecks (a fifth top shrinks away); stepped on game time
+    in 1/60 s steps only while one moves; at rest (or after 8 s, or sunk
+    under the water) a wreck lies 6 s, then shrinks away. Local and
+    cosmetic: wrecks may land differently on each page.
   - In front of the plane (`layer3d/skirt.ts`): a height field of relief: a
     low ledge (14 px) under up-facing stretches of the skyline (in stretches
     along it, only where the skyline is straight above) and, 240–420 px

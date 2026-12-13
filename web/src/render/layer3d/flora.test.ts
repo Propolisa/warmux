@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { profileField } from './pillow'
-import { FLORA, PALM, Surface, bush, palm, placeFlora, reach, rock, tallness, tuft } from './flora'
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
+import { FLORA, PALM, Surface, bush, frondChains, palm, placeFlora, reach, rock, tallness, tuft } from './flora'
+import { breakOff } from './flora-fall'
+import { WALL, type Falling, type Ground } from './physics'
+import { verlet } from './verlet'
 import { Skirt, placeFront } from './skirt'
 import { stream } from './script'
 
@@ -75,5 +79,46 @@ describe('flora in front of the plane', () => {
   it('thins with the density', () => {
     const n = (d: number) => [1, 2, 3, 4, 5, 6, 7].reduce((sum, seed) => { const { placed } = grow(seed, d); return sum + placed.grass.length + placed.bushes.length + placed.rocks.length }, 0)
     expect(n(0.5)).toBeLessThan(n(1))
+  })
+})
+
+describe('a palm top falling apart (the verlet solver)', () => {
+  const flat = 300, ground: Ground = { width: 2000, height: 1000, depth: 155, top: () => flat }
+  const p = { x: 1000, y: flat, z: 40, yaw: 0, scale: 1.4, lean: 0, squash: 0.5, phase: 0, variant: 0 }
+  const shape = Matrix.Scaling(p.scale, p.scale, p.scale * p.squash).multiply(Matrix.Translation(p.x, p.y, p.z))
+  const fall = (detail: 'high' | 'medium', v = Vector3.Zero()) => {
+    const { wreck } = breakOff(p, shape, frondChains(7), new Vector3(p.x, p.y - 200, p.z), v, 0, stream(7, ['strength']))
+    return { wreck, falling: verlet(detail).fall(wreck, ground) }
+  }
+  const centres = (falling: Falling, n: number) => [...Array(n).keys()].map((k) => { const m = new Matrix(); falling.pose(k, m); return m.getTranslation() })
+  const settle = (falling: Falling, seconds = 10) => { for (let n = 0; n < seconds * 60; n++) falling.advance(1) }
+
+  it('comes to rest on the ground, behind the wall, its fronds on it too', () => {
+    for (const detail of ['high', 'medium'] as const) {
+      const { wreck, falling } = fall(detail)
+      settle(falling)
+      expect(falling.speed()).toBeLessThan(20)
+      for (const c of centres(falling, wreck.segments.length)) {
+        expect(c.y).toBeLessThan(flat)
+        expect(c.y).toBeGreaterThan(flat - 40)
+        expect(c.z).toBeGreaterThanOrEqual(WALL)
+      }
+      const chain = [0, 1, 2, 3].map(() => new Vector3()), side = new Vector3()
+      wreck.fronds.forEach((_, f) => {
+        falling.frond(f, chain, side)
+        for (const q of chain) { expect(q.y).toBeLessThanOrEqual(flat + 0.5); expect(q.z).toBeGreaterThanOrEqual(WALL) }
+      })
+    }
+  })
+
+  it('breaks apart in a blast, its segments scattered', () => {
+    const { wreck, falling } = fall('high')
+    falling.advance(1)
+    const mid = wreck.segments[3].at
+    falling.push(mid.x - 30, mid.y, 300, 900)
+    settle(falling)
+    const c = centres(falling, wreck.segments.length)
+    const gaps = c.slice(1).filter((q, k) => Vector3.Distance(q, c[k]) > 1.5 * wreck.segments[k].length)
+    expect(gaps.length).toBeGreaterThan(0)
   })
 })

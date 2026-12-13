@@ -26,9 +26,7 @@ import type { Surface, Rect } from './flora'
 import type { DigField } from './digs'
 import { createPhysics, type Physics } from './physics'
 
-/** What a scene script's module exports. */
-/** What a scene script's module exports: its createScene may return a promise, which the map's loading waits for (its
- *  physics world ready, say). */
+/** What a scene script's module exports: its createScene may return a promise, which the map's loading waits for. */
 export type SceneModule = { createScene(ctx: SceneContext): void | Promise<void> }
 
 /** The game's events, as a script hears them; `replay`: it happened before the script was made (its state at once, no motion). */
@@ -68,8 +66,8 @@ export type SceneContext = {
      *  one colour, the pattern's base colour times `top` (rgb: a shade of the relief's own; cheap, no pattern). Null if none. */
     skin(top?: [number, number, number]): Material | null
   }
-  /** The Quality ('medium' or 'high'; at Low, software, no script runs): thin what is drawn on 'medium'. */
-  quality: 'medium' | 'high'
+  /** The Quality (at Low, software, no script runs): thin what is drawn on 'medium'. */
+  quality: Quality
   /** A random stream from the map's seed and `keys` (never Math.random: the same on every page). */
   rng(...keys: (string | number)[]): () => number
   /** The game's time (seconds), as drawn: not the wall clock. */
@@ -78,12 +76,15 @@ export type SceneContext = {
    *  drawn with the ground, then again over the objects, faint, so that no sprite is hidden; `xray` false: with the ground
    *  only, the objects over them (relief in the plane's look, `map.skin`: what it covers shows over it as over the plane). */
   front(meshes: AbstractMesh[], options?: { xray?: boolean }): void
-  /** Rigid bodies (physics.ts): the script's world, Havok's, made on the first call (its wasm loaded as the map was, so
-   *  soon there), its play plane's wall in it; null if Havok cannot run. Disposed with the script. */
-  physics(): Promise<Physics | null>
+  /** Soft and rigid bodies (physics.ts): the script's solver, by the Quality, made on the first call. Disposed with the
+   *  script. */
+  physics(): Physics
   /** Hears an event. */
   on<E extends keyof SceneEvents>(event: E, handler: (...args: SceneEvents[E]) => void): void
 }
+
+/** The Quality's levels a script runs at. */
+export type Quality = 'medium' | 'high'
 
 export type Picture = { file: string; width: number; height: number; data: Uint8ClampedArray }
 
@@ -125,7 +126,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
   past: { digs: [number, number, number][]; rects: Rect[]; water: number }, meshes: { behind: AbstractMesh[]; xray: AbstractMesh[] }): SceneScript | null {
   const handlers = new Map<string, ((...args: never[]) => void)[]>()
   const root = new TransformNode('scene script', scene)
-  let time = 0, alive = true, plane: Matrix | null = null, world: Promise<Physics | null> | null = null
+  let time = 0, alive = true, plane: Matrix | null = null, physics: Physics | null = null
   const own: AbstractMesh[] = [], forward = new Set<AbstractMesh>(), xrayed = new Set<AbstractMesh>() // (its meshes; those put in front, x-rayed)
   // What the script makes (in createScene, or as it hears an event: the nodes new since, by id): under the root (placed
   // with the plane), its meshes drawn.
@@ -158,7 +159,7 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
         if (k >= 0 && own.includes(m)) { meshes.behind.splice(k, 1); meshes.xray.push(m) }
       }
     },
-    physics: () => (world ??= createPhysics(scene.getEngine(), map.width, map.height).then((w) => (alive ? w : (w?.dispose(), null)))),
+    physics: () => (physics ??= createPhysics(quality)),
     on(event, handler) { (handlers.get(event) ?? handlers.set(event, []).get(event)!).push(handler as never) },
   }
   const dig = (x: number, y: number, radius: number, replay: boolean) => {
@@ -185,13 +186,14 @@ export function runScript(scene: Scene, module: SceneModule, map: SceneContext['
       for (const m of own) m.computeWorldMatrix(true)
       const dt = time ? Math.max(0, t - time) : 0
       time = t
+      physics?.frame(t)
       emit('frame', t, dt)
     },
     dispose() {
       if (!alive) return
       alive = false
       root.dispose(false, true)
-      void world?.then((w) => w?.dispose())
+      physics?.dispose()
       for (const list of [meshes.behind, meshes.xray]) for (const m of own) { const k = list.indexOf(m); if (k >= 0) list.splice(k, 1) }
       own.length = 0
     },
