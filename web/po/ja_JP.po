@@ -97,6 +97,9 @@ msgstr "キャンセル"
 msgid "Center the camera"
 msgstr "カメラを中央に"
 
+msgid "Check for updates"
+msgstr "更新を確認"
+
 msgid "Choose a weapon"
 msgstr "武器を選ぶ"
 
@@ -429,6 +432,9 @@ msgstr "中継サーバー %s に接続できません。"
 
 msgid "Unpacking data"
 msgstr "データを展開中"
+
+msgid "Up to date"
+msgstr "最新です"
 
 msgid "Use"
 msgstr "使う"

@@ -97,6 +97,9 @@ msgstr "Отказ"
 msgid "Center the camera"
 msgstr "Центрирай камерата"
 
+msgid "Check for updates"
+msgstr "Проверка за обновления"
+
 msgid "Choose a weapon"
 msgstr "Избери оръжие"
 
@@ -429,6 +432,9 @@ msgstr "Неуспешна връзка със сървъра-посредник
 
 msgid "Unpacking data"
 msgstr "Разархивиране на данните"
+
+msgid "Up to date"
+msgstr "Най-новата версия"
 
 msgid "Use"
 msgstr "Използвай"

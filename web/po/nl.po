@@ -97,6 +97,9 @@ msgstr "Annuleren"
 msgid "Center the camera"
 msgstr "Camera centreren"
 
+msgid "Check for updates"
+msgstr "Controleren op updates"
+
 msgid "Choose a weapon"
 msgstr "Kies een wapen"
 
@@ -429,6 +432,9 @@ msgstr "Kan de relayserver %s niet bereiken."
 
 msgid "Unpacking data"
 msgstr "Data uitpakken"
+
+msgid "Up to date"
+msgstr "Bijgewerkt"
 
 msgid "Use"
 msgstr "Gebruiken"

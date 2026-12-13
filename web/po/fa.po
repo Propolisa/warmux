@@ -97,6 +97,9 @@ msgstr "لغو"
 msgid "Center the camera"
 msgstr "دوربین در مرکز"
 
+msgid "Check for updates"
+msgstr "بررسی به‌روزرسانی"
+
 msgid "Choose a weapon"
 msgstr "انتخاب اسلحه"
 
@@ -429,6 +432,9 @@ msgstr "ارتباط با سرور رله %s ممکن نیست."
 
 msgid "Unpacking data"
 msgstr "در حال باز کردن داده‌ها"
+
+msgid "Up to date"
+msgstr "به‌روز"
 
 msgid "Use"
 msgstr "استفاده"

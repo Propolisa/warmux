@@ -97,6 +97,9 @@ msgstr "Zrušiť"
 msgid "Center the camera"
 msgstr "Vycentrovať kameru"
 
+msgid "Check for updates"
+msgstr "Skontrolovať aktualizácie"
+
 msgid "Choose a weapon"
 msgstr "Vybrať zbraň"
 
@@ -429,6 +432,9 @@ msgstr "Nie je možné kontaktovať prenosový server %s."
 
 msgid "Unpacking data"
 msgstr "Rozbaľovanie dát"
+
+msgid "Up to date"
+msgstr "Aktuálne"
 
 msgid "Use"
 msgstr "Použiť"

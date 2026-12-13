@@ -97,6 +97,9 @@ msgstr "Anulează"
 msgid "Center the camera"
 msgstr "Centrează camera"
 
+msgid "Check for updates"
+msgstr "Caută actualizări"
+
 msgid "Choose a weapon"
 msgstr "Alege o armă"
 
@@ -429,6 +432,9 @@ msgstr "Nu se poate contacta serverul releu %s."
 
 msgid "Unpacking data"
 msgstr "Despachetare date"
+
+msgid "Up to date"
+msgstr "Actualizat"
 
 msgid "Use"
 msgstr "Folosește"

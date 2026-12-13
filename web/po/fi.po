@@ -97,6 +97,9 @@ msgstr "Peruuta"
 msgid "Center the camera"
 msgstr "Keskitä kamera"
 
+msgid "Check for updates"
+msgstr "Tarkista päivitykset"
+
 msgid "Choose a weapon"
 msgstr "Valitse ase"
 
@@ -429,6 +432,9 @@ msgstr "Välityspalvelimeen %s ei saada yhteyttä."
 
 msgid "Unpacking data"
 msgstr "Puretaan tietoja"
+
+msgid "Up to date"
+msgstr "Ajan tasalla"
 
 msgid "Use"
 msgstr "Käytä"

@@ -97,6 +97,9 @@ msgstr "Annuler"
 msgid "Center the camera"
 msgstr "Centre la caméra"
 
+msgid "Check for updates"
+msgstr "Gade si gen mizajou"
+
 msgid "Choose a weapon"
 msgstr "Choisi in arme"
 
@@ -429,6 +432,9 @@ msgstr "Pa pé kontakté sèvè relè %s."
 
 msgid "Unpacking data"
 msgstr "Décompression bann données"
+
+msgid "Up to date"
+msgstr "Ajou"
 
 msgid "Use"
 msgstr "Sèvi"

@@ -97,6 +97,9 @@ msgstr "Abbrechen"
 msgid "Center the camera"
 msgstr "Kamera zentrieren"
 
+msgid "Check for updates"
+msgstr "Nach Updates suchen"
+
 msgid "Choose a weapon"
 msgstr "Waffe wählen"
 
@@ -429,6 +432,9 @@ msgstr "Der Relay-Server %s ist nicht erreichbar."
 
 msgid "Unpacking data"
 msgstr "Entpacke Daten"
+
+msgid "Up to date"
+msgstr "Aktuell"
 
 msgid "Use"
 msgstr "Benutzen"

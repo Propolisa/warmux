@@ -97,6 +97,9 @@ msgstr "İptal"
 msgid "Center the camera"
 msgstr "Kamerayı ortala"
 
+msgid "Check for updates"
+msgstr "Güncellemeleri denetle"
+
 msgid "Choose a weapon"
 msgstr "Silah seç"
 
@@ -429,6 +432,9 @@ msgstr "%s aktarma sunucusuyla bağlantı kurulamıyor."
 
 msgid "Unpacking data"
 msgstr "Veriler açılıyor"
+
+msgid "Up to date"
+msgstr "Güncel"
 
 msgid "Use"
 msgstr "Kullan"

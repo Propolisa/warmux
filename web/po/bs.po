@@ -97,6 +97,9 @@ msgstr "Otkaži"
 msgid "Center the camera"
 msgstr "Centriraj kameru"
 
+msgid "Check for updates"
+msgstr "Provjeri ažuriranja"
+
 msgid "Choose a weapon"
 msgstr "Izaberi oružje"
 
@@ -429,6 +432,9 @@ msgstr "Nije moguće kontaktirati relejni server %s."
 
 msgid "Unpacking data"
 msgstr "Raspakivanje podataka"
+
+msgid "Up to date"
+msgstr "Ažurno"
 
 msgid "Use"
 msgstr "Koristi"

@@ -97,6 +97,9 @@ msgstr "Ακύρωση"
 msgid "Center the camera"
 msgstr "Κεντράρισμα κάμερας"
 
+msgid "Check for updates"
+msgstr "Έλεγχος για ενημερώσεις"
+
 msgid "Choose a weapon"
 msgstr "Επιλογή όπλου"
 
@@ -429,6 +432,9 @@ msgstr "Αδύνατη η επικοινωνία με τον διακομιστ�
 
 msgid "Unpacking data"
 msgstr "Αποσυμπίεση δεδομένων"
+
+msgid "Up to date"
+msgstr "Ενημερωμένο"
 
 msgid "Use"
 msgstr "Χρήση"

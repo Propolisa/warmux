@@ -97,6 +97,9 @@ msgstr "Loobu"
 msgid "Center the camera"
 msgstr "Tsentreeri kaamera"
 
+msgid "Check for updates"
+msgstr "Otsi uuendusi"
+
 msgid "Choose a weapon"
 msgstr "Vali relv"
 
@@ -429,6 +432,9 @@ msgstr "Releeserveriga %s ei saa ühendust."
 
 msgid "Unpacking data"
 msgstr "Andmete lahtipakkimine"
+
+msgid "Up to date"
+msgstr "Ajakohane"
 
 msgid "Use"
 msgstr "Kasuta"

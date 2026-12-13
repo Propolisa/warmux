@@ -97,6 +97,9 @@ msgstr "Avbryt"
 msgid "Center the camera"
 msgstr "Centrera kameran"
 
+msgid "Check for updates"
+msgstr "Sök efter uppdateringar"
+
 msgid "Choose a weapon"
 msgstr "Välj ett vapen"
 
@@ -429,6 +432,9 @@ msgstr "Kan inte kontakta reläservern %s."
 
 msgid "Unpacking data"
 msgstr "Packar upp data"
+
+msgid "Up to date"
+msgstr "Uppdaterad"
 
 msgid "Use"
 msgstr "Använd"
