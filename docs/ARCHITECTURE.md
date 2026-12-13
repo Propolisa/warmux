@@ -1085,6 +1085,7 @@ dropped.
 | back while waited for | `BACK` at once: they play their own turn where it stood. |
 | back after sitting out | `BACK` at the next frame; skipped turns are not given back. |
 | host away (paused, hidden) | Its page still forwards frames (`CheckInactive` polls the network); the runner moves to the next present device; its own teams follow the table like anyone's. |
+| host frozen (a phone's page in the background) | The relay hands the room to a peer within seconds ("Frozen hosts", below); the host's teams follow the table as an away player's; awake, it rejoins as a player. |
 | host left or dropped for good | The relay migrates the room (heir: earliest joined); the heir hosts the match as it runs, its old host's teams kept as a left player's; the others come back to it (below). |
 | AI runner away mid-turn | Its last frames are flushed before its news; the next present device takes over from the last frame everyone executed and plans again. |
 | AI runner and host both away | Same: the first present device in the succession order runs it (the host still relays). |
@@ -1241,6 +1242,31 @@ with itself as heir: it hosts the room again (as above) and plays on from the
 start of the last turn. The others come back by their seats. A wrong
 password fails to unseal and is told so as any join. The Worker keeps the
 parts in its storage (`kept:<i>`), the Node relay in memory.
+
+**Frozen hosts.** A phone puts a page in the background and soon freezes
+it: its script runs no more, but its sockets stay open (the browser answers
+the relay's pings), so the relay alone cannot tell. A page that answers
+pings says so in its status (`live`). While its match runs and is kept (past
+the alone hold or a turn's start: loading is over, no long task blocks the
+page), the relay gives such a host `ANSWER_MS` (6 s) to send anything for a
+peer, from the peer's first text (its WebRTC offer, which the host answers
+in its socket's handler, engine or not) or its `{"type":"ping"}` (sent when
+its link to the host goes silent, `HEARTBEAT_TIMEOUT_MS`: 5 s; the host
+answers `pong`). Missed, the relay hands the room on (`takeOver`): to the
+earliest peer the host had answered, as when a host leaves, else to that
+peer, as the first one back to a paused room (the match from its kept
+parts); every `host-left` then says `frozen`. A newcomer is in within about
+6 s of its offer, a player already in within about 11 s of the freeze. The
+heir waits for the players it lost with that host as for players away
+(`Away::HostLost(frozen)`: "Wait for paused players", "Give up waiting
+after", the AI stand-ins), not as for players who left. The relay closes the
+old host's socket with 4000 'replaced': waking, its page leaves the match
+(`wx_net_replaced`, `Game::Run`) and rejoins the room as a player by its seat,
+its teams given back (`Seat`, `Away::Reseat`); the page log says
+"relay: our room has another host now". A host alone in a match it started
+alone hands the relay its match when the hold begins, so a friend who opens
+the link meanwhile gets it. The page leaves its room on `pagehide` only
+when it is unloaded, not when it goes to the back-forward cache.
 
 **Room list.** The host tells the relay its match's state, the only text
 message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`

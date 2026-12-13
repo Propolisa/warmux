@@ -193,7 +193,7 @@ void web::WaitForMapPack(const std::string& map)
   }
 }
 
-extern "C" int wx_net_host_left(), wx_net_migration(); // lib/warmux/net/web_socket.js
+extern "C" int wx_net_host_left(), wx_net_migration(), wx_net_replaced(); // lib/warmux/net/web_socket.js
 extern "C" char* wx_net_failure();
 extern "C" void wx_net_playing();
 EM_JS(void, set_net_host, (const char* address, int locked), {
@@ -220,6 +220,8 @@ int web::HostMigration()
 // The host leaves a room to its heir for this long (server/protocol.js MIGRATE_MS):
 // the others retry joining it meanwhile.
 static const double MIGRATE_MS = 20000;
+
+bool web::Replaced() { return wx_net_replaced(); }
 
 bool web::HostAgain()
 {
@@ -292,7 +294,8 @@ static void RunNetworkGame()
       Network::GetInstance()->network_menu = NULL;
     }
     host = net.role == "host"; // (the heir of a host that left mid-game hosts it now)
-    migration = host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
+    migration = host && web::Replaced() && !web::NetQuitRequested() ? 1 // (rejoining it as a player)
+      : host || !answered || web::NetQuitRequested() ? 0 : web::HostMigration();
     Network::Disconnect();
     if (!migration) {
       // left: the player chose to; host-left: a client's host closed the game;

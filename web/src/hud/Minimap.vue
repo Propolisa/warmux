@@ -18,7 +18,19 @@ const size = ref<[number, number]>([0, 0])
 const flags = computed(() => hud.labels.map((l) => catalog.value?.teams.find((t) => t.id === l.team)?.flag ?? ''))
 
 let offImage = () => {}, offFrame = () => {}
+// Where it is, for the notices at the top to keep clear of it (GameView.vue): --minimap-w, from the
+// screen's right edge to its left one, and --minimap-b, its bottom (0 while hidden).
+const root = document.documentElement.style
+const publish = () => {
+  const r = self.value?.getBoundingClientRect()
+  const shown = !!r?.width
+  root.setProperty('--minimap-w', `${shown ? Math.ceil(innerWidth - r!.left) : 0}px`)
+  root.setProperty('--minimap-b', `${shown ? Math.ceil(r!.bottom) : 0}px`)
+}
+const placed = new ResizeObserver(publish)
 onMounted(() => {
+  placed.observe(self.value!)
+  addEventListener('resize', publish)
   offImage = onMinimap(({ width, height, rgba }) => {
     size.value = [width, height]
     const c = terrain.value!
@@ -27,7 +39,10 @@ onMounted(() => {
   })
   offFrame = onFrame(update)
 })
-onBeforeUnmount(() => { offImage(); offFrame() })
+onBeforeUnmount(() => {
+  offImage(); offFrame(); placed.disconnect(); removeEventListener('resize', publish)
+  root.removeProperty('--minimap-w'); root.removeProperty('--minimap-b')
+})
 
 // Marker elements, reused frame to frame: flags (one per character, in order), boxes, then the camera.
 const water = ref<HTMLElement>(), camera = ref<HTMLElement>(), ring = ref<HTMLElement>(), self = ref<HTMLElement>()

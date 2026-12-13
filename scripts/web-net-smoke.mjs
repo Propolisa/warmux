@@ -34,7 +34,10 @@
 //      the grace the host's AI plays its turn; back, it plays the next.
 //   0. a host starts alone: the match waits for friends (its clock stands
 //      still); with its page hidden, a friend opens the invite link: the host's
-//      title and a notification say so; back, the friend joins the match;
+//      title and a notification say so; back, the friend joins the match; the
+//      host's page hidden, then frozen (a phone's in the background), the
+//      relay hands the room to the friend, who hosts the match, waiting for
+//      the host's teams; awake, the old host rejoins it as a player;
 //   node scripts/web-net-smoke.mjs [dist=web/dist]
 // SHOTS=<dir>: screenshots there. BASE=<url of a served client>: use it
 // instead (the relay still runs here). RELAY=<wss url>: play over that relay
@@ -270,6 +273,33 @@ try {
     await step('the friend joins the match: it goes on', async () => {
       await l.getByRole('button', { name: 'Join the match' }).last().click({ timeout: 60_000 })
       await until('the match goes on', async () => (await h.locator('.alone').count()) === 0 && (await clock(h)) > 0, 60_000)
+    })
+    // A phone's page in the background: frozen, its sockets alive (the browser answers pings)
+    const cdp = await h.context().newCDPSession(h)
+    await step('hidden, then frozen, the host is replaced: the friend hosts the match, waiting for it', async () => {
+      await until('the first turn', async () => h.turns > 0 && l.turns > 0, 30_000)
+      const heir = l.waitForEvent('console', { predicate: (m) => m.text().includes('we host the room now'), timeout: 30_000 })
+      await hide(h, true)
+      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' })
+      await cdp.send('Debugger.enable')
+      await cdp.send('Debugger.pause') // (a CDP freeze still runs network events)
+      await heir // its link silent, it asked the relay, which handed it the room
+      await l.locator('.away', { hasText: 'Hana is away: waiting' }).waitFor({ timeout: 20_000 })
+      await shot(l, 'replaced-heir')
+    })
+    await step('awake, the old host rejoins as a player: the match goes on, one host', async () => {
+      const rejoins = h.waitForEvent('console', { predicate: (m) => m.text().includes('another host now'), timeout: 10_000 })
+      await cdp.send('Debugger.resume')
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' })
+      await hide(h, false)
+      await rejoins
+      await h.waitForEvent('console', { predicate: (m) => m.text().startsWith('Caught up'), timeout: 60_000 })
+      await l.locator('.away', { hasText: 'Hana is away' }).waitFor({ state: 'detached', timeout: 30_000 })
+      const before = await clock(l)
+      await until('the match goes on', async () => (await clock(l)) > before && (await clock(h)) > before, 30_000)
+      const rooms = (await (await fetch(`http://localhost:${port}/rooms`)).json()).filter((r) => r.name === 'smoke-0')
+      if (rooms.length !== 1 || rooms[0].players !== 2) throw new Error(`rooms: ${JSON.stringify(rooms)}`)
+      await shot(h, 'replaced-old-host-back')
     })
     await Promise.all([h.context().close(), l.context().close()])
   }

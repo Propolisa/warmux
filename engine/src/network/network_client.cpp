@@ -44,6 +44,10 @@
 #include "tool/string_tools.h"
 #include "web/bridge.h"
 
+#ifdef __EMSCRIPTEN__
+extern "C" int wx_net_host_frozen(); // lib/warmux/net/web_socket.js
+#endif
+
 //-----------------------------------------------------------------------------
 
 NetworkClient::NetworkClient(const std::string& password) : Network("-", password)
@@ -62,7 +66,11 @@ void NetworkClient::CloseConnection(std::list<DistantComputer*>::iterator closed
 {
   printf("- client disconnected: %s\n", (*closed)->ToString().c_str());
 
+#ifdef __EMSCRIPTEN__
+  Away::HostLost(wx_net_host_frozen()); // its players' teams stay, for the heir (Game::Run)
+#else
   Away::HostLost(); // its players' teams stay, for the heir (Game::Run)
+#endif
   RemoveRemoteHost(closed);
 }
 

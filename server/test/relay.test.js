@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
-import { CLOSE, DATA, OPEN, SIGNAL, frame, parseFrame } from '../protocol.js';
+import { CLOSE, DATA, KEEP, OPEN, PING, SIGNAL, frame, parseFrame } from '../protocol.js';
 import { createRelay } from '../relay.js';
 
 const remote = process.env.RELAY_URL;
 let relay, base;
 before(async () => {
   if (remote) return (base = remote.replace(/^http/, 'ws'));
-  relay = createRelay({ limits: { host: 17, join: 60, rooms: 60 }, waitMs: { host: 500 } }).listen(0); // tests make 17 host attempts
+  relay = createRelay({ limits: { host: 24, join: 60, rooms: 60 }, waitMs: { host: 500 }, answerMs: 300 }).listen(0); // tests make 24 host attempts
   await once(relay, 'listening');
   base = `ws://127.0.0.1:${relay.address().port}`;
 });
@@ -152,6 +152,103 @@ test('a dropped host that does not come back leaves its room to its heir', { ski
   assert.equal(heir.type, 'host-left');
   assert.equal(await status(`/host/${room}?token=${host.welcome.token}`), 409);
   (await connect(`/host/${room}?token=${heir.token}`)).close(1000);
+});
+
+// A host whose match runs and is kept, that answers pings (`live`).
+async function liveHost(room) {
+  const host = await connect(`/host/${room}?version=11.04&locked=0`);
+  host.send('{"type":"status","running":true,"seats":1,"live":true}');
+  host.send(frame(KEEP, 0, 'version'));
+  host.send(frame(KEEP, 1, 'match'));
+  host.send('{"type":"kept","parts":2}');
+  const closed = new Promise((resolve) => host.on('close', (code, reason) => resolve(`${code} ${reason}`)));
+  return Object.assign(host, { closed });
+}
+const silence = (ms) => new Promise((r) => setTimeout(r, ms));
+const ANSWER = remote ? 6_000 : 300; // ANSWER_MS (the Node relay's here: answerMs)
+
+test('a frozen host is replaced: a newcomer it never answered resumes its match', { timeout: 30_000 }, async () => {
+  const room = unique('frozen');
+  const host = await liveHost(room);
+  const a = await connect(`/join/${room}`);
+  assert.equal((await read(host)).type, OPEN);
+  a.send('{"sdp":"offer"}'); // never answered: its page is frozen
+  assert.equal((await read(host)).type, SIGNAL);
+  assert.deepEqual(JSON.parse(await a.next()), { type: 'welcome', paused: true });
+  assert.equal((await a.next()).toString(), 'version');
+  assert.equal((await a.next()).toString(), 'match');
+  const heir = JSON.parse(await a.next());
+  assert.equal(heir.type, 'host-left');
+  assert.equal(heir.frozen, true);
+  assert.equal(await host.closed, '4000 replaced');
+  assert.equal(await status(`/host/${room}?token=${host.welcome.token}`), 409, 'its old host may only join it');
+  const next = await connect(`/host/${room}?version=11.04&locked=0&token=${heir.token}`);
+  const old = await connect(`/join/${room}`); // the old host, awake, rejoins as a player
+  assert.equal((await read(next)).type, OPEN);
+  old.close();
+  next.close();
+});
+
+test('a frozen host is replaced by the earliest peer it answered', { timeout: 30_000 }, async () => {
+  const room = unique('frozen-match');
+  const host = await liveHost(room);
+  const a = await connect(`/join/${room}`);
+  const { id } = await read(host);
+  a.send('{"sdp":"offer"}');
+  await read(host);
+  host.send(frame(SIGNAL, id, '{"sdp":"answer"}'));
+  assert.equal(await a.next(), '{"sdp":"answer"}');
+  await silence(ANSWER + 300); // answered: no deadline
+  const b = await connect(`/join/${room}`);
+  await read(host);
+  b.send('{"sdp":"offer"}');
+  assert.match(JSON.parse(await a.next()).token, /\S{16}/);
+  assert.deepEqual(JSON.parse(await b.next()), { type: 'host-left', frozen: true }); // (its players come back)
+  assert.equal(await host.closed, '4000 replaced');
+});
+
+test('a host whose peer pings must answer it', { timeout: 30_000 }, async () => {
+  const room = unique('ping');
+  const host = await liveHost(room);
+  const a = await connect(`/join/${room}`);
+  const { id } = await read(host);
+  a.send('{"sdp":"offer"}');
+  await read(host);
+  host.send(frame(SIGNAL, id, '{"sdp":"answer"}'));
+  await a.next();
+  a.send(PING); // its link to the host went silent: answered, the host stays
+  await read(host);
+  host.send(frame(SIGNAL, id, '{"type":"pong"}'));
+  assert.equal(await a.next(), '{"type":"pong"}');
+  await silence(ANSWER + 300);
+  a.send(PING); // not answered
+  await read(host);
+  assert.match(JSON.parse(await a.next()).token, /\S{16}/);
+  assert.equal(await host.closed, '4000 replaced');
+});
+
+test('a host is not replaced unless it answers pings, and its match runs and is kept', { timeout: 30_000 }, async () => {
+  const quiet = async (host, room) => {
+    const a = await connect(`/join/${room}`);
+    await read(host);
+    a.send('{"sdp":"offer"}');
+    a.send(PING);
+    await read(host); await read(host);
+    await silence(ANSWER + 300);
+    assert.equal(host.readyState, WebSocket.OPEN);
+    a.close();
+    host.close();
+  };
+  const room = unique('old-host'); // an older page: no `live`
+  const old = await connect(`/host/${room}?version=11.04&locked=0`);
+  old.send('{"type":"status","running":true,"seats":1}');
+  old.send('{"type":"kept","parts":1}');
+  await quiet(old, room);
+  const next = unique('new-match'); // a new match, loading: none of it kept yet
+  const host = await liveHost(next);
+  host.send('{"type":"status","running":false,"seats":1,"live":true}');
+  host.send('{"type":"status","running":true,"seats":1,"live":true}');
+  await quiet(host, next);
 });
 
 test('rejects unknown rooms, taken names and bad paths', async () => {

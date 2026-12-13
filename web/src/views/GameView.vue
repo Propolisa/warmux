@@ -289,11 +289,14 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
    passing through but for their buttons. */
 .notices {
   position: fixed; z-index: calc(var(--z-overlay) + 2); top: calc(var(--safe-t) + 8px); left: 50%; translate: -50% 0;
-  display: flex; flex-direction: column; align-items: center; gap: var(--margin); pointer-events: none; width: max-content; max-width: 92vw;
+  display: flex; flex-direction: column; align-items: center; gap: var(--margin); pointer-events: none; width: max-content;
+  /* centred, clear of the minimap on the right (Minimap.vue) */
+  max-width: max(min(92vw, 100vw - 2 * (var(--minimap-w, 0px) + var(--margin))), 18rem);
 }
-/* Portrait: under the pause and Players buttons, which they would cover, and the players' list when open. */
+/* Portrait: under the pause and Players buttons, which they would cover, the players' list when open, and the minimap. */
 @media (orientation: portrait) {
-  .notices { top: max(calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))), var(--players-bottom, 0px) + var(--margin)); }
+  .notices { top: max(calc(var(--safe-t) + 24px + 2 * max(36px, var(--hit))), var(--players-bottom, 0px) + var(--margin), var(--minimap-b, 0px) + var(--margin));
+    max-width: 92vw; }
 }
 .left-notice {
   display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--gap);

@@ -44,8 +44,9 @@
 // still connecting.
 addToLibrary({
   // A page closed or left for another hosts no more (its socket would say
-  // 1001 anyway, but not always before the page is gone).
-  $WxNet__postset: "WxNet.makeCertificate(); globalThis.addEventListener?.('pagehide', () => WxNet.leave());",
+  // 1001 anyway, but not always before the page is gone). One only put away
+  // (the back-forward cache) may come back: its socket's close tells.
+  $WxNet__postset: "WxNet.makeCertificate(); globalThis.addEventListener?.('pagehide', (e) => e.persisted || WxNet.leave());",
   $WxNet: {
     OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, KEEP: 5, HEADER_SIZE: 5,
     KEEP_PART: 96 * 1024, // bytes of the match a part holds (the relay's limit: protocol.js)
@@ -59,6 +60,7 @@ addToLibrary({
     sockets: [null],
     room: null, // while hosting: { ws, listening, pending: [handle], peers: Map<id, peer>, state, welcome, token, version, droppedAt }
     heirToken: '', // to host again the room whose host left us as its heir
+    replaced: false, // our room went to another host while our page was frozen (hostClosed)
     status: null, // our match for the room list: { running, seats } (wx_net_room_status)
     kept: [], // the parts of our match the relay has (wx_net_keep)
     keeping: null, // a promise of the parts on their way (keep)
@@ -212,6 +214,9 @@ addToLibrary({
     // A link went silent, or spoke again; the page hears of its host's (`net` host-away, host-back).
     away(conn, away) {
       if (!!conn.away === away) return;
+      // Our host gone silent: the relay asks it to answer (a frozen page
+      // does not: the room is handed on, server/protocol.js, takeOver)
+      if (away && conn === WxNet.host && conn.ws?.readyState === 1) conn.ws.send('{"type":"ping"}');
       conn.away = away;
       console.warn(`[warmux] network peer ${away ? 'silent' : 'back'}`);
       if (conn === WxNet.host) Module.onEngineEvent?.('net', JSON.stringify({ state: away ? 'host-away' : 'host-back' }));
@@ -263,7 +268,9 @@ addToLibrary({
     async onHostSignal(room, id, msg) {
       const peer = room.peers.get(id);
       if (!peer) return;
-      if (msg.type === 'relay' && room.welcome.relayData) {
+      if (msg.type === 'ping') { // a peer lost us: the relay hears that we are alive
+        WxNet.hostSend(room, WxNet.SIGNAL, id, '{"type":"pong"}');
+      } else if (msg.type === 'relay' && room.welcome.relayData) {
         WxNet.accept(room, id, {
           send: (bytes) => WxNet.hostSend(room, WxNet.DATA, id, bytes),
           close: () => WxNet.dropPeer(room, id),
@@ -325,18 +332,25 @@ addToLibrary({
         encodeURIComponent(room.version)}&locked=${locked ? 1 : 0}&token=${room.token}`);
       if (!ws) return false;
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
-      ws.onclose = ws.onerror = (e) => WxNet.hostClosed(room, ws, e.code);
+      ws.onclose = ws.onerror = (e) => WxNet.hostClosed(room, ws, e.code, e.reason);
       return true;
     },
 
     // Our relay socket closed: we left, or it dropped (network lost, app in
     // the background, relay restarted), and the relay keeps our room and its
     // clients for a while: host it again meanwhile. WebRTC links live on.
-    hostClosed(room, ws, code) {
+    // Or the relay handed our room on, our page frozen too long (4000
+    // 'replaced', not for a socket of ours that another replaced): we rejoin
+    // it as a player (wx_net_replaced).
+    hostClosed(room, ws, code, reason) {
       if (room.ws !== ws || ws.gone) return;
       ws.gone = true;
       const now = performance.now();
-      if (WxNet.room === room && room.token && now - (room.droppedAt ||= now) < WxNet.HOST_RETURN_MS) {
+      if (code === 4000 && reason === 'replaced' && WxNet.room === room) {
+        console.warn('[warmux] relay: our room has another host now (our page was frozen): rejoining it');
+        WxNet.replaced = true;
+      }
+      else if (WxNet.room === room && room.token && now - (room.droppedAt ||= now) < WxNet.HOST_RETURN_MS) {
         console.warn(`[warmux] relay connection lost (${code ?? 'error'}): hosting the room again`);
         for (const peer of room.peers.values()) if (!peer.conn.transport?.rtc) WxNet.relayClosed(peer.conn); // its data went through it
         return void setTimeout(() => WxNet.room === room && WxNet.hostRoom(room), WxNet.RECONNECT_MS);
@@ -350,7 +364,8 @@ addToLibrary({
     // Our match's state, to the relay's room list (protocol.js): on change, and
     // each time we host the room (again).
     sendStatus() {
-      if (WxNet.status && WxNet.room?.ws.readyState === 1) WxNet.room.ws.send(JSON.stringify({ type: 'status', ...WxNet.status }));
+      // (`live`: we answer pings, so a frozen page of ours may be replaced)
+      if (WxNet.status && WxNet.room?.ws.readyState === 1) WxNet.room.ws.send(JSON.stringify({ type: 'status', ...WxNet.status, live: true }));
     },
 
     // The key a room's match is sealed with, for the relay to keep (see the top).
@@ -377,7 +392,7 @@ addToLibrary({
       for (let at = head; at < bytes.length; at += WxNet.KEEP_PART) parts.push(bytes.subarray(at, at + WxNet.KEEP_PART));
       const same = (a, b) => a?.length === b.length && a.every((x, i) => x === b[i]);
       WxNet.keeping = Promise.resolve(WxNet.keeping).then(async () => {
-        if (room !== WxNet.room || room.ws.readyState !== 1) return;
+        if (!room || room !== WxNet.room || room.ws.readyState !== 1) return;
         const key = await WxNet.key(Module.netHost?.address ?? '');
         for (const [i, part] of parts.entries())
           if (!same(WxNet.kept[i], part)) WxNet.hostSend(room, WxNet.KEEP, i, i ? await WxNet.seal(key, part) : part);
@@ -461,6 +476,7 @@ addToLibrary({
   wx_net_connect: (address) => {
     address = UTF8ToString(address);
     WxNet.host = null;
+    WxNet.replaced = false;
     const ws = WxNet.open(WxNet.endpoint(address, 'join'));
     if (!ws) return 0;
     const conn = WxNet.stream();
@@ -471,13 +487,17 @@ addToLibrary({
       if (typeof e.data !== 'string') return conn.paused ? WxNet.resumed(conn, address, new Uint8Array(e.data)) : conn.push(new Uint8Array(e.data));
       const msg = JSON.parse(e.data);
       if (msg.type === 'welcome' && msg.paused) {
+        // (also once we joined a host frozen meanwhile: its room is ours now, our offer goes unanswered)
         conn.welcome = msg;
         conn.paused = { done: Promise.resolve() };
         conn.paused.playing = new Promise((run) => (conn.paused.run = run));
         conn.connect({ send() {}, close: () => ws.close() });
       }
       else if (msg.type === 'welcome') WxNet.join(ws, conn, conn.welcome = msg).catch(() => ws.close());
-      else if (msg.type === 'host-left') WxNet.heirToken = (conn.hostLeft = msg).token ?? '';
+      else if (msg.type === 'host-left') {
+        WxNet.heirToken = (conn.hostLeft = msg).token ?? '';
+        if (msg.frozen) console.warn(`[warmux] relay: the host stopped answering (its page frozen): ${msg.token ? 'we host the room now' : 'rejoining its new host'}`);
+      }
       else if (msg.type === 'host-lost' || msg.type === 'host-back') { // its relay socket dropped: it may be back
         console.warn(`[warmux] relay: ${msg.type}`);
         Object.assign(conn, { hostLost: msg.type === 'host-lost', hostBack: msg.type === 'host-back' && conn.state === WxNet.CLOSED });
@@ -529,6 +549,10 @@ addToLibrary({
   wx_net_playing__deps: ['$WxNet'],
   wx_net_playing: () => WxNet.host?.paused?.run(),
 
+  // Whether our room went to another host (see hostClosed), until we join it.
+  wx_net_replaced__deps: ['$WxNet'],
+  wx_net_replaced: () => +WxNet.replaced,
+
   wx_net_leave__deps: ['$WxNet'],
   wx_net_leave: () => WxNet.leave(),
 
@@ -538,6 +562,11 @@ addToLibrary({
 
   // Whether the host closed this client's last connection (it left), rather
   // than the connection failing.
+  // Whether the relay replaced this client's host, its page frozen
+  // (server/protocol.js, takeOver): its players come back.
+  wx_net_host_frozen__deps: ['$WxNet'],
+  wx_net_host_frozen: () => +!!WxNet.host?.hostLeft?.frozen,
+
   wx_net_host_left__deps: ['$WxNet'],
   wx_net_host_left: () => +!!WxNet.host?.byPeer,
 
