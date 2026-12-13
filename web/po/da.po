@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportér"
+
+msgid "Build"
+msgstr "Byg"
+
+msgid "Direction"
+msgstr "Retning"
+
+msgid "Turn"
+msgstr "Drej"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tryk på kortet for at placere målet, vælg hvor flyene kommer fra, og kald dem så ind"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tryk på kortet for at placere målet, og kald så ambolten ind"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tryk på kortet, hvor du vil hen, og teleportér dig så"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tryk på kortet for at placere bjælken, drej den, og byg så"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tryk på kortet for at markere målet, og træk så tilbage for at skyde"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Træk tilbage for at affyre, styr med pilene, tryk for at sprænge den"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Træk tilbage for at skyde, tryk igen for at sprænge den"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Tryk for at starte jetpakken, og giv så fremdrift og styr med pilene"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Træk tilbage for at skyde rebet, sving og klatr med pilene, tryk for at give slip"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Faldskærmen åbner af sig selv, når du falder: hop ud, og styr så med pinden"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Tryk for at sænke tyngdekraften, indtil du skifter våben"
+
+msgid "Hold to drill down"
+msgstr "Hold nede for at bore nedad"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, spiller"

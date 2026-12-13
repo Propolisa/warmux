@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportálás"
+
+msgid "Build"
+msgstr "Építés"
+
+msgid "Direction"
+msgstr "Irány"
+
+msgid "Turn"
+msgstr "Forgatás"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Koppints a térképre a célpont elhelyezéséhez, válaszd ki, honnan jönnek a gépek, majd hívd be őket"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Koppints a térképre a célpont elhelyezéséhez, majd hívd be az üllőt"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Koppints a térképre oda, ahová menni szeretnél, majd teleportálj"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Koppints a térképre a gerenda elhelyezéséhez, forgasd el, majd építsd meg"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Koppints a térképre a célpont megjelöléséhez, majd húzd hátra a lövéshez"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Húzd hátra az indításhoz, irányíts a nyilakkal, nyomd meg a robbantáshoz"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Húzd hátra a lövéshez, nyomd meg újra a robbantáshoz"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Nyomd meg a rakétahátizsák indításához, majd adj tolóerőt és irányíts a nyilakkal"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Húzd hátra a kötél kilövéséhez, lengj és mássz a nyilakkal, nyomd meg az elengedéshez"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Az ejtőernyő zuhanás közben magától kinyílik: ugorj le, majd irányíts a karral"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Nyomd meg a gravitáció csökkentéséhez a fegyverváltásig"
+
+msgid "Hold to drill down"
+msgstr "Tartsd lenyomva a lefelé fúráshoz"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, játékban"

@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teletransportar"
+
+msgid "Build"
+msgstr "Construir"
+
+msgid "Direction"
+msgstr "Direcció"
+
+msgid "Turn"
+msgstr "Girar"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Toca el mapa per col·locar l’objectiu, tria d’on vénen els avions i després crida’ls"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Toca el mapa per col·locar l’objectiu i després demana l’enclusa"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Toca el mapa on vulguis anar i després teletransporta’t"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Toca el mapa per col·locar la biga, gira-la i després construeix"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Toca el mapa per marcar l’objectiu i després estira enrere per disparar"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Estira enrere per llançar, dirigeix amb les fletxes, prem per fer-lo esclatar"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Estira enrere per disparar, prem de nou per fer-lo esclatar"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Prem per engegar el jetpack, després impulsa’t i dirigeix amb les fletxes"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Estira enrere per llançar la corda, gronxa’t i enfila’t amb les fletxes, prem per deixar-la anar"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "El paracaigudes s’obre sol quan caus: salta i després dirigeix amb el joystick"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Prem per reduir la gravetat fins que canviïs d’arma"
+
+msgid "Hold to drill down"
+msgstr "Mantén premut per perforar cap avall"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s connectats, en joc"

@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleporteeru"
+
+msgid "Build"
+msgstr "Ehita"
+
+msgid "Direction"
+msgstr "Suund"
+
+msgid "Turn"
+msgstr "Pööra"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Puuduta kaarti, et sihtmärk paigutada, vali, kust lennukid tulevad, ja kutsu need siis"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Puuduta kaarti, et sihtmärk paigutada, ja kutsu siis alasi"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Puuduta kaardil kohta, kuhu tahad minna, ja teleporteeru siis"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Puuduta kaarti, et tala paigutada, pööra seda ja ehita siis"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Puuduta kaarti, et sihtmärk märkida, ja tõmba siis tulistamiseks tagasi"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tõmba tagasi, et startida, juhi nooltega, vajuta, et see õhku lasta"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tõmba tagasi, et tulistada, vajuta uuesti, et see õhku lasta"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Vajuta, et reaktiivseljakott käivitada, siis tõuka ja juhi nooltega"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tõmba tagasi, et köis lasta, kiigu ja roni nooltega, vajuta, et lahti lasta"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Langevari avaneb kukkudes ise: hüppa alla ja juhi siis pulgaga"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Vajuta, et gravitatsiooni vähendada, kuni relva vahetad"
+
+msgid "Hold to drill down"
+msgstr "Hoia all, et alla puurida"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s võrgus, mäng käib"

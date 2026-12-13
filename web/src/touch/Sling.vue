@@ -7,12 +7,15 @@
 // draw, as the loading sound's pitch does (sound.ts drawSound). For a weapon
 // that doesn't aim, the stick turns into a launch button, its picture and name
 // what pressing it does (launch.ts: throw, drop, use...), pressed and released
-// as the fire button was: held, it charges.
+// as the fire button was: held, it charges. For a weapon that takes a target
+// on the map (launch.ts), it calls in the one picked (target.ts), waiting
+// (faint) until there is one.
 // Everything goes to the engine as actions (session.ts command), for all.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DEAD, REACH, draw, flight, type Draw } from './sling'
 import { did } from './coach'
-import { launchIcon, launchKind, launchLabel } from './launch'
+import { flowOf, launchIcon, launchLabel } from './launch'
+import { callIn, pick } from './target'
 import { command, game } from '../engine/session'
 import { drawSound } from '../sound'
 
@@ -54,7 +57,11 @@ function down(e: PointerEvent) {
   anchor.value = mode.value === 'aim' ? [e.clientX - r.left, e.clientY - r.top] : [r.width / 2, r.height / 2] // the button stays put
   pull.value = [0, 0]
   navigator.vibrate?.(8)
-  if (mode.value === 'fire') { key(true); did('fire') }
+  if (mode.value === 'fire') {
+    if (!flow.value.target) key(true)
+    else if (!callIn(!!flow.value.facing)) navigator.vibrate?.([6, 60, 6]) // no target yet
+    did('fire')
+  }
   else if (charges.value) sound = drawSound()
 }
 function move(e: PointerEvent) {
@@ -75,7 +82,7 @@ function up(e: PointerEvent) {
   finger = -1
   sound?.stop()
   sound = null
-  if (mode.value === 'fire') key(false)
+  if (mode.value === 'fire' && !flow.value.target) key(false)
   const d = e.type === 'pointerup' ? drawn.value : null
   if (mode.value === 'aim' && d) {
     sent = ''
@@ -126,12 +133,15 @@ const dots = computed(() => {
   return d ? flight(d, charges.value).map(([x, y]) => [at.value[0] + x, at.value[1] + y]) : []
 })
 const power = computed(() => (charges.value ? drawn.value?.power ?? 0 : 0))
-const launch = computed(() => launchKind(game.turn?.weapon))
+const flow = computed(() => flowOf(game.turn?.weapon))
+const launch = computed(() => flow.value.kind)
+// dim while there's nothing to do: no target picked yet, or the steered thing gone (the turn ending)
+const waiting = computed(() => !aims.value && ((flow.value.target && !pick.at) || (flow.value.flies && !game.turn?.flying)))
 </script>
 
 <template>
   <div
-    ref="zone" class="zone" :class="{ on: anchor, aims, button: !aims, drawn, idle: !anchor }"
+    ref="zone" class="zone" :class="{ on: anchor, aims, button: !aims, drawn, idle: !anchor, waiting }"
     :role="aims ? undefined : 'button'" :aria-label="aims ? undefined : launchLabel(launch)" :title="aims ? undefined : launchLabel(launch)"
     :style="{ '--power': power }"
     @pointerdown.prevent="down" @pointermove="move" @pointerup="up" @pointercancel="up"
@@ -200,5 +210,6 @@ const launch = computed(() => launchKind(game.turn?.weapon))
   transition: opacity var(--morph), scale var(--morph);
 }
 .button .glyph { opacity: 1; scale: 1; }
+.waiting .glyph { opacity: 0.4; } /* no target picked yet */
 .button.on .glyph { scale: 0.86; transition-duration: 90ms; }
 </style>

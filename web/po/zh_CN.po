@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "传送"
+
+msgid "Build"
+msgstr "建造"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "Turn"
+msgstr "旋转"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "点按地图放置目标，选择飞机的来向，然后呼叫它们"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "点按地图放置目标，然后呼叫铁砧"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "在地图上点按要去的地方，然后传送"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "点按地图放置钢梁，旋转它，然后建造"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "点按地图标记目标，然后向后拉开火"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "向后拉发射，用箭头操控，按下引爆"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "向后拉开火，再按一次引爆"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "按下启动喷气背包，然后用箭头推进和操控"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "向后拉射出绳索，用箭头摆动和攀爬，按下松开"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "降落伞在下落时自动打开：跳下去，然后用摇杆操控"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "按下降低重力，直到更换武器"
+
+msgid "Hold to drill down"
+msgstr "按住向下钻"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s 在线，游戏中"

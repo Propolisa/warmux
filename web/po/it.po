@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teletrasporta"
+
+msgid "Build"
+msgstr "Costruisci"
+
+msgid "Direction"
+msgstr "Direzione"
+
+msgid "Turn"
+msgstr "Ruota"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tocca la mappa per piazzare il bersaglio, scegli da dove arrivano gli aerei, poi chiamali"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tocca la mappa per piazzare il bersaglio, poi chiama l’incudine"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tocca la mappa dove vuoi andare, poi teletrasportati"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tocca la mappa per piazzare la trave, ruotala, poi costruisci"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tocca la mappa per segnare il bersaglio, poi tira indietro per sparare"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tira indietro per lanciare, guida con le frecce, premi per farlo esplodere"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tira indietro per sparare, premi di nuovo per farlo esplodere"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Premi per avviare il jetpack, poi spingi e guida con le frecce"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tira indietro per lanciare la corda, dondola e arrampicati con le frecce, premi per mollare"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Il paracadute si apre da solo mentre cadi: salta giù, poi guida con la levetta"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Premi per ridurre la gravità finché non cambi arma"
+
+msgid "Hold to drill down"
+msgstr "Tieni premuto per scavare verso il basso"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, in partita"

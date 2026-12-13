@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "שיגור"
+
+msgid "Build"
+msgstr "בנייה"
+
+msgid "Direction"
+msgstr "כיוון"
+
+msgid "Turn"
+msgstr "סיבוב"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "הקישו על המפה כדי להציב את המטרה, בחרו מאיפה המטוסים מגיעים, ואז הזעיקו אותם"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "הקישו על המפה כדי להציב את המטרה, ואז הזעיקו את הסדן"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "הקישו על המפה במקום שאליו תרצו להגיע, ואז השתגרו"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "הקישו על המפה כדי להציב את הקורה, סובבו אותה, ואז בנו"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "הקישו על המפה כדי לסמן את המטרה, ואז משכו לאחור כדי לירות"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "משכו לאחור כדי לשגר, היגו בעזרת החצים, לחצו כדי לפוצץ"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "משכו לאחור כדי לירות, לחצו שוב כדי לפוצץ"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "לחצו כדי להפעיל את תרמיל הסילון, ואז דחפו והיגו בעזרת החצים"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "משכו לאחור כדי לירות את החבל, התנדנדו וטפסו בעזרת החצים, לחצו כדי לשחרר"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "המצנח נפתח מעצמו בזמן הנפילה: קפצו, ואז היגו בעזרת המוט"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "לחצו כדי להקטין את כוח המשיכה עד שתחליפו נשק"
+
+msgid "Hold to drill down"
+msgstr "החזיקו כדי לקדוח למטה"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s מחוברים, במשחק"

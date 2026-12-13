@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Téléporter"
+
+msgid "Build"
+msgstr "Construire"
+
+msgid "Direction"
+msgstr "Direction"
+
+msgid "Turn"
+msgstr "Tourner"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Touchez la carte pour placer la cible, choisissez d’où viennent les avions, puis appelez-les"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Touchez la carte pour placer la cible, puis appelez l’enclume"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Touchez la carte là où vous voulez aller, puis téléportez-vous"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Touchez la carte pour placer la poutre, tournez-la, puis construisez"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Touchez la carte pour marquer la cible, puis tirez en arrière pour tirer"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Tirez en arrière pour lancer, dirigez avec les flèches, appuyez pour le faire exploser"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Tirez en arrière pour tirer, appuyez encore pour le faire exploser"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Appuyez pour démarrer le jetpack, puis poussez et dirigez avec les flèches"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Tirez en arrière pour lancer la corde, balancez-vous et grimpez avec les flèches, appuyez pour lâcher"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Le parachute s’ouvre tout seul pendant la chute : sautez, puis dirigez avec le joystick"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Appuyez pour réduire la gravité jusqu’au changement d’arme"
+
+msgid "Hold to drill down"
+msgstr "Maintenez pour creuser vers le bas"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s en ligne, en jeu"

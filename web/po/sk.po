@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportovať"
+
+msgid "Build"
+msgstr "Postaviť"
+
+msgid "Direction"
+msgstr "Smer"
+
+msgid "Turn"
+msgstr "Otočiť"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Ťuknutím na mapu umiestni cieľ, vyber, odkiaľ priletia lietadlá, a potom ich privolaj"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Ťuknutím na mapu umiestni cieľ a potom privolaj nákovu"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Ťukni na mapu tam, kam chceš ísť, a potom sa teleportuj"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Ťuknutím na mapu umiestni nosník, otoč ho a potom postav"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Ťuknutím na mapu označ cieľ a potom potiahni späť na výstrel"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Potiahni späť na odpálenie, riaď šípkami, stlač na výbuch"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Potiahni späť na výstrel, stlač znova na výbuch"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Stlač na spustenie raketového batohu, potom šípkami pridávaj ťah a riaď"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Potiahni späť na vystrelenie lana, šípkami sa hojdaj a šplhaj, stlač na pustenie"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Padák sa otvorí sám, keď padáš: zoskoč a potom riaď páčkou"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Stlač na zníženie gravitácie, kým nezmeníš zbraň"
+
+msgid "Hold to drill down"
+msgstr "Drž na vŕtanie nadol"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, hrá sa"

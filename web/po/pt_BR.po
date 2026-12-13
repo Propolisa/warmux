@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teletransportar"
+
+msgid "Build"
+msgstr "Construir"
+
+msgid "Direction"
+msgstr "Direção"
+
+msgid "Turn"
+msgstr "Girar"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Toque no mapa para colocar o alvo, escolha de onde vêm os aviões e depois chame-os"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Toque no mapa para colocar o alvo e depois chame a bigorna"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Toque no mapa onde você quer ir e depois se teletransporte"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Toque no mapa para colocar a viga, gire-a e depois construa"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Toque no mapa para marcar o alvo e depois puxe para trás para atirar"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Puxe para trás para lançar, guie com as setas, toque para explodir"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Puxe para trás para atirar, toque de novo para explodir"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Toque para ligar o jetpack, depois impulsione e guie com as setas"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Puxe para trás para lançar a corda, balance e suba com as setas, toque para soltar"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "O paraquedas abre sozinho na queda: pule e depois guie com o joystick"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Toque para reduzir a gravidade até trocar de arma"
+
+msgid "Hold to drill down"
+msgstr "Segure para perfurar para baixo"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, jogando"

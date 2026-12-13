@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportēties"
+
+msgid "Build"
+msgstr "Būvēt"
+
+msgid "Direction"
+msgstr "Virziens"
+
+msgid "Turn"
+msgstr "Pagriezt"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Pieskaries kartei, lai novietotu mērķi, izvēlies, no kurienes nāk lidmašīnas, tad izsauc tās"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Pieskaries kartei, lai novietotu mērķi, tad izsauc laktu"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Pieskaries kartei, kur vēlies nokļūt, tad teleportējies"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Pieskaries kartei, lai novietotu siju, pagriez to, tad būvē"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Pieskaries kartei, lai atzīmētu mērķi, tad velc atpakaļ, lai šautu"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Velc atpakaļ, lai palaistu, vadi ar bultām, nospied, lai to uzspridzinātu"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Velc atpakaļ, lai šautu, nospied vēlreiz, lai to uzspridzinātu"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Nospied, lai iedarbinātu reaktīvo mugursomu, tad dod vilci un vadi ar bultām"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Velc atpakaļ, lai izšautu virvi, šūpojies un kāp ar bultām, nospied, lai atlaistu"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Izpletnis atveras pats, kad krīti: nolec, tad vadi ar sviru"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Nospied, lai samazinātu gravitāciju, līdz nomaini ieroci"
+
+msgid "Hold to drill down"
+msgstr "Turi, lai urbtu uz leju"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s tiešsaistē, spēlē"

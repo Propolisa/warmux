@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportera"
+
+msgid "Build"
+msgstr "Bygg"
+
+msgid "Direction"
+msgstr "Riktning"
+
+msgid "Turn"
+msgstr "Vrid"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Tryck på kartan för att placera målet, välj varifrån planen kommer och kalla sedan in dem"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Tryck på kartan för att placera målet och kalla sedan in städet"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Tryck på kartan där du vill hamna och teleportera dig sedan"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Tryck på kartan för att placera balken, vrid den och bygg sedan"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Tryck på kartan för att markera målet och dra sedan bakåt för att skjuta"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Dra bakåt för att skjuta iväg, styr med pilarna, tryck för att spränga den"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Dra bakåt för att skjuta, tryck igen för att spränga den"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Tryck för att starta jetpacken, ge sedan dragkraft och styr med pilarna"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Dra bakåt för att skjuta repet, sväng och klättra med pilarna, tryck för att släppa"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Fallskärmen öppnas av sig själv när du faller: hoppa och styr sedan med spaken"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Tryck för att minska tyngdkraften tills du byter vapen"
+
+msgid "Hold to drill down"
+msgstr "Håll in för att borra nedåt"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s online, spelar"

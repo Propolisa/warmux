@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Телепортиране"
+
+msgid "Build"
+msgstr "Построяване"
+
+msgid "Direction"
+msgstr "Посока"
+
+msgid "Turn"
+msgstr "Завъртане"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Докоснете картата, за да поставите целта, изберете откъде идват самолетите, после ги извикайте"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Докоснете картата, за да поставите целта, после извикайте наковалнята"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Докоснете картата там, където искате да отидете, после се телепортирайте"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Докоснете картата, за да поставите гредата, завъртете я, после постройте"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Докоснете картата, за да отбележите целта, после дръпнете назад за изстрел"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Дръпнете назад за изстрелване, управлявайте със стрелките, натиснете, за да го взривите"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Дръпнете назад за изстрел, натиснете отново, за да го взривите"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Натиснете, за да включите реактивната раница, после давайте тяга и управлявайте със стрелките"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Дръпнете назад, за да изстреляте въжето, люлейте се и се катерете със стрелките, натиснете, за да пуснете"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Парашутът се отваря сам при падане: скочете, после управлявайте с лостчето"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Натиснете, за да намалите гравитацията до смяна на оръжието"
+
+msgid "Hold to drill down"
+msgstr "Задръжте, за да пробивате надолу"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s на линия, в игра"

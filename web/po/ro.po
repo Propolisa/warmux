@@ -8,6 +8,54 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Teleport"
+msgstr "Teleportează"
+
+msgid "Build"
+msgstr "Construiește"
+
+msgid "Direction"
+msgstr "Direcție"
+
+msgid "Turn"
+msgstr "Rotește"
+
+msgid "Tap the map to place the target, choose where the planes come from, then call them in"
+msgstr "Atinge harta pentru a plasa ținta, alege de unde vin avioanele, apoi cheamă-le"
+
+msgid "Tap the map to place the target, then call the anvil in"
+msgstr "Atinge harta pentru a plasa ținta, apoi cheamă nicovala"
+
+msgid "Tap the map where you want to go, then teleport"
+msgstr "Atinge harta unde vrei să ajungi, apoi teleportează-te"
+
+msgid "Tap the map to place the girder, turn it, then build"
+msgstr "Atinge harta pentru a plasa grinda, rotește-o, apoi construiește"
+
+msgid "Tap the map to mark the target, then pull back to fire"
+msgstr "Atinge harta pentru a marca ținta, apoi trage înapoi pentru a trage"
+
+msgid "Pull back to launch, steer with the arrows, press to blow it up"
+msgstr "Trage înapoi pentru lansare, condu cu săgețile, apasă pentru a-l detona"
+
+msgid "Pull back to fire, press again to blow it up"
+msgstr "Trage înapoi pentru a trage, apasă din nou pentru a-l detona"
+
+msgid "Press to start the jet pack, then thrust and steer with the arrows"
+msgstr "Apasă pentru a porni jetpackul, apoi împinge și condu cu săgețile"
+
+msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
+msgstr "Trage înapoi pentru a lansa frânghia, balansează-te și urcă cu săgețile, apasă pentru a da drumul"
+
+msgid "The parachute opens by itself as you fall: jump off, then steer with the stick"
+msgstr "Parașuta se deschide singură când cazi: sari, apoi condu cu joystickul"
+
+msgid "Press to lower the gravity until you change weapons"
+msgstr "Apasă pentru a reduce gravitația până când schimbi arma"
+
+msgid "Hold to drill down"
+msgstr "Ține apăsat pentru a săpa în jos"
+
 #, c-format
 msgid "%s / %s online, playing"
 msgstr "%s / %s conectați, în joc"
