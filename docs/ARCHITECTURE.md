@@ -185,7 +185,12 @@ What no 3D part covers stays 2D: its layer's image, as always.
   - The border is a marching-squares contour, smoothed within the ±0.5 px
     pixel corridor.
   - It is triangulated with rings on a quarter-circle profile, up to
-    `depth` px thick, and cut flat where the image ends.
+    `depth` px thick, and cut flat where the image ends (the ground goes
+    on), but rounded as at any border where the map's pad lies past it
+    (`add_pad`: nothing there).
+  - Behind the plane it shows past the silhouette (parallax) only over a
+    crest, where its border faces up; elsewhere (a side, an underside) the
+    material drops it, so the solid closes on its 2D outline.
   - The look is drawn by one material plugin (`material.ts`,
     `material.glsl`, spelled to GLSL and WGSL):
     - a procedural pattern, `dots` or `pebbles`, seeded by the map's draw;
@@ -318,7 +323,9 @@ What no 3D part covers stays 2D: its layer's image, as always.
     along it, only where the skyline is straight above) and, 240–420 px
     under the skyline, broad mounds (200 px nearer), each with a spur
     running on down out of it into the sea, to the seabed (the image's
-    bottom: no floating platform). Only the mounds' tops and spurs are
+    bottom: no floating platform); nowhere nearer than 1.2 times its
+    distance from the silhouette, which parallax (at most 2/3 of the depth)
+    never carries it past. Only the mounds' tops and spurs are
     drawn, in the plane's look a darker sand (`ctx.map.skin(top, { pattern
     })`: its pattern and band tinted; flat normals, shaded as the plane;
     holes cut where the eye's ray through it meets the plane over one): the

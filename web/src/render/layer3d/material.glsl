@@ -139,6 +139,17 @@ if (layer3dSkin && U(layer3dBase).w <= 0.) { // (a flat skin, index.ts: its colo
 } else {
   vec3 vn = normalize(V(vLayer3dNormal).xyz);
   vec3 v = normalize(EYE.xyz - V(vLayer3dWorld)); // toward the eye, from this pixel
+  // (a generated solid behind the plane: seen past the silhouette (how far beyond its border the eye's ray through it meets the
+  // plane, the way out: that far less its inset at its depth, the profile's) only over a crest, its border facing up; a side's
+  // sliver is not: the island closes on its outline)
+  if (U(layer3dFieldInfo).w > 0. && V(vLayer3d).z > 0. && V(vLayer3dNormal).w > 0.) {
+    vec2 hit = V(vLayer3d).xy + (U(layer3dEye).xy - V(vLayer3d).xy) * (V(vLayer3d).z / (V(vLayer3d).z - U(layer3dEye).z));
+    vec4 q = TEX(layer3dField, (V(vLayer3d).xy / U(layer3dFieldInfo).z + 0.5) / U(layer3dFieldInfo).xy);
+    vec2 way = 2. * q.gb - 1.;
+    float deep = min(V(vLayer3d).z / (U(layer3dProfile).x * V(vLayer3dNormal).w), 1.);
+    float within = U(layer3dProfile).y * (1. - sqrt(1. - deep * deep));
+    if (dot(V(vLayer3d).xy - hit, way) - within > $OVERHANG * smoothstep(0.2, 0.7, way.y)) { discard; }
+  }
   bool wall = layer3dCut.x < $WALL && dot(vn, v) < 0.;
   mut float inset = V(vLayer3d).w;
   bool dug = inset >= 0.5 * $DUG; // a crater's walls (carve.ts, half: their insets come interpolated, a hair under): burnt, darker deeper, outlined where they meet the solid's surface

@@ -49,7 +49,8 @@ export const PATTERNS = { dots: 2, pebbles: 3 } as const // each kind's colours
 export type PatternKind = keyof typeof PATTERNS
 
 /** What a generated ground looks like (map/random_map.cpp reads the same). */
-export type Look = { texture: string | null; border: [number, number, number]; borderSize: number; alphaThreshold: number }
+/** A map's look; `closed`: the image's edges its pad lies past (empty: nothing there), as contour.ts Mask's. */
+export type Look = { texture: string | null; border: [number, number, number]; borderSize: number; alphaThreshold: number; closed: number }
 
 export const GENERATORS = ['island', 'amoebas'] as const
 export type Generator = (typeof GENERATORS)[number]
@@ -116,11 +117,14 @@ export function readLook(xml: string): Look {
   const surface = x.match(/<surface\b[^>]*name="texture"[^>]*>/)?.[0]
   const color = x.match(/<color\b[^>]*name="border_color"[^>]*>/)?.[0]
   const c = color ? attrs(color) : {}
+  const pad = (name: string) => { const tag = x.match(new RegExp(`<point\\b[^>]*name="${name}"[^>]*>`))?.[0]; return tag ? attrs(tag) : {} }
+  const [ul, lr] = [pad('upper_left_pad'), pad('lower_right_pad')], padded = value(x, 'add_pad') === '1'
   return {
     texture: surface ? attrs(surface).file ?? null : null,
     border: [Number(c.r ?? 0), Number(c.g ?? 0), Number(c.b ?? 0)],
     borderSize: Number(value(x, 'border_size') ?? 8),
     alphaThreshold: Number(value(x, 'alpha_threshold') ?? 255),
+    closed: padded ? (Number(ul.x) > 0 ? 1 : 0) | (Number(lr.x) > 0 ? 2 : 0) | (Number(ul.y) > 0 ? 4 : 0) | (Number(lr.y) > 0 ? 8 : 0) : 0,
   }
 }
 

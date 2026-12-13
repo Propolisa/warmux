@@ -15,6 +15,7 @@
 // Frame: the ground image's pixels, x right, y down, z away (the skirt at
 // z ≤ 0). The skirt is a height field over the plane: its depth on a grid.
 import { SCALE } from './digs'
+import { FIELD } from './pillow'
 import { noise, rand, type Flora, type Placed, type Plant, type Surface } from './flora'
 
 type Front = NonNullable<Flora['front']>
@@ -100,6 +101,10 @@ export class Skirt {
         }
       }
     }
+    // Nowhere nearer than REACH times its distance from the solid's border: nearer, drawn larger and panning faster (at most
+    // 2/3 of its depth past where it is, whatever the view), it would show past the silhouette; so it closes onto it.
+    const edge = distances(surface, c, this.rows, g)
+    for (const a of [this.z, this.spurs]) a.forEach((z, k) => { const l = REACH * edge[k]; if (z < 0 && l < Infinity) a[k] = z * l / ((z ** 8 + l ** 8) ** (1 / 8)) })
   }
 
   /** How much lower than `ledge` says the ledge is at x (pixels of inset, 0 … SHIFT): not quite along the skyline. */
@@ -166,6 +171,20 @@ function clip(poly: number[][]): number[][] {
     }
   })
   return out
+}
+
+/** How near it may come at most, a share of its distance from the solid's border (under 3/2: see above). */
+const REACH = 1.2
+
+/** At each grid node, its distance from the solid's border (pixels): the surface's inset, beyond its reach (FIELD) chamfered on. */
+function distances(surface: Surface, c: number, r: number, g: number): Float32Array {
+  const d = new Float32Array(c * r).map((_, k) => { const v = surface.inset((k % c) * g, Math.floor(k / c) * g); return v < FIELD - g ? v : Infinity })
+  const pass = (k: number, i: number, j: number, steps: [number, number][]) => {
+    for (const [a, b] of steps) if (i + a >= 0 && i + a < c && j + b >= 0 && j + b < r) d[k] = Math.min(d[k], d[(j + b) * c + i + a] + g * Math.hypot(a, b))
+  }
+  for (let k = 0; k < d.length; k++) pass(k, k % c, Math.floor(k / c), [[-1, 0], [-1, -1], [0, -1], [1, -1]])
+  for (let k = d.length - 1; k >= 0; k--) pass(k, k % c, Math.floor(k / c), [[1, 0], [1, 1], [0, 1], [-1, 1]])
+  return d
 }
 
 /** The ledge's section by inset: a quarter circle out from the plane (its top, a shelf), its face, then a long slope back onto it. */
