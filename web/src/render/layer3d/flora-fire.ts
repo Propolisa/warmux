@@ -1,8 +1,8 @@
 // Fire and smoke where a blast scorched the plants (flora-mesh.ts), on two
 // shared particle systems of few particles: the game's own flame (the
-// flamethrower's) licking up from each spot a moment, then cartoon puffs
-// (drawn here: overlapping circles, outlined in the map's ink, a highlight)
-// rising, growing, and popping. A spot: a point of a plant (image
+// flamethrower's) licking up from each spot a moment, then a loose trail of
+// cartoon puffs (drawn here: a round blob, outlined in the map's ink, a
+// highlight) rising, growing, and fading. A spot: a point of a plant (image
 // pixels), how big. The particles are in the frame of an empty mesh made
 // with the plants (under the scene script's root, as they are: image
 // pixels), drawn with what is behind (babylon.ts). All local to the page.
@@ -53,9 +53,9 @@ export function createFlames(scene: Scene): Flames {
   }
   const flames = system('flames', svgSprite(scene, FLAME), FLAMES, [0.3, 0.7], [16, 34], [[0, 1], [1, 1]], [40, 100],
     [[0, new Color4(1, 1, 1, 1)], [0.5, new Color4(1, 0.8, 0.6, 1)], [1, new Color4(1, 0.4, 0.1, 0)]], 30, BURN, 0.4)
-  // (puffs: few, small, swelling as they rise and drift apart, then gone at once)
-  const smoke = system('smoke', puffSprite(scene), SMOKES, [1.4, 2.4], [34, 60], [[0, 0.4], [0.8, 1], [1, 1.12]], [25, 50],
-    [[0, new Color4(0.85, 0.85, 0.85, 1)], [0.88, new Color4(1, 1, 1, 1)], [1, new Color4(1, 1, 1, 0)]], 7, SMOULDER, 1)
+  // (puffs: a few a second, rising about as fast as they swell, so that they barely touch; fading over their last half)
+  const smoke = system('smoke', puffSprite(scene), SMOKES, [2, 2.6], [26, 38], [[0, 0.5], [1, 1.15]], [70, 85],
+    [[0, new Color4(0.85, 0.85, 0.85, 1)], [0.5, new Color4(1, 1, 1, 1)], [1, new Color4(1, 1, 1, 0)]], 2.5, SMOULDER, 0.5)
   return {
     light(x, y, z, size, t) {
       spots.push({ at: new Vector3(x, y, z), size, from: t })
@@ -94,21 +94,23 @@ function sprite(scene: Scene, draw: (c: CanvasRenderingContext2D) => void): Dyna
 }
 const SIZE = 128
 
-/** A cartoon puff: overlapping circles, filled flat light grey, outlined in ink (about the map's line at a puff's usual size), a
- *  lighter highlight up and left. */
+/** A cartoon puff: one round blob, a little lumpy, filled flat light grey, outlined in ink (about the map's line at a puff's
+ *  usual size), a lighter highlight up and left. */
 function puffSprite(scene: Scene): DynamicTexture {
-  const blobs = [[0.5, 0.58, 0.24], [0.29, 0.62, 0.16], [0.71, 0.63, 0.15], [0.41, 0.4, 0.18], [0.62, 0.42, 0.15]]
-  /** The circles in `fill`, each scaled by `grow` plus `pad`, moved by (dx, dy) (shares of the sprite). */
-  const circles = (c: CanvasRenderingContext2D, fill: string, grow: number, pad = 0, dx = 0, dy = 0) => {
+  /** The blob in `fill`: its radius `r` (shares of the sprite) about (x, y). */
+  const blob = (c: CanvasRenderingContext2D, fill: string, r: number, x = 0.5, y = 0.5) => {
     c.fillStyle = fill
     c.beginPath()
-    for (const [x, y, r] of blobs) { const rr = (r * grow + pad) * SIZE; c.moveTo((x + dx) * SIZE + rr, (y + dy) * SIZE); c.arc((x + dx) * SIZE, (y + dy) * SIZE, rr, 0, 2 * Math.PI) }
+    for (let k = 0; k <= 48; k++) {
+      const a = (2 * Math.PI * k) / 48, rr = r * (1 + 0.05 * Math.sin(3 * a) + 0.03 * Math.sin(5 * a + 1)) * SIZE
+      c.lineTo(x * SIZE + Math.cos(a) * rr, y * SIZE + Math.sin(a) * rr)
+    }
     c.fill()
   }
   return sprite(scene, (c) => {
-    circles(c, '#1b1712', 1, 0.045) // (the ink: the same circles, wider by the line, under)
-    circles(c, '#c9c6c0', 1)
-    circles(c, '#ecebe8', 0.55, 0, -0.06, -0.07)
+    blob(c, '#1b1712', 0.44) // (the ink: the blob, wider by the line, under)
+    blob(c, '#c9c6c0', 0.4)
+    blob(c, '#ecebe8', 0.2, 0.42, 0.4)
   })
 }
 
