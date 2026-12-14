@@ -12,7 +12,7 @@
 // on the ground (rubbing), never before the play plane's wall nor behind
 // the solid's back. A palm's particles are made as it breaks.
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
-import { AIR, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, WALL, type Break, type Falling, type Ground, type World, type Wreck } from './physics'
+import { AIR, blasted, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, trunkHolds, WALL, type Break, type Falling, type Ground, type World, type Wreck } from './physics'
 
 /** Iterations a step; a resting particle's velocity kept along the ground (rubbing). */
 const ITERATIONS = 6, RUB = 0.6
@@ -21,7 +21,7 @@ const LIGHT = 12
 /** How far (pixels at scale 1) a joint between segments, a frond's foot, stretches before it breaks (else: holds). */
 const JOINT = 6, FOOT = 9
 /** Springiness (0 … 1 a step): a joint between segments; the root's pull upright (its foot held fast). */
-const BEND_BACK = 0.35, ROOT = 0.6
+const BEND_BACK = 0.7, ROOT = 0.6
 /** A frond's links' stiffness (0 … 1 a step): its rungs and rails, shear, bending; its first rung's pull toward its shape. */
 const RAIL = 1, SHEAR = 0.6, BEND = 0.5, HOLD = 0.6
 
@@ -120,7 +120,7 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
     const lo = segments[k]
     ps.link(lo.b, q.a, 1, JOINT * s, k) // (held at the joint; bent, it springs back)
     for (const [a, b] of [[lo.a, q.b], [lo.c, q.c], [lo.b, q.c], [lo.c, q.a]]) ps.link(a, b, BEND_BACK, JOINT * s, k)
-    return { group: k, at: lo.b, landing: [lo.a, lo.b, lo.c, q.a, q.b, q.c], hold: holds(wreck.strength[k]) }
+    return { group: k, at: lo.b, landing: [lo.a, lo.b, lo.c, q.a, q.b, q.c], hold: trunkHolds(wreck.strength[k]), trunk: true }
   })
   // Its root: the foot held where it stood, the rest sprung upright toward it (gone when torn out).
   const root = segments[0]
@@ -146,7 +146,7 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
       }
       if (r + 2 < rungs) { ps.link(a, rails[r + 2][0], BEND); ps.link(b, rails[r + 2][1], BEND) }
     })
-    joints.push({ group, at: rails[0][0], landing: [], hold: holds(strength) })
+    joints.push({ group, at: rails[0][0], landing: [], hold: holds(strength), trunk: false })
     return rails
   })
   // Above the cut, thrown as one: each particle as fast as its place on the whole turning about the centre of mass.
@@ -184,7 +184,7 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
     knock() { const k = knock; knock = 0; return k },
     push(x, y, reach, dv) {
       ps.push(x, y, reach, dv)
-      for (const j of joints) if (shake(at(j.at), x, y, reach, dv) > j.hold) ps.broken.add(j.group)
+      for (const j of blasted(joints, (j) => shake(at(j.at), x, y, reach, dv))) ps.broken.add(j.group)
     },
   }
 }

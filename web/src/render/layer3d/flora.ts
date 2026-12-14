@@ -193,7 +193,7 @@ const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b
 
 /** A palm's size: trunk height, its rings, and where it snaps (a blast): its top's first ring (its top then falls apart, a
  *  body each ring: flora-fall.ts). */
-export const PALM = { height: 170, segments: 11, snap: 4, sides: 8, fronds: 9, frond: 100 }
+export const PALM = { height: 170, segments: 11, snap: 4, sides: 12, fronds: 9, frond: 100 }
 /** Sway at the trunk's top, at a frond's tip (pixels). */
 const SWAY = { top: 5, tip: 9, grass: 2.5 }
 
@@ -236,7 +236,7 @@ function trunkCup(g: Geometry, a: number[], b: number[], r0: number, r1: number,
 
 /** The ribbons of a frond: FROND segments; its width's profile along it (0 … 1: narrow at both ends, serrated). */
 const FROND = 12
-const frondWidth = (k: number) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + k / FROND)), 0.8) * (k % 2 ? 0.55 : 1)
+const frondWidth = (k: number) => Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + k / FROND)), 0.8) * (k % 3 === 2 ? 0.5 : 1) // (a few bold notches, as the map's palm)
 
 /** A frond `f` of `count` from a crown's foot (0, 0, 0): its midrib's points (FROND + 1, foot to tip), the way across it,
  *  its width. */

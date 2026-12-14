@@ -15,7 +15,7 @@
 // velocities read back). In metres (UNIT pixels each), y up.
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { AvbdScene3D, createSolverPipeline, type AvbdRigid, type AvbdSolverPipeline, type AvbdTuple3 } from 'avbd-babylon'
-import { AIR, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, UNIT, WALL, type Ground, type World, type Wreck } from './physics'
+import { AIR, blasted, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, trunkHolds, UNIT, WALL, type Ground, type World, type Wreck } from './physics'
 
 /** Collision groups: the ground collides with the pieces of a broken palm, nothing else with anything. */
 const GROUND = 1, PIECE = 2
@@ -28,7 +28,7 @@ const KEEP = 60
 /** Masses (kg): a segment, the crown, a frond's point. */
 const SEGMENT = 1.2, CROWN = 3, POINT = 0.04
 /** A joint's bending force that breaks it (N), at strength 0 (more up to 1); its springiness bent, the root's (N·m/rad). */
-const WELD = 12, WELD_MORE = 40, BEND_BACK = 60, ROOT = 300
+const WELD = 40, WELD_MORE = 80, BEND_BACK = 200, ROOT = 300
 /** A frond foot's breaking force (N); springs' stiffness (N/m): rails and rungs, shear, bending, the first rung's hold. */
 const FOOT = 3, RAIL = 400, SHEAR = 200, BEND = 120, HOLD = 150
 
@@ -47,7 +47,7 @@ type Palm = {
   segments: number[]; fronds: number[][][]
   root: { slot: number }; welds: { slot: number }[]
   /** Its joints against a blast: their constraints, their hold, the bodies they are at. */
-  joints: { constraints: { slot: number }[]; hold: number; at: number[] }[]
+  joints: { constraints: { slot: number }[]; hold: number; at: number[]; trunk: boolean }[]
   /** Where its poses are in what is read back (−1: standing). */
   from: number; fastest: number; knock: number; crownV: Vector3 | null
 }
@@ -87,7 +87,7 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
       const lo = wreck.segments[k], joint = lo.at.add(lo.axis.scale(lo.length / 2))
       const weld = scene.addJoint(body(k), body(k + 1), offset(joint, lo.at), offset(joint, q.at),
         { angularStiffness: BEND_BACK, breakForce: WELD + WELD_MORE * wreck.strength[k], breakOnPull: true })
-      joints.push({ constraints: [weld], hold: holds(wreck.strength[k]), at: [segments[k], segments[k + 1]] })
+      joints.push({ constraints: [weld], hold: trunkHolds(wreck.strength[k]), at: [segments[k], segments[k + 1]], trunk: true })
       return weld
     })
     const crown = body(last), centre = wreck.segments[last].at
@@ -100,7 +100,7 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
         return { i: add(point, POINT, SAIL), at }
       }))
       const spring = (a: number, b: number, stiffness: number) => scene.addSpring(bodies[a], bodies[b], [0, 0, 0], [0, 0, 0], { stiffness, rest: -1 })
-      const hold = { constraints: [] as { slot: number }[], hold: holds(strength), at: [rails[0][0].i] } // (foot and first rung: one)
+      const hold = { constraints: [] as { slot: number }[], hold: holds(strength), at: [rails[0][0].i], trunk: false } // (foot and first rung: one)
       joints.push(hold)
       rails.forEach(([a, b], r) => {
         spring(a.i, b.i, RAIL)
@@ -193,10 +193,8 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
         knock() { const k = palm.knock; palm.knock = 0; return k },
         push(x, y, reach, dv) {
           solver.editBodies(palm.bodies.map((body, k) => ({ body, impulse: world3(thrust(position(index(k), p3), x, y, reach, dv, a).scaleInPlace(palm.masses[k])) })))
-          for (const j of palm.joints) {
-            const at = j.at.reduce((sum, k) => sum.addInPlace(position(index(k), p3)), new Vector3()).scaleInPlace(1 / j.at.length)
-            if (shake(at, x, y, reach, dv) > j.hold) for (const c of j.constraints.splice(0)) solver.disableConstraint(c.slot)
-          }
+          const at = (j: Palm['joints'][number]) => j.at.reduce((sum, k) => sum.addInPlace(position(index(k), p3)), new Vector3()).scaleInPlace(1 / j.at.length)
+          for (const j of blasted(palm.joints, (j) => shake(at(j), x, y, reach, dv))) for (const c of j.constraints.splice(0)) solver.disableConstraint(c.slot)
         },
       }
     },
