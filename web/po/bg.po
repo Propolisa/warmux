@@ -666,3 +666,45 @@ msgstr "Нова игра отначало"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Да започне ли мачът отначало за всички?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Стаята беше затворена: беше изоставена."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Някой друг пое стаята или я изтри преди вас."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Стаята %s не може да бъде отворена: може вече да има игра с това име или сървърът-посредник е недостъпен."
+
+msgid "The room is idle"
+msgstr "Стаята е неактивна"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Никой не е играл в тази стая от известно време: върнете се, за да я запазите"
+
+msgid "No one has played in this room for %s min."
+msgstr "Никой не е играл в тази стая от %s мин."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "След %s мин. всеки ще може да я поеме или изтрие."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Всеки може да я поеме или изтрие сега."
+
+msgid "I'm here"
+msgstr "Тук съм"
+
+msgid "Idle for %s min"
+msgstr "Неактивна от %s мин."
+
+msgid "Abandoned"
+msgstr "Изоставена"
+
+msgid "Take over"
+msgstr "Поемане"
+
+msgid "Delete"
+msgstr "Изтриване"
+
+msgid "The room %s was deleted."
+msgstr "Стаята %s беше изтрита."

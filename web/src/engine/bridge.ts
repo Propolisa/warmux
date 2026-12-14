@@ -40,7 +40,8 @@ export interface TeamSetup { id: string; player: PlayerKind; characters: number;
 /** `nickname`: the player's name for the others (the engine's default player and team player names);
  *  `password`: the room's key (invite.ts roomKey), never the password typed. */
 /** `seat`: this player's token for the room (invite.ts seatToken): a running game takes it back to its teams. */
-export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string; seat?: string }
+/** `takeover`: host an abandoned room under its name (server/protocol.js, "Activity"). */
+export interface NetworkSetup { relay: string; role: 'host' | 'join'; room: string; password?: string; nickname?: string; seat?: string; takeover?: boolean }
 /** The network lobby (web/lobby.cpp, NetworkMenu): `master` starts the game and
  *  picks the map and `mode` with its `rules`; a client validates (`waiting` until the master starts).
  *  `teams`: every player's teams; `choices`: the teams one may switch to;
@@ -120,8 +121,10 @@ export interface EngineEvents {
    *  room again, or join, its heir; rejoin, its host came back after it
    *  dropped; resync, we take the match again from the host), resyncing (our
    *  game went out of sync), host-away, host-back (the host's link went
-   *  silent, it may be back, or spoke again: web_socket.js). */
-  net: { state: 'connected' | 'error' | 'disconnected' | 'migrating' | 'resyncing' | 'host-away' | 'host-back'; message?: string }
+   *  silent, it may be back, or spoke again: web_socket.js), room-idle (no
+   *  one did anything in the room for a while: `message`, the relay's notice,
+   *  `{ lastActive, abandonAt, now }` by its clock), room-closed (deleted, or taken over). */
+  net: { state: 'connected' | 'error' | 'disconnected' | 'migrating' | 'resyncing' | 'host-away' | 'host-back' | 'room-idle' | 'room-closed'; message?: string }
   /** The network lobby, on change, while it runs. */
   lobby: Lobby
   /** A network game's map whose pack must be mounted (Engine.mountMap) before it loads. */
@@ -263,6 +266,8 @@ export interface Engine {
   setConfig(config: Config): void | Promise<void>
   startGame(setup: GameSetup): void | Promise<void>
   command(cmd: Command): void
+  /** Our player did something: the relay counts it as the room's activity. */
+  active(): void
   catalog(): LiveCatalog
   /** A game mode (built-in or saved) as its file sets it; null during a game. */
   gameMode(mode: string): ModeConfig | null
@@ -511,11 +516,13 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       const watch = setup.replay || setup.snapshot
       const map = watch ? setup.map : await resolveMap(setup.map)
       if (!watch) drawn = ''
+      module.netTakeover = setup.network?.takeover ? setup.network.room : '' // (web_socket.js)
       await mount(`map-${map}`)
       if (setup.snapshot) module.FS.writeFile(SNAPSHOT_FILE, Uint8Array.from(atob(setup.snapshot), (c) => c.charCodeAt(0)))
       send('wx_start_game', setup.snapshot ? { snapshot: true } : setup.replay ? { replay: setup.replay } : { ...setup, map })
     },
     command: (cmd) => send('wx_command', cmd),
+    active: () => module.netActive?.(),
     ready3d: () => (module as { layer3dReady?: () => Promise<void> }).layer3dReady?.() ?? Promise.resolve(),
     catalog: () => JSON.parse(call('wx_catalog', '')),
     gameMode: (mode) => JSON.parse(call('wx_game_mode', mode)),

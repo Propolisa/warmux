@@ -6,10 +6,13 @@
 // left, its teams kept), or that the match plays on without them. Their team's
 // flag dozes. A worded thumb starts a vote to kick them out (a bare thumb read
 // as a verdict on the AI standing in). A host gone silent is
-// waited for anyway (web_socket.js): Quit leaves.
+// waited for anyway (web_socket.js): Quit leaves. And when no one did
+// anything in the room for a while (server/protocol.js, "Activity"): for how
+// long, and when a public room may be taken over or deleted; any input (or
+// "I'm here") keeps it.
 import { computed, onBeforeUnmount, ref } from 'vue'
 import VoteIcon from './VoteIcon.vue'
-import { command, game, me } from '../engine/session'
+import { active, command, game, me } from '../engine/session'
 import { vote } from '../engine/vote'
 import { art, catalog } from '../store'
 import { play } from '../sound'
@@ -35,6 +38,14 @@ const players = computed(() => {
     }
   })
 })
+const minutes = (ms: number) => Math.max(0, Math.round(ms / 60_000))
+const idle = computed(() => {
+  const i = game.roomIdle
+  if (!i) return ''
+  const since = t('No one has played in this room for %s min.', minutes(now.value - i.lastActive))
+  return i.abandonAt && i.abandonAt > now.value ? `${since} ${t('In %s min, anyone may take it over or delete it.', minutes(i.abandonAt - now.value))}`
+    : i.abandonAt ? `${since} ${t('Anyone may take it over or delete it now.')}` : since
+})
 function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start', target: id }) }
 </script>
 
@@ -43,6 +54,11 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
     <img :src="art('menu/warning.png')" alt="" />
     <p>{{ t('%s lost connection: waiting for them to come back...', game.hostAway) }}</p>
     <button type="button" class="quit bold" @click="$emit('quit')">{{ t('Quit') }}</button>
+  </div>
+  <div v-if="idle" class="away idle wx-box wx-panel" role="alert">
+    <img :src="art('menu/warning.png')" alt="" />
+    <p>{{ idle }}</p>
+    <button type="button" class="quit bold" @click="play('clic'); active()">{{ t("I'm here") }}</button>
   </div>
   <div v-for="p in players" :key="p.id" class="away wx-box wx-panel" role="status">
     <span class="dozing"><img :src="p.flag ?? art('menu/warning.png')" alt="" /></span>
@@ -58,7 +74,7 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
 }
 .away p { margin: 0; flex: 1; font-variant-numeric: tabular-nums; }
 .away > img { width: calc(32 * var(--px)); }
-.host-away { flex-wrap: wrap; justify-content: center; }
+.host-away, .idle { flex-wrap: wrap; justify-content: center; }
 .quit {
   min-height: var(--hit); padding: 2px var(--gap);
   border: 1px solid var(--c-text-light); background: none; color: var(--c-text-light);

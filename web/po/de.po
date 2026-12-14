@@ -666,3 +666,45 @@ msgstr "Partie neu starten"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Die Partie für alle von vorn beginnen?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Der Raum wurde geschlossen: Er war verlassen."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Jemand anderes hat diesen Raum zuerst übernommen oder gelöscht."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Der Raum %s kann nicht geöffnet werden: Vielleicht gibt es schon ein Spiel mit diesem Namen, oder der Relay-Server ist nicht erreichbar."
+
+msgid "The room is idle"
+msgstr "Der Raum ist inaktiv"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "In diesem Raum hat eine Weile niemand gespielt: Komm zurück, um ihn zu behalten"
+
+msgid "No one has played in this room for %s min."
+msgstr "In diesem Raum hat seit %s Min. niemand gespielt."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "In %s Min. kann ihn jeder übernehmen oder löschen."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Jeder kann ihn jetzt übernehmen oder löschen."
+
+msgid "I'm here"
+msgstr "Ich bin da"
+
+msgid "Idle for %s min"
+msgstr "Inaktiv seit %s Min."
+
+msgid "Abandoned"
+msgstr "Verlassen"
+
+msgid "Take over"
+msgstr "Übernehmen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "The room %s was deleted."
+msgstr "Der Raum %s wurde gelöscht."

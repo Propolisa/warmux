@@ -52,7 +52,9 @@ test('host and two peers signal (and relay data) through one room', async () => 
   assert.notEqual(openA.id, openB.id);
 
   const rooms = await (await http('/rooms')).json();
-  assert.deepEqual(rooms.find((r) => r.name === room), { name: room, version: '11.04', locked: true, players: 3, running: false, seats: 3 });
+  const { lastActive, ...info } = rooms.find((r) => r.name === room);
+  assert.ok(Math.abs(Date.now() - lastActive) < 5000);
+  assert.deepEqual(info, { name: room, version: '11.04', locked: true, players: 3, running: false, seats: 3, activity: 'active' });
   let pushed;
   do pushed = JSON.parse(await list.next());
   while (pushed.find((r) => r.name === room)?.players !== 3);
@@ -61,7 +63,7 @@ test('host and two peers signal (and relay data) through one room', async () => 
   host.send('{"type":"status","running":true,"seats":4}');
   do pushed = JSON.parse(await list.next());
   while (!pushed.find((r) => r.name === room)?.running);
-  assert.deepEqual(pushed.find((r) => r.name === room), { name: room, version: '11.04', locked: true, players: 3, running: true, seats: 4 });
+  assert.deepEqual({ ...pushed.find((r) => r.name === room), lastActive }, { ...info, running: true, seats: 4, lastActive });
   host.send('{"type":"status","running":"yes","seats":4}'); // ignored
 
   a.send('{"sdp":"offer"}');

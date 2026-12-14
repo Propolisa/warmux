@@ -666,3 +666,45 @@ msgstr "Znova začni tekmo"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Želite znova začeti tekmo od začetka, za vse?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Soba je bila zaprta: bila je zapuščena."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Nekdo drug je to sobo prevzel ali izbrisal prej."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Sobe %s ni mogoče odpreti: igra s tem imenom morda že obstaja ali pa posredniški strežnik ni dosegljiv."
+
+msgid "The room is idle"
+msgstr "Soba je nedejavna"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "V tej sobi že nekaj časa nihče ni igral: vrnite se, da jo obdržite"
+
+msgid "No one has played in this room for %s min."
+msgstr "V tej sobi nihče ni igral %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Čez %s min jo bo lahko kdorkoli prevzel ali izbrisal."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Kdorkoli jo lahko zdaj prevzame ali izbriše."
+
+msgid "I'm here"
+msgstr "Tukaj sem"
+
+msgid "Idle for %s min"
+msgstr "Nedejavna %s min"
+
+msgid "Abandoned"
+msgstr "Zapuščena"
+
+msgid "Take over"
+msgstr "Prevzemi"
+
+msgid "Delete"
+msgstr "Izbriši"
+
+msgid "The room %s was deleted."
+msgstr "Soba %s je bila izbrisana."

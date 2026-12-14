@@ -666,3 +666,45 @@ msgstr "Aloita ottelu alusta"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Aloitetaanko ottelu alusta kaikille?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Huone suljettiin: se oli hylätty."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Joku muu otti tämän huoneen haltuunsa tai poisti sen ensin."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Huonetta %s ei voi avata: samanniminen peli voi olla jo olemassa, tai välityspalvelimeen ei saada yhteyttä."
+
+msgid "The room is idle"
+msgstr "Huone on toimeton"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Kukaan ei ole pelannut tässä huoneessa hetkeen: palaa pitääksesi sen"
+
+msgid "No one has played in this room for %s min."
+msgstr "Kukaan ei ole pelannut tässä huoneessa %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s min kuluttua kuka tahansa voi ottaa sen haltuunsa tai poistaa sen."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Kuka tahansa voi nyt ottaa sen haltuunsa tai poistaa sen."
+
+msgid "I'm here"
+msgstr "Olen täällä"
+
+msgid "Idle for %s min"
+msgstr "Toimeton %s min"
+
+msgid "Abandoned"
+msgstr "Hylätty"
+
+msgid "Take over"
+msgstr "Ota haltuun"
+
+msgid "Delete"
+msgstr "Poista"
+
+msgid "The room %s was deleted."
+msgstr "Huone %s poistettiin."

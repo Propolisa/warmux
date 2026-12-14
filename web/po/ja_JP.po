@@ -666,3 +666,45 @@ msgstr "試合をやり直す"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "全員の試合を最初からやり直しますか？"
+
+msgid "This room was closed: it was abandoned."
+msgstr "ルームは閉じられました：放置されていました。"
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "ほかの誰かが先にこのルームを引き継ぐか削除しました。"
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "ルーム %s を開けません：同じ名前のゲームがすでにあるか、中継サーバーに接続できません。"
+
+msgid "The room is idle"
+msgstr "ルームが休止中です"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "しばらくこのルームで誰もプレイしていません：残すには戻ってください"
+
+msgid "No one has played in this room for %s min."
+msgstr "このルームで %s 分間誰もプレイしていません。"
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s 分後には誰でも引き継いだり削除したりできます。"
+
+msgid "Anyone may take it over or delete it now."
+msgstr "今は誰でも引き継いだり削除したりできます。"
+
+msgid "I'm here"
+msgstr "ここにいます"
+
+msgid "Idle for %s min"
+msgstr "%s 分間休止中"
+
+msgid "Abandoned"
+msgstr "放置"
+
+msgid "Take over"
+msgstr "引き継ぐ"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "The room %s was deleted."
+msgstr "ルーム %s を削除しました。"

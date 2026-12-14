@@ -30,6 +30,23 @@
 // (players present, away or gone with their teams played by the AI), beside
 // `players`, how many are connected; and `{"type":"kept","parts":n}`.
 //
+// Activity: a seated player's own doing, not its page's: a host or peer
+// socket's `{"type":"active"}` (the page sends it on its player's input, once
+// a minute at most; the relay keeps it to itself), a peer joining, a host
+// hosting the room. Pings, statuses and kept parts are not: an open tab, or a
+// match the AI plays alone, would keep a room alive for ever. The relay keeps
+// `lastActive` per room; `activity()` says what that makes it: active, then
+// idle after IDLE_MS (every open socket of the room gets
+// `{"type":"idle","lastActive":t,"abandonAt":t2,"now":t3}` once), then, if public, abandoned after
+// ABANDON_MS: anyone may take it over (/host/<room>?takeover=1: the room ends,
+// and the newcomer hosts a fresh one under its name) or delete it (POST
+// /close/<room>); the first wins, the second is refused (409). A room that
+// ends this way, or after STALE_MS without activity with its host there, tells
+// every socket `{"type":"closed"}` and closes it (4001 'room closed'). Password
+// rooms are never abandoned. A paused room (no one online) still waits
+// PAUSE_MS for its players, unless, public, someone takes it over or deletes
+// it once abandoned. The room list's entries carry `activity` and `lastActive`.
+//
 // Paused rooms: at each turn's start the host sends its match as a newcomer
 // would get it, sealed with the room's password (KEEP frames, id: the part's
 // index, KEPT_PART_MAX bytes at most; then `kept`: how many parts there are).
@@ -54,6 +71,10 @@ export const HOST_RETURN_MS = 120_000;
 export const PAUSE_MS = 7 * 24 * 3_600_000;
 export const WAIT_MS = { host: HOST_RETURN_MS, heir: MIGRATE_MS, resume: PAUSE_MS }; // a room waits that long for its host, its heir, or anyone
 export const ANSWER_MS = 6_000;
+// Room activity (see "Activity" above): the one place for its thresholds.
+export const IDLE_MS = 15 * 60_000;       // no activity that long: idle (its players are told)
+export const ABANDON_MS = 30 * 60_000;    // that long: a public room is abandoned (anyone may take it over or delete it)
+export const STALE_MS = 24 * 3_600_000;   // that long with its host there: the room ends (a password room's only end but its host's)
 export const KEPT_PARTS_MAX = 64;
 export const KEPT_PART_MAX = 120 * 1024; // a Durable Object's stored value holds 128 KiB
 
@@ -80,7 +101,7 @@ export function parseFrame(data) {
   return { type: bytes[0], id, payload: bytes.subarray(HEADER_SIZE) };
 }
 
-// { role: 'host'|'join', name, version, locked, token } for a WebSocket path, else null
+// { role: 'host'|'join', name, version, locked, token, takeover } for a WebSocket path, else null
 export function parseRoute(url) {
   const { pathname, searchParams } = new URL(url, 'http://relay');
   const [, role, raw = '', extra] = pathname.split('/');
@@ -88,7 +109,15 @@ export function parseRoute(url) {
   try { name = decodeURIComponent(raw); } catch {}
   if ((role !== 'host' && role !== 'join') || extra !== undefined || !ROOM_NAME.test(name)) return null;
   return { role, name, version: searchParams.get('version') ?? '', locked: searchParams.get('locked') === '1',
-    token: searchParams.get('token') ?? '' };
+    token: searchParams.get('token') ?? '', takeover: searchParams.get('takeover') === '1' };
+}
+
+// The room's name of a `/close/<room>` path (deleting an abandoned room), else null.
+export function parseClose(url) {
+  const [, role, raw = '', extra] = new URL(url, 'http://relay').pathname.split('/');
+  let name = '';
+  try { name = decodeURIComponent(raw); } catch {}
+  return role === 'close' && extra === undefined && ROOM_NAME.test(name) ? name : null;
 }
 
 // First message to every peer: how to reach the others (and, to a host, its room's token).
@@ -153,8 +182,46 @@ export function takeOver(room, peers, id, parts) {
 // The host is back (or its heir came): its peers may hear of it.
 export const hostBack = (room, peers) => room.waiting === 'host' && tell(peers, { type: 'host-back' });
 
-export const roomInfo = (name, room) => ({ name, version: room.version, locked: room.locked,
-  players: room.waiting === 'resume' ? 0 : 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers });
+export const roomInfo = (name, room, now = Date.now()) => ({ name, version: room.version, locked: room.locked,
+  players: room.waiting === 'resume' ? 0 : 1 + room.peers, running: !!room.running, seats: room.seats ?? 1 + room.peers,
+  activity: activity(room, now), lastActive: room.lastActive ?? now });
+
+// What a room's `lastActive` makes it at `now` (see "Activity" above).
+export function activity(room, now = Date.now()) {
+  const quiet = now - (room.lastActive ?? now);
+  return quiet >= ABANDON_MS && !room.locked ? 'abandoned' : quiet >= IDLE_MS ? 'idle' : 'active';
+}
+
+// When the room's activity next calls for the relay (ms since the epoch, or
+// Infinity): it turns idle (its players are told), abandoned (the list says
+// so), or stale (it ends; not a paused room, which waits PAUSE_MS).
+export function activityDue(room, now = Date.now()) {
+  const since = room.lastActive ?? now;
+  const due = [IDLE_MS, !room.locked && ABANDON_MS, room.waiting !== 'resume' && STALE_MS].filter(Boolean)
+    .map((ms) => since + ms).filter((t) => t > now);
+  return due.length ? Math.min(...due) : Infinity;
+}
+
+export const ACTIVE = '{"type":"active"}';
+export const isActive = (text) => text === ACTIVE;
+// To its players: since when the room is idle, and when anyone may take it over
+// or delete it (0: never, it has a password), by the relay's clock (`now`).
+export const idleNotice = (room, now = Date.now()) => JSON.stringify({ type: 'idle', lastActive: room.lastActive,
+  abandonAt: room.locked ? 0 : room.lastActive + ABANDON_MS, now });
+export const CLOSED = '{"type":"closed"}';
+// The room ended (deleted, taken over, stale): tells its sockets and closes them.
+export function closeAll(sockets) {
+  for (const ws of sockets) {
+    try { ws.send(CLOSED); ws.close(4001, 'room closed'); } catch {}
+  }
+}
+// The relay's work at the room's activity due time: tell its players it is idle
+// (once: `notified`, until activity again), end it if stale. Returns
+// { notify, stale } and the room's `notified` to store.
+export function activityCheck(room, now = Date.now()) {
+  const quiet = now - (room.lastActive ?? now);
+  return { notify: quiet >= IDLE_MS && !room.notified, stale: quiet >= STALE_MS && room.waiting !== 'resume' };
+}
 
 // { running, seats, live } of a host's status message, or null if it is none.
 export function parseStatus(text) {

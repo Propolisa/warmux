@@ -666,3 +666,45 @@ msgstr "Rekomansé match-la"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Rekomansé match-la dépi koumansman, pou tout moun?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Lasal-la fèmé: i té abandonné."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Ayen ròt pran lasal-la oben éfasé'y avan'w."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Pa ka rivé ouvè lasal %s: on pati ki ni menm non-la ka égzisté ja, oben sèvè-relè-la pa ka réponn."
+
+msgid "The room is idle"
+msgstr "Pon moun ka jwé an lasal-la"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Pon moun pa jwé an lasal-la dépi on bon moman: viré pou kenbé'y"
+
+msgid "No one has played in this room for %s min."
+msgstr "Pon moun pa jwé an lasal-la dépi %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Adan %s min, nenpòt moun ké pé pran'y oben éfasé'y."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Nenpòt moun pé pran'y oben éfasé'y atjèlman."
+
+msgid "I'm here"
+msgstr "Mwen la"
+
+msgid "Idle for %s min"
+msgstr "Pon aktivité dépi %s min"
+
+msgid "Abandoned"
+msgstr "Abandonné"
+
+msgid "Take over"
+msgstr "Pran'y"
+
+msgid "Delete"
+msgstr "Éfasé"
+
+msgid "The room %s was deleted."
+msgstr "Lasal %s éfasé."

@@ -666,3 +666,45 @@ msgstr "重新开始比赛"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "要为所有人从头重新开始比赛吗？"
+
+msgid "This room was closed: it was abandoned."
+msgstr "房间已关闭：它已被弃置。"
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "其他人已抢先接管或删除了这个房间。"
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "无法打开房间 %s：可能已有同名游戏，或无法连接中继服务器。"
+
+msgid "The room is idle"
+msgstr "房间处于闲置状态"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "这个房间已经有一阵子没人玩了：回来才能保留它"
+
+msgid "No one has played in this room for %s min."
+msgstr "这个房间已有 %s 分钟没人玩了。"
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s 分钟后，任何人都可以接管或删除它。"
+
+msgid "Anyone may take it over or delete it now."
+msgstr "现在任何人都可以接管或删除它。"
+
+msgid "I'm here"
+msgstr "我在这儿"
+
+msgid "Idle for %s min"
+msgstr "已闲置 %s 分钟"
+
+msgid "Abandoned"
+msgstr "已弃置"
+
+msgid "Take over"
+msgstr "接管"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "The room %s was deleted."
+msgstr "房间 %s 已删除。"

@@ -666,3 +666,45 @@ msgstr "Maçı yeniden başlat"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Maç herkes için baştan başlatılsın mı?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Oda kapatıldı: terk edilmişti."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Bu odayı başka biri sizden önce devraldı ya da sildi."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "%s odası açılamıyor: bu adda bir oyun zaten olabilir ya da aktarma sunucusuna ulaşılamıyor."
+
+msgid "The room is idle"
+msgstr "Oda boşta"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Bir süredir bu odada kimse oynamadı: odayı tutmak için geri dönün"
+
+msgid "No one has played in this room for %s min."
+msgstr "Bu odada %s dakikadır kimse oynamadı."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s dakika sonra herkes odayı devralabilir ya da silebilir."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Artık herkes odayı devralabilir ya da silebilir."
+
+msgid "I'm here"
+msgstr "Buradayım"
+
+msgid "Idle for %s min"
+msgstr "%s dakikadır boşta"
+
+msgid "Abandoned"
+msgstr "Terk edilmiş"
+
+msgid "Take over"
+msgstr "Devral"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "The room %s was deleted."
+msgstr "%s odası silindi."

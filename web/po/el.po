@@ -666,3 +666,45 @@ msgstr "Επανεκκίνηση αγώνα"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Να ξεκινήσει ο αγώνας από την αρχή για όλους;"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Το δωμάτιο έκλεισε: ήταν εγκαταλελειμμένο."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Κάποιος άλλος ανέλαβε ή διέγραψε πρώτος αυτό το δωμάτιο."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Αδύνατο το άνοιγμα του δωματίου %s: ίσως υπάρχει ήδη παιχνίδι με αυτό το όνομα ή ο διακομιστής αναμετάδοσης δεν είναι προσβάσιμος."
+
+msgid "The room is idle"
+msgstr "Το δωμάτιο είναι αδρανές"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Κανείς δεν έχει παίξει σε αυτό το δωμάτιο εδώ και λίγο: επιστρέψτε για να το κρατήσετε"
+
+msgid "No one has played in this room for %s min."
+msgstr "Κανείς δεν έχει παίξει σε αυτό το δωμάτιο εδώ και %s λεπτά."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Σε %s λεπτά, οποιοσδήποτε θα μπορεί να το αναλάβει ή να το διαγράψει."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Οποιοσδήποτε μπορεί τώρα να το αναλάβει ή να το διαγράψει."
+
+msgid "I'm here"
+msgstr "Είμαι εδώ"
+
+msgid "Idle for %s min"
+msgstr "Αδρανές για %s λεπτά"
+
+msgid "Abandoned"
+msgstr "Εγκαταλελειμμένο"
+
+msgid "Take over"
+msgstr "Ανάληψη"
+
+msgid "Delete"
+msgstr "Διαγραφή"
+
+msgid "The room %s was deleted."
+msgstr "Το δωμάτιο %s διαγράφηκε."

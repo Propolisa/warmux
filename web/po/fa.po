@@ -666,3 +666,45 @@ msgstr "شروع دوباره‌ی مسابقه"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "مسابقه برای همه از ابتدا دوباره شروع شود؟"
+
+msgid "This room was closed: it was abandoned."
+msgstr "اتاق بسته شد: رها شده بود."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "کس دیگری زودتر این اتاق را در دست گرفت یا حذفش کرد."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "باز کردن اتاق %s ممکن نیست: شاید بازی‌ای با این نام از قبل وجود دارد یا سرور رله در دسترس نیست."
+
+msgid "The room is idle"
+msgstr "اتاق بی‌فعالیت است"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "مدتی است کسی در این اتاق بازی نکرده: برای نگه‌داشتنش برگردید"
+
+msgid "No one has played in this room for %s min."
+msgstr "%s دقیقه است کسی در این اتاق بازی نکرده."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "تا %s دقیقه‌ی دیگر، هر کسی می‌تواند آن را در دست بگیرد یا حذف کند."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "اکنون هر کسی می‌تواند آن را در دست بگیرد یا حذف کند."
+
+msgid "I'm here"
+msgstr "من اینجام"
+
+msgid "Idle for %s min"
+msgstr "بی‌فعالیت از %s دقیقه پیش"
+
+msgid "Abandoned"
+msgstr "رها شده"
+
+msgid "Take over"
+msgstr "در دست گرفتن"
+
+msgid "Delete"
+msgstr "حذف"
+
+msgid "The room %s was deleted."
+msgstr "اتاق %s حذف شد."
