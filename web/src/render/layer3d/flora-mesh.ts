@@ -64,6 +64,8 @@ export type FloraLayer = {
 
 /** Breaking: within this of a blast's edge a palm snaps (pixels); shaken out to SHAKE radii plus SHAKE_PX. */
 const SNAP = 26, FLATTEN = 28, SHAKE = 4, SHAKE_PX = 140
+/** The wind's sway eased out while palms move in the physics (which has no wind), back in once they rest: so fast (1/s). */
+const CALM = 2
 /** A blast scorches this far beyond its edge (pixels). */
 const SCORCH = 70
 /** A plant this near a blast's edge catches fire a moment (pixels). */
@@ -219,8 +221,10 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     },
     usePhysics(physics) { return wrecks?.use(physics, placed.palms.map((p, i) => ({ p, shape: roundShape(i) }))) ?? Promise.resolve() },
     update(t) {
+      const dt = Math.max(0, t - clock)
       clock = t
       wrecks?.update(t)
+      plugin.sway = Math.max(0, Math.min(1, plugin.sway + (wrecks?.moving ? -CALM : CALM) * dt))
       flames?.update(t)
       plugin.time = t
       vanishing = vanishing.filter((a) => {
@@ -348,9 +352,10 @@ const SECTIONS = new Map([...SOURCE.matchAll(/^\/\/\/\/ ([\w -]+)\n([\s\S]*?)(?=
 const UNIFORMS = ['floraWind', 'floraTrunk', 'floraFrond', 'floraGrass', 'floraGrassDark', 'floraOutline', 'floraRock']
 
 class FloraPlugin extends MaterialPluginBase {
-  /** Seconds, for the wind and the blasts' impulses; the wind (−1 … 1). */
+  /** Seconds, for the wind and the blasts' impulses; the wind (−1 … 1); how much of its sway shows (0 … 1). */
   time = 0
   wind = 0
+  sway = 1
   /** `chain`: its meshes are fronds drawn along chains (flora-fall.ts: their buffers CHAIN). */
   constructor(material: Material, readonly colors: Palette, readonly chain = false) {
     super(material, 'Flora', 210, { FLORA: false, FLORA_CHAIN: false })
@@ -365,7 +370,7 @@ class FloraPlugin extends MaterialPluginBase {
     return { ubo: UNIFORMS.map((name) => ({ name, size: 4, type: 'vec4' })), vertex: declare, fragment: declare }
   }
   override bindForSubMesh(ubo: UniformBuffer) {
-    ubo.updateFloat4('floraWind', this.time, 0.4 + 0.8 * Math.abs(this.wind), 0.6 * this.wind, 0)
+    ubo.updateFloat4('floraWind', this.time, this.sway * (0.4 + 0.8 * Math.abs(this.wind)), this.sway * 0.6 * this.wind, 0)
     const c = this.colors
     for (const [name, rgb] of [['floraTrunk', c.trunk], ['floraFrond', c.frond], ['floraGrass', c.grass], ['floraGrassDark', c.grassDark], ['floraOutline', c.outline], ['floraRock', c.rock]] as const)
       ubo.updateFloat4(name, rgb[0], rgb[1], rgb[2], 1)
