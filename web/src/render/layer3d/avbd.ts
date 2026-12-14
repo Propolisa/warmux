@@ -25,6 +25,8 @@ const CELL = 16, SLABS = 2, DEEP = 320
 const FRICTION = 1.2
 /** How far behind the play plane a palm may lie (pixels): no further, or it rolls down the solid's back out of sight. */
 const KEEP = 60
+/** The most steps run past the last read back (more: the GPU is behind). */
+const LAG = 3 * STEPS
 /** Masses (kg): a segment, the crown, a frond's point. */
 const SEGMENT = 1.2, CROWN = 3, POINT = 0.04
 /** A joint's springiness bent, the root's (N·m/rad). */
@@ -60,8 +62,8 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
   for (let j = 0; j < SLABS; j++) {
     const z = WALL + (j + 0.5) * slab
     for (let x = CELL / 2; x < ground.width; x += CELL) {
-      const top = ground.top(x, z)
-      for (let y = Math.max(CELL / 2, Math.floor(top / CELL) * CELL + CELL / 2); y < Math.min(ground.height, top + DEEP); y += CELL) {
+      const top = ground.top(x, z) // (its cells from the column's top down: what lands lies on the ground as drawn)
+      for (let y = top + CELL / 2; y < Math.min(ground.height, top + DEEP); y += CELL) {
         if (ground.solid(x, y, z)) cells.push({ x, y, z, body: scene.addBox([CELL / UNIT, CELL / UNIT, slab / UNIT], { ...solid, position: world3(new Vector3(x, y, z)) }) })
       }
     }
@@ -119,8 +121,9 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
   const solver = scene.createSolver(pipeline, { bodyCapacity: scene.bodies.length, sleeping: true })
 
   // The broken palms' bodies' poses (8 floats a body: position, friction, rotation), as last read back, and the steps they
-  // were read after; their velocities between the last two reads (m/s); the steps taken since, for the air's drag.
-  let slots: number[] = [], poses: Float32Array = new Float32Array(0), velocities = new Float32Array(0), stepped = 0, readAt = 0, unslowed = 0
+  // were read after; their velocities between the last two reads (m/s), and the steps between (the air's drag for them not
+  // yet given: once a read, never again from stale velocities).
+  let slots: number[] = [], poses: Float32Array = new Float32Array(0), velocities = new Float32Array(0), stepped = 0, readAt = 0, undragged = 0
   let reading: Promise<void> | null = null
   const broken = () => made.filter((p) => p.from >= 0)
   const read = () => {
@@ -129,6 +132,7 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
     reading = solver.readSelectedBodies(slots, { posesOnly: true }).then((next) => {
       if (wanted !== slots.length) return // (one broke meanwhile: read again)
       const dt = (at - readAt) * STEP
+      undragged = at - readAt
       readAt = at
       for (const p of broken()) {
         p.fastest = 0
@@ -202,15 +206,16 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
       }
     },
     advance(dt) {
-      // The air's drag for the steps last taken, then this frame's steps; read back (if not still reading the last).
-      if (unslowed) {
+      // The air's drag for the steps the last read measured; this frame's steps, unless the GPU lags so far behind that more
+      // would come back in a lurch (it slows instead); read back (if not still reading the last).
+      if (undragged) {
         solver.editBodies(broken().flatMap((p) => p.bodies.map((body, k) => {
-          const i = p.from + k, lost = p.masses[k] * (p.drags[k] ** unslowed - 1)
+          const i = p.from + k, lost = p.masses[k] * (p.drags[k] ** undragged - 1)
           return { body, impulse: [velocities[3 * i] * lost, velocities[3 * i + 1] * lost, velocities[3 * i + 2] * lost] as AvbdTuple3 }
         })))
+        undragged = 0
       }
-      unslowed = solver.advance(dt, { maxSubSteps: STEPS, maxFrameTime: STEPS * STEP })
-      stepped += unslowed
+      if (stepped - readAt < LAG) stepped += solver.advance(dt, { maxSubSteps: STEPS, maxFrameTime: STEPS * STEP })
       read()
     },
     dig(x, y, radius) {
