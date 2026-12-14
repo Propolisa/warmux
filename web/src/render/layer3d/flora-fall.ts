@@ -36,6 +36,8 @@ export type Wrecks = {
   blast(x: number, y: number, radius: number): void
   /** Each frame, at game time `t` (seconds). */
   update(t: number): void
+  /** Whether a wreck moves (its physics stepped). */
+  readonly moving: boolean
   dispose(): void
 }
 
@@ -190,6 +192,7 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
         Object.assign(w, { resting: false, still: 0 })
       }
     },
+    get moving() { return wrecks.some((w) => !w.resting) },
     update(t) {
       const dt = Math.max(0, t - clock)
       clock = t
