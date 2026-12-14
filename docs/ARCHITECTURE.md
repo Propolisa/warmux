@@ -293,8 +293,8 @@ What no 3D part covers stays 2D: its layer's image, as always.
     apart in the script's physics (docs/3D-MAPS.md "Physics"), broken at
     the joint nearest the blast (torn out whole when dug from under): its
     trunk's 11 segments, each a body (drawn as one cup mesh, thin
-    instances) on springy joints until a blast or a hard landing breaks
-    them, the stump swaying on its springy root; and its 9 fronds, soft
+    instances) on springy joints, a blast breaking one (the one it shakes
+    hardest), the stump swaying on its springy root; and its 9 fronds, soft
     ribbons (drawn along their midribs by the vertex shader: a cubic through
     4 points), their feet on the crown until wrenched off. At High with
     WebGPU, AVBD's GPU solver: one world built as the map loads (every

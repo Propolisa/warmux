@@ -1,7 +1,7 @@
 // Palms' tops falling apart (flora-mesh.ts's breaks) in the script's physics
 // (physics.ts: AVBD's on the GPU, or our verlet). A top is its trunk's
-// segments, each a body, jointed until a blast or a hard landing breaks them
-// apart, and its crown's fronds, soft: they bend, droop and flop as they
+// segments, each a body, jointed until a blast breaks them into long pieces
+// (a palm only shaken, whole), and its crown's fronds, soft: they bend, droop and flop as they
 // land. The pieces tumble and come to rest on the solid (dug holes out),
 // never before the play plane; what stays rooted sways back. Hard knocks of
 // the crown shed leaves (a few flakes: gravity, drag, a sideways sway); the
@@ -16,7 +16,7 @@ import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
 import { hash01 } from './generators'
 import type { Scorch } from './flora-mesh'
 import { cup, frondChain, frondChains, PAINT, PALM, spine, trunkRadius, type Geometry, type Plant } from './flora'
-import type { Falling, Ground, Physics, World, Wreck } from './physics'
+import { WHOLE, type Falling, type Ground, type Physics, type World, type Wreck } from './physics'
 
 /** A kind's mesh drawn as thin instances (flora-mesh.ts makes them): its buffers, written in place; a chained one's
  *  chains (CHAIN's: its points 0 … 3, the first's w its width; the way across it). */
@@ -47,7 +47,7 @@ const SEGMENTS = PALM.segments, FRONDS = PALM.fronds
  *  so many a wreck, so often (s). */
 const KNOCK = 220, SHED = 120, SHEDS = 3, SHED_MOST = 9, SHED_EVERY = 0.25
 /** A blast's push on a wreck at its centre (pixels/s). */
-const BLAST = 450
+const BLAST = 600
 /** At rest: slower than this (pixels/s) so long (s). The ground sampled so finely (pixels); a blast reaches wrecks so far. */
 const STILL = 18, STILL_FOR = 0.5, GRID = 8, REACH = 400
 /** How far behind the solid's back (pixels) what falls may go: a crown's fronds reach that far, and lie there on its top. */
@@ -170,10 +170,12 @@ export function createWrecks(make: (name: string, g: Geometry, n: number, chaine
       })
       for (const kind of [cups, fronds]) { kind.mesh.thinInstanceBufferUpdated('floraInst'); kind.mesh.thinInstanceBufferUpdated('floraBurn') }
       // Splinters from the cut joint (its side nearest the blast), thrown up and away from it.
-      const above = wreck.segments[cut + 1], at = above.at.subtract(above.axis.scale(above.length / 2)), away = Math.sign(at.x - (scorch?.x ?? at.x - v.x)) || 1
-      for (let n = 0; n < SPLIT; n++) {
-        toss(splinters, at.add(new Vector3(away * above.radius * random(), 0, (random() - 0.5) * 2 * above.radius)),
-          new Vector3(away * (60 + 300 * random()) + 0.3 * v.x, -180 - 320 * random(), 0), p.scale * (0.7 + 0.8 * random()))
+      if (cut !== WHOLE) {
+        const above = wreck.segments[cut + 1], at = above.at.subtract(above.axis.scale(above.length / 2)), away = Math.sign(at.x - (scorch?.x ?? at.x - v.x)) || 1
+        for (let n = 0; n < SPLIT; n++) {
+          toss(splinters, at.add(new Vector3(away * above.radius * random(), 0, (random() - 0.5) * 2 * above.radius)),
+            new Vector3(away * (60 + 300 * random()) + 0.3 * v.x, -180 - 320 * random(), 0), p.scale * (0.7 + 0.8 * random()))
+        }
       }
       wrecks.push({ slot, falling, local, still: 0, resting: false, scale: p.scale, shed: 0, shedAt: -1,
         burnt: wreck.fronds.reduce((a, f) => a + burnt(f.points[f.points.length - 1]), 0) / FRONDS, burntAt: t })

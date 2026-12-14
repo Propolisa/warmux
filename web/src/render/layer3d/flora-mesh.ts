@@ -39,7 +39,7 @@ import { SCALE, type DigField } from './digs'
 import { placeFront, type Skirt } from './skirt'
 import { CHAIN, createWrecks } from './flora-fall'
 import { createFlames } from './flora-fire'
-import type { Physics } from './physics'
+import { WHOLE, type Physics } from './physics'
 import { bush, rock, PALETTE, PALM, palette, palm, placeFlora, reach, tallness, tuft, VARIANTS, spine, type Flora, type Geometry, type Palette, type Plant, type Rect, type Surface } from './flora'
 
 export type FloraLayer = {
@@ -194,6 +194,13 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
     if (!wrecks?.fall(i, placed.palms[i], roundShape(i), cut, com, v, spin, palmsTop.shape[i].scorch)) { if (uproot) vanish(palmsBase, i, true); return vanish(palmsTop, i, true) }
     vanish(palmsBase, i, false); vanish(palmsTop, i, false) // (drawn by its fall now, whole)
   }
+  /** Palm `i` shaken by a blast that does not snap it: in its physics from now on, whole (the blast may yet break it); else
+   *  the shader's kick. */
+  const shakePalm = (i: number, x: number, y: number, radius: number, d: number, t: number) => {
+    if (palmsTop.shape[i].gone) return
+    if (!wrecks?.fall(i, placed.palms[i], roundShape(i), WHOLE, upTrunk(i, 0.5), Vector3.Zero(), 0, palmsTop.shape[i].scorch)) return kick([palmsBase, palmsTop], i, x, y, radius, d, t)
+    vanish(palmsBase, i, false); vanish(palmsTop, i, false) // (drawn by its physics now)
+  }
   const dug = (p: Plant, r: number) => digs.at(p.x, p.y)[0] < r
 
   const layer: FloraLayer = {
@@ -248,7 +255,7 @@ export function createFlora(scene: Scene, surface: Surface, flora: Flora, seed: 
       const d = segmentDistance(x, y, p.x, p.y, top[0], top[1]) - radius
       scorch([palmsBase, palmsTop], i, x, y, radius, d, animate, nearest(x, y, p.x, p.y, top[0], top[1]))
       if (dug(p, 3) || d < SNAP * p.scale) breakPalm(i, x, y, animate, dug(p, 3))
-      else if (animate && d < SHAKE * radius + SHAKE_PX) kick([palmsBase, palmsTop], i, x, y, radius, d, t)
+      else if (animate && d < SHAKE * radius + SHAKE_PX) shakePalm(i, x, y, radius, d, t)
     })
     if (animate) wrecks?.blast(x, y, radius) // (the tops it broke too)
     stones.plants.forEach((p, i) => { if (dug(p, 10 * p.scale)) vanish(stones, i, animate) })

@@ -41,9 +41,11 @@ export type Wreck = {
   scale: number; strength: number[]
 }
 
-/** How a palm breaks: at joint `cut` (between segments cut and cut + 1; −1: torn from its root), what is above thrown at `v`
- *  (pixels/s) turning at `spin` (radians/s, as the view turns) about `com`; what is below stays, swaying on its root. */
+/** How a palm breaks: at joint `cut` (between segments cut and cut + 1; −1: torn from its root; WHOLE: nowhere, it is only
+ *  shaken), what is above thrown at `v` (pixels/s) turning at `spin` (radians/s, as the view turns) about `com`; what is
+ *  below stays, swaying on its root. */
 export type Break = { cut: number; v: Vector3; spin: number; com: Vector3 }
+export const WHOLE = Infinity
 
 /** A broken palm as it moves: what draws it reads it after each frame. */
 export interface Falling {
@@ -80,12 +82,20 @@ export function thrust(at: Vector3, x: number, y: number, reach: number, dv: num
 /** How hard a shake or a landing (pixels/s) a joint of `strength` (0 … 1) takes before it breaks: a frond's foot, a trunk's. */
 export const holds = (strength: number) => 160 + 300 * strength
 export const trunkHolds = (strength: number) => 2 * holds(strength)
-/** The joints a blast breaks (`shaken`: how hard it shakes each): every frond foot past its hold, but of the trunk's joints
- *  only the one it shakes hardest, if past its hold: a blast breaks a trunk in two, never into every segment. */
-export function blasted<J extends { hold: number; trunk: boolean }>(joints: J[], shaken: (j: J) => number): J[] {
-  const past = joints.filter((j) => shaken(j) > j.hold), trunk = past.filter((j) => j.trunk)
-  const hardest = trunk.reduce<J | null>((a, j) => (!a || shaken(j) > shaken(a) ? j : a), null)
-  return past.filter((j) => !j.trunk || j === hardest)
+/** The fewest segments a piece of trunk has: a palm breaks into long pieces, never into every segment. */
+export const PIECE = 3
+/** The joints a blast breaks (`shaken`: how hard it shakes each; a trunk's has its `joint`, a frond foot's none): each it
+ *  shakes past its hold, the hardest first, but no trunk joint nearer than PIECE to a break (`cuts`: the trunk's, −1 at its
+ *  root; those it makes added). */
+export function blasted<J extends { hold: number; joint?: number }>(joints: J[], shaken: (j: J) => number, cuts: number[]): J[] {
+  const past = joints.map((j) => ({ j, by: shaken(j) })).filter(({ j, by }) => by > j.hold).sort((a, b) => b.by - a.by)
+  const broken: J[] = []
+  for (const { j } of past) {
+    if (j.joint !== undefined && cuts.some((c) => Math.abs(c - j.joint!) < PIECE)) continue
+    if (j.joint !== undefined) cuts.push(j.joint)
+    broken.push(j)
+  }
+  return broken
 }
 
 export type Physics = {

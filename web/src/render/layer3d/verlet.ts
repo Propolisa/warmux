@@ -2,8 +2,7 @@
 // (pixels, y down), position-based (verlet). A trunk segment is a rigid
 // triangle of particles (its axis' ends and a side point), so that it
 // tumbles as a box does; segments are joined at their ends by springy
-// links that bend and spring back, breaking only when strained past their
-// strength (a blast, a hard landing). The root segment is held at its foot
+// links that bend and spring back, broken only by a blast (one a blast). The root segment is held at its foot
 // and sprung upright toward where it stood. A frond is a ribbon: two rails
 // of particles, rungs, shear and bending links, its foot held on the
 // crown, its first rung pulled toward its shape (limp once knocked loose):
@@ -18,8 +17,8 @@ import { AIR, blasted, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, trunkHo
 const ITERATIONS = 6, RUB = 0.6
 /** A frond particle's weight against a trunk's (its inverse mass, the trunk's 1). */
 const LIGHT = 12
-/** How far (pixels at scale 1) a joint between segments, a frond's foot, stretches before it breaks (else: holds). */
-const JOINT = 6, FOOT = 9
+/** How far (pixels at scale 1) a frond's foot stretches before it breaks (else: holds). */
+const FOOT = 9
 /** Springiness (0 … 1 a step): a joint between segments; the root's pull upright (its foot held fast). */
 const BEND_BACK = 0.7, ROOT = 0.6
 /** A frond's links' stiffness (0 … 1 a step): its rungs and rails, shear, bending; its first rung's pull toward its shape. */
@@ -36,13 +35,11 @@ class Particles {
   readonly drag: number[] = []
   /** Rooted ones touch nothing (the stump: where it stands, held). */
   readonly rooted = new Set<number>()
-  /** Each one's hardest landing (pixels/s) since last looked at. */
-  readonly hit: number[] = []
   readonly links: Link[] = []
   readonly broken = new Set<number>()
 
   add(at: Vector3, w: number, r: number, drag = AIR): number {
-    this.p.push(at.clone()); this.old.push(at.clone()); this.w.push(w); this.r.push(r); this.drag.push(drag); this.hit.push(0)
+    this.p.push(at.clone()); this.old.push(at.clone()); this.w.push(w); this.r.push(r); this.drag.push(drag)
     return this.p.length - 1
   }
   link(a: number, b: number, stiff = 1, limit = Infinity, group = -1) {
@@ -75,7 +72,6 @@ class Particles {
         const y = ground.top(p.x, p.z) - r
         if (p.y <= y) return
         const o = this.old[i]
-        if (!n) this.hit[i] = Math.max(this.hit[i], (p.y - o.y) / STEP)
         p.y = y
         o.set(p.x + (o.x - p.x) * RUB, Math.max(o.y, p.y), p.z + (o.z - p.z) * RUB)
       })
@@ -115,15 +111,15 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
     ps.link(a, b); ps.link(a, c); ps.link(b, c)
     return { a, b, c, rest: Matrix.Invert(frame(...basis(ps, a, b, c), Vector3.Zero(), new Matrix())) }
   })
-  // Its joints (a group of links each, that breaks as one): where each is, which particles' landings shake it, its hold.
+  // Its joints (a group of links each, that breaks as one): where each is, its hold against a blast.
   const joints = segments.slice(1).map((q, k) => {
     const lo = segments[k]
-    ps.link(lo.b, q.a, 1, JOINT * s, k) // (held at the joint; bent, it springs back)
-    for (const [a, b] of [[lo.a, q.b], [lo.c, q.c], [lo.b, q.c], [lo.c, q.a]]) ps.link(a, b, BEND_BACK, JOINT * s, k)
-    return { group: k, at: lo.b, landing: [lo.a, lo.b, lo.c, q.a, q.b, q.c], hold: trunkHolds(wreck.strength[k]), trunk: true }
+    ps.link(lo.b, q.a, 1, Infinity, k) // (held at the joint; bent, it springs back)
+    for (const [a, b] of [[lo.a, q.b], [lo.c, q.c], [lo.b, q.c], [lo.c, q.a]]) ps.link(a, b, BEND_BACK, Infinity, k)
+    return { group: k, at: lo.b, hold: trunkHolds(wreck.strength[k]), joint: k as number | undefined }
   })
   // Its root: the foot held where it stood, the rest sprung upright toward it (gone when torn out).
-  const root = segments[0]
+  const root = segments[0], cuts = [how.cut]
   if (how.cut >= 0) {
     ps.link(root.a, ps.add(ps.p[root.a], 0, 0), 1)
     for (const q of [root.b, root.c]) ps.link(q, ps.add(ps.p[q], 0, 0), ROOT)
@@ -146,7 +142,7 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
       }
       if (r + 2 < rungs) { ps.link(a, rails[r + 2][0], BEND); ps.link(b, rails[r + 2][1], BEND) }
     })
-    joints.push({ group, at: rails[0][0], landing: [], hold: holds(strength), trunk: false })
+    joints.push({ group, at: rails[0][0], hold: holds(strength), joint: undefined })
     return rails
   })
   // Above the cut, thrown as one: each particle as fast as its place on the whole turning about the centre of mass.
@@ -158,8 +154,6 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
   return {
     advance() {
       ps.step(ground)
-      for (const j of joints) if (j.landing.some((i) => ps.hit[i] > j.hold)) ps.broken.add(j.group)
-      ps.hit.fill(0)
       const now = at(crown.a).subtract(ps.old[crown.a]).scaleInPlace(1 / STEP)
       knock = Math.max(knock, now.subtract(crownV).length()); crownV = now
       fastest = 0
@@ -184,7 +178,10 @@ function fall(wreck: Wreck, how: Break, ground: Ground, rungs: number): Falling 
     knock() { const k = knock; knock = 0; return k },
     push(x, y, reach, dv) {
       ps.push(x, y, reach, dv)
-      for (const j of blasted(joints, (j) => shake(at(j.at), x, y, reach, dv))) ps.broken.add(j.group)
+      for (const j of blasted(joints, (j) => shake(at(j.at), x, y, reach, dv), cuts)) {
+        ps.broken.add(j.group)
+        if (j.joint !== undefined) for (const q of segments.slice(j.joint + 1)) for (const i of [q.a, q.b, q.c]) ps.rooted.delete(i) // (loose: it lands)
+      }
     },
   }
 }
