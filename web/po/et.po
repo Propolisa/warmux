@@ -666,3 +666,45 @@ msgstr "Alusta mängu uuesti"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Kas alustada mängu kõigi jaoks algusest?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Tuba suleti: see oli hüljatud."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Keegi teine võttis selle toa üle või kustutas selle enne."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Tuba %s ei saa avada: selle nimega mäng võib juba olemas olla või releeserver pole kättesaadav."
+
+msgid "The room is idle"
+msgstr "Tuba on jõude"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Selles toas pole tükk aega keegi mänginud: tule tagasi, et seda hoida"
+
+msgid "No one has played in this room for %s min."
+msgstr "Selles toas pole keegi mänginud %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s min pärast võib igaüks selle üle võtta või kustutada."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Igaüks võib selle nüüd üle võtta või kustutada."
+
+msgid "I'm here"
+msgstr "Olen siin"
+
+msgid "Idle for %s min"
+msgstr "Jõude %s min"
+
+msgid "Abandoned"
+msgstr "Hüljatud"
+
+msgid "Take over"
+msgstr "Võta üle"
+
+msgid "Delete"
+msgstr "Kustuta"
+
+msgid "The room %s was deleted."
+msgstr "Tuba %s kustutati."

@@ -666,3 +666,45 @@ msgstr "Repornește meciul"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Repornești meciul de la început, pentru toți?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Camera a fost închisă: era abandonată."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Altcineva a preluat sau a șters camera înaintea ta."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Camera %s nu poate fi deschisă: poate există deja un joc cu acest nume sau serverul releu nu poate fi contactat."
+
+msgid "The room is idle"
+msgstr "Camera este inactivă"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Nimeni nu a mai jucat în această cameră de ceva vreme: revino ca s-o păstrezi"
+
+msgid "No one has played in this room for %s min."
+msgstr "Nimeni nu a jucat în această cameră de %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "În %s min, oricine o va putea prelua sau șterge."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Oricine o poate prelua sau șterge acum."
+
+msgid "I'm here"
+msgstr "Sunt aici"
+
+msgid "Idle for %s min"
+msgstr "Inactivă de %s min"
+
+msgid "Abandoned"
+msgstr "Abandonată"
+
+msgid "Take over"
+msgstr "Preia"
+
+msgid "Delete"
+msgstr "Șterge"
+
+msgid "The room %s was deleted."
+msgstr "Camera %s a fost ștearsă."

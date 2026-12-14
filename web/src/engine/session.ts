@@ -59,6 +59,10 @@ export const game = reactive({
   alone: false,
   /** Our game went out of sync: we take the match again from the host (when, ms), else 0. */
   resyncing: 0,
+  /** The relay told us no one did anything in our room for a while, until someone does
+   *  (server/protocol.js, "Activity"): since when, and when a public one may be taken over
+   *  or deleted (0: never, it has a password), ms; null otherwise. */
+  roomIdle: null as { lastActive: number; abandonAt: number } | null,
 })
 
 /** The players of the network game (the lobby's; in a match, those who left aside), and us. */
@@ -201,6 +205,15 @@ const JOIN_FAILURES: Record<string, () => string> = {
 function onNet({ state, message }: EngineEvents['net']) {
   console.info('[warmux] net', state, message ?? '') // for the log (log.ts)
   const host = hostPlayer(), name = host?.me ? undefined : host?.name // (us already, when we resume a paused room)
+  if (state === 'room-idle') { // (by our clock)
+    const { lastActive, abandonAt, now } = JSON.parse(message!), skew = Date.now() - now
+    return void (game.roomIdle = { lastActive: lastActive + skew, abandonAt: abandonAt && abandonAt + skew })
+  }
+  // Deleted or taken over (abandoned): back to the Online menu, told why
+  if (state === 'room-closed') {
+    Object.assign(game, { leaving: true, roomIdle: null, netMessage: t('This room was closed: it was abandoned.') })
+    return void (view.value === 'game' && go('online'))
+  }
   game.hostAway = state === 'host-away' ? name ?? t('The host') : ''
   if (state === 'host-away' || state === 'host-back') return
   // Out of sync: back in a moment, warped to the present (the notice stays until it plays again)
@@ -223,7 +236,10 @@ function onNet({ state, message }: EngineEvents['net']) {
   game.net = 'closed'
   game.resyncing = 0
   game.lobby = null
-  if (state === 'error') game.netMessage = JOIN_FAILURES[message ?? '']?.() ?? (message || t('Unable to contact the host.'))
+  if (state === 'error' && network.value?.role === 'host') // (the relay refused the room: the page can't tell why)
+    game.netMessage = network.value.takeover ? t('Someone else took this room over or deleted it first.')
+      : t('Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable.', network.value.room)
+  else if (state === 'error') game.netMessage = JOIN_FAILURES[message ?? '']?.() ?? (message || t('Unable to contact the host.'))
   else if (message !== 'left' && !game.leaving && game.phase !== 'results') {
     game.netMessage = message === 'desync' ? t('The game went out of sync and could not recover.')
       : message === 'host-left' ? t('The host left the game.') : wasMaster ? t('All the other players left the game.') : t('The connection to the host was lost.')
@@ -252,12 +268,25 @@ export function useEngine(): Promise<Engine> {
   return engine
 }
 
+// Our player's input is the room's activity, for the relay (server/protocol.js,
+// "Activity"): told once a minute at most, and at once when the room went idle.
+const ACTIVE_EVERY_MS = 60_000
+let activeAt = 0
+/** Our player did something (an input, "I'm here"). */
+export function active(now = Date.now()) {
+  if (!game.network || game.net === 'closed' || (now - activeAt < ACTIVE_EVERY_MS && !game.roomIdle)) return
+  activeAt = now
+  game.roomIdle = null
+  engine?.then((e) => e.active()).catch(() => {})
+}
+for (const type of ['pointerdown', 'keydown', 'wheel']) addEventListener(type, () => active(), { capture: true, passive: true })
+
 const MB = (bytes: number) => (bytes / 1048576).toFixed(1)
 
 /** Starts a game; the bar counts every byte the game waits for, then the engine's loading steps. */
 export async function startGame(setup: GameSetup) {
   Object.assign(game, { phase: 'loading', results: null, error: '', turn: null, replaySaved: null, progress: { label: '', value: 0, stalled: false } })
-  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null, alone: false, resyncing: 0 })
+  Object.assign(game, { network: !!setup.network, lobby: null, net: setup.network ? 'connecting' : 'none', leaving: false, left: [], roster: null, joinMax: 0, migration: null, hostAway: '', away: null, alone: false, resyncing: 0, roomIdle: null })
   const stopWatching = watchDownloads(await gameFiles(setup.map), (loaded, total, stalled) => {
     bytes = { frac: total ? loaded / total : 1, label: `${MB(loaded)} / ${MB(total)} MB`, stalled }
   })

@@ -4,14 +4,15 @@
 // object per room and one Lobby object for the room list, both using the
 // WebSocket Hibernation API (no timers but an alarm for a dropped host, an
 // heir that never came back, a paused room's end or, while its host is
-// there, a peer's answer due: protocol.js, takeOver), so idle sockets cost no
-// duration. A paused room's match is kept in its storage, a part per value
+// there, a peer's answer due: protocol.js, takeOver; and the room's activity:
+// protocol.js, "Activity"; `schedule` sets it for the earliest), so idle
+// sockets cost no duration. A paused room's match is kept in its storage, a part per value
 // (`kept:<i>`).
 //
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
 import {
-  ANSWER_MS, CLOSE, KEPT_PARTS_MAX, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, PING, asksHost, frame, hostBack, hostGone, keptPart,
-  newToken, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, takeOver, welcome, withStatus,
+  ANSWER_MS, CLOSE, KEPT_PARTS_MAX, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, PING, activity, activityCheck, activityDue,
+  asksHost, closeAll, frame, hostBack, hostGone, idleNotice, isActive, keptPart, newToken, parseClose, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, takeOver, welcome, withStatus,
 } from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -28,6 +29,11 @@ export default {
     if (url.pathname === '/rooms') {
       if (upgrade && !(await env.PEER_LIMITER.limit({ key: ip })).success) return text('too many requests', 429);
       return lobby.fetch(request);
+    }
+    const close = request.method === 'POST' && parseClose(request.url);
+    if (close) {
+      if (!(await env.HOST_LIMITER.limit({ key: ip })).success) return text('too many requests', 429);
+      return env.ROOMS.get(env.ROOMS.idFromName(close)).fetch(request);
     }
     const route = upgrade && parseRoute(request.url);
     if (!route) return text('not found', 404);
@@ -68,15 +74,27 @@ export class Room {
       .map((ws) => ({ id: ws.deserializeAttachment().id, ws }));
   }
 
-  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir'|'resume', running, seats, live, kept }
+  // room: { name, version, locked, nextId, token (null once it ended), waiting: null|'host'|'heir'|'resume', expiresAt (of
+  //   that wait), running, seats, live, kept, lastActive, notified (of being idle), shown (its activity in the list) }
   // A peer's attachment: { id, asked (it sent text), answered (the host sent something for it), due (its answer, ms) }
   async fetch(request) {
+    if (parseClose(request.url)) { // deletes it if abandoned
+      const room = await this.ctx.storage.get('room');
+      if (!room?.token) return text('no such room', 404);
+      if (activity(room) !== 'abandoned') return text('room not abandoned', 409);
+      await this.end(room);
+      return text('closed');
+    }
     const route = parseRoute(request.url);
     const iceServers = JSON.parse(request.headers.get('X-Ice-Servers'));
-    const host = this.host();
+    let host = this.host();
     if (route.role === 'host') {
-      const room = await this.ctx.storage.get('room');
-      if ((room?.token || host) && route.token !== room?.token) return text('room exists', 409);
+      let room = await this.ctx.storage.get('room');
+      if ((room?.token || host) && route.token !== room?.token) {
+        if (!route.takeover || !room?.token || activity(room) !== 'abandoned') return text('room exists', 409);
+        await this.end(room, false); // (published with its new host: the first one wins)
+        room = host = null;
+      }
       if (room?.token) { // its host back (its old socket may not look dead yet), or its heir
         await this.ctx.storage.deleteAlarm();
         hostBack(room, this.peers());
@@ -84,8 +102,10 @@ export class Room {
         host?.close(4000, 'replaced');
       }
       const token = room?.token ?? newToken();
-      await this.ctx.storage.put('room', { ...(room?.token && room), name: route.name, version: route.version, locked: route.locked, nextId: room?.nextId ?? 1, token, waiting: null });
+      await this.ctx.storage.put('room', { ...(room?.token && room), name: route.name, version: route.version, locked: route.locked,
+        nextId: room?.nextId ?? 1, token, waiting: null, lastActive: Date.now(), notified: false });
       const res = accept(this.ctx, 'host', { host: true }, welcome(iceServers, false, token));
+      await this.schedule();
       await this.publish();
       return res;
     }
@@ -94,7 +114,7 @@ export class Room {
     if (!host) return text('no such room', 404);
     if (this.ctx.getWebSockets().length > MAX_CLIENTS_PER_ROOM) return text('room full', 503);
     const id = room.nextId++;
-    await this.ctx.storage.put('room', room);
+    await this.ctx.storage.put('room', { ...room, lastActive: Date.now(), notified: false });
     const res = accept(this.ctx, `peer${id}`, { id }, welcome(iceServers, false));
     host.send(frame(OPEN, id));
     await this.publish();
@@ -102,7 +122,9 @@ export class Room {
   }
 
   async webSocketMessage(ws, msg) {
-    const { host, id } = ws.deserializeAttachment();
+    const { host, id, ended } = ws.deserializeAttachment();
+    if (ended) return;
+    if (isActive(msg)) return this.touch();
     if (!host) {
       const att = ws.deserializeAttachment();
       if (typeof msg !== 'string' || !this.host()) return;
@@ -134,11 +156,15 @@ export class Room {
   }
 
   async webSocketClose(ws, code) {
-    const { host, id } = ws.deserializeAttachment();
+    const { host, id, ended } = ws.deserializeAttachment();
     try { ws.close(1000); } catch {}
+    if (ended) return; // (of a room that ended: not of the one that may have taken its name)
     if (!host) this.host()?.send(frame(CLOSE, id, String(code)));
-    // (an error and a close may both report a host; its replacement may be there)
-    else if (!this.host() && !(await this.ctx.storage.get('room'))?.waiting) return this.hostGone(code);
+    // (an error and a close may both report a host; its replacement may be there; or the room ended)
+    else if (!this.host()) {
+      const room = await this.ctx.storage.get('room');
+      if (room?.token && !room.waiting) return this.hostGone(code);
+    }
     await this.publish();
   }
 
@@ -151,20 +177,72 @@ export class Room {
 
   // Until its host, its heir or anyone comes back (`next.waiting`), else the room ends.
   async wait(room, next) {
-    await this.ctx.storage.put('room', { ...room, token: next.token, waiting: next.waiting });
-    if (next.token) await this.ctx.storage.setAlarm(Date.now() + WAIT_MS[next.waiting]);
+    await this.ctx.storage.put('room', { ...room, token: next.token, waiting: next.waiting,
+      expiresAt: next.token && Date.now() + WAIT_MS[next.waiting] });
+    if (next.token) await this.schedule();
     else await this.ctx.storage.delete(Array.from({ length: KEPT_PARTS_MAX }, (_, i) => `kept:${i}`));
     await this.publish(!next.token);
   }
 
   // The dropped host did not come back in time (the room migrates), its heir
   // (the room ends, or is paused again), or anyone to a paused room (it ends).
+  // Then its activity (protocol.js, "Activity").
   async alarm() {
     const room = await this.ctx.storage.get('room');
-    if (this.host() && !room?.waiting) return this.answers(room);
-    if (!room?.waiting || this.host()) return;
-    if (room.waiting === 'host') return this.hostGone(1000);
-    return this.wait(room, room.waiting === 'heir' ? paused(room) : { token: null, waiting: null });
+    if (!room?.token) return;
+    if (this.host() && !room.waiting) await this.answers(room);
+    else if (room.waiting && !this.host() && !(room.expiresAt > Date.now())) {
+      if (room.waiting === 'host') await this.hostGone(1000);
+      else await this.wait(room, room.waiting === 'heir' ? paused(room) : { token: null, waiting: null });
+    }
+    await this.activity();
+    await this.schedule();
+  }
+
+  // Its players are told it went idle, the list that it is idle or abandoned; a stale room ends.
+  async activity() {
+    const room = await this.ctx.storage.get('room');
+    if (!room?.token) return;
+    const { notify, stale } = activityCheck(room);
+    if (stale) return this.end(room);
+    if (notify) for (const ws of this.ctx.getWebSockets()) if (ws.readyState === WebSocket.OPEN) ws.send(idleNotice(room, Date.now()));
+    const shown = activity(room);
+    await this.ctx.storage.put('room', { ...room, notified: room.notified || notify, shown });
+    if (shown !== room.shown) await this.publish();
+  }
+
+  // A seated player did something.
+  async touch() {
+    const room = await this.ctx.storage.get('room');
+    if (!room?.token) return;
+    await this.ctx.storage.put('room', { ...room, lastActive: Date.now(), notified: false });
+    if (activity(room) !== 'active') await this.activity();
+    await this.schedule();
+  }
+
+  // The alarm, for the earliest of: the end of its wait, its peers' answers
+  // due, its activity due.
+  async schedule() {
+    let room = await this.ctx.storage.get('room');
+    if (!room?.token) return this.ctx.storage.deleteAlarm();
+    if (room.waiting && room.expiresAt === undefined) // (a wait set before rooms had activity: its alarm)
+      await this.ctx.storage.put('room', room = { ...room, expiresAt: (await this.ctx.storage.getAlarm()) ?? Date.now() });
+    const host = this.host();
+    const due = Math.min(room.waiting && !host ? room.expiresAt ?? Date.now() : Infinity, activityDue(room),
+      ...(host && !room.waiting ? this.peers().map((p) => p.ws.deserializeAttachment().due).filter(Boolean) : []));
+    if (Number.isFinite(due)) await this.ctx.storage.setAlarm(due);
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  // The room ends (deleted, taken over, stale): its sockets are told and closed.
+  async end(room, publish = true) {
+    await this.ctx.storage.put('room', { ...room, token: null, waiting: null });
+    await this.ctx.storage.delete(Array.from({ length: KEPT_PARTS_MAX }, (_, i) => `kept:${i}`));
+    await this.ctx.storage.deleteAlarm();
+    const sockets = this.ctx.getWebSockets();
+    for (const ws of sockets) ws.serializeAttachment({ ...ws.deserializeAttachment(), ended: true });
+    closeAll(sockets);
+    if (publish) await this.publish(true);
   }
 
   // Its host must have answered the peers whose answer is due by now, else
@@ -183,8 +261,6 @@ export class Room {
       }
       late.ws.serializeAttachment({ ...late.ws.deserializeAttachment(), due: 0 });
     }
-    const due = Math.min(...peers.filter((p) => p.due && p !== late).map((p) => p.due));
-    if (Number.isFinite(due)) await this.ctx.storage.setAlarm(due);
   }
 
   // The first one back to a paused room gets its match, and the room as its heir.
@@ -194,7 +270,7 @@ export class Room {
     const [client, server] = Object.values(new WebSocketPair());
     server.accept();
     const token = resume(server, keys.map((key) => parts.get(key)));
-    await this.wait(room, { token, waiting: 'heir' });
+    await this.wait({ ...room, lastActive: Date.now(), notified: false }, { token, waiting: 'heir' });
     return new Response(null, { status: 101, webSocket: client });
   }
 

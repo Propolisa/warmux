@@ -666,3 +666,45 @@ msgstr "Meccs újraindítása"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Újraindítod a meccset az elejéről, mindenkinek?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "A szobát bezárták: elhagyott volt."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Valaki más előbb átvette vagy törölte ezt a szobát."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "A(z) %s szoba nem nyitható meg: lehet, hogy már létezik ilyen nevű játék, vagy a továbbítókiszolgáló nem érhető el."
+
+msgid "The room is idle"
+msgstr "A szoba tétlen"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Egy ideje senki sem játszott ebben a szobában: térj vissza, hogy megtartsd"
+
+msgid "No one has played in this room for %s min."
+msgstr "%s perce senki sem játszott ebben a szobában."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "%s perc múlva bárki átveheti vagy törölheti."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Most már bárki átveheti vagy törölheti."
+
+msgid "I'm here"
+msgstr "Itt vagyok"
+
+msgid "Idle for %s min"
+msgstr "%s perce tétlen"
+
+msgid "Abandoned"
+msgstr "Elhagyott"
+
+msgid "Take over"
+msgstr "Átvétel"
+
+msgid "Delete"
+msgstr "Törlés"
+
+msgid "The room %s was deleted."
+msgstr "A(z) %s szoba törölve."

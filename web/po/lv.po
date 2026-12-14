@@ -666,3 +666,45 @@ msgstr "Sākt maču no jauna"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Sākt maču no sākuma visiem?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Istaba tika aizvērta: tā bija pamesta."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Kāds cits pirmais pārņēma vai izdzēsa šo istabu."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Nevar atvērt istabu %s: iespējams, spēle ar šādu nosaukumu jau pastāv, vai retranslācijas serveris nav sasniedzams."
+
+msgid "The room is idle"
+msgstr "Istaba ir dīkstāvē"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Šajā istabā kādu laiku neviens nav spēlējis: atgriezieties, lai to paturētu"
+
+msgid "No one has played in this room for %s min."
+msgstr "Šajā istabā neviens nav spēlējis %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Pēc %s min ikviens varēs to pārņemt vai izdzēst."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Tagad ikviens var to pārņemt vai izdzēst."
+
+msgid "I'm here"
+msgstr "Esmu šeit"
+
+msgid "Idle for %s min"
+msgstr "Dīkstāvē %s min"
+
+msgid "Abandoned"
+msgstr "Pamesta"
+
+msgid "Take over"
+msgstr "Pārņemt"
+
+msgid "Delete"
+msgstr "Dzēst"
+
+msgid "The room %s was deleted."
+msgstr "Istaba %s tika izdzēsta."

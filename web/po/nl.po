@@ -666,3 +666,45 @@ msgstr "Wedstrijd herstarten"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "De wedstrijd voor iedereen opnieuw beginnen?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "De kamer is gesloten: hij was verlaten."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Iemand anders heeft deze kamer eerder overgenomen of verwijderd."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Kan de kamer %s niet openen: er bestaat misschien al een spel met die naam, of de relayserver is onbereikbaar."
+
+msgid "The room is idle"
+msgstr "De kamer is inactief"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Er is al een tijdje niemand in deze kamer aan het spelen: kom terug om hem te houden"
+
+msgid "No one has played in this room for %s min."
+msgstr "Er is al %s min niemand in deze kamer aan het spelen."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Over %s min kan iedereen hem overnemen of verwijderen."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Iedereen kan hem nu overnemen of verwijderen."
+
+msgid "I'm here"
+msgstr "Ik ben er"
+
+msgid "Idle for %s min"
+msgstr "Inactief sinds %s min"
+
+msgid "Abandoned"
+msgstr "Verlaten"
+
+msgid "Take over"
+msgstr "Overnemen"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "The room %s was deleted."
+msgstr "De kamer %s is verwijderd."

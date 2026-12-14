@@ -18,7 +18,7 @@
 import { reactive, ref, watch } from 'vue'
 import { Axis, deflection, split } from './axis'
 import { activate, back, hasScope, navigate, switchTab, type Dir } from './spatial'
-import { command, game } from '../engine/session'
+import { command, game, active } from '../engine/session'
 import { vote } from '../engine/vote'
 import { hud } from '../hud/hud'
 import { settings, view } from '../store'
@@ -168,6 +168,7 @@ function poll(now: number) {
   if (anyPress || gp.axes.some((a) => Math.abs(a) > 0.5)) {
     pad.inUse = true
     input() // dismisses a hint, resets hesitation
+    active() // (the room's activity, for the relay)
   }
   if (!pad.inUse) return
 

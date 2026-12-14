@@ -666,3 +666,45 @@ msgstr "Dalleth an kesstrif arta"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Dalleth an kesstrif arta a'n dalleth, rag pubonan?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "An romm a veu degeys: forsakys o."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Nebonan aral a gemmeras po a dhilamas an romm ma kyns."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Ny yll'ta ygeri an romm %s: martesen yma gwari gans an hanow na seulabrys, po ny yll'ta drehedhes an servyer daskorrans."
+
+msgid "The room is idle"
+msgstr "An romm yw syger"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Nagonan ny warias y'n romm ma a-dhia nebes termyn: dewgh arta dh'y witha"
+
+msgid "No one has played in this room for %s min."
+msgstr "Nagonan ny warias y'n romm ma a-dhia %s mynysen."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Yn %s mynysen, pubonan a yll y gemmeres po y dhilea."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Pubonan a yll y gemmeres po y dhilea lemmyn."
+
+msgid "I'm here"
+msgstr "Omma ov vy"
+
+msgid "Idle for %s min"
+msgstr "Syger a-dhia %s mynysen"
+
+msgid "Abandoned"
+msgstr "Forsakys"
+
+msgid "Take over"
+msgstr "Kemmeres"
+
+msgid "Delete"
+msgstr "Dilea"
+
+msgid "The room %s was deleted."
+msgstr "An romm %s a veu dileys."

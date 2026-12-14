@@ -666,3 +666,45 @@ msgstr "Rekomenci la matĉon"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Ĉu rekomenci la matĉon de la komenco, por ĉiuj?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "La ĉambro estis fermita: ĝi estis forlasita."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Iu alia transprenis aŭ forigis ĉi tiun ĉambron unue."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Ne eblas malfermi la ĉambron %s: eble jam ekzistas ludo kun tiu nomo, aŭ la relajsa servilo ne estas atingebla."
+
+msgid "The room is idle"
+msgstr "La ĉambro estas neaktiva"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Neniu ludis en ĉi tiu ĉambro dum iom da tempo: revenu por konservi ĝin"
+
+msgid "No one has played in this room for %s min."
+msgstr "Neniu ludis en ĉi tiu ĉambro dum %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Post %s min, iu ajn povos transpreni aŭ forigi ĝin."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Iu ajn povas nun transpreni aŭ forigi ĝin."
+
+msgid "I'm here"
+msgstr "Mi estas ĉi tie"
+
+msgid "Idle for %s min"
+msgstr "Neaktiva dum %s min"
+
+msgid "Abandoned"
+msgstr "Forlasita"
+
+msgid "Take over"
+msgstr "Transpreni"
+
+msgid "Delete"
+msgstr "Forigi"
+
+msgid "The room %s was deleted."
+msgstr "La ĉambro %s estis forigita."

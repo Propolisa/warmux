@@ -666,3 +666,45 @@ msgstr "התחלת המשחק מחדש"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "להתחיל את המשחק מההתחלה, לכולם?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "החדר נסגר: הוא היה נטוש."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "מישהו אחר השתלט על החדר הזה או מחק אותו לפניך."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "לא ניתן לפתוח את החדר %s: ייתכן שכבר קיים משחק בשם הזה, או ששרת הממסר אינו זמין."
+
+msgid "The room is idle"
+msgstr "החדר אינו פעיל"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "אף אחד לא שיחק בחדר הזה כבר זמן מה: חזרו כדי לשמור עליו"
+
+msgid "No one has played in this room for %s min."
+msgstr "אף אחד לא שיחק בחדר הזה כבר %s דק׳."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "בעוד %s דק׳, כל אחד יוכל להשתלט עליו או למחוק אותו."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "כל אחד יכול להשתלט עליו או למחוק אותו עכשיו."
+
+msgid "I'm here"
+msgstr "אני כאן"
+
+msgid "Idle for %s min"
+msgstr "לא פעיל %s דק׳"
+
+msgid "Abandoned"
+msgstr "נטוש"
+
+msgid "Take over"
+msgstr "השתלטות"
+
+msgid "Delete"
+msgstr "מחיקה"
+
+msgid "The room %s was deleted."
+msgstr "החדר %s נמחק."

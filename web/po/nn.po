@@ -666,3 +666,45 @@ msgstr "Start kampen på nytt"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Starte kampen på nytt frå byrjinga, for alle?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Rommet vart stengt: det var forlate."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Nokon andre tok over eller sletta rommet først."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Kan ikkje opna rommet %s: eit spel med det namnet finst kanskje alt, eller reléserveren kan ikkje nåast."
+
+msgid "The room is idle"
+msgstr "Rommet er inaktivt"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "Ingen har spela i dette rommet på ei stund: kom tilbake for å halda på det"
+
+msgid "No one has played in this room for %s min."
+msgstr "Ingen har spela i dette rommet på %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "Om %s min kan kven som helst ta over eller sletta det."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Kven som helst kan ta over eller sletta det no."
+
+msgid "I'm here"
+msgstr "Eg er her"
+
+msgid "Idle for %s min"
+msgstr "Inaktivt i %s min"
+
+msgid "Abandoned"
+msgstr "Forlate"
+
+msgid "Take over"
+msgstr "Ta over"
+
+msgid "Delete"
+msgstr "Slett"
+
+msgid "The room %s was deleted."
+msgstr "Rommet %s vart sletta."

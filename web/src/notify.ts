@@ -41,6 +41,7 @@ export const KINDS = {
   turn: { group: 'match', tab: true, system: true, label: () => t('Your turn'), text: () => t("It's your turn!") },
   over: { group: 'match', tab: false, system: false, label: () => t('The game ends'), text: () => t('The game is over') },
   host: { group: 'match', tab: false, system: false, label: () => t('The host changes'), text: (notice) => notice },
+  idle: { group: 'match', tab: true, system: true, label: () => t('The room is idle'), text: () => t('No one has played in this room for a while: come back to keep it') },
   vote: { group: 'you', tab: false, system: true, label: () => t('A vote needs you'), text: (name) => t('Kick %s?', name) },
   offer: { group: 'you', tab: false, system: true, label: () => t('You may join the match'), text: () => t('Join the match') },
   kicked: { group: 'you', tab: true, system: true, label: () => t('You are kicked'), text: () => t("You've been kicked!") },
@@ -163,4 +164,5 @@ watch(() => vote.current, (v, was) => {
 })
 watch(() => game.joinMax > 0, (offered) => offered && tell('offer'))
 watch(() => game.migration, (m) => m && tell('host', hostNotice.value))
+watch(() => game.roomIdle, (idle) => idle && tell('idle'))
 watch(() => game.netMessage, (message) => message && tell(message === VOTED_OUT() ? 'kicked' : 'ended', message))

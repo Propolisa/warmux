@@ -14,8 +14,10 @@ import { roomKey, seatToken, sillyPassword } from '../invite'
 import { play } from '../sound'
 import { t } from '../i18n'
 
-/** The relay's room list (server/protocol.js): `players` connected; a `running` match has `seats` (some may be away). */
-interface Room { name: string; version: string; locked: boolean; players: number; running?: boolean; seats?: number }
+/** The relay's room list (server/protocol.js): `players` connected; a `running` match has `seats` (some may be away);
+ *  its `activity` (none from an older relay), since `lastActive` (ms): an abandoned room may be taken over or deleted. */
+interface Room { name: string; version: string; locked: boolean; players: number; running?: boolean; seats?: number
+  activity?: 'active' | 'idle' | 'abandoned'; lastActive?: number }
 
 const tabs = computed(() => [{ id: 'connect', label: t('Connect to game') }, { id: 'host', label: t('Host a game') }])
 const tab = ref('connect')
@@ -35,14 +37,17 @@ const gameName = ref(t('Warmux party'))
 const messages = ref<{ text: string; error?: boolean; list?: boolean }[]>([{ text: t('Have a good game!') }])
 
 const say = (text: string, error = false, list = false) => messages.value.unshift({ text, error, list })
+const relayHttp = (path: string) => new URL(path, relay.value.replace(/^ws/, 'http').replace(/\/?$/, '/'))
+const listedAt = ref(Date.now())
+const idleFor = (r: Room) => t('Idle for %s min', Math.max(0, Math.round((listedAt.value - (r.lastActive ?? listedAt.value)) / 60_000)))
 
 async function refresh() {
   messages.value = messages.value.filter((m) => !m.list) // what the list says is the latest list's
   try {
-    const url = new URL('rooms', relay.value.replace(/^ws/, 'http').replace(/\/?$/, '/'))
-    const res = await fetch(url)
+    const res = await fetch(relayHttp('rooms'))
     if (!res.ok) throw new Error(String(res.status))
     rooms.value = await res.json()
+    listedAt.value = Date.now()
     if (!rooms.value.length) say(t('Sorry, currently, no game is waiting for players'), false, true)
   } catch {
     rooms.value = []
@@ -61,6 +66,23 @@ async function ok() {
   network.value = { relay: relay.value, role: host ? 'host' : 'join', room, password: key, nickname: settings.nickname.trim() || undefined,
     seat: seatToken(relay.value, room) }
   go('game')
+}
+
+// An abandoned room (server/protocol.js, "Activity"): anyone may host it
+// afresh under its name, its players sent back to their menu, or delete it.
+// The relay lets the first one do it; the others are told.
+function takeOver(r: Room) {
+  play('clic')
+  network.value = { relay: relay.value, role: 'host', room: r.name, nickname: settings.nickname.trim() || undefined,
+    seat: seatToken(relay.value, r.name), takeover: true }
+  go('game')
+}
+async function remove(r: Room) {
+  play('clic')
+  const status = await fetch(relayHttp(`close/${encodeURIComponent(r.name)}`), { method: 'POST' }).then((res) => res.status, () => 0)
+  if (status === 200) say(t('The room %s was deleted.', r.name))
+  else say(status ? t('Someone else took this room over or deleted it first.') : t('Unable to contact the relay server %s.', relay.value), true)
+  await refresh()
 }
 
 // An invite: straight into its room with the saved name, else ask for one first.
@@ -94,7 +116,13 @@ watch(invite, (i) => {
               <img v-if="r.locked" :src="art('menu/padlock.png')" :alt="t('Password')" />
               <span class="bold">{{ r.name }}</span>
               <span class="small">{{ r.running ? t('%s / %s online, playing', r.players, r.seats ?? r.players) : r.players }}<template v-if="r.version !== catalog?.version"> · ⚠ {{ r.version }}</template></span>
+              <span v-if="r.activity === 'idle'" class="badge small">{{ idleFor(r) }}</span>
+              <span v-else-if="r.activity === 'abandoned'" class="badge abandoned small">{{ t('Abandoned') }}</span>
             </button>
+            <span v-if="r.activity === 'abandoned' && !r.locked" class="actions">
+              <button type="button" class="action small bold" @click="takeOver(r)">{{ t('Take over') }}</button>
+              <button type="button" class="action small bold" @click="remove(r)">{{ t('Delete') }}</button>
+            </span>
           </li>
         </ul>
       </div>
@@ -124,6 +152,15 @@ watch(invite, (i) => {
 .rooms { min-height: calc(100 * var(--px)); border: 1px solid var(--c-box-border); font-size: var(--f-medium); }
 .rooms button { display: flex; align-items: center; gap: var(--gap); }
 .rooms img { width: 16px; }
+.rooms li:has(.actions) { display: flex; align-items: center; flex-wrap: wrap; }
+.rooms li:has(.actions) > button { flex: 1; }
+.badge { padding: 0 0.4em; border: 1px solid currentColor; border-radius: 0.3em; opacity: 0.8; }
+.badge.abandoned { border-color: var(--c-title); color: var(--c-title); opacity: 1; }
+.actions { display: flex; gap: var(--gap); padding: 0 var(--gap); }
+.action {
+  min-height: var(--hit); padding: 0 var(--gap); border: 1px solid currentColor; background: none; color: inherit; font: inherit;
+}
+.action:hover, .action:focus-visible { border-color: var(--c-title); color: var(--c-title); outline: none; }
 /* MsgBox: white bold lines under the tabs. */
 .msgs {
   list-style: none; margin: var(--gap) 0 0; flex: 0 0 32%; overflow: hidden;

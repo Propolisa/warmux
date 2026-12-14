@@ -139,6 +139,7 @@ export function createMockEngine(canvas: HTMLCanvasElement, emit: Listener): Eng
   const engine: Engine = {
     mock: true,
     mountMap: async () => {},
+    active() {},
     setConfig: () => {},
     startGame(s) {
       setup = s

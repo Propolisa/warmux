@@ -666,3 +666,45 @@ msgstr "Reštartovať zápas"
 
 msgid "Restart the match from the start, for everyone?"
 msgstr "Spustiť zápas znova od začiatku pre všetkých?"
+
+msgid "This room was closed: it was abandoned."
+msgstr "Miestnosť bola zatvorená: bola opustená."
+
+msgid "Someone else took this room over or deleted it first."
+msgstr "Niekto iný túto miestnosť prevzal alebo zmazal skôr."
+
+msgid "Unable to open the room %s: a game of that name may already exist, or the relay server is unreachable."
+msgstr "Miestnosť %s nemožno otvoriť: hra s týmto názvom už možno existuje alebo je prenosový server nedostupný."
+
+msgid "The room is idle"
+msgstr "Miestnosť je nečinná"
+
+msgid "No one has played in this room for a while: come back to keep it"
+msgstr "V tejto miestnosti už nejaký čas nikto nehral: vráťte sa, aby ste si ju udržali"
+
+msgid "No one has played in this room for %s min."
+msgstr "V tejto miestnosti nikto nehral %s min."
+
+msgid "In %s min, anyone may take it over or delete it."
+msgstr "O %s min ju bude môcť ktokoľvek prevziať alebo zmazať."
+
+msgid "Anyone may take it over or delete it now."
+msgstr "Ktokoľvek ju teraz môže prevziať alebo zmazať."
+
+msgid "I'm here"
+msgstr "Som tu"
+
+msgid "Idle for %s min"
+msgstr "Nečinná %s min"
+
+msgid "Abandoned"
+msgstr "Opustená"
+
+msgid "Take over"
+msgstr "Prevziať"
+
+msgid "Delete"
+msgstr "Zmazať"
+
+msgid "The room %s was deleted."
+msgstr "Miestnosť %s bola zmazaná."

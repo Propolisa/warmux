@@ -7,7 +7,11 @@
 //
 // Addresses are `wss://relay.host[/prefix]/<room>`; a bare `<room>` uses
 // Module.relayUrl, else the page's own origin. A host's room comes from
-// Module.netHost = { address, locked } (set before hosting).
+// Module.netHost = { address, locked } (set before hosting); Module.netTakeover,
+// the room's name if we take it over (abandoned: server/protocol.js, "Activity").
+// The page calls Module.netActive() on its player's input (once a minute at
+// most): the relay counts it as the room's activity, and tells when the room
+// went idle, or closed (Module.onEngineEvent 'net': room-idle, room-closed).
 // Writes made while the engine runs are sent as one message when it yields
 // (once per frame). Tests can simulate distance: Module.netSimDelayMs and
 // Module.netSimJitterMs delay what is received (order kept, like TCP/SCTP).
@@ -46,7 +50,7 @@ addToLibrary({
   // A page closed or left for another hosts no more (its socket would say
   // 1001 anyway, but not always before the page is gone). One only put away
   // (the back-forward cache) may come back: its socket's close tells.
-  $WxNet__postset: "WxNet.makeCertificate(); globalThis.addEventListener?.('pagehide', (e) => e.persisted || WxNet.leave());",
+  $WxNet__postset: "WxNet.makeCertificate(); Module.netActive = () => WxNet.active(); globalThis.addEventListener?.('pagehide', (e) => e.persisted || WxNet.leave());",
   $WxNet: {
     OPEN: 1, DATA: 2, CLOSE: 3, SIGNAL: 4, KEEP: 5, HEADER_SIZE: 5,
     KEEP_PART: 96 * 1024, // bytes of the match a part holds (the relay's limit: protocol.js)
@@ -291,9 +295,26 @@ addToLibrary({
       }
     },
 
+    // Our player did something: the relay keeps it as our room's activity.
+    active() {
+      for (const ws of [WxNet.room?.ws, WxNet.host?.ws]) if (ws?.readyState === 1) ws.send('{"type":"active"}');
+    },
+
+    // The relay's word on our room: idle (no one did anything for a while), or
+    // closed (deleted, taken over, ended: we leave it, and do not host it again).
+    roomNotice(msg) {
+      if (msg.type !== 'idle' && msg.type !== 'closed') return false;
+      if (msg.type === 'closed' && WxNet.room) WxNet.room.token = null;
+      Module.onEngineEvent?.('net', JSON.stringify({ state: `room-${msg.type}`, message: JSON.stringify(msg) }));
+      return true;
+    },
+
     onHostMessage(room, data) {
       if (typeof data === 'string') {
-        room.welcome = JSON.parse(data);
+        const msg = JSON.parse(data);
+        if (WxNet.roomNotice(msg)) return;
+        room.welcome = msg;
+        Module.netTakeover = '';
         if (room.droppedAt) console.warn('[warmux] relay connection back');
         Object.assign(room, { token: room.welcome.token, state: WxNet.OPENED, droppedAt: 0 });
         return WxNet.sendStatus();
@@ -328,8 +349,9 @@ addToLibrary({
     // Hosts the room (again, with its token: the relay kept it for us).
     hostRoom(room) {
       const { address = 'warmux', locked = false } = Module.netHost || {};
+      const takeover = !room.token && !!Module.netTakeover && WxNet.parse(address)[1] === Module.netTakeover;
       const ws = room.ws = WxNet.open(`${WxNet.endpoint(address, 'host')}?version=${
-        encodeURIComponent(room.version)}&locked=${locked ? 1 : 0}&token=${room.token}`);
+        encodeURIComponent(room.version)}&locked=${locked ? 1 : 0}&token=${room.token}${takeover ? '&takeover=1' : ''}`);
       if (!ws) return false;
       ws.onmessage = (e) => WxNet.onHostMessage(room, e.data);
       ws.onclose = ws.onerror = (e) => WxNet.hostClosed(room, ws, e.code, e.reason);
@@ -350,7 +372,7 @@ addToLibrary({
         console.warn('[warmux] relay: our room has another host now (our page was frozen): rejoining it');
         WxNet.replaced = true;
       }
-      else if (WxNet.room === room && room.token && now - (room.droppedAt ||= now) < WxNet.HOST_RETURN_MS) {
+      else if (WxNet.room === room && room.token && code !== 4001 && now - (room.droppedAt ||= now) < WxNet.HOST_RETURN_MS) {
         console.warn(`[warmux] relay connection lost (${code ?? 'error'}): hosting the room again`);
         for (const peer of room.peers.values()) if (!peer.conn.transport?.rtc) WxNet.relayClosed(peer.conn); // its data went through it
         return void setTimeout(() => WxNet.room === room && WxNet.hostRoom(room), WxNet.RECONNECT_MS);
@@ -486,6 +508,7 @@ addToLibrary({
     ws.onmessage = inTurn((e) => {
       if (typeof e.data !== 'string') return conn.paused ? WxNet.resumed(conn, address, new Uint8Array(e.data)) : conn.push(new Uint8Array(e.data));
       const msg = JSON.parse(e.data);
+      if (WxNet.roomNotice(msg)) return;
       if (msg.type === 'welcome' && msg.paused) {
         // (also once we joined a host frozen meanwhile: its room is ours now, our offer goes unanswered)
         conn.welcome = msg;
@@ -511,7 +534,7 @@ addToLibrary({
     // The host leaving closes the room ('host left'), or our link ('closed by
     // host'): no need to wait for its silence.
     const closed = (e) => (!conn.welcome && conn.state === WxNet.CONNECTING ? conn.refusal ??= WxNet.refused(conn, address)
-      : ['host left', 'closed by host'].includes(e.reason) ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn, e.code));
+      : ['host left', 'closed by host', 'room closed'].includes(e.reason) ? WxNet.lost(conn, e.reason, true) : WxNet.relayClosed(conn, e.code));
     // A paused room's link closes for the engine once its game runs (wx_net_playing): we host it on
     ws.onclose = ws.onerror = inTurn((e) => (conn.paused ? conn.paused.playing.then(() => closed(e)) : closed(e)));
     conn.ws = ws;
