@@ -77,8 +77,16 @@ export function thrust(at: Vector3, x: number, y: number, reach: number, dv: num
   const v = shake(at, x, y, reach, dv) / (Math.hypot(at.x - x, at.y - y) || 1)
   return out.set((at.x - x) * v, (at.y - y) * v, 0)
 }
-/** How hard a shake or a landing (pixels/s) a joint of `strength` (0 … 1) takes before it breaks. */
+/** How hard a shake or a landing (pixels/s) a joint of `strength` (0 … 1) takes before it breaks: a frond's foot, a trunk's. */
 export const holds = (strength: number) => 160 + 300 * strength
+export const trunkHolds = (strength: number) => 2 * holds(strength)
+/** The joints a blast breaks (`shaken`: how hard it shakes each): every frond foot past its hold, but of the trunk's joints
+ *  only the one it shakes hardest, if past its hold: a blast breaks a trunk in two, never into every segment. */
+export function blasted<J extends { hold: number; trunk: boolean }>(joints: J[], shaken: (j: J) => number): J[] {
+  const past = joints.filter((j) => shaken(j) > j.hold), trunk = past.filter((j) => j.trunk)
+  const hardest = trunk.reduce<J | null>((a, j) => (!a || shaken(j) > shaken(a) ? j : a), null)
+  return past.filter((j) => !j.trunk || j === hardest)
+}
 
 export type Physics = {
   /** A world of `palms` (as they stand) on `ground`, made as the map loads (the map's loading waits for it). */
