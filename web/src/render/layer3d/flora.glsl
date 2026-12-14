@@ -162,6 +162,7 @@ varying vFloraWorld: vec3f;
   float facing = dot(vn, v);
   vec3 n = vn * sign(facing + 1e-6);
   float paint = V(vFlora).x;
+  float inkPx = 2.6; // (the outline's width, pixels: the map art's line at zoom 1)
   mut vec3 c = U(floraTrunk).rgb;
   if (paint > 0.5) { c = U(floraFrond).rgb; }
   if (paint > 1.5) { c = U(floraGrass).rgb; }
@@ -184,18 +185,20 @@ varying vFloraWorld: vec3f;
   c = c * ($DARK + $STEP1 * smoothstep($LIT1 - wl, $LIT1 + wl, l) + $STEP0 * smoothstep($LIT0 - wl, $LIT0 + wl, l));
   float r = abs(facing);
   float wr = min(fwidth(r), 0.03);
-  c = c * mix($RIMF, 1., smoothstep($RIM - wr, $RIM + wr, r));
+  float rim = 1. - smoothstep($RIM - wr, $RIM + wr, r);
+  c = c * mix(1., mix($RIMF, 1.3, step(0., l)), rim); // (the rim: lighter on the lit side, darker on the other)
   c = mix(c, vec3(1., 0.55, 0.1), ember);
   float across = abs(V(vFlora).y);
   float wa = fwidth(across) + 1e-4;
   mut float most = 0.4;
   if (paint > 1.5 && paint < 3.5) { most = 0.15; } // (a thin blade's outline: a share of it, not all ink)
-  float edge = 1. - min(1.5 * wa, most);
+  float edge = 1. - min(inkPx * wa, most);
   mut float ink = smoothstep(edge - 0.5 * wa, edge + 0.5 * wa, across);
   float along = V(vFlora).z;
   float wv = fwidth(along) + 1e-4;
-  float lip = 1. - min(1.5 * wv, 0.3);
+  float lip = 1. - min(inkPx * wv, 0.3);
   ink = max(ink, smoothstep(lip - 0.5 * wv, lip + 0.5 * wv, along));
-  if (paint < 0.5 || paint > 3.5) { ink = max(ink, 1. - smoothstep(0.2, 0.2 + 2. * wr + 0.02, r)); } // (a trunk's, a rock's silhouette)
+  float sil = clamp(inkPx * wr, 0.22, 0.45); // (at least what a side of the trunk's polygon leaves)
+  if (paint < 0.5 || paint > 3.5) { ink = max(ink, 1. - smoothstep(sil - wr, sil + wr, r)); } // (a trunk's, a rock's silhouette)
   color = vec4(mix(c, U(floraOutline).rgb, ink), color.a); // (its alpha the mesh's visibility: faint, x-rayed)
 }
