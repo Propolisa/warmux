@@ -660,3 +660,9 @@ msgstr "Sünkroonin uuesti…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Mäng läks sünkroonist välja ega suutnud taastuda."
+
+msgid "Restart match"
+msgstr "Alusta mängu uuesti"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Kas alustada mängu kõigi jaoks algusest?"

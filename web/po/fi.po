@@ -660,3 +660,9 @@ msgstr "Synkronoidaan uudelleen…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Peli meni epätahtiin eikä palautunut."
+
+msgid "Restart match"
+msgstr "Aloita ottelu alusta"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Aloitetaanko ottelu alusta kaikille?"

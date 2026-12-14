@@ -18,6 +18,7 @@
  ******************************************************************************
  *  Network teams selection box
  *****************************************************************************/
+#include <algorithm>
 
 #include "menu/teams_selection_box.h"
 #include "menu/network_teams_selection_box.h"
@@ -413,6 +414,28 @@ bool NetworkTeamsSelectionBox::WebChangeTeam(const std::string& team_id, const s
     }
   }
   return false;
+}
+
+bool NetworkTeamsSelectionBox::WebTake(const std::map<std::string, int>& teams)
+{
+  std::vector<std::string> local;
+  for (uint i = 0; i < teams_selections.size(); i++)
+    if (teams_selections[i]->GetTeam() && teams_selections[i]->IsLocal())
+      local.push_back(teams_selections[i]->GetTeam()->GetId());
+  if (local.size() != teams.size()) {
+    WebSetLocalCount(local.size() + (local.size() < teams.size() ? 1 : -1));
+    return false;
+  }
+  for (const std::string& id : local)
+    if (!teams.count(id))
+      for (const std::pair<const std::string, int>& t : teams)
+        if (std::find(local.begin(), local.end(), t.first) == local.end()) {
+          WebChangeTeam(id, t.first);
+          return false;
+        }
+  for (const std::pair<const std::string, int>& t : teams)
+    WebSetOptions(t.first, t.second, -1, "");
+  return true;
 }
 
 void NetworkTeamsSelectionBox::WebSetOptions(const std::string& team_id, int group, int characters, const std::string& player)

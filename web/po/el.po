@@ -660,3 +660,9 @@ msgstr "Επανασυγχρονισμός…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Το παιχνίδι αποσυγχρονίστηκε και δεν μπόρεσε να ανακάμψει."
+
+msgid "Restart match"
+msgstr "Επανεκκίνηση αγώνα"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Να ξεκινήσει ο αγώνας από την αρχή για όλους;"

@@ -660,3 +660,9 @@ msgstr "Se resincronizează…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Jocul s-a desincronizat și nu și-a putut reveni."
+
+msgid "Restart match"
+msgstr "Repornește meciul"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Repornești meciul de la început, pentru toți?"

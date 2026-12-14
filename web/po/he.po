@@ -660,3 +660,9 @@ msgstr "מסנכרן מחדש…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "המשחק יצא מסנכרון ולא הצליח להתאושש."
+
+msgid "Restart match"
+msgstr "התחלת המשחק מחדש"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "להתחיל את המשחק מההתחלה, לכולם?"

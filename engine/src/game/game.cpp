@@ -852,6 +852,9 @@ bool Game::Run()
     // Out of sync: it takes the match again from its host (web::Resync)
     if (Network::GetInstance()->IsClient() && web::Resyncing())
       break;
+    // The host restarts the match: every page ends it, its lobby starts the next (web::Restart)
+    if (web::Restarting())
+      break;
 #endif
 
     if (ask_for_menu && MenuQuitPause())
@@ -867,6 +870,13 @@ bool Game::Run()
     EndOfGame();
     game_finished = true;
   }
+#ifdef __EMSCRIPTEN__
+  // A restart is a round over, without its results: the network stays, its lobby starts the next
+  bool restarting = web::Restarting() && Network::IsConnected();
+  game_finished = game_finished || restarting;
+#else
+  const bool restarting = false;
+#endif
   // Our last frames, still in a pack: peers need them to finish the game too.
   if (Network::GetInstance()->IsConnected())
     Network::GetInstance()->SendFramesPack();
@@ -884,9 +894,9 @@ bool Game::Run()
   // (elsewise when someone quits the game before the end, it appears
   // as disconnected only when if finishes viewing the result menu)
 #ifndef DEBUG
-  if (game_finished)
+  if (game_finished && !restarting)
 #else
-  if (game_finished || Network::GetInstance()->IsLocal())
+  if ((game_finished || Network::GetInstance()->IsLocal()) && !restarting)
 #endif
     MessageEndOfGame();
 

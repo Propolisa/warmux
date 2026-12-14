@@ -660,3 +660,9 @@ msgstr "正在重新同步…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "游戏失去同步，无法恢复。"
+
+msgid "Restart match"
+msgstr "重新开始比赛"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "要为所有人从头重新开始比赛吗？"

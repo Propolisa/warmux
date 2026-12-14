@@ -660,3 +660,9 @@ msgstr "Újraszinkronizálás…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "A játék kiesett a szinkronból, és nem tudott helyreállni."
+
+msgid "Restart match"
+msgstr "Meccs újraindítása"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Újraindítod a meccset az elejéről, mindenkinek?"

@@ -163,6 +163,10 @@ static void Action_Network_MasterChangeState(Action *a)
     WNet::GetGameStateAsString(server_state),
     Network::GetInstance()->GetPlayer().GetId(),
     WNet::GetGameStateAsString(Network::GetInstance()->GetState()));
+#ifdef __EMSCRIPTEN__
+  if (server_state == WNet::NETWORK_NEXT_GAME)
+    web::HostInLobby(); // (a restart: we validate once it hears it, NetworkMenu::WebStep)
+#endif
 
   switch (Network::GetInstance()->GetState()) {
   case WNet::NETWORK_MENU_OK:
@@ -1125,6 +1129,14 @@ static void Action_Network_Resync(Action *a)
 static const uint RESYNC_QUIET_MS = 10000; // a player told to retake the match is not told again so soon
 #endif
 
+static void Action_Game_Restart(Action */*a*/)
+{
+#ifdef __EMSCRIPTEN__
+  if (!Network::GetInstance()->IsServer()) // (the host did already)
+    web::Restart();
+#endif
+}
+
 static void Action_Network_VerifyRandomSync(Action *a)
 {
   uint local_seed = RandomSync().GetSeed();
@@ -1465,6 +1477,7 @@ void Action_Handler_Init()
   ah->Register(Action::ACTION_WEAPON_SHOOT_AT, "WEAPON_shoot_at", &Action_Weapon_ShootAt);
   ah->Register(Action::ACTION_WEAPON_CANCEL_SHOOTING, "WEAPON_cancel_shooting", &Action_Weapon_CancelShooting);
   ah->Register(Action::ACTION_NETWORK_RESYNC, "NETWORK_resync", &Action_Network_Resync);
+  ah->Register(Action::ACTION_GAME_RESTART, "GAME_restart", &Action_Game_Restart);
   ah->Register(Action::ACTION_INFO_CLIENT_DISCONNECT, "INFO_client_disconnect", &Action_Info_ClientDisconnect);
   ah->Register(Action::ACTION_INFO_CLIENT_CONNECT, "INFO_client_connect", &Action_Info_ClientConnect);
 

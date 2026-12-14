@@ -660,3 +660,9 @@ msgstr "Yeniden eşitleniyor…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Oyunun eşitlemesi bozuldu ve düzeltilemedi."
+
+msgid "Restart match"
+msgstr "Maçı yeniden başlat"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Maç herkes için baştan başlatılsın mı?"

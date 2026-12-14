@@ -660,3 +660,9 @@ msgstr "Ka rézinkronizé…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Jé-a pèd sinkronizasyon é i pa té sa répran."
+
+msgid "Restart match"
+msgstr "Rekomansé match-la"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Rekomansé match-la dépi koumansman, pou tout moun?"

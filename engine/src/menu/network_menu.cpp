@@ -45,6 +45,7 @@
 #include "include/action_handler.h"
 #include "include/app.h"
 #include "include/constant.h"
+#include "network/join.h"
 #include "network/network.h"
 #include "network/network_client.h"
 #include "network/network_server.h"
@@ -242,6 +243,7 @@ void NetworkMenu::PrepareForNewGame()
 #endif
   b_ok->SetVisible(true);
 
+  Join::Leave(); // the lobby's teams are those picked there
   Network::GetInstance()->SetState(WNet::NETWORK_NEXT_GAME);
   Network::GetInstance()->SendNetworkState();
   if (Network::GetInstance()->IsServer())

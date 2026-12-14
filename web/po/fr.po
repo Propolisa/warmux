@@ -660,3 +660,9 @@ msgstr "Resynchronisation…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "La partie s’est désynchronisée et n’a pas pu se rétablir."
+
+msgid "Restart match"
+msgstr "Recommencer la partie"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Recommencer la partie depuis le début, pour tout le monde ?"

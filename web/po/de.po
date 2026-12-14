@@ -660,3 +660,9 @@ msgstr "Wird neu synchronisiert…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Das Spiel ist aus dem Takt geraten und konnte sich nicht erholen."
+
+msgid "Restart match"
+msgstr "Partie neu starten"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Die Partie für alle von vorn beginnen?"

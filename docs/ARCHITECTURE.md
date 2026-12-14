@@ -1294,6 +1294,24 @@ went out of sync and could not recover.", telling its host first (its
 teams then follow the table as a left player's, not waited for). Test builds (`WX_TEST_HOOKS`) take a
 `test-desync` command that skews the page's seed.
 
+**Restarting a match.** The host's pause menu has "Restart match" (after a
+confirmation): a fresh game from the start for everyone, same room, players
+and rules, through the ordinary next-round path rather than new machinery.
+The host sends the frame-less `ACTION_GAME_RESTART` and every page ends its
+match at once as a round over without results (`web::Restart`, `Game::Run`:
+the network stays). Back in the lobby (`NetworkMenu::PrepareForNewGame`), the
+teams that joined mid-match leave the list (`Join::Leave`: the lobby's are the
+ones picked there; they were once counted twice). Each page then picks its
+teams of the match again with their alliances (`WebTake`, one step each half
+second, since a client's team comes when its host grants it). A client
+validates once it hears its host is back in its lobby (`web::HostInLobby`);
+what it sends earlier the host, still ending its match, would not take. The
+host starts once every client has validated and the alliances differ
+(`RestartReady`). After `RESTART_MS` (20 s) without that, the lobby is the
+host's to start by hand. The next match is kept by the relay at its first
+turn, replacing the old one's parts, which also makes a restart the way out
+of a stale or broken room.
+
 **Room list.** The host tells the relay its match's state, the only text
 message on its socket (`{"type":"status", running, seats}`, `wx_net_room_status`
 from `Away::Report` when it changes, again each time it hosts the room): a

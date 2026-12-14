@@ -9,6 +9,7 @@
 #include <SDL.h>
 #include <cstdio>
 #include <deque>
+#include <set>
 #include <string>
 #include <vector>
 #include <WARMUX_distant_cpu.h>
@@ -28,6 +29,7 @@
 #include "network/seat.h"
 #include "game/game.h"
 #include "team/team.h"
+#include "team/teams_list.h"
 
 EM_JS(void, lobby_emit, (const char* type, const char* json), {
   Module.onEngineEvent?.(UTF8ToString(type), UTF8ToString(json));
@@ -123,6 +125,19 @@ bool NetworkMenu::WaitForHost()
 
 // One pass of the lobby: what Menu::HandleEvents and NetworkMenu::Draw do
 // each frame natively, then the page's commands and the snapshot.
+// The host's lobby, restarting: every client validated again, their teams in
+// their alliances of the match (a client's own come before its validation).
+static bool RestartReady()
+{
+  Network* net = Network::GetInstance();
+  if (net->GetNbPlayersConnected() != net->GetNbPlayersWithState(Player::STATE_INITIALIZED))
+    return false;
+  std::set<uint> groups;
+  for (const Team* team : GetTeamsList().playing_list)
+    groups.insert(team->GetGroup());
+  return groups.size() > 1;
+}
+
 void NetworkMenu::WebStep()
 {
   AppWarmux::GetInstance()->SetCurrentMenu(this); // chat and errors come here (AppWarmux::ReceiveMsgCallback)
@@ -135,6 +150,24 @@ void NetworkMenu::WebStep()
   std::string json;
   while (!close_menu && web::LobbyNext(json))
     WebCommand(json);
+  // A restart (web::Restart): our teams as in the match (one step each half second), then the
+  // clients validate once their host is back in its lobby (what they send it before, it would
+  // not take), the host starts once they all did. Once each: what signal_ok says goes to the chat.
+  static bool tried = false;
+  static double stepped = 0;
+  Network* net = Network::GetInstance();
+  if (!web::Restarting()) {
+    tried = false;
+  } else if (!close_menu && !tried && Network::IsConnected() && emscripten_get_now() - stepped > 500) {
+    stepped = emscripten_get_now();
+    bool master = net->IsGameMaster();
+    if (team_box->WebTake(web::RestartGroups())
+        && (master ? !net->GetNbPlayersConnected() || RestartReady() : web::HostReadyToRestart())) {
+      tried = true;
+      if (!waiting_for_server && signal_ok())
+        close_menu = true;
+    }
+  }
   if (!close_menu)
     WebReport();
   web::WaitForPage(20);

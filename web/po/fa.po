@@ -660,3 +660,9 @@ msgstr "در حال همگام‌سازی دوباره…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "بازی از همگامی خارج شد و نتوانست بازیابی شود."
+
+msgid "Restart match"
+msgstr "شروع دوباره‌ی مسابقه"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "مسابقه برای همه از ابتدا دوباره شروع شود؟"

@@ -238,6 +238,25 @@ void web::Resync(bool gave_up)
 bool web::Resyncing() { return resyncing; }
 bool web::GaveUpResync() { return desync_gave_up; }
 
+static double restart_at = 0; // (emscripten_get_now; 0: no restart under way)
+static const double RESTART_MS = 20000; // the lobby starts the match by itself this long, else it is the host's again
+static bool host_in_lobby = false; // (a client, since the restart)
+static std::map<std::string, int> restart_groups; // our teams' alliances in the match (those who joined it got their own)
+void web::Restart()
+{
+  restart_at = emscripten_get_now(); // the game loop ends the match (Game::Run)
+  restart_groups.clear();
+  host_in_lobby = false;
+  for (const ConfigTeam& t : Network::GetInstance()->GetPlayer().GetTeams()) // (ours, played by the AI or not)
+    for (const Team* team : GetTeamsList().playing_list)
+      if (team->GetId() == t.id)
+        restart_groups[t.id] = team->GetGroup();
+}
+const std::map<std::string, int>& web::RestartGroups() { return restart_groups; }
+void web::HostInLobby() { host_in_lobby = true; }
+bool web::HostReadyToRestart() { return host_in_lobby; }
+bool web::Restarting() { return restart_at && emscripten_get_now() - restart_at < RESTART_MS; }
+
 bool web::HostAgain()
 {
   set_net_host(net.address.c_str(), !net.password.empty());
@@ -480,6 +499,7 @@ uint32_t web::StartSeed() { return seed_requested; }
 void web::GameStarted()
 {
   web::HudReset(); web::OverlayReset(); wx_net_playing(); emit("game-started", NULL);
+  restart_at = 0;
 #ifdef WX_TEST_HOOKS
   EM_ASM(globalThis.__wxModule = Module); // (test builds: a test's page sends commands, as test-desync)
 #endif
@@ -995,6 +1015,13 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "gl-restored") {
     redraw = true;
     return AppWarmux::GetInstance()->video->RestoreRenderer();
+  }
+  if (type == "restart") { // the host's pause menu: the match again from scratch, for everyone
+    Network* n = Network::GetInstance();
+    if (!n->IsServer() || !GameIsRunning() || web::Restarting()) return;
+    Action a(Action::ACTION_GAME_RESTART);
+    n->SendActionToAll(a);
+    return web::Restart();
   }
   if (type == "quit") net_quit = true; // out of the network game (set up, or waiting for its host)
   if (type == "quit" && !GameIsRunning()) return;

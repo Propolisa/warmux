@@ -4,6 +4,7 @@
 #define WARMUX_WEB_BRIDGE_H
 
 #include <cstdint>
+#include <map>
 #include <string>
 
 namespace web {
@@ -117,6 +118,14 @@ bool Replaced();
 void Resync(bool gave_up);
 bool Resyncing();
 bool GaveUpResync(); // (until this network game is over: its frames still queued are not checked)
+// The host restarts its match from scratch (ACTION_GAME_RESTART): every page
+// ends it at once (no results), and its lobby starts the next one by itself:
+// the clients validate, the host starts once they all did (NetworkMenu::WebStep).
+void Restart();
+bool Restarting();
+const std::map<std::string, int>& RestartGroups(); // our teams' alliances, as in the match
+void HostInLobby();      // a client: its host is back in its lobby (after a game)
+bool HostReadyToRestart(); // since the restart
 
 }
 

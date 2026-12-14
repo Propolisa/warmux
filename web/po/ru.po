@@ -660,3 +660,9 @@ msgstr "Повторная синхронизация…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Игра рассинхронизировалась и не смогла восстановиться."
+
+msgid "Restart match"
+msgstr "Начать матч заново"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Начать матч заново для всех?"

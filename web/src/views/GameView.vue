@@ -20,7 +20,7 @@ import VotePrompt from '../components/VotePrompt.vue'
 import PlayersMenu from '../components/PlayersMenu.vue'
 import JoinPanel from '../components/JoinPanel.vue'
 import InviteLink from '../components/InviteLink.vue'
-import { command, game, hostNotice, startGame } from '../engine/session'
+import { command, game, hostNotice, me, startGame } from '../engine/session'
 import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
@@ -30,7 +30,7 @@ import { play } from '../sound'
 import { t } from '../i18n'
 
 const canvas = () => document.getElementById('canvas') as HTMLCanvasElement
-const sub = ref<'' | 'options' | 'help'>('')
+const sub = ref<'' | 'options' | 'help' | 'restart'>('')
 const resultsTab = ref('podium')
 
 // A replay to watch (ReplayMenu), else a game of the setup.
@@ -67,6 +67,9 @@ function pause() { play('clic'); command({ type: 'pause' }) }
 function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
 function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
 function quit() { play('cancel'); done() } // unmounting quits the engine's game
+// The host: the match again from scratch, same players and rules (web::Restart)
+const hosting = computed(() => game.network && !game.watching && !!me.value?.master)
+function restart() { sub.value = ''; command({ type: 'restart' }); command({ type: 'resume' }) }
 // Esc closes the menus, as in the original (the engine handles it in game).
 // On release, like the engine: its keyup then lands in the menu, not the game.
 const onKey = (e: KeyboardEvent) => {
@@ -193,6 +196,9 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <div v-if="game.phase === 'paused'" class="overlay">
       <OptionsMenu v-if="sub === 'options'" :back="back" />
       <HelpMenu v-else-if="sub === 'help'" :back="back" />
+      <WxMenu v-else-if="sub === 'restart'" :ok="true" :back="back" @ok="restart">
+        <p class="restart-ask big bold">{{ t('Restart the match from the start, for everyone?') }}</p>
+      </WxMenu>
       <div v-else class="pause">
         <div class="card">
           <img class="scene" :src="art('menu/quit.png')" alt="" aria-hidden="true">
@@ -201,6 +207,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
             <WxButtonPic icon="menu/i_backtobattle.png" :label="t('Back to battle')" data-pad-back @click="resume" />
             <WxButtonPic icon="menu/i_options.png" :label="t('Options menu')" @click="sub = 'options'" />
             <WxButtonPic icon="menu/i_help.png" :label="t('Help')" @click="sub = 'help'" />
+            <WxButtonPic v-if="hosting" icon="menu/i_update.png" :label="t('Restart match')" @click="sub = 'restart'" />
             <WxButtonPic icon="menu/i_quit.png" :label="t('Quit game')" @click="quit" />
           </nav>
           <!-- More friends welcome mid-match: they join by the room's link (network/join.h). -->
@@ -309,6 +316,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .alone { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--margin) var(--gap); pointer-events: auto; font-size: var(--f-medium); font-weight: var(--bold); }
 .alone p { margin: 0; }
 .resync { font-size: var(--f-medium); font-weight: var(--bold); }
+.restart-ask { text-align: center; max-width: 30em; margin: auto; }
 .resync p { margin: 0; }
 .alone .invite { flex: none; }
 /* The "Save replay?" tab: the save button (menu/save.png, 64) beside the file name and comment. */

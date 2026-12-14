@@ -254,7 +254,7 @@ export type Command =
   // Our own choice: the AI plays for us while we are away from a network game (unless the room's `ai` decides).
   | { type: 'stand-in'; on: boolean }
   // Debug snapshots (Engine.snapshot, seek): the game so far; a replay to a game time, paused; the view.
-  | { type: 'snapshot' } | { type: 'seek'; time: number } | { type: 'view'; x: number; y: number; zoom: number }
+  | { type: 'restart' } | { type: 'snapshot' } | { type: 'seek'; time: number } | { type: 'view'; x: number; y: number; zoom: number }
 
 // Menus read the same data from the build-time catalog.json (scripts/gen-catalog.mjs),
 // so they never wait for the engine; wx_catalog stays available for diagnostics.

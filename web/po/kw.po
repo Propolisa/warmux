@@ -660,3 +660,9 @@ msgstr "Ow kesseni arta…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "An gwari eth yn-mes a gesseni ha ny ylli dasserghi."
+
+msgid "Restart match"
+msgstr "Dalleth an kesstrif arta"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Dalleth an kesstrif arta a'n dalleth, rag pubonan?"

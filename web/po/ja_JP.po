@@ -660,3 +660,9 @@ msgstr "再同期中…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "ゲームの同期がずれ、回復できませんでした。"
+
+msgid "Restart match"
+msgstr "試合をやり直す"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "全員の試合を最初からやり直しますか？"

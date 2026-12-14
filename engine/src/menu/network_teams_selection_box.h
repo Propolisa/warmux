@@ -22,6 +22,7 @@
 #ifndef NETWORK_TEAMS_SELECTION_BOX_H
 #define NETWORK_TEAMS_SELECTION_BOX_H
 
+#include <map>
 #include <vector>
 #include <WARMUX_team_config.h>
 #include "menu/teams_selection_box.h"
@@ -75,6 +76,9 @@ public:
   void WebSetLocalCount(int count);
   bool WebChangeTeam(const std::string& team_id, const std::string& new_id);
   void WebSetOptions(const std::string& team_id, int group, int characters, const std::string& player);
+  // A restart (web::Restart): our teams as in the match, by their alliance; one
+  // step towards them (a client's team comes when its host grants it), true once there.
+  bool WebTake(const std::map<std::string, int>& teams);
 #endif
 };
 #endif

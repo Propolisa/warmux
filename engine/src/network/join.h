@@ -26,6 +26,9 @@ class Action;
 namespace Join {
 
 void Reset();                 // a game starts or ends
+// Back in the lobby: the teams that joined the last game leave the list and
+// their players (the lobby's are those picked there: a restart picks them again).
+void Leave();
 // How many teams this player may ask for now (0: none: it has teams, asked,
 // or the game is full); the page hears it on change (`join`).
 uint Offer();

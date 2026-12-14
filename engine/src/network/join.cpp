@@ -14,6 +14,7 @@
 #include <set>
 #include <vector>
 #include <WARMUX_action.h>
+#include <WARMUX_distant_cpu.h>
 #include <WARMUX_player.h>
 #include "character/character.h"
 #include "game/game.h"
@@ -40,6 +41,7 @@ std::set<uint> named_for;          // the turn master: those it named teams for
 std::set<std::string> named;       // teams named, not in yet
 std::list<Entry> coming;           // named by frame: in at the next turn
 std::set<std::string> added;       // came in during the game
+std::set<std::string> joined;      // came in during the last game (Leave)
 bool asked = false;                // this player asked, not answered yet
 int offered = -1;                  // what the page last heard
 
@@ -177,8 +179,27 @@ void Enter(uint player, std::list<std::string> ids)
 
 } // namespace
 
+void Join::Leave()
+{
+  Network* net = Network::GetInstance();
+  for (const std::string& id : joined) {
+    if (Owns(Me(), id))
+      Me().RemoveTeam(id);
+    for (DistantComputer* host : net->LockRemoteHosts())
+      for (Player& p : host->GetPlayers())
+        if (Owns(p, id))
+          p.RemoveTeam(id);
+    net->UnlockRemoteHosts();
+    int unused;
+    if (GetTeamsList().FindPlayingById(id, unused))
+      GetTeamsList().DelTeam(id);
+  }
+  joined.clear();
+}
+
 void Join::Reset()
 {
+  joined.insert(added.begin(), added.end());
   asking.clear();
   named_for.clear();
   named.clear();

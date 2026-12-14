@@ -660,3 +660,9 @@ msgstr "Synkroniserar om…"
 
 msgid "The game went out of sync and could not recover."
 msgstr "Spelet hamnade ur synk och kunde inte återhämta sig."
+
+msgid "Restart match"
+msgstr "Starta om matchen"
+
+msgid "Restart the match from the start, for everyone?"
+msgstr "Starta om matchen från början, för alla?"
