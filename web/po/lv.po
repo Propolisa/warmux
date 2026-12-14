@@ -17,6 +17,9 @@ msgstr "Teleportēties"
 msgid "Build"
 msgstr "Būvēt"
 
+msgid "Thrust"
+msgstr "Vilce"
+
 msgid "Direction"
 msgstr "Virziens"
 
@@ -44,8 +47,8 @@ msgstr "Velc atpakaļ, lai palaistu, vadi ar bultām, nospied, lai to uzspridzin
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Velc atpakaļ, lai šautu, nospied vēlreiz, lai to uzspridzinātu"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Nospied, lai iedarbinātu reaktīvo mugursomu, tad dod vilci un vadi ar bultām"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Turiet reaktīvās mugursomas pogu, lai lidotu, un stūrējiet ar kursorsviru"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Velc atpakaļ, lai izšautu virvi, šūpojies un kāp ar bultām, nospied, lai atlaistu"

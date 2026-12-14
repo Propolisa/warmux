@@ -206,7 +206,7 @@ export type WeaponsMenuState = { open: false } | { open: true; current: string; 
 /** facing: the active character's (-1 left, 1 right); aim: the weapon's firing
  *  angles when it aims (degrees facing right, y down; touch/sling.ts), else null;
  *  fuse: its fuse when the player may set it (seconds, 1 to longest), else null;
- *  flying: a launched thing the player steers is in the air (a tux, the grapple hooked);
+ *  flying: what the player steers is under way (a tux in the air, the grapple hooked, the jet pack on);
  *  charge: it charges a strength; jumps: the game mode's (touch/jumps.ts). */
 export interface Turn {
   mine: boolean; weapon: string; menu: boolean; bar: [width: number, height: number]; facing: -1 | 1

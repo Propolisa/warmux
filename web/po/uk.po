@@ -17,6 +17,9 @@ msgstr "Телепорт"
 msgid "Build"
 msgstr "Збудувати"
 
+msgid "Thrust"
+msgstr "Тяга"
+
 msgid "Direction"
 msgstr "Напрямок"
 
@@ -44,8 +47,8 @@ msgstr "Відтягніть назад для запуску, керуйте с
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Відтягніть назад для пострілу, натисніть ще раз, щоб підірвати"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Натисніть, щоб увімкнути реактивний ранець, потім дайте тягу й керуйте стрілками"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Утримуйте кнопку реактивного ранця, щоб летіти, і керуйте джойстиком"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Відтягніть назад, щоб вистрілити мотузкою, розгойдуйтеся й лізьте стрілками, натисніть, щоб відпустити"

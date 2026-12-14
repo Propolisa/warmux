@@ -17,6 +17,9 @@ msgstr "Teleporteren"
 msgid "Build"
 msgstr "Bouwen"
 
+msgid "Thrust"
+msgstr "Stuwkracht"
+
 msgid "Direction"
 msgstr "Richting"
 
@@ -44,8 +47,8 @@ msgstr "Trek terug om te lanceren, stuur met de pijlen, druk om hem te laten ont
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Trek terug om te vuren, druk nogmaals om hem te laten ontploffen"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Druk om de jetpack te starten, geef dan stuwkracht en stuur met de pijlen"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Houd de jetpackknop ingedrukt om te vliegen en stuur met de stick"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Trek terug om het touw te schieten, slinger en klim met de pijlen, druk om los te laten"

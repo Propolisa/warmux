@@ -17,6 +17,9 @@ msgstr "Teleportiraj"
 msgid "Build"
 msgstr "Zgradi"
 
+msgid "Thrust"
+msgstr "Potisk"
+
 msgid "Direction"
 msgstr "Smer"
 
@@ -44,8 +47,8 @@ msgstr "Povleci nazaj za izstrelitev, krmari s puščicami, pritisni, da ga razs
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Povleci nazaj za strel, pritisni znova, da ga razstreliš"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Pritisni, da zaženeš raketni nahrbtnik, nato dodajaj potisk in krmari s puščicami"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Držite gumb za reaktivni nahrbtnik, da letite, in usmerjajte s palico"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Povleci nazaj, da izstreliš vrv, guncaj se in pleši s puščicami, pritisni, da spustiš"

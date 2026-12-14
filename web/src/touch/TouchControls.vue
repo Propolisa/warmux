@@ -68,13 +68,13 @@ watchEffect(() => {
 onBeforeUnmount(() => { hud.controlsTop = Infinity })
 
 // Walking, proportional (input/axis.ts). The aim stick aims; up and down stay
-// on this one for the weapons that steer with them instead (jet pack, ninja
-// rope, a flying penguin...: turn.aim null).
+// on this one for the weapons that steer with them instead (ninja rope, a
+// flying penguin...: turn.aim null), but the jet pack's launch button thrusts.
 const key = (action: string, pressed: boolean) => command({ type: 'key', action, pressed })
 const walk = new Axis(['move_left', 'move_right'], { slow: true }, key)
 const steer = new Axis(['down', 'up'], { slow: true, min: 0.04 }, key)
 function stick(x: number, y: number) {
-  const [walkBy, steerBy] = game.turn?.aim ? [x, 0] : split([x, y])
+  const [walkBy, steerBy] = game.turn?.aim || flow.value.kind === 'thrust' ? [x, 0] : split([x, y])
   walk.set(walkBy)
   steer.set(-steerBy) // up is up
   if (walkBy) did('move')
@@ -307,6 +307,11 @@ onBeforeUnmount(() => {
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .touch > * { position: fixed; z-index: var(--z-touch); }
+/* A group of buttons is only their box: its buttons take the touches, its empty
+   corners let them through (the cluster's box reaches over the launch button). */
+.top, .steer, .options, .actions { pointer-events: none; }
+.ctl { pointer-events: auto; }
+.off .ctl { pointer-events: none; }
 
 /* A round button in the white of the original bar, solid. */
 .ctl {

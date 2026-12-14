@@ -17,6 +17,9 @@ msgstr "Teleportera"
 msgid "Build"
 msgstr "Bygg"
 
+msgid "Thrust"
+msgstr "Dragkraft"
+
 msgid "Direction"
 msgstr "Riktning"
 
@@ -44,8 +47,8 @@ msgstr "Dra bakåt för att skjuta iväg, styr med pilarna, tryck för att sprä
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Dra bakåt för att skjuta, tryck igen för att spränga den"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Tryck för att starta jetpacken, ge sedan dragkraft och styr med pilarna"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Håll in jetpackknappen för att flyga och styr med spaken"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Dra bakåt för att skjuta repet, sväng och klättra med pilarna, tryck för att släppa"

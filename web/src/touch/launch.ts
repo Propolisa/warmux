@@ -2,9 +2,10 @@
 // which aims and charges as the engine says (turn.aim, turn.charge): the
 // launch button's picture and name when the stick turns into it (a weapon
 // that doesn't aim, or once its angle is locked: in flight, hooked), a target
-// picked on the map first, the steering pad once it flies, and the coach line
-// that tells what to do. The pictures are drawn by hand in the game's GUI
-// style (web/art/vector/ui/launch-*.svg). A weapon not listed here aims (or is
+// picked on the map first, the steering pad once it flies (or a button held
+// to thrust, for the jet pack), and the coach line that tells what to do.
+// The pictures are drawn by hand in the game's GUI style
+// (web/art/vector/ui/launch-*.svg). A weapon not listed here aims (or is
 // used) as the stick and button already say.
 import throwIcon from '../../art/vector/ui/launch-throw.svg'
 import dropIcon from '../../art/vector/ui/launch-drop.svg'
@@ -13,13 +14,16 @@ import callIcon from '../../art/vector/ui/launch-call.svg'
 import detonateIcon from '../../art/vector/ui/launch-detonate.svg'
 import teleportIcon from '../../art/vector/ui/launch-teleport.svg'
 import buildIcon from '../../art/vector/ui/launch-build.svg'
+import thrustIcon from '../../art/vector/ui/launch-thrust.svg'
 import { t } from '../i18n'
 
-export type LaunchKind = 'throw' | 'drop' | 'use' | 'call' | 'detonate' | 'teleport' | 'build'
+export type LaunchKind = 'throw' | 'drop' | 'use' | 'call' | 'detonate' | 'teleport' | 'build' | 'thrust'
 export type Steer = 'move_left' | 'up' | 'down' | 'move_right' // the engine's actions
 
 export interface Flow {
-  /** The launch button: what pressing it does. */
+  /** The launch button: what pressing it does. 'thrust' is held: it thrusts
+   *  (up) while held, switching the weapon on first when it is off
+   *  (turn.flying); the walking stick steers. */
   kind: LaunchKind
   /** For a weapon that fires at a click (its ChooseTarget shoots), the map
    *  is tapped first: a reticle stays there, the launch button confirms it
@@ -56,7 +60,7 @@ export const FLOWS: Record<string, Flow> = {
   gnulauncher: { kind: 'detonate', hint: () => t('Pull back to fire, press again to blow it up') }, // in flight
   polecatlauncher: { kind: 'detonate', hint: () => t('Pull back to fire, press again to blow it up') },
   suicide: { kind: 'detonate' },
-  jetpack: { kind: 'use', steer: ['move_left', 'up', 'move_right'], hint: () => t('Press to start the jet pack, then thrust and steer with the arrows') },
+  jetpack: { kind: 'thrust', hint: () => t('Hold the jet button to fly, steer with the stick') },
   grapple: { kind: 'use', steer: ['move_left', 'up', 'down', 'move_right'], flies: true, hint: () => t('Pull back to shoot the rope, swing and climb with the arrows, press to let go') },
   parachute: { kind: 'use', hint: () => t('The parachute opens by itself as you fall: jump off, then steer with the stick') },
   lowgrav: { kind: 'use', hint: () => t('Press to lower the gravity until you change weapons') },
@@ -69,7 +73,7 @@ export const flowOf = (weapon: string | undefined): Flow => (weapon && FLOWS[wea
 export const launchKind = (weapon: string | undefined): LaunchKind => flowOf(weapon).kind
 
 const ICONS: Record<LaunchKind, string> = {
-  throw: throwIcon, drop: dropIcon, use: useIcon, call: callIcon, detonate: detonateIcon, teleport: teleportIcon, build: buildIcon,
+  throw: throwIcon, drop: dropIcon, use: useIcon, call: callIcon, detonate: detonateIcon, teleport: teleportIcon, build: buildIcon, thrust: thrustIcon,
 }
 export const launchIcon = (kind: LaunchKind) => ICONS[kind]
 
@@ -83,5 +87,6 @@ export function launchLabel(kind: LaunchKind): string {
     case 'use': return t('Use')
     case 'teleport': return t('Teleport')
     case 'build': return t('Build')
+    case 'thrust': return t('Thrust')
   }
 }

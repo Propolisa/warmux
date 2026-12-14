@@ -17,6 +17,9 @@ msgstr "שיגור"
 msgid "Build"
 msgstr "בנייה"
 
+msgid "Thrust"
+msgstr "דחף"
+
 msgid "Direction"
 msgstr "כיוון"
 
@@ -44,8 +47,8 @@ msgstr "משכו לאחור כדי לשגר, היגו בעזרת החצים, ל�
 msgid "Pull back to fire, press again to blow it up"
 msgstr "משכו לאחור כדי לירות, לחצו שוב כדי לפוצץ"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "לחצו כדי להפעיל את תרמיל הסילון, ואז דחפו והיגו בעזרת החצים"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "החזיקו את כפתור תרמיל הסילון כדי לעוף, והיגוי בעזרת הג׳ויסטיק"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "משכו לאחור כדי לירות את החבל, התנדנדו וטפסו בעזרת החצים, לחצו כדי לשחרר"

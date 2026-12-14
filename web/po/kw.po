@@ -17,6 +17,9 @@ msgstr "Pellharthi"
 msgid "Build"
 msgstr "Drehevel"
 
+msgid "Thrust"
+msgstr "Herdhyans"
+
 msgid "Direction"
 msgstr "Tu"
 
@@ -44,8 +47,8 @@ msgstr "Tenn war-dhelergh dhe lonchya, lewy gans an sethow, gwask dh'y dardha"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Tenn war-dhelergh dhe denna, gwask arta dh'y dardha"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Gwask rag dalleth an fardel-jet, ena herdhya ha lewy gans an sethow"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Synsyewgh boton an jetpack rag nija, lewyewgh gans an lorgh"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Tenn war-dhelergh dhe denna an lovan, swingya ha krambla gans an sethow, gwask dhe asa"

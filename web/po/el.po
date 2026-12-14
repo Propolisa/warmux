@@ -17,6 +17,9 @@ msgstr "Τηλεμεταφορά"
 msgid "Build"
 msgstr "Κατασκευή"
 
+msgid "Thrust"
+msgstr "Ώθηση"
+
 msgid "Direction"
 msgstr "Κατεύθυνση"
 
@@ -44,8 +47,8 @@ msgstr "Τραβήξτε πίσω για εκτόξευση, κατευθύνε�
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Τραβήξτε πίσω για βολή, πατήστε ξανά για να τον ανατινάξετε"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Πατήστε για να ξεκινήσει το τζετπάκ, μετά δώστε ώθηση και κατευθύνετε με τα βέλη"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Κράτα πατημένο το κουμπί του τζετπάκ για να πετάξεις, κατεύθυνε με το μοχλό"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Τραβήξτε πίσω για να ρίξετε το σχοινί, αιωρηθείτε και σκαρφαλώστε με τα βέλη, πατήστε για να αφήσετε"

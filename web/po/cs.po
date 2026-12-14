@@ -17,6 +17,9 @@ msgstr "Teleportovat"
 msgid "Build"
 msgstr "Postavit"
 
+msgid "Thrust"
+msgstr "Tah"
+
 msgid "Direction"
 msgstr "Směr"
 
@@ -44,8 +47,8 @@ msgstr "Táhni zpět k odpálení, řiď šipkami, stiskni pro výbuch"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Táhni zpět k výstřelu, stiskni znovu pro výbuch"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Stiskni pro spuštění raketového batohu, pak šipkami přidávej tah a řiď"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Držte tlačítko raketového batohu pro let a řiďte páčkou"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Táhni zpět k vystřelení lana, šipkami se houpej a šplhej, stiskni pro puštění"

@@ -47,6 +47,7 @@
 #include "team/team.h"
 #include "team/teams_list.h"
 #include "tool/config_element.h"
+#include "weapon/jetpack.h"
 #include "weapon/supertux.h"
 #include "weapon/weapon.h"
 #include "weapon/weapon_cfg.h"
@@ -381,10 +382,11 @@ static std::string Fuse(Weapon& w)
   if (!launcher || !launcher->GetProjectile()->change_timeout_allowed() || w.IsOnCooldownFromShot()) return "null";
   return "[" + std::to_string(launcher->GetTimeout()) + "," + std::to_string(2 * launcher->cfg().timeout) + "]";
 }
-// A launched thing the player steers is in the air: a tux, or the grapple hooked
+// What the player steers is under way: a tux in the air, the grapple hooked, the jet pack on
 static bool Flying(Weapon& w)
 {
   if (TuxLauncher* tux = dynamic_cast<TuxLauncher*>(&w)) return tux->IsFlying();
+  if (JetPack* jet = dynamic_cast<JetPack*>(&w)) return jet->IsActive();
   return w.GetType() == Weapon::WEAPON_GRAPPLE && w.IsPreventingWeaponAngleChanges();
 }
 static void ReportTurn()

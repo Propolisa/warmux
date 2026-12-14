@@ -17,6 +17,9 @@ msgstr "Teleporteeru"
 msgid "Build"
 msgstr "Ehita"
 
+msgid "Thrust"
+msgstr "Tõukejõud"
+
 msgid "Direction"
 msgstr "Suund"
 
@@ -44,8 +47,8 @@ msgstr "Tõmba tagasi, et startida, juhi nooltega, vajuta, et see õhku lasta"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Tõmba tagasi, et tulistada, vajuta uuesti, et see õhku lasta"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Vajuta, et reaktiivseljakott käivitada, siis tõuka ja juhi nooltega"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Hoia lennufondi nuppu all, et lennata, ja juhi kangiga"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Tõmba tagasi, et köis lasta, kiigu ja roni nooltega, vajuta, et lahti lasta"

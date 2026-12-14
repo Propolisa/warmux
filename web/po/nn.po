@@ -17,6 +17,9 @@ msgstr "Teleporter"
 msgid "Build"
 msgstr "Bygg"
 
+msgid "Thrust"
+msgstr "Skyvekraft"
+
 msgid "Direction"
 msgstr "Retning"
 
@@ -44,8 +47,8 @@ msgstr "Trekk tilbake for å skyte ut, styr med pilene, trykk for å sprengje ha
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Trekk tilbake for å skyte, trykk igjen for å sprengje han"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Trykk for å starte jetpakken, og gje så skyvekraft og styr med pilene"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Hald inne jetpakke-knappen for å fly, styr med spaken"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Trekk tilbake for å skyte tauet, sving og klatre med pilene, trykk for å sleppe"

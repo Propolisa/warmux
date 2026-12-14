@@ -17,6 +17,9 @@ msgstr "Teleporti"
 msgid "Build"
 msgstr "Konstrui"
 
+msgid "Thrust"
+msgstr "Puŝo"
+
 msgid "Direction"
 msgstr "Direkto"
 
@@ -44,8 +47,8 @@ msgstr "Tiru malantaŭen por lanĉi, stiru per la sagoj, premu por eksplodigi ĝ
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Tiru malantaŭen por pafi, premu denove por eksplodigi ĝin"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Premu por ŝalti la jetdorsosakon, poste puŝu kaj stiru per la sagoj"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Tenu la jetpakan butonon por flugi, stiru per la stirstango"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Tiru malantaŭen por pafi la ŝnuron, svingiĝu kaj grimpu per la sagoj, premu por ellasi"

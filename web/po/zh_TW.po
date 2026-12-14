@@ -17,6 +17,9 @@ msgstr "傳送"
 msgid "Build"
 msgstr "建造"
 
+msgid "Thrust"
+msgstr "推進"
+
 msgid "Direction"
 msgstr "方向"
 
@@ -44,8 +47,8 @@ msgstr "向後拉發射，用箭頭操控，按下引爆"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "向後拉開火，再按一次引爆"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "按下啟動噴射背包，然後用箭頭推進和操控"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "按住噴射背包按鈕飛行，用搖桿控制方向"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "向後拉射出繩索，用箭頭擺盪和攀爬，按下放開"

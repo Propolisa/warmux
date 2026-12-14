@@ -17,6 +17,9 @@ msgstr "テレポート"
 msgid "Build"
 msgstr "建設"
 
+msgid "Thrust"
+msgstr "噴射"
+
 msgid "Direction"
 msgstr "方向"
 
@@ -44,8 +47,8 @@ msgstr "引いて発射し、矢印で操縦、押すと爆発"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "引いて撃ち、もう一度押すと爆発"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "押してジェットパックを起動し、矢印で噴射と操縦"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "ジェットパックのボタンを押し続けて飛び、スティックで操縦します"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "引いてロープを撃ち、矢印で揺れて登り、押すと離す"

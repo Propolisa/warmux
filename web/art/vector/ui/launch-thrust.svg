@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Thrust: a jet pack's two tanks firing, going up (the drop arrow's green, turned up). -->
+  <defs>
+    <linearGradient id="tank" x1="0" x2="1">
+      <stop offset="0" stop-color="#e9edf2"/>
+      <stop offset="0.5" stop-color="#a7adb6"/>
+      <stop offset="1" stop-color="#5d636c"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff3a0"/>
+      <stop offset="0.45" stop-color="#ffb21e"/>
+      <stop offset="1" stop-color="#ec3300"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#aa0000" stroke-width="2.2" stroke-linejoin="round" fill="url(#flame)">
+    <path d="M30 41c-1 6-3 9-5.5 19-2.5-10-4.5-13-5.5-19z"/>
+    <path d="M52 41c-1 6-3 9-5.5 19-2.5-10-4.5-13-5.5-19z"/>
+  </g>
+  <rect x="35" y="22" width="5" height="10" fill="#4b5058" stroke="#24272c" stroke-width="2.2"/>
+  <g stroke="#24272c" stroke-width="2.6" stroke-linejoin="round">
+    <rect x="18" y="12" width="13" height="30" rx="6.5" fill="url(#tank)"/>
+    <rect x="40" y="12" width="13" height="30" rx="6.5" fill="url(#tank)"/>
+    <path d="M19.5 38h10l-1.5 4.5h-7zM41.5 38h10l-1.5 4.5h-7z" fill="#4b5058"/>
+  </g>
+  <rect x="21" y="16" width="3" height="18" rx="1.5" fill="#fff" opacity="0.7"/>
+  <rect x="43" y="16" width="3" height="18" rx="1.5" fill="#fff" opacity="0.7"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M9 56V32M2 39l7-8 7 8" stroke="#1f4a0a" stroke-width="9"/>
+    <path d="M9 56V32M2 39l7-8 7 8" stroke="#52d40b" stroke-width="4.6"/>
+  </g>
+</svg>

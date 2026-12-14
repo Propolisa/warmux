@@ -17,6 +17,9 @@ msgstr "Teleportează"
 msgid "Build"
 msgstr "Construiește"
 
+msgid "Thrust"
+msgstr "Propulsie"
+
 msgid "Direction"
 msgstr "Direcție"
 
@@ -44,8 +47,8 @@ msgstr "Trage înapoi pentru lansare, condu cu săgețile, apasă pentru a-l det
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Trage înapoi pentru a trage, apasă din nou pentru a-l detona"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Apasă pentru a porni jetpackul, apoi împinge și condu cu săgețile"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Ține apăsat butonul rucsacului cu reacție ca să zbori și condu cu joystickul"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Trage înapoi pentru a lansa frânghia, balansează-te și urcă cu săgețile, apasă pentru a da drumul"

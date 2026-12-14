@@ -17,6 +17,9 @@ msgstr "Teleportuj"
 msgid "Build"
 msgstr "Zbuduj"
 
+msgid "Thrust"
+msgstr "Ciąg"
+
 msgid "Direction"
 msgstr "Kierunek"
 
@@ -44,8 +47,8 @@ msgstr "Odciągnij, aby wystrzelić, steruj strzałkami, naciśnij, aby wysadzi�
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Odciągnij, aby strzelić, naciśnij ponownie, aby wysadzić"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Naciśnij, aby uruchomić plecak odrzutowy, a potem nadawaj ciąg i steruj strzałkami"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Przytrzymaj przycisk plecaka odrzutowego, aby lecieć, i steruj gałką"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Odciągnij, aby wystrzelić linę, bujaj się i wspinaj strzałkami, naciśnij, aby puścić"

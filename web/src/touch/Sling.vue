@@ -7,9 +7,10 @@
 // draw, as the loading sound's pitch does (sound.ts drawSound). For a weapon
 // that doesn't aim, the stick turns into a launch button, its picture and name
 // what pressing it does (launch.ts: throw, drop, use...), pressed and released
-// as the fire button was: held, it charges. For a weapon that takes a target
-// on the map (launch.ts), it calls in the one picked (target.ts), waiting
-// (faint) until there is one.
+// as the fire button was: held, it charges; the jet pack's thrusts while held
+// (switching it on first), the walking stick steering. For a weapon that
+// takes a target on the map (launch.ts), it calls in the one picked
+// (target.ts), waiting (faint) until there is one.
 // Everything goes to the engine as actions (session.ts command), for all.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { DEAD, REACH, draw, flight, type Draw } from './sling'
@@ -38,6 +39,16 @@ let sent = ''
 let snapping = 0
 
 const key = (pressed: boolean) => command({ type: 'key', action: 'shoot', pressed })
+// The jet pack (launch.ts 'thrust'): a shot switches it on, or off again, so
+// one goes only while it is off (turn.flying) and none has been sent yet.
+let switching = false
+watch(() => `${game.turn?.flying} ${game.turn?.weapon} ${game.turn?.mine}`, () => (switching = false))
+function thrust(on: boolean) {
+  if (on && !game.turn?.flying && !switching) { key(true); key(false); switching = true }
+  command({ type: 'key', action: 'up', pressed: on })
+}
+/** The launch button pressed or let go: the shot's key, or the jet pack's thrust. */
+const hold = (on: boolean) => (flow.value.kind === 'thrust' ? thrust(on) : key(on))
 function aim(d: Draw, now = performance.now()) {
   const angle = Math.round(d.angle * 2) / 2
   if (`${angle} ${d.facing}` === sent || now - sentAt < AIM_EVERY) return
@@ -58,7 +69,7 @@ function down(e: PointerEvent) {
   pull.value = [0, 0]
   navigator.vibrate?.(8)
   if (mode.value === 'fire') {
-    if (!flow.value.target) key(true)
+    if (!flow.value.target) hold(true)
     else if (!callIn(!!flow.value.facing)) navigator.vibrate?.([6, 60, 6]) // no target yet
     did('fire')
   }
@@ -82,7 +93,7 @@ function up(e: PointerEvent) {
   finger = -1
   sound?.stop()
   sound = null
-  if (mode.value === 'fire' && !flow.value.target) key(false)
+  if (mode.value === 'fire' && !flow.value.target) hold(false)
   const d = e.type === 'pointerup' ? drawn.value : null
   if (mode.value === 'aim' && d) {
     sent = ''

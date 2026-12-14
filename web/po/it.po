@@ -17,6 +17,9 @@ msgstr "Teletrasporta"
 msgid "Build"
 msgstr "Costruisci"
 
+msgid "Thrust"
+msgstr "Spinta"
+
 msgid "Direction"
 msgstr "Direzione"
 
@@ -44,8 +47,8 @@ msgstr "Tira indietro per lanciare, guida con le frecce, premi per farlo esplode
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Tira indietro per sparare, premi di nuovo per farlo esplodere"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Premi per avviare il jetpack, poi spingi e guida con le frecce"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Tieni premuto il pulsante del jetpack per volare e dirigi con la levetta"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Tira indietro per lanciare la corda, dondola e arrampicati con le frecce, premi per mollare"

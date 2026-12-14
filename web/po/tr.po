@@ -17,6 +17,9 @@ msgstr "Işınlan"
 msgid "Build"
 msgstr "İnşa et"
 
+msgid "Thrust"
+msgstr "İtki"
+
 msgid "Direction"
 msgstr "Yön"
 
@@ -44,8 +47,8 @@ msgstr "Fırlatmak için geri çek, oklarla yönlendir, patlatmak için bas"
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Ateş etmek için geri çek, patlatmak için tekrar bas"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Jet çantasını başlatmak için bas, sonra oklarla itki ver ve yönlendir"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Uçmak için jetpack düğmesini basılı tutun, çubukla yönlendirin"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "İpi atmak için geri çek, oklarla sallan ve tırman, bırakmak için bas"

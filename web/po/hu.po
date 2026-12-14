@@ -17,6 +17,9 @@ msgstr "Teleportálás"
 msgid "Build"
 msgstr "Építés"
 
+msgid "Thrust"
+msgstr "Tolóerő"
+
 msgid "Direction"
 msgstr "Irány"
 
@@ -44,8 +47,8 @@ msgstr "Húzd hátra az indításhoz, irányíts a nyilakkal, nyomd meg a robban
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Húzd hátra a lövéshez, nyomd meg újra a robbantáshoz"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Nyomd meg a rakétahátizsák indításához, majd adj tolóerőt és irányíts a nyilakkal"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Tartsd nyomva a rakétahátizsák gombját a repüléshez, és kormányozz a karral"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Húzd hátra a kötél kilövéséhez, lengj és mássz a nyilakkal, nyomd meg az elengedéshez"

@@ -17,6 +17,9 @@ msgstr "Teleporttaa"
 msgid "Build"
 msgstr "Rakenna"
 
+msgid "Thrust"
+msgstr "Työntö"
+
 msgid "Direction"
 msgstr "Suunta"
 
@@ -44,8 +47,8 @@ msgstr "Vedä taaksepäin laukaistaksesi, ohjaa nuolilla, paina räjäyttääkse
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Vedä taaksepäin ampuaksesi, paina uudelleen räjäyttääksesi"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Paina käynnistääksesi rakettirepun, työnnä ja ohjaa sitten nuolilla"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Pidä rakettirepun nappia pohjassa lentääksesi ja ohjaa sauvalla"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Vedä taaksepäin ampuaksesi köyden, heilu ja kiipeä nuolilla, paina päästääksesi irti"

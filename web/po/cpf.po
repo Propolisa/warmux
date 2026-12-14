@@ -17,6 +17,9 @@ msgstr "Téléporté"
 msgid "Build"
 msgstr "Bati"
 
+msgid "Thrust"
+msgstr "Pousé"
+
 msgid "Direction"
 msgstr "Direksyon"
 
@@ -44,8 +47,8 @@ msgstr "Tiré an aryè pou lansé, dirijé épi flèch-la, apiyé pou fè’y p�
 msgid "Pull back to fire, press again to blow it up"
 msgstr "Tiré an aryè pou tiré, apiyé ankò pou fè’y pété"
 
-msgid "Press to start the jet pack, then thrust and steer with the arrows"
-msgstr "Apiyé pou démaré jetpack-la, épi pousé é dirijé épi flèch-la"
+msgid "Hold the jet button to fly, steer with the stick"
+msgstr "Kenbé bouton jetpack-la pou vole, dirijé èk manèt-la"
 
 msgid "Pull back to shoot the rope, swing and climb with the arrows, press to let go"
 msgstr "Tiré an aryè pou voyé kòd-la, balansé é monté épi flèch-la, apiyé pou lagé"

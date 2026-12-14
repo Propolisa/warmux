@@ -117,4 +117,4 @@ files, so crisp at any pixel ratio; not part of the world art pipeline.
 
 | Pictures | Use |
 |---|---|
-| `launch-{throw,drop,use,call,detonate}.svg` | the touch launch button (`web/src/touch/launch.ts` maps the weapons to them): a ball and its arc; a lit dynamite stick set down; a red push button; a bomb falling on a target; a detonator's plunger |
+| `launch-{throw,drop,use,call,detonate,thrust}.svg` | the touch launch button (`web/src/touch/launch.ts` maps the weapons to them): a ball and its arc; a lit dynamite stick set down; a red push button; a bomb falling on a target; a detonator's plunger; a jet pack's two tanks firing, going up |
