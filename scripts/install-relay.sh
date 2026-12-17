@@ -118,7 +118,7 @@ if [ "\$changed" = 1 ]; then
   cp "\$tmp"/* "$APP_DIR/"
   (cd "$APP_DIR" && PATH="$NODE_DIR/bin:\$PATH" npm install --omit=dev --no-audit --no-fund --no-update-notifier --loglevel=error)
   chown -R root:root "$APP_DIR"; chmod -R a+rX,go-w "$APP_DIR"
-  systemctl try-restart warmux-relay.service || true
+  systemctl try-restart warmux-relay.service 2>/dev/null || true
   echo "relay updated"
 else
   echo "relay up to date"
@@ -284,7 +284,8 @@ systemctl restart warmux-relay.service
 
 for _ in $(seq 1 20); do curl -fsS -m 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS -m 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 \
-  || die "the relay did not start: journalctl -u warmux-relay -n 50"
+  || { systemctl --no-pager status warmux-relay.service 2>&1 | head -15; echo; journalctl -u warmux-relay.service -n 40 --no-pager -o cat; \
+       die "the relay did not start (its status and log are above)"; }
 say "Relay running on port $PORT"
 
 echo
