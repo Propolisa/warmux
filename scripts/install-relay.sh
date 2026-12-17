@@ -22,6 +22,19 @@
 #   When done it prints the server address and a QR code: scanning it opens Warmux
 #   with this server saved as the player's relay (`warmux-relay-url` shows it again).
 #       --lan        no tunnel: ws://<this-machine>:47474 on your network only
+#   Publishing: every Warmux page finds this server by itself, also after its address
+#   changes. The address goes to relay indexes, each a fallback for the others:
+#     * the ntfy.sh topic propolisa-warmux-relay: on by default, no account needed
+#       (--ntfy <topic> for another, --no-ntfy for none)
+#     * --publish <github-token> [--publish-repo <owner/repo>]: also relay.txt in a
+#       small public GitHub repo (default Propolisa/warmux-relay-address). The token:
+#       a fine-grained one for that repo only, with Contents read and write.
+#     --no-publish: none. Choices are kept for later reruns.
+#   Every published address is signed with this server's own key (made here once,
+#   kept in /etc/warmux-relay/signing.env, never sent anywhere): pages accept only
+#   addresses signed by a key they trust, so nobody else can point players at their
+#   server by writing to these indexes. `warmux-relay-key` prints the public key,
+#   which goes into the game (web/src/published-relay.ts, TRUSTED_KEYS).
 #   --host <h>  with --token: the hostname you routed to the tunnel (for the QR code)
 #   --port <n>  local port (default: the one used before, else 47474, else the next free one)
 #   --uninstall remove everything this script installed
@@ -35,8 +48,15 @@ PORT=""
 MODE=quick
 TOKEN=""
 HOST=""
+PUBLISH_TOKEN=""
+PUBLISH_REPO=""
+NO_PUBLISH=0
+NTFY_TOPIC=""
+NO_NTFY=0
+DEFAULT_NTFY=propolisa-warmux-relay   # also in web/src/published-relay.ts
+DEFAULT_REPO=Propolisa/warmux-relay-address
 UNITS=(warmux-relay.service warmux-tunnel.service warmux-relay-health.service warmux-relay-health.timer
-       warmux-relay-update.service warmux-relay-update.timer)
+       warmux-relay-update.service warmux-relay-update.timer warmux-relay-publish.service warmux-relay-publish.timer)
 
 say() { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
@@ -45,10 +65,15 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --token) TOKEN="${2:-}"; MODE=token; shift 2 ;;
     --host) HOST="${2:-}"; shift 2 ;;
+    --publish) PUBLISH_TOKEN="${2:-}"; shift 2 ;;
+    --publish-repo) PUBLISH_REPO="${2:-}"; shift 2 ;;
+    --no-publish) NO_PUBLISH=1; shift ;;
+    --ntfy) NTFY_TOPIC="${2:-}"; shift 2 ;;
+    --no-ntfy) NO_NTFY=1; shift ;;
     --lan) MODE=lan; shift ;;
     --port) PORT="${2:-}"; shift 2 ;;
     --uninstall) MODE=uninstall; shift ;;
-    -h|--help) echo "options: --token <cloudflare-tunnel-token> | --lan, --port <n>, --uninstall (details at the top of the script)"; exit 0 ;;
+    -h|--help) echo "options: --token <cloudflare-tunnel-token> [--host <h>] | --lan, --publish <github-token> [--publish-repo <o/r>], --ntfy <topic> | --no-ntfy, --no-publish, --port <n>, --uninstall (details at the top of the script)"; exit 0 ;;
     *) die "unknown option: $1 (see --help)" ;;
   esac
 done
@@ -62,7 +87,7 @@ if [ "$MODE" = uninstall ]; then
   say "Removing the Warmux relay"
   systemctl disable --now "${UNITS[@]}" 2>/dev/null || true
   for u in "${UNITS[@]}"; do rm -f "/etc/systemd/system/$u"; done
-  rm -rf "$APP_DIR" "$NODE_DIR" "$ETC_DIR" /usr/local/bin/warmux-relay-url /usr/local/bin/warmux-relay-update /usr/local/bin/cloudflared-warmux
+  rm -rf "$APP_DIR" "$NODE_DIR" "$ETC_DIR" /var/lib/private/warmux-relay /var/lib/warmux-relay /usr/local/bin/warmux-relay-publish /usr/local/lib/warmux-relay-publish.mjs /usr/local/bin/warmux-relay-url /usr/local/bin/warmux-relay-key /usr/local/bin/warmux-relay-update /usr/local/bin/cloudflared-warmux
   systemctl daemon-reload
   say "Done"
   exit 0
@@ -298,7 +323,9 @@ host=$(cat /etc/warmux-relay/host 2>/dev/null)
 if [ -n "$host" ]; then addr="wss://${host#*://}"; addr="${addr%/}"
 else
   # A quick tunnel's newest address (it changes when the tunnel restarts).
-  url=$(journalctl -u warmux-tunnel.service --no-pager -o cat 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
+  # Only the running tunnel's log: an earlier run's address is dead.
+  inv=$(systemctl show -p InvocationID --value warmux-tunnel.service 2>/dev/null)
+  [ -n "$inv" ] && url=$(journalctl "_SYSTEMD_INVOCATION_ID=$inv" --no-pager -o cat 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
   [ -n "$url" ] && addr="wss://${url#https://}"
 fi
 if [ -z "$addr" ]; then
@@ -321,12 +348,154 @@ else
   rm -f /etc/systemd/system/warmux-tunnel.service /usr/local/bin/cloudflared-warmux /usr/local/bin/warmux-relay-url "$ETC_DIR/tunnel.env"
 fi
 
+# --- Publishing the address (ntfy.sh, GitHub) -------------------------------------------------------
+# Settings kept in $ETC_DIR/publish.env for reruns: NTFY_TOPIC, and GITHUB_TOKEN + PUBLISH_REPO.
+OLD_NTFY=""; OLD_TOKEN=""; OLD_REPO=""
+if [ -f "$ETC_DIR/publish.env" ]; then
+  OLD_NTFY=$(sed -n 's/^NTFY_TOPIC=//p' "$ETC_DIR/publish.env")
+  OLD_TOKEN=$(sed -n 's/^GITHUB_TOKEN=//p' "$ETC_DIR/publish.env")
+  OLD_REPO=$(sed -n 's/^PUBLISH_REPO=//p' "$ETC_DIR/publish.env")
+fi
+if [ "$NO_PUBLISH" = 1 ] || [ "$MODE" = lan ]; then
+  rm -f "$ETC_DIR/publish.env"
+else
+  ntfy=${NTFY_TOPIC:-${OLD_NTFY:-$DEFAULT_NTFY}}; [ "$NO_NTFY" = 1 ] && ntfy=""
+  token=${PUBLISH_TOKEN:-$OLD_TOKEN}
+  repo=${PUBLISH_REPO:-${OLD_REPO:-$DEFAULT_REPO}}; [ -n "$token" ] || repo=""
+  umask 077
+  printf 'NTFY_TOPIC=%s\nGITHUB_TOKEN=%s\nPUBLISH_REPO=%s\n' "$ntfy" "$token" "$repo" > "$ETC_DIR/publish.env"
+  umask 022
+  [ -n "$ntfy$repo" ] || rm -f "$ETC_DIR/publish.env"
+fi
+PUBLISH=0; [ -f "$ETC_DIR/publish.env" ] && PUBLISH=1
+
+cat > /usr/local/bin/warmux-relay-publish <<PUBLISH_EOF
+#!/usr/bin/env bash
+# Publishes the relay's current address, signed, to every index set in $ETC_DIR/publish.env
+# (ntfy.sh topic NTFY_TOPIC; relay.txt in GitHub repo PUBLISH_REPO with GITHUB_TOKEN):
+# when it changed, ntfy.sh also every 6 hours (it forgets after 12), or with --force.
+# Each index on its own: one failing doesn't hold back the others.
+set -uo pipefail
+[ -n "\${NTFY_TOPIC+set}" ] || { set -a; . $ETC_DIR/publish.env; set +a; }
+[ -n "\${SIGNING_KEY:-}" ] || { set -a; . $ETC_DIR/signing.env; set +a; }
+addr=\$(/usr/local/bin/warmux-relay-url --address 2>/dev/null) || exit 0
+# Signed now: pages take the newest validly signed record of all indexes.
+record=\$($NODE /usr/local/lib/warmux-relay-publish.mjs record "\$addr") || { echo "could not sign the address" >&2; exit 1; }
+dir="\${STATE_DIRECTORY:-/var/lib/warmux-relay}"; mkdir -p "\$dir"
+force=0; [ "\${1:-}" = --force ] && force=1
+due() { [ "\$force" = 1 ] || [ "\$(cat "\$dir/\$1" 2>/dev/null)" != "\$2" ] || { [ -n "\${3:-}" ] && [ -z "\$(find "\$dir/\$1" -mmin -"\$3" 2>/dev/null)" ]; }; }
+failed=0
+if [ -n "\${NTFY_TOPIC:-}" ] && due ntfy "\$NTFY_TOPIC \$addr" 360; then
+  if curl -fsS -m 20 --retry 2 -d "\$record" "https://ntfy.sh/\$NTFY_TOPIC" >/dev/null; then
+    echo "\$NTFY_TOPIC \$addr" > "\$dir/ntfy"; echo "published \$addr to ntfy.sh/\$NTFY_TOPIC"
+  else echo "could not publish to ntfy.sh/\$NTFY_TOPIC" >&2; failed=1; fi
+fi
+if [ -n "\${GITHUB_TOKEN:-}" ] && [ -n "\${PUBLISH_REPO:-}" ] && due github "\$PUBLISH_REPO \$addr"; then
+  if $NODE /usr/local/lib/warmux-relay-publish.mjs github "\$PUBLISH_REPO" "\$record"; then
+    echo "\$PUBLISH_REPO \$addr" > "\$dir/github"
+  else failed=1; fi
+fi
+exit \$failed
+PUBLISH_EOF
+chmod 755 /usr/local/bin/warmux-relay-publish
+mkdir -p /usr/local/lib
+cat > /usr/local/lib/warmux-relay-publish.mjs <<'PUBLISH_EOF'
+// The relay's signed address records (web/src/published-relay.ts reads them):
+//   "<address> <unix seconds> <signature>", the signature ECDSA P-256 / SHA-256
+//   (raw r|s, base64url) of "warmux-relay\n<address>\n<seconds>" by SIGNING_KEY.
+// node warmux-relay-publish.mjs keygen            prints SIGNING_KEY=<pkcs8, base64>
+// node warmux-relay-publish.mjs pubkey            the public key: raw point, base64url
+// node warmux-relay-publish.mjs record <address>  a signed record, now
+// node warmux-relay-publish.mjs github <owner/repo> <record>  writes relay.txt (GITHUB_TOKEN)
+import crypto from 'node:crypto'
+const [cmd, ...args] = process.argv.slice(2)
+const b64url = (buf) => Buffer.from(buf).toString('base64url')
+const privateKey = () => crypto.createPrivateKey({ key: Buffer.from(process.env.SIGNING_KEY ?? '', 'base64'), format: 'der', type: 'pkcs8' })
+if (cmd === 'keygen') {
+  const { privateKey: k } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  console.log(`SIGNING_KEY=${k.export({ format: 'der', type: 'pkcs8' }).toString('base64')}`)
+} else if (cmd === 'pubkey') {
+  const jwk = crypto.createPublicKey(privateKey()).export({ format: 'jwk' })
+  console.log(b64url(Buffer.concat([Buffer.of(4), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')])))
+} else if (cmd === 'record') {
+  const [addr] = args, ts = Math.floor(Date.now() / 1000)
+  const sig = crypto.sign('sha256', Buffer.from(`warmux-relay\n${addr}\n${ts}`), { key: privateKey(), dsaEncoding: 'ieee-p1363' })
+  console.log(`${addr} ${ts} ${b64url(sig)}`)
+} else if (cmd === 'github') {
+  const [repo, record] = args
+  const api = `https://api.github.com/repos/${repo}/contents/relay.txt`
+  const headers = { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'warmux-relay' }
+  try {
+    const now = await fetch(api, { headers })
+    const sha = now.ok ? (await now.json()).sha : undefined
+    const put = await fetch(api, {
+      method: 'PUT', headers,
+      body: JSON.stringify({ message: `relay: ${record.split(' ')[0]}`, content: Buffer.from(`${record}\n`).toString('base64'), sha }),
+    })
+    if (!put.ok) throw new Error(`${put.status} ${(await put.text()).slice(0, 200)}`)
+    console.log(`published ${record.split(' ')[0]} to github.com/${repo}`)
+  } catch (e) {
+    console.error(`could not publish to github.com/${repo}: ${e.message}`)
+    process.exit(1)
+  }
+} else {
+  console.error('usage: keygen | pubkey | record <address> | github <owner/repo> <record>')
+  process.exit(2)
+}
+PUBLISH_EOF
+# The signing key: made once, kept across reruns and --no-publish (only --uninstall drops it).
+if ! grep -q '^SIGNING_KEY=.' "$ETC_DIR/signing.env" 2>/dev/null; then
+  say "Making this server's signing key"
+  umask 077; "$NODE" /usr/local/lib/warmux-relay-publish.mjs keygen > "$ETC_DIR/signing.env"; umask 022
+fi
+chmod 600 "$ETC_DIR/signing.env"
+cat > /usr/local/bin/warmux-relay-key <<PUBLISH_EOF
+#!/bin/sh
+# Prints the public key that Warmux pages check this relay's published addresses with.
+set -a; . $ETC_DIR/signing.env; set +a
+exec $NODE /usr/local/lib/warmux-relay-publish.mjs pubkey
+PUBLISH_EOF
+chmod 700 /usr/local/bin/warmux-relay-key
+if [ "$PUBLISH" = 1 ]; then
+  cat > /etc/systemd/system/warmux-relay-publish.service <<PUBLISH_EOF
+[Unit]
+Description=Publish the Warmux relay's address when it changes
+After=network-online.target warmux-tunnel.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/warmux-relay-publish
+EnvironmentFile=$ETC_DIR/publish.env
+EnvironmentFile=$ETC_DIR/signing.env
+StateDirectory=warmux-relay
+SupplementaryGroups=systemd-journal
+$(printf '%s\n' "$SANDBOX" | grep -vE '^(Restart|RestartSec)=')
+PUBLISH_EOF
+  cat > /etc/systemd/system/warmux-relay-publish.timer <<'PUBLISH_EOF'
+[Unit]
+Description=Check the Warmux relay's address every 30 seconds
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+PUBLISH_EOF
+else
+  systemctl disable --now warmux-relay-publish.timer 2>/dev/null || true
+  rm -f /etc/systemd/system/warmux-relay-publish.service /etc/systemd/system/warmux-relay-publish.timer
+fi
+
 # --- Start everything -----------------------------------------------------------------------------
 say "Starting services"
 systemctl daemon-reload
 systemctl enable --now warmux-relay.service warmux-relay-health.timer warmux-relay-update.timer >/dev/null
 systemctl restart warmux-relay.service
 [ "$MODE" = lan ] || { systemctl enable warmux-tunnel.service >/dev/null; systemctl restart warmux-tunnel.service; }
+[ "$PUBLISH" = 0 ] || systemctl enable --now warmux-relay-publish.timer >/dev/null
 
 for _ in $(seq 1 20); do curl -fsS -m 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS -m 2 "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 \
@@ -344,10 +513,21 @@ case "$MODE" in
   *)
     for _ in $(seq 1 30); do /usr/local/bin/warmux-relay-url --address >/dev/null 2>&1 && break; sleep 1; done
     /usr/local/bin/warmux-relay-url || echo "Run warmux-relay-url in a moment for the address and QR code."
-    if [ "$MODE" = quick ]; then
-      echo
+    echo
+    if [ "$PUBLISH" = 1 ]; then
+      if /usr/local/bin/warmux-relay-publish --force; then
+        echo "Published (signed). Warmux pages find this server by themselves, also after its"
+        echo "address changes, once they trust this server's key:"
+        echo "  $(/usr/local/bin/warmux-relay-key)"
+        echo "(it goes into web/src/published-relay.ts, TRUSTED_KEYS; warmux-relay-key prints it again)."
+      else
+        echo "Publishing failed (above). It retries every 30 seconds."
+        echo "For GitHub: check that the repo exists and is public, and that the token may write it."
+      fi
+    elif [ "$MODE" = quick ]; then
       echo "This quick-tunnel address changes when the tunnel restarts (reboots included):"
-      echo "warmux-relay-url shows the current one, or rerun with --token <t> --host <h> for a fixed one."
+      echo "warmux-relay-url shows the current one. Rerun without --no-publish so every"
+      echo "Warmux page finds it by itself."
     fi ;;
 esac
 echo

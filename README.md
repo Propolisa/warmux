@@ -50,9 +50,12 @@ The relay is a single Node process on one port; it works anywhere WebSockets do:
   `curl -fsSL https://raw.githubusercontent.com/Propolisa/warmux/main/scripts/install-relay.sh | sudo bash`
   installs Node and the relay as a sandboxed systemd service that restarts itself
   (crash, boot, failed health check), updates daily, and gets a public `wss://`
-  address through Cloudflare Tunnel (`-s -- --token <t>` for a fixed one, `--lan`
-  for none). Players without WebRTC play through it too.
-
+  address through Cloudflare Tunnel (`-s -- --token <t> --host <h>` for a fixed one,
+  `--lan` for none). It prints a QR code that opens the game with the server saved,
+  and publishes the address, signed with the server's own key, to ntfy.sh (and, with
+  `--publish <github-token>`, a GitHub repo): pages that trust the key
+  (`warmux-relay-key`; `TRUSTED_KEYS` in `web/src/published-relay.ts`) find the server
+  by themselves, also after its address changes. Players without WebRTC play through it too.
 * **LAN:** `node server/cli.js --static web/dist`, then open `http://<lan-ip>:8080`.
 * **Tunnel:** run the relay, then `npx localtunnel --port 8080` (or cloudflared);
   share `https://<name>.loca.lt` as the server address.

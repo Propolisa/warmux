@@ -55,6 +55,7 @@ async function refresh() {
   }
 }
 onMounted(refresh)
+watch(relay, refresh) // typed, or the published relay found (published-relay.ts)
 
 // The engine gets the room's key, never its password (invite.ts).
 async function ok() {
@@ -104,7 +105,7 @@ watch(invite, (i) => {
     <WxTabs v-model="tab" :tabs="tabs">
       <div v-if="tab === 'connect'" class="form option-page">
         <label class="field"><span>{{ t('Player\'s name?') }}</span><input ref="nickname" v-model="settings.nickname" class="wx-input" maxlength="32" autocomplete="nickname" /></label>
-        <label class="field"><span>{{ t('Server address:') }}</span><input v-model.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="refresh" /></label>
+        <label class="field"><span>{{ t('Server address:') }}</span><input v-model.lazy.trim="settings.relay" class="wx-input" type="url" :placeholder="origin" @change="settings.relayAuto = false" /></label>
         <label class="field"><span>{{ t('Password:') }}</span><input v-model="password" class="wx-input" type="password" :placeholder="linkedKey && '••••••••'" /></label>
         <div class="head">
           <p class="bold">{{ t('Public battles') }}</p>
