@@ -30,9 +30,16 @@ export const settings = persisted<Config & { relay: string; twoSticks: boolean; 
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50, wasd: false,
   relay: '', twoSticks: false, nickname: '', awake: true, aiStandIn: false,
 })
-// `?server=wss://relay.example` wins over the saved relay, and is remembered.
+// `?server=wss://relay.example` (the relay installer's QR code) wins over the saved
+// relay and is remembered; then it leaves the address, so a reload or an app installed
+// from it doesn't override a relay chosen later in the settings.
 const serverParam = new URLSearchParams(location.search).get('server')
-if (serverParam) settings.relay = serverParam
+if (serverParam) {
+  settings.relay = serverParam
+  const url = new URL(location.href)
+  url.searchParams.delete('server')
+  history.replaceState(history.state, '', url)
+}
 /** The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host). */
 export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
 

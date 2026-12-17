@@ -19,7 +19,10 @@
 #                    a fixed address
 #       (default)    a free quick tunnel: works at once, but its address changes
 #                    when it restarts; `warmux-relay-url` prints the current one
+#   When done it prints the server address and a QR code: scanning it opens Warmux
+#   with this server saved as the player's relay (`warmux-relay-url` shows it again).
 #       --lan        no tunnel: ws://<this-machine>:47474 on your network only
+#   --host <h>  with --token: the hostname you routed to the tunnel (for the QR code)
 #   --port <n>  local port (default: the one used before, else 47474, else the next free one)
 #   --uninstall remove everything this script installed
 set -euo pipefail
@@ -31,6 +34,7 @@ ETC_DIR=/etc/warmux-relay
 PORT=""
 MODE=quick
 TOKEN=""
+HOST=""
 UNITS=(warmux-relay.service warmux-tunnel.service warmux-relay-health.service warmux-relay-health.timer
        warmux-relay-update.service warmux-relay-update.timer)
 
@@ -40,6 +44,7 @@ die() { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --token) TOKEN="${2:-}"; MODE=token; shift 2 ;;
+    --host) HOST="${2:-}"; shift 2 ;;
     --lan) MODE=lan; shift ;;
     --port) PORT="${2:-}"; shift 2 ;;
     --uninstall) MODE=uninstall; shift ;;
@@ -84,11 +89,12 @@ else
 fi
 mkdir -p "$ETC_DIR"; echo "$PORT" > "$ETC_DIR/port"
 need=()
-for c in curl tar xz; do command -v "$c" >/dev/null || need+=("$c"); done
+for c in curl tar xz qrencode; do command -v "$c" >/dev/null || need+=("$c"); done
 if [ ${#need[@]} -gt 0 ]; then
   say "Installing ${need[*]}"
-  apt-get update -qq
+  apt-get update -qq || true
   apt-get install -y -qq curl ca-certificates tar xz-utils >/dev/null
+  apt-get install -y -qq qrencode >/dev/null 2>&1 || say "qrencode unavailable: no QR code, the link is printed instead"
 fi
 
 # --- Node ---------------------------------------------------------------------------
@@ -282,11 +288,32 @@ TasksMax=64
 [Install]
 WantedBy=multi-user.target
 EOF
+  if [ -n "$HOST" ]; then echo "$HOST" > "$ETC_DIR/host"; elif [ "$MODE" = quick ]; then rm -f "$ETC_DIR/host"; fi
   cat > /usr/local/bin/warmux-relay-url <<'EOF'
 #!/bin/sh
-# Prints the relay's public address (quick tunnel: the newest one in the log).
-url=$(journalctl -u warmux-tunnel.service --no-pager -o cat 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
-if [ -n "$url" ]; then echo "wss://${url#https://}"; else echo "your tunnel's hostname, as wss://<hostname> (set in the Cloudflare dashboard)"; fi
+# Prints the relay's public address, a link that opens Warmux with it saved as the
+# relay, and that link's QR code. --address: the address alone.
+GAME=https://propolisa.github.io/warmux/
+host=$(cat /etc/warmux-relay/host 2>/dev/null)
+if [ -n "$host" ]; then addr="wss://${host#*://}"; addr="${addr%/}"
+else
+  # A quick tunnel's newest address (it changes when the tunnel restarts).
+  url=$(journalctl -u warmux-tunnel.service --no-pager -o cat 2>/dev/null | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
+  [ -n "$url" ] && addr="wss://${url#https://}"
+fi
+if [ -z "$addr" ]; then
+  if [ -f /etc/warmux-relay/tunnel.env ]; then echo "unknown hostname: rerun the installer with --token <t> --host <hostname>" >&2
+  else echo "no address yet: the tunnel is still starting (or run with sudo to read its log)" >&2; fi
+  exit 1
+fi
+[ "$1" = --address ] && { echo "$addr"; exit 0; }
+link="${GAME}?server=$(printf %s "$addr" | sed 's/:/%3A/g; s#/#%2F#g')#online"
+echo "Server address: $addr"
+echo "Open in Warmux: $link"
+if command -v qrencode >/dev/null; then
+  echo "Scan to open Warmux with this server saved:"
+  qrencode -t ANSIUTF8 -m 2 "$link"
+fi
 EOF
   chmod 755 /usr/local/bin/warmux-relay-url
 else
@@ -312,17 +339,17 @@ case "$MODE" in
   lan)
     ip=$(hostname -I 2>/dev/null | awk '{print $1}')
     echo "Server address (this network only): ws://${ip:-<this-machine>}:$PORT"
-    echo "Note: the https game page can't use ws:// addresses; for that, rerun without --lan." ;;
-  quick)
-    url=""
-    for _ in $(seq 1 30); do url=$(/usr/local/bin/warmux-relay-url | grep '^wss://' || true); [ -n "$url" ] && break; sleep 1; done
-    echo "Server address: ${url:-(not ready yet: run warmux-relay-url in a moment)}"
-    echo "This quick-tunnel address changes when the tunnel restarts (reboots included);"
-    echo "run warmux-relay-url to see the current one, or rerun with --token for a fixed one." ;;
-  token)
-    echo "Server address: wss://<the hostname you routed to this tunnel in Cloudflare>" ;;
+    echo "Note: the https game page can't use ws:// addresses; for that, rerun without --lan."
+    echo "Players: enter the address in the game's settings." ;;
+  *)
+    for _ in $(seq 1 30); do /usr/local/bin/warmux-relay-url --address >/dev/null 2>&1 && break; sleep 1; done
+    /usr/local/bin/warmux-relay-url || echo "Run warmux-relay-url in a moment for the address and QR code."
+    if [ "$MODE" = quick ]; then
+      echo
+      echo "This quick-tunnel address changes when the tunnel restarts (reboots included):"
+      echo "warmux-relay-url shows the current one, or rerun with --token <t> --host <h> for a fixed one."
+    fi ;;
 esac
-echo "Players: open the game with ?server=<address>, or enter it in the game's settings."
 echo
 echo "Logs:      journalctl -u warmux-relay -f     (tunnel: -u warmux-tunnel)"
 echo "Update:    warmux-relay-update               (also runs daily)"
