@@ -15,12 +15,12 @@
 #   * a daily update of the relay from GitHub (restarted only if it changed)
 #   * a public wss:// address through Cloudflare Tunnel (no port forwarding):
 #       --token <t>  your own tunnel (Cloudflare dashboard > Zero Trust > Networks >
-#                    Tunnels > Create, route a hostname to http://localhost:8080):
+#                    Tunnels > Create, route a hostname to http://localhost:47474):
 #                    a fixed address
 #       (default)    a free quick tunnel: works at once, but its address changes
 #                    when it restarts; `warmux-relay-url` prints the current one
-#       --lan        no tunnel: ws://<this-machine>:8080 on your network only
-#   --port <n>  local port (default 8080)
+#       --lan        no tunnel: ws://<this-machine>:47474 on your network only
+#   --port <n>  local port (default: the one used before, else 47474, else the next free one)
 #   --uninstall remove everything this script installed
 set -euo pipefail
 
@@ -28,7 +28,7 @@ REPO_RAW=https://raw.githubusercontent.com/Propolisa/warmux/main
 NODE_DIR=/opt/warmux-node
 APP_DIR=/opt/warmux-relay
 ETC_DIR=/etc/warmux-relay
-PORT=8080
+PORT=""
 MODE=quick
 TOKEN=""
 UNITS=(warmux-relay.service warmux-tunnel.service warmux-relay-health.service warmux-relay-health.timer
@@ -50,7 +50,7 @@ done
 
 [ "$(id -u)" -eq 0 ] || die "run as root (sudo)"
 command -v systemctl >/dev/null || die "systemd is required"
-[[ "$PORT" =~ ^[0-9]+$ ]] || die "bad port: $PORT"
+[ -z "$PORT" ] || [[ "$PORT" =~ ^[0-9]+$ ]] || die "bad port: $PORT"
 [ "$MODE" != token ] || [ -n "$TOKEN" ] || die "--token needs a value"
 
 if [ "$MODE" = uninstall ]; then
@@ -64,6 +64,25 @@ if [ "$MODE" = uninstall ]; then
 fi
 
 export DEBIAN_FRONTEND=noninteractive
+
+# --- Port: keep the one used before; else 47474, or the next free one if it's taken ----------
+systemctl stop warmux-tunnel.service warmux-relay.service 2>/dev/null || true
+port_busy() {
+  { command -v ss >/dev/null && ss -Htln "sport = :$1" | grep -q .; } ||
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+if [ -n "$PORT" ]; then
+  ! port_busy "$PORT" || die "port $PORT is used by another program (ss -tlnp | grep :$PORT)"
+else
+  PORT=$(cat "$ETC_DIR/port" 2>/dev/null || echo 47474)
+  if port_busy "$PORT"; then
+    old=$PORT
+    for p in $(seq 47475 47599); do port_busy "$p" || { PORT=$p; break; }; done
+    [ "$PORT" != "$old" ] || die "no free port between 47474 and 47599"
+    say "Port $old is taken by another program: using $PORT"
+  fi
+fi
+mkdir -p "$ETC_DIR"; echo "$PORT" > "$ETC_DIR/port"
 need=()
 for c in curl tar xz; do command -v "$c" >/dev/null || need+=("$c"); done
 if [ ${#need[@]} -gt 0 ]; then
