@@ -46,6 +46,13 @@ cd engine && cmake --preset native-release && cmake --build --preset native-rele
 
 The relay is a single Node process on one port; it works anywhere WebSockets do:
 
+* **Permanent server (Ubuntu/Debian, one command):**
+  `curl -fsSL https://raw.githubusercontent.com/Propolisa/warmux/main/scripts/install-relay.sh | sudo bash`
+  installs Node and the relay as a sandboxed systemd service that restarts itself
+  (crash, boot, failed health check), updates daily, and gets a public `wss://`
+  address through Cloudflare Tunnel (`-s -- --token <t>` for a fixed one, `--lan`
+  for none). Players without WebRTC play through it too.
+
 * **LAN:** `node server/cli.js --static web/dist`, then open `http://<lan-ip>:8080`.
 * **Tunnel:** run the relay, then `npx localtunnel --port 8080` (or cloudflared);
   share `https://<name>.loca.lt` as the server address.
