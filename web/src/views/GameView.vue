@@ -266,7 +266,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   width: max(36px, var(--hit)); height: max(36px, var(--hit)); border: 1px solid var(--c-touch-edge); border-radius: 50%;
   background: var(--c-touch-solid); box-shadow: var(--touch-shadow); font-weight: var(--bold); /* as the touch controls' (touch/TouchControls.vue) */
 }
-.pause { position: absolute; inset: 0; display: grid; place-items: center; filter: drop-shadow(0 0.5em 1.5em rgb(0 0 0 / 0.5)); }
+.pause { position: absolute; inset: 0; display: grid; place-items: safe center; overflow-y: auto; filter: drop-shadow(0 0.5em 1.5em rgb(0 0 0 / 0.5)); } /* (taller than the screen: it scrolls) */
 /* The scene (quit.png; its HD copy without the title) is a card's backdrop at
    any aspect, cropped like `cover`; the title over it, the buttons below. */
 .pause .card {
@@ -286,7 +286,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 /* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
-@media (max-height: 500px) { .pause .card { width: auto; aspect-ratio: auto; } .pause .grid { grid-template-columns: repeat(4, auto); } }
+@media (max-height: 500px) { .pause .card { width: auto; aspect-ratio: auto; } .pause .grid { grid-template-columns: repeat(5, auto); --icon: calc(64 * var(--px)); } .pause .grid > * { width: calc(96 * var(--px)); } }
 .podium { display: grid; justify-items: center; gap: var(--margin); }
 .big { font-size: var(--f-big); }
 .flag { width: calc(64 * var(--px)); }

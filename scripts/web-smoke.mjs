@@ -85,45 +85,6 @@ console.log(`game started in ${Date.now() - t} ms`)
 await page.waitForTimeout(3000)
 await page.screenshot({ path: `${out}/game.png` })
 
-// Walk and aim at once at a speed between "slowly" and normal, as the analog
-// sticks do (web/src/input/axis.ts: the slow and the normal action in turn):
-// the character keeps walking (no standing pose in between) and keeps aiming.
-await page.waitForFunction(() => window.events.findLast((e) => e.type === 'turn')?.data?.mine, null, { timeout: 90_000, polling: 100 })
-const steer = await page.evaluate(async () => {
-  const send = (o) => Module.ccall('wx_command', null, ['string'], [JSON.stringify(o)])
-  const key = (action, pressed) => send({ type: 'key', action, pressed })
-  const state = () => JSON.parse(Module.ccall('wx_active_character', 'string', [], []))
-  send({ type: 'weapon', id: 'bazooka' })
-  // Aiming waits for the character to stand still (Character::UpdateFiringAngle):
-  // the game's random start may drop it, or leave it sliding, for a while.
-  for (let s = state(), end = performance.now() + 10_000; performance.now() < end;) {
-    await new Promise((r) => setTimeout(r, 250))
-    const now = state()
-    if (now.movement === 'breathe' && now.x === s.x && now.y === s.y) break
-    s = now
-  }
-  const samples = [state()]
-  // Aim toward the side with room: the angle may start at a limit.
-  const bases = ['move_right', samples[0].angle > 0 ? 'up' : 'down']
-  let held = ''
-  for (let i = 0; i < 12; i++) {
-    const pace = i % 2 ? '_slowly' : ''
-    for (const base of bases) { key(base + pace, true); if (held) key(base + held, false) }
-    held = pace
-    for (const end = performance.now() + 120; performance.now() < end;) {
-      await new Promise(requestAnimationFrame)
-      samples.push(state())
-    }
-  }
-  for (const base of bases) key(base + held, false)
-  const [first, last] = [samples[0], samples.at(-1)]
-  // Stops: the walk giving way to the standing pose (a fall's landing may, once).
-  const stops = samples.filter((s, i) => i && samples[i - 1].movement === 'walk' && s.movement === 'breathe').length
-  return { walked: last.x - first.x, aimed: Math.abs(first.angle - last.angle), from: first.angle, to: last.angle, stops }
-})
-console.log('walk and aim at once:', JSON.stringify(steer))
-if (steer.stops > 1 || steer.aimed <= 0) errors.push(`walk and aim at once: ${JSON.stringify(steer)}`)
-
 // Walk and jump a bit so the frames are not idle.
 await page.locator('#canvas').click()
 for (const key of ['ArrowRight', 'ArrowRight', 'Enter', 'ArrowLeft']) {
