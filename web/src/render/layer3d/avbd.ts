@@ -1,7 +1,9 @@
 // The GPU solver (physics.ts): AVBD's (avbd-babylon, WebGPU), fetched only
 // at high Quality where WebGPU is. One world for a solid's palms, built as
-// the map loads: the ground (cells of the solid, each a static box, so a
-// dig takes its own away), the play plane's wall before it and a wall a
+// the map loads: the ground (its surface as drawn, a heightfield of the
+// solid's tops; each of its cells a crater's patch too, a static box kept
+// aside, so a dig only turns a cell off and lays its patch on what is left:
+// nothing allocated then), the play plane's wall before it and a wall a
 // little behind it (what falls lies in sight), and every palm whole as it
 // stands, its pieces touching nothing till it breaks: the root segment on
 // an elastic joint to the ground, the segments on elastic joints (broken
@@ -14,7 +16,7 @@
 // while it reads). Slowed by the air as the verlet's are (impulses from the
 // velocities read back). In metres (UNIT pixels each), y up.
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector.js'
-import { AvbdScene3D, createSolverPipeline, type AvbdRigid, type AvbdSolverPipeline, type AvbdTuple3 } from 'avbd-babylon'
+import { AvbdScene3D, createSolverPipeline, type AvbdQuaternion, type AvbdRigid, type AvbdSolverPipeline, type AvbdSolverBackend, type AvbdTuple3 } from 'avbd-babylon'
 import { AIR, blasted, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, trunkHolds, UNIT, WALL, type Ground, type World, type Wreck } from './physics'
 
 /** Collision groups: the ground collides with the pieces of a broken palm, nothing else with anything. */
@@ -22,8 +24,14 @@ const GROUND = 1, PIECE = 2
 /** A trunk's segments that stand in the sand at its root, never touching the ground: the rest of a palm still on its root
  *  (shaken whole, or a stump) does, so a trunk that bends far rests on the sand instead of swinging through it. */
 const ROOTED = 2
-/** The ground's cells (pixels), in slabs across the depth; how deep under the solid's top they go (deeper: never reached). */
-const CELL = 16, SLABS = 2, DEEP = 320
+/** The ground's heightfield: its cells' width (pixels, the tops' own sampling), how many across the depth; a crater's patch's
+ *  thickness under the surface (pixels: what falls never gets through). */
+const CELL = 8, ROWS = 4, PATCH = 40
+/** The heightfield's chunks' width (cells). */
+const CHUNK = 16
+/** A patch's size over its cell's: its neighbours' overlap, so a slope's patches leave no gap (to about 50°; steeper, the next
+ *  ones' thickness under them closes it). */
+const OVERLAP = 1.6
 /** Friction, everywhere: sand grips. */
 const FRICTION = 1.2
 /** How far behind the play plane a palm may lie (pixels): no further, or it rolls down the solid's back out of sight. */
@@ -38,14 +46,49 @@ const BEND_BACK = 650, ROOT = 950
 /** A frond foot's breaking force (N); springs' stiffness (N/m): rails and rungs, shear, bending, the first rung's hold. */
 const FOOT = 3, RAIL = 400, SHEAR = 200, BEND = 120, HOLD = 150
 
-/** The GPU solver, its shaders compiled. */
-export async function createAvbd(): Promise<{ world(palms: Wreck[], ground: Ground): World; dispose(): void }> {
-  const pipeline = await createSolverPipeline({ backend: 'webgpu' })
+type AvbdBodyEdit = { body: number; position: AvbdTuple3; rotation: AvbdQuaternion }
+
+/** The GPU solver, its shaders compiled (the CPU's: the same world, for the tests). */
+export async function createAvbd(backend: AvbdSolverBackend = 'webgpu'): Promise<{ world(palms: Wreck[], ground: Ground): World; dispose(): void }> {
+  const pipeline = await createSolverPipeline({ backend })
   return { world: (palms, ground) => world(pipeline, palms, ground), dispose: () => pipeline.destroy() }
 }
 
 /** The image's frame to the world's, and back (points and velocities alike). */
 const world3 = (v: Vector3): AvbdTuple3 => [v.x / UNIT, -v.y / UNIT, v.z / UNIT]
+
+/** The ground's surface as a heightfield (y up, metres): its tops at every CELL pixels across, ROWS cells deep between the
+ *  play plane's wall and `back`; its cells dug (their prisms off, their patches on), and a cell's new plane after a dig:
+ *  undefined where its tops are as they were, null where nothing is left under it, else its patch's pose (its top face on the
+ *  plane through its corners' tops, PATCH thick under them). */
+export function heightfield(ground: Ground, back: number) {
+  const columns = Math.ceil(ground.width / CELL) + 1, dz = (back - WALL) / ROWS
+  const top = (i: number, j: number) => ground.top(Math.min(ground.width, i * CELL), WALL + j * dz)
+  const heights = new Float32Array(columns * (ROWS + 1))
+  for (let j = 0; j <= ROWS; j++) for (let i = 0; i < columns; i++) heights[j * columns + i] = -top(i, j) / UNIT
+  const cells = (columns - 1) * ROWS, dug = new Uint8Array(cells)
+  const n = new Vector3(), q = new Quaternion()
+  function lower(i: number, j: number): { position: AvbdTuple3; rotation: AvbdQuaternion } | null | undefined {
+    // (corners: their tops now, pixels down; those of the heightfield as made, kept, so a cell is redone only when it changes)
+    let changed = false
+    const t = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([a, b]) => {
+      const now = top(a, b), was = -heights[b * columns + a] * UNIT
+      if (now > was + 0.5) changed = true
+      return now
+    })
+    if (!changed && !dug[j * (columns - 1) + i]) return undefined
+    if (Math.min(...t) >= ground.height - 0.5) return null
+    // The plane: its slopes across and in depth (pixels down a pixel), its normal (y up), the box turned onto it.
+    const sx = (t[1] + t[3] - t[0] - t[2]) / (2 * CELL), sz = (t[2] + t[3] - t[0] - t[1]) / (2 * dz)
+    n.set(sx, 1, sz).normalize() // (y up: down-slopes flip)
+    const angle = Math.acos(Math.min(1, n.y)), axis = new Vector3(n.z, 0, -n.x) // (up × n)
+    if (axis.lengthSquared() > 1e-12) Quaternion.RotationAxisToRef(axis.normalize(), angle, q); else q.set(0, 0, 0, 1)
+    const centre = new Vector3((i + 0.5) * CELL, (t[0] + t[1] + t[2] + t[3]) / 4, WALL + (j + 0.5) * dz)
+    const at = world3(centre), down = PATCH / 2 / UNIT
+    return { position: [at[0] - n.x * down, at[1] - n.y * down, at[2] - n.z * down], rotation: [q.x, q.y, q.z, q.w] }
+  }
+  return { columns, dz, heights, cells, dug, lower }
+}
 
 type Palm = {
   bodies: AvbdRigid[]; masses: number[]; drags: number[]
@@ -61,17 +104,26 @@ type Palm = {
 function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): World {
   const scene = new AvbdScene3D({ timeStep: STEP, iterations: 6, gravity: -GRAVITY / UNIT })
   const solid = { mass: 0 as const, friction: FRICTION, group: GROUND, collidesWith: PIECE }
-  // The ground's cells, the walls, a floor under the image.
-  const back = Math.min(ground.depth, WALL + KEEP), slab = (back - WALL) / SLABS, cells: { body: AvbdRigid; x: number; y: number; z: number }[] = []
-  for (let j = 0; j < SLABS; j++) {
-    const z = WALL + (j + 0.5) * slab
-    for (let x = CELL / 2; x < ground.width; x += CELL) {
-      const top = ground.top(x, z) // (its cells from the column's top down: what lands lies on the ground as drawn)
-      for (let y = top + CELL / 2; y < Math.min(ground.height, top + DEEP); y += CELL) {
-        if (ground.solid(x, y, z)) cells.push({ x, y, z, body: scene.addBox([CELL / UNIT, CELL / UNIT, slab / UNIT], { ...solid, position: world3(new Vector3(x, y, z)) }) })
-      }
-    }
+  // The ground, the walls, a floor under the image.
+  const back = Math.min(ground.depth, WALL + KEEP)
+  const field = heightfield(ground, back)
+  // (in chunks CHUNK cells across, each as deep as its own lowest top and a patch more: its prisms short, as the collision
+  // search wants them, not reaching down to the image's bottom)
+  const across = field.columns - 1, prisms: AvbdRigid[] = new Array(2 * field.cells)
+  for (let i0 = 0; i0 < across; i0 += CHUNK) {
+    const n = Math.min(CHUNK, across - i0), heights = new Float32Array((n + 1) * (ROWS + 1))
+    for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= n; i++) heights[j * (n + 1) + i] = field.heights[j * field.columns + i0 + i]
+    const lowest = heights.reduce((a, h) => Math.min(a, h), Infinity)
+    const chunk = scene.addHeightfield({ ...solid, heights, columns: n + 1, rows: ROWS + 1, spacing: [CELL / UNIT, field.dz / UNIT],
+      origin: [i0 * CELL / UNIT, 0, WALL / UNIT], baseHeight: lowest - PATCH / UNIT })
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < n; i++) for (const b of [0, 1]) prisms[2 * (j * across + i0 + i) + b] = chunk.bodies[2 * (j * n + i) + b]
   }
+  // (each kept in its cell, in the solid under it, touching nothing)
+  const patches = Array.from({ length: field.cells }, (_, c) => {
+    const i = c % across, j = Math.floor(c / across), z = WALL + (j + 0.5) * field.dz
+    return scene.addBox([OVERLAP * CELL / UNIT, PATCH / UNIT, OVERLAP * field.dz / UNIT],
+      { mass: 0, friction: FRICTION, group: 0, collidesWith: 0, position: world3(new Vector3((i + 0.5) * CELL, ground.top((i + 0.5) * CELL, z) + PATCH, z)) })
+  })
   const wide = ground.width / UNIT + 4, mid = ground.width / 2 / UNIT, tall = ground.height / UNIT
   for (const z of [WALL / UNIT - 0.5, back / UNIT + 0.5]) scene.addBox([wide, 2 * tall, 1], { ...solid, position: [mid, -tall / 2, z] })
   scene.addBox([wide, 1, 4], { ...solid, position: [mid, -tall - 0.5, 0] })
@@ -222,12 +274,21 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
       if (stepped - readAt < LAG) stepped += solver.advance(dt, { maxSubSteps: STEPS, maxFrameTime: STEPS * STEP })
       read()
     },
-    dig(x, y, radius) {
-      const gone = cells.filter((c) => Math.hypot(c.x - x, c.y - y) < radius + CELL && !ground.solid(c.x, c.y, c.z))
-      if (!gone.length) return
-      for (const c of gone) cells.splice(cells.indexOf(c), 1)
-      const indices = gone.map((c) => solver.bodyIndex(c.body)).sort((m, n) => m - n)
-      solver.setFilters(indices, indices.map(() => 0), indices.map(() => 0))
+    dig(x, _y, radius) {
+      // The cells whose tops the hole lowered: off, their patches laid on what is left (or off too, where nothing is).
+      const edits: AvbdBodyEdit[] = [], off: number[] = [], on: number[] = [], last = field.columns - 2
+      for (let i = Math.max(0, Math.floor((x - radius) / CELL) - 1); i <= Math.min(last, Math.ceil((x + radius) / CELL)); i++) {
+        for (let j = 0; j < ROWS; j++) {
+          const c = j * (field.columns - 1) + i, plane = field.lower(i, j)
+          if (plane === undefined) continue
+          if (!field.dug[c]) { field.dug[c] = 1; off.push(solver.bodyIndex(prisms[2 * c]), solver.bodyIndex(prisms[2 * c + 1])) }
+          const patch = solver.bodyIndex(patches[c])
+          if (plane) { edits.push({ body: patch, position: plane.position, rotation: plane.rotation }); on.push(patch) } else off.push(patch)
+        }
+      }
+      if (edits.length) solver.editBodies(edits)
+      if (off.length) solver.setFilters(off, off.map(() => 0), off.map(() => 0))
+      if (on.length) solver.setFilters(on, on.map(() => GROUND), on.map(() => PIECE))
     },
     dispose() { solver.destroy() },
   }

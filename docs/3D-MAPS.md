@@ -140,8 +140,11 @@ land alike on every page.
   - **High, with WebGPU** (a secure page with an adapter): AVBD's
     (`avbd-babylon`, `layer3d/avbd.ts`), on the GPU: one world, built as the
     map loads (its code, about 140 KB gzipped, fetched then; never
-    precached): the ground as cells of the solid (static boxes, a dig turns
-    its own off), a wall 60 px behind the plane, every palm whole, its
+    precached): the ground as its surface is drawn (a heightfield of the
+    solid's tops, every 8 px across, 4 cells deep, in chunks each only as
+    deep as its own relief; each cell also has a crater patch, a static box
+    kept aside: a dig turns the cells it lowered off and lays their patches
+    on what is left, nothing allocated then), a wall 60 px behind the plane, every palm whole, its
     pieces touching nothing till it breaks. A break moves its pieces to
     where the palm stands and throws them: nothing is made as the game
     plays. Stepped by the library's own fixed steps; the broken palms' poses
