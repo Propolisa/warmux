@@ -19,6 +19,9 @@ import { AIR, blasted, GRAVITY, holds, SAIL, shake, STEP, STEPS, thrust, trunkHo
 
 /** Collision groups: the ground collides with the pieces of a broken palm, nothing else with anything. */
 const GROUND = 1, PIECE = 2
+/** A trunk's segments that stand in the sand at its root, never touching the ground: the rest of a palm still on its root
+ *  (shaken whole, or a stump) does, so a trunk that bends far rests on the sand instead of swinging through it. */
+const ROOTED = 2
 /** The ground's cells (pixels), in slabs across the depth; how deep under the solid's top they go (deeper: never reached). */
 const CELL = 16, SLABS = 2, DEEP = 320
 /** Friction, everywhere: sand grips. */
@@ -29,8 +32,9 @@ const KEEP = 60
 const LAG = 3 * STEPS
 /** Masses (kg): a segment, the crown, a frond's point. */
 const SEGMENT = 1.2, CROWN = 3, POINT = 0.04
-/** A joint's springiness bent, the root's (N·m/rad). */
-const BEND_BACK = 200, ROOT = 300
+/** A joint's springiness bent, the root's (N·m/rad): stiff enough that a trunk holds its own weight up (softer, the tallest
+ *  buckle: the crown sinks below the foot). */
+const BEND_BACK = 650, ROOT = 950
 /** A frond foot's breaking force (N); springs' stiffness (N/m): rails and rungs, shear, bending, the first rung's hold. */
 const FOOT = 3, RAIL = 400, SHEAR = 200, BEND = 120, HOLD = 150
 
@@ -165,7 +169,7 @@ function world(pipeline: AvbdSolverPipeline, palms: Wreck[], ground: Ground): Wo
       solver.editBodies(palm.bodies.map((body, k) => {
         const at = places[k], v = thrown(k) ? how.v.add(new Vector3(-how.spin * (at.y - how.com.y), how.spin * (at.x - how.com.x), 0)) : Vector3.Zero()
         return { body, position: world3(at), rotation: [0, 0, 0, 1], linearVelocity: world3(v), angularVelocity: [0, 0, thrown(k) ? -how.spin : 0],
-          group: PIECE, collidesWith: thrown(k) ? GROUND : 0 }
+          group: PIECE, collidesWith: thrown(k) || k >= ROOTED ? GROUND : 0 }
       }))
       if (how.cut < 0) solver.disableConstraint(palm.root.slot)
       else if (how.cut < palm.welds.length) solver.disableConstraint(palm.welds[how.cut].slot)
