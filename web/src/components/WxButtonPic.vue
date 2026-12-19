@@ -15,8 +15,9 @@ defineProps<{ icon: string; label: string }>()
 
 <style scoped>
 .pic {
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-  width: calc(120 * var(--px)); height: calc(110 * var(--px)); padding: 0 0 calc(3 * var(--px));
+  /* (the label well inside the card: room under it as at the sides) */
+  display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--px));
+  width: calc(120 * var(--px)); padding: calc(6 * var(--px)) calc(6 * var(--px)) calc(10 * var(--px));
   border: 1px solid transparent; border-radius: var(--radius); background: none; color: var(--c-text); font-size: var(--f-small);
 }
 .pic { transition: background-color var(--dur), border-color var(--dur), box-shadow var(--dur), translate var(--dur); }
@@ -27,6 +28,6 @@ defineProps<{ icon: string; label: string }>()
   .pic:hover img { scale: 1.05; }
 }
 .pic:active { translate: 0 0; box-shadow: none; }
-.pic img { transition: scale var(--dur); width: calc(var(--icon) - 4 * var(--px)); height: calc(var(--icon) - 4 * var(--px)); object-fit: contain; flex: none; }
-.pic span { line-height: 1.2; white-space: nowrap; font-weight: var(--bold); }
+.pic img { transition: scale var(--dur); width: calc(var(--icon) - 8 * var(--px)); height: calc(var(--icon) - 8 * var(--px)); object-fit: contain; flex: none; }
+.pic span { line-height: 1.25; white-space: nowrap; font-weight: var(--bold); }
 </style>
