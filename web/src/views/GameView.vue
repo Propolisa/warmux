@@ -246,7 +246,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
     <WxQuestion v-if="saveMessage" :message="saveMessage.text" :warning="saveMessage.warning" @close="closeSaveMessage" />
 
     <WxMenu v-if="game.phase === 'error'" class="overlay" :ok="true" :cancel="false" @ok="done()">
-      <div class="wx-box error"><p class="title">{{ t('Error') }}</p><p>{{ game.error }}</p><CopyLog /></div>
+      <div class="wx-box error"><p class="title danger">{{ t('Error') }}</p><p>{{ game.error }}</p><CopyLog /></div>
     </WxMenu>
   </div>
 </template>
@@ -282,7 +282,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 .pause .stand-in { padding: 0 var(--gap); font-weight: var(--bold); }
 .pause .invite-box { flex: none; justify-content: center; padding: 0 var(--gap); }
 .pause .snapshot { min-height: var(--hit); padding: 2px var(--gap); color: var(--c-text); } /* a bug report's, out of the way */
-.pause .snapshot:hover, .pause .snapshot:focus-visible { border-color: var(--c-hover-frame); outline: none; }
+.pause .snapshot:hover, .pause .snapshot:focus-visible { border-color: var(--c-hover-edge); box-shadow: var(--c-hover-shadow); outline: none; }
 .pause h2 img { width: min(24rem, 60vw, 45dvh); filter: drop-shadow(0 0.15em 0.2em rgb(0 0 0 / 0.4)); }
 /* Over the art, under its title (as the original's, centred); short screens: in one row. */
 .pause .grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--margin); }
@@ -325,6 +325,6 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   align-items: center; font-size: var(--f-medium);
 }
 .save { grid-row: span 2; width: calc(64 * var(--px)); height: calc(64 * var(--px)); border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); padding: 0; background: center / contain no-repeat; }
-.save:hover { border-color: var(--c-hover-frame); }
+.save:hover { border-color: var(--c-hover-edge); box-shadow: var(--c-hover-shadow); }
 .field { display: grid; grid-template-columns: minmax(5.5em, auto) 1fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 </style>

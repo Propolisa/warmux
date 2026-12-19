@@ -123,7 +123,7 @@ watch(invite, (i) => {
             </button>
             <span v-if="r.activity === 'abandoned' && !r.locked" class="actions">
               <button type="button" class="action small bold" @click="takeOver(r)">{{ t('Take over') }}</button>
-              <button type="button" class="action small bold" @click="remove(r)">{{ t('Delete') }}</button>
+              <button type="button" class="action danger small bold" @click="remove(r)">{{ t('Delete') }}</button>
             </span>
           </li>
         </ul>
@@ -158,17 +158,18 @@ watch(invite, (i) => {
 .rooms li:has(.actions) { display: flex; align-items: center; flex-wrap: wrap; }
 .rooms li:has(.actions) > button { flex: 1; }
 .badge { padding: 0 0.4em; border: 1px solid currentColor; border-radius: var(--radius-s); opacity: 0.8; }
-.badge.abandoned { border-color: var(--c-title); color: var(--c-title); opacity: 1; }
+.badge.abandoned { border-color: var(--c-danger); color: var(--c-danger); opacity: 1; }
 .actions { display: flex; gap: var(--gap); padding: 0 var(--gap); }
 .action {
   min-height: var(--hit); padding: 0 var(--gap); border: 1px solid currentColor; border-radius: var(--radius-s); background: none; color: inherit; font: inherit;
 }
-.action:hover, .action:focus-visible { border-color: var(--c-title); color: var(--c-title); outline: none; }
+.action:hover, .action:focus-visible { border-color: var(--c-accent); color: var(--c-accent); background: var(--c-hover-bg); outline: none; }
+.action.danger:hover, .action.danger:focus-visible { border-color: var(--c-danger); color: var(--c-danger); }
 /* MsgBox: white bold lines under the tabs. */
 .msgs {
   list-style: none; margin: var(--gap) 0 0; flex: 0 0 32%; overflow: hidden;
   color: var(--c-text-light); font-weight: var(--bold); text-shadow: var(--text-shadow);
   font-size: clamp(var(--f-medium), calc(16 * 100vh / 420), calc(24 * var(--px)));
 }
-.msgs .error { color: var(--c-title); }
+.msgs .error { color: var(--c-danger); }
 </style>

@@ -57,13 +57,15 @@ button { cursor: pointer; touch-action: manipulation; }
    opaque, light text, so the world's labels and messages never show through. */
 .wx-panel {
   --c-text: var(--c-text-light); --c-text-hover: var(--c-text-light);
+  --c-title: var(--c-orange); --c-hover-bg: rgb(255 255 255 / 0.14); --c-hover-edge: var(--c-text-light);
   background: var(--c-box-border); color: var(--c-text); text-shadow: var(--text-shadow);
 }
+.wx-panel .title { text-shadow: var(--text-shadow); }
 
 /* Label (gui/label.cpp): dark gray Ubuntu; .bold = Font::FONT_BOLD */
 .bold { font-weight: var(--bold); }
 .small { font-size: var(--f-small); }
-.title { color: var(--c-title); font-weight: var(--bold); text-shadow: var(--text-shadow); }
+.title { color: var(--c-title); font-weight: var(--bold); }
 /* A banner over a menu's tabs (e.g. who hosts the network game now). */
 .notice { margin: 0; text-align: center; font-size: var(--f-medium); }
 
@@ -144,3 +146,4 @@ kbd {
 }
 .wx-debug summary { padding: 4px 8px; cursor: pointer; }
 .wx-debug pre { margin: 0; padding: 8px; max-height: 50vh; overflow: auto; white-space: pre-wrap; user-select: text; }
+.title.danger { color: var(--c-danger); }

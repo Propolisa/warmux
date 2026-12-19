@@ -59,7 +59,7 @@ button {
   display: flex; align-items: center; justify-content: center; gap: 2px;
   border: 1px solid transparent; background: none; color: var(--c-text);
 }
-button:hover, button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
+button:hover, button:focus-visible { border-color: var(--c-hover-edge); background: var(--c-hover-bg); color: var(--c-text-hover); outline: none; }
 img { height: calc(22 * var(--px)); min-height: 20px; }
 input { flex: 1 1 100%; min-width: 0; }
 </style>

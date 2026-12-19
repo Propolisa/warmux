@@ -28,5 +28,5 @@ input::after { /* the tick, drawn as two strokes of a rotated L */
 }
 input:checked::after { transform: rotate(45deg) scale(1); }
 .checkbox:hover input, input:focus-visible { border-color: var(--c-title); outline: none; }
-input:focus-visible { box-shadow: 0 0 0 2px var(--c-hover-frame); }
+input:focus-visible { box-shadow: 0 0 0 2px rgb(28 88 160 / 0.35); }
 </style>

@@ -77,7 +77,7 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
   position: absolute; top: calc(var(--safe-t) + var(--gap)); right: calc(var(--safe-r) + var(--gap));
   display: flex; align-items: center; gap: var(--margin); min-height: var(--hit); color: var(--c-text);
 }
-.install:hover { color: var(--c-text-hover); border-color: var(--c-hover-frame); }
+.install:hover { color: var(--c-text-hover); border-color: var(--c-hover-edge); background: var(--c-hover-bg); }
 .install img { width: calc(24 * var(--px)); height: calc(24 * var(--px)); }
 footer {
   position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 2 * var(--gap) + 1.5vh);

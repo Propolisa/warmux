@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // CreditsMenu (menu/credits_menu.cpp): authors.xml in a dark scrolling box,
-// group titles red, section titles yellow, "* Name aka nick from country: role".
+// group titles light blue (the original's red), section titles yellow, "* Name aka nick from country: role".
 import WxMenu from '../components/WxMenu.vue'
 import { catalog, go } from '../store'
 import { t } from '../i18n'

@@ -47,6 +47,6 @@ async function copy() {
 button {
   min-height: var(--hit); padding: 2px var(--gap); border: 1px solid var(--c-box-border); border-radius: var(--radius-s); background: none; color: var(--c-text);
 }
-button:hover, button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
+button:hover, button:focus-visible { border-color: var(--c-hover-edge); background: var(--c-hover-bg); color: var(--c-text-hover); outline: none; }
 textarea { width: min(80vw, 30em); height: 8em; font: 11px/1.3 monospace; }
 </style>

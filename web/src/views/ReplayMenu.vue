@@ -82,7 +82,7 @@ function ok() {
 .replays { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(2 * 100vw / 19); }
 @media (max-width: 640px) { .replays { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: var(--gap); } }
 .wx-box { display: flex; flex-direction: column; min-height: 0; background: transparent; }
-/* Labels in primary_red at z × 18, values dark grey bold at z × 16 (z: height / 430). */
+/* Labels in the accent (the original's primary_red) at z × 18, values dark grey bold at z × 16 (z: height / 430). */
 .head { font-size: clamp(var(--f-medium), calc(18 * 100vh / 430), calc(27 * var(--px))); margin: 0 0 var(--margin); }
 .list { flex: 1; min-height: calc(100 * var(--px)); overflow: auto; padding: 2px; border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); font-size: var(--f-medium); font-weight: var(--bold); }
 .empty { color: var(--c-text); font-weight: normal; }
@@ -93,5 +93,5 @@ dd { margin: 0; color: var(--c-text); font-weight: var(--bold); overflow-wrap: a
 .teams { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .teams li { display: flex; align-items: center; gap: var(--margin); }
 .teams img { width: 1.5em; height: 1.5em; object-fit: contain; }
-.error { color: var(--c-title); font-weight: var(--bold); }
+.error { color: var(--c-danger); font-weight: var(--bold); }
 </style>

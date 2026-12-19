@@ -79,7 +79,7 @@ function kick(id: number) { play('clic'); command({ type: 'vote', kind: 'start',
   min-height: var(--hit); padding: 2px var(--gap);
   border: 1px solid var(--c-text-light); background: none; color: var(--c-text-light);
 }
-.quit:hover, .quit:focus-visible { border-color: var(--c-hover-frame); color: var(--c-hover-frame); outline: none; }
+.quit:hover, .quit:focus-visible { border-color: var(--c-danger); background: var(--c-danger); outline: none; } /* (it leaves: red) */
 /* The team's flag dozes: it sways, and Zs rise from it. */
 .dozing { position: relative; flex: none; width: calc(36 * var(--px)); height: calc(36 * var(--px)); }
 .dozing img { width: 100%; height: 100%; object-fit: contain; animation: sway 3s ease-in-out infinite; transform-origin: 50% 90%; }

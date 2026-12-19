@@ -87,7 +87,7 @@ watch(() => vote.current, (v) => v || (vote.focused = false))
   position: absolute; right: -4px; bottom: -4px; min-width: 1.6em; padding: 0 0.3em; border-radius: 1em;
   background: var(--c-box); border: 1px solid var(--c-box-border); color: var(--c-text-light); font-size: var(--f-small); line-height: 1.5;
 }
-.thumb:hover:not(:disabled), .thumb:focus-visible { scale: 1.1; outline: none; border-color: var(--c-hover-frame); }
+.thumb:hover:not(:disabled), .thumb:focus-visible { scale: 1.1; outline: none; border-color: var(--c-hover-edge); }
 .thumb:active:not(:disabled) { scale: 0.92; }
 .up[aria-pressed='true'] { background: rgb(90 200 60 / 0.45); border-color: rgb(140 240 90); }
 .down[aria-pressed='true'] { background: rgb(220 60 40 / 0.45); border-color: rgb(255 120 90); }

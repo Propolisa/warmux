@@ -196,13 +196,14 @@ async function useCustom() {
 .ping::before { content: ''; width: 0.6em; height: 0.6em; border-radius: 50%; background: currentColor; opacity: 0.35; }
 .ping.good::before { background: rgb(60 170 60); opacity: 1; }
 .ping.fair::before { background: var(--c-orange); opacity: 1; }
-.ping.bad::before { background: var(--c-title); opacity: 1; }
+.ping.bad::before { background: var(--c-danger); opacity: 1; }
 
 .icon {
   flex: none; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 0;
   border: 0; border-radius: var(--radius-s); background: none; color: inherit; text-decoration: none; font-size: var(--f-small); opacity: 0.6;
 }
 .icon:hover, .icon:focus-visible { opacity: 1; background: rgb(0 0 0 / 0.08); }
+.forget:hover, .forget:focus-visible { color: var(--c-danger); }
 /* Forgetting is offered on the row pointed at (always on touch). */
 @media (hover: hover) { .forget { visibility: hidden; } .row:hover .forget, .forget:focus-visible { visibility: visible; } }
 

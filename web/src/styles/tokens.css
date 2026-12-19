@@ -17,8 +17,15 @@
   --c-text: rgb(64 64 64);                    /* dark_gray_color */
   --c-text-hover: rgb(0 0 0);                 /* black_color */
   --c-text-light: rgb(255 255 255);           /* white_color */
-  --c-title: rgb(255 0 0);                    /* primary_red_color (current tab) */
-  --c-hover-frame: rgb(255 0 0 / 0.44);       /* c_red, ButtonPic hover */
+  /* Red only says something is wrong or goes away (an error, offline, delete, quit); titles, the
+     current tab, focus and hover take the boxes' own blue instead of the original's red. */
+  --c-accent: rgb(28 88 160);                 /* titles, the current tab, focus */
+  --c-title: var(--c-accent);
+  --c-danger: rgb(214 32 32);                 /* primary_red_color, for what is wrong or destructive */
+  --c-hover-bg: rgb(255 255 255 / 0.55);      /* pointed at: lifted, lighter, its edge the box's blue */
+  --c-hover-edge: rgb(59 88 129 / 0.6);
+  --c-hover-shadow: 0 calc(2 * var(--px)) calc(8 * var(--px)) rgb(0 0 0 / 0.18);
+  --c-hover-frame: var(--c-hover-edge);
   --c-box: rgb(255 255 255 / 0.63);           /* defaultOptionColorBox */
   --c-box-border: rgb(59 88 129);             /* defaultOptionColorRect */
   --c-input-focus: rgb(200 100 100 / 0.81);   /* highlightOptionColorBox */
@@ -28,7 +35,7 @@
   --c-orange: rgb(255 192 0);                 /* orange_color */
   --c-version: rgb(68 120 51);                /* menu.xml label color 447833 */
   --c-credits-box: rgb(0 0 0 / 0.9);          /* credits ScrollBox Color(0,200), drawn over itself */
-  --c-credits-team: rgb(255 0 0 / 0.44);      /* c_red */
+  --c-credits-team: rgb(130 185 255);          /* (the original's c_red) */
   --c-credits-section: rgb(255 255 0 / 0.44); /* c_yellow */
   --c-annulus: rgb(4 77 134);                 /* graphism.xml annulus_progress_color */
   --c-hud-border: rgb(43 53 108);             /* graphism.xml border_color */

@@ -416,7 +416,7 @@ img { -webkit-user-drag: none; }
 .replay .wind { grid-area: wind; }
 .speed {
   grid-area: speed; align-self: center; justify-self: center;
-  font-size: calc(32 * var(--u)); color: rgb(255 0 0); text-shadow: 0.08em 0.08em 0 #000; /* FONT_HUGE, bold, shadowed */
+  font-size: calc(32 * var(--u)); color: var(--c-orange); text-shadow: 0.08em 0.08em 0 #000; /* FONT_HUGE, bold, shadowed */
 }
 /* Two rows on narrow screens: the buttons and the progress, then the clocks and the speed */
 .stacked .replay {

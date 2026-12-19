@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { revealSelected } from '../scroll'
-// MultiTabs (gui/tabs.cpp): titles in a header, current one red and bold,
+// MultiTabs (gui/tabs.cpp): titles in a header, current one blue (the original's red) and bold,
 // border lines open under the current tab; arrows only when titles overflow.
 import { onMounted, onBeforeUnmount, ref } from 'vue'
 import WxSprite from './WxSprite.vue'
@@ -47,7 +47,7 @@ onBeforeUnmount(() => observer.disconnect())
   font-size: var(--f-tab); font-weight: var(--bold); color: var(--c-text); white-space: nowrap;
 }
 .titles button[aria-selected='true'] {
-  color: var(--c-title); text-shadow: var(--text-shadow);
+  color: var(--c-title);
   border: var(--border) solid var(--c-box-border); border-top: 0; border-bottom-color: transparent;
 }
 .titles button:first-child[aria-selected='true'] { border-inline-start: 0; }
