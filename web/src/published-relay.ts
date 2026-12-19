@@ -11,6 +11,7 @@
 /** Public keys of the public servers, in order of preference (`warmux-relay-key` on a
  *  relay's machine prints its key: raw P-256 point, base64url). */
 export const TRUSTED_KEYS: string[] = [
+  'BA3ISPpMYiEwwH37cEiqHaUF_90sNFWhQsqoXYmtf0M_3us0qyCSjy4QqkSf4i2Cfj1-wzqtCWOS-n-ty4K4iZk', // the project's own relay
   ...((import.meta.env.VITE_RELAY_KEYS as string | undefined) ?? '').split(','),
 ].map((k) => k.trim()).filter(Boolean)
 
