@@ -45,7 +45,7 @@ async function copy() {
 <style scoped>
 .copy-log { display: grid; justify-items: center; gap: var(--margin); }
 button {
-  min-height: var(--hit); padding: 2px var(--gap); border: 1px solid var(--c-box-border); background: none; color: var(--c-text);
+  min-height: var(--hit); padding: 2px var(--gap); border: 1px solid var(--c-box-border); border-radius: var(--radius-s); background: none; color: var(--c-text);
 }
 button:hover, button:focus-visible { border-color: var(--c-hover-frame); color: var(--c-text-hover); outline: none; }
 textarea { width: min(80vw, 30em); height: 8em; font: 11px/1.3 monospace; }

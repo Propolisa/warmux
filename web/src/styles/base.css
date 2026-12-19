@@ -46,10 +46,11 @@ button { cursor: pointer; touch-action: manipulation; }
   clip-path: inset(50%); white-space: nowrap;
 }
 
-/* Box (engine/src/gui/box.cpp): translucent white, 2px slate border, square. */
+/* Box (engine/src/gui/box.cpp): translucent white, 2px slate border, corners rounded a little. */
 .wx-box {
   background: var(--c-box);
   border: var(--border) solid var(--c-box-border);
+  border-radius: var(--radius);
   padding: var(--margin);
 }
 /* A box over the match (who is away, a vote, the join offer, the players):
@@ -69,7 +70,7 @@ button { cursor: pointer; touch-action: manipulation; }
 /* TextBox (gui/text_box.cpp): 1px border, highlighted while editing. */
 .wx-input {
   min-height: var(--hit); padding: 0 var(--margin);
-  border: 1px solid var(--c-box-border); background: transparent; color: var(--c-text);
+  border: 1px solid var(--c-box-border); border-radius: var(--radius-s); background: transparent; color: var(--c-text);
   font-weight: var(--bold); width: 100%;
 }
 .wx-input:focus { outline: none; background: var(--c-input-focus); color: var(--c-text-light); }
@@ -100,7 +101,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .wx-list { list-style: none; margin: 0; padding: 0; }
 .wx-list > li > button, .wx-list > li.item {
   display: block; width: 100%; min-height: var(--hit); padding: 2px var(--margin);
-  border: 0; background: none; text-align: left;
+  border: 0; border-radius: var(--radius-s); background: none; text-align: left;
 }
 .wx-list > li > button:hover { background: var(--c-list-hover); }
 .wx-list > li > button[aria-selected='true'] { background: var(--c-list-selected); color: var(--c-text-light); }
@@ -109,7 +110,7 @@ button { cursor: pointer; touch-action: manipulation; }
 kbd {
   display: inline-block; min-width: 2em; padding: 0.1em 0.5em; text-align: center;
   font: var(--bold) var(--f-small) var(--font); color: var(--c-text-hover);
-  background: linear-gradient(#f5ecb5, #d8cb7c); border: 1px solid #8a7d3a; border-radius: 0.4em;
+  background: linear-gradient(#f5ecb5, #d8cb7c); border: 1px solid #8a7d3a; border-radius: var(--radius-s);
   box-shadow: 0 2px 0 #8a7d3a;
 }
 

@@ -57,20 +57,20 @@ const published = `${new Date(build.time).toLocaleString(undefined, { dateStyle:
   .main { place-items: end center; padding-bottom: calc(var(--safe-b) + 2 * var(--gap) + 1.5vh + 2.5em + 28px); } /* just above the footer */
 }
 /* GridBox(2 rows, 4 columns), filled left to right. Its pixel shrinks so the
-   box (cols × 126 + 10 by rows × 116 + 10 engine px) always fits the safe area. */
+   box (cols × 126 + 16 by rows × 116 + 16 engine px) always fits the safe area. */
 .grid {
   --cols: 4; --rows: 2; --fit-h: var(--menu-px);
-  --px: min(var(--menu-px), 100cqi / (var(--cols) * 126 + 10), var(--fit-h));
+  --px: min(var(--menu-px), 100cqi / (var(--cols) * 126 + 16), var(--fit-h));
   --icon: calc(100 * var(--px)); --f-small: calc(12 * var(--px)); --margin: calc(5 * var(--px));
   display: grid; grid-template-columns: repeat(var(--cols), calc(120 * var(--px))); gap: calc(6 * var(--px));
-  border-width: calc(3 * var(--px));
+  border-width: calc(3 * var(--px)); padding: calc(8 * var(--px));
 }
 @media (max-width: 560px) { .grid { --cols: 2; --rows: 3; } }
 /* Portrait, where room allows: its top below the goat, whose feet are at 43.7%
    of the tall picture (drawn to cover, from the top). */
 @media (orientation: portrait) {
   .grid {
-    --fit-h: max(0.6 * var(--menu-px), (100cqb + var(--safe-t) + var(--gap) - 0.437 * max(100dvh, 100vw * 1672 / 941)) / (var(--rows) * 116 + 10));
+    --fit-h: max(0.6 * var(--menu-px), (100cqb + var(--safe-t) + var(--gap) - 0.437 * max(100dvh, 100vw * 1672 / 941)) / (var(--rows) * 116 + 16));
   }
 }
 .install {

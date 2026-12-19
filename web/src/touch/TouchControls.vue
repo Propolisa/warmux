@@ -395,7 +395,7 @@ onBeforeUnmount(() => {
 .sheet .item img.frames { object-fit: cover; object-position: top; }
 .sheet .item:hover img.frames, .sheet .item:focus-visible img.frames { object-position: bottom; }
 .sheet button.item:active { background: var(--c-list-hover); }
-.sheet .step { width: var(--hit); height: var(--hit); border: 1px solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold); font-size: 1.3em; }
+.sheet .step { width: var(--hit); height: var(--hit); border: 1px solid var(--c-box-border); border-radius: var(--radius-s); background: var(--c-box); font-weight: var(--bold); font-size: 1.3em; }
 .sheet .step img { margin: auto; }
 </style>
 

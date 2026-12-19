@@ -48,7 +48,7 @@ function kick(id: number) {
 <style scoped>
 .players-btn {
   position: fixed; z-index: var(--z-touch); top: calc(var(--safe-t) + 16px + max(36px, var(--hit))); left: calc(var(--safe-l) + 8px);
-  min-height: max(36px, var(--hit)); padding: 0 var(--gap); border: var(--border) solid var(--c-box-border); background: var(--c-box);
+  min-height: max(36px, var(--hit)); padding: 0 var(--gap); border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); background: var(--c-box);
   color: var(--c-text); font: inherit; font-weight: var(--bold);
 }
 .players {

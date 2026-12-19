@@ -84,7 +84,7 @@ function ok() {
 .wx-box { display: flex; flex-direction: column; min-height: 0; background: transparent; }
 /* Labels in primary_red at z × 18, values dark grey bold at z × 16 (z: height / 430). */
 .head { font-size: clamp(var(--f-medium), calc(18 * 100vh / 430), calc(27 * var(--px))); margin: 0 0 var(--margin); }
-.list { flex: 1; min-height: calc(100 * var(--px)); overflow: auto; border: var(--border) solid var(--c-box-border); font-size: var(--f-medium); font-weight: var(--bold); }
+.list { flex: 1; min-height: calc(100 * var(--px)); overflow: auto; padding: 2px; border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); font-size: var(--f-medium); font-weight: var(--bold); }
 .empty { color: var(--c-text); font-weight: normal; }
 .info { overflow: auto; }
 dl { margin: 0; font-size: clamp(var(--f-small), calc(16 * 100vh / 430), calc(24 * var(--px))); }

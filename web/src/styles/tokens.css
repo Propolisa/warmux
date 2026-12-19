@@ -71,6 +71,9 @@
   --gap: calc(10 * var(--px));
   --icon: calc(100 * var(--px));              /* ButtonPic / torus pictures */
   --torus: calc(110 * var(--px));
+  /* corners: rounded a little, everywhere (boxes, fields, list rows, buttons) */
+  --radius: calc(6 * var(--px));
+  --radius-s: calc(4 * var(--px));
   --hit: 24px;                                /* minimum hit target (fine pointer) */
 
   /* layers */

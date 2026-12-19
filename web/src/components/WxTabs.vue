@@ -50,5 +50,7 @@ onBeforeUnmount(() => observer.disconnect())
   color: var(--c-title); text-shadow: var(--text-shadow);
   border: var(--border) solid var(--c-box-border); border-top: 0; border-bottom-color: transparent;
 }
+.titles button:first-child[aria-selected='true'] { border-inline-start: 0; }
+.titles button:last-child[aria-selected='true'] { border-inline-end: 0; }
 .page { flex: 1; min-height: 0; overflow: auto; padding: var(--gap); }
 </style>

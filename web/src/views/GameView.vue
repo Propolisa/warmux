@@ -324,7 +324,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
   display: grid; grid-template-columns: calc(64 * var(--px)) 1fr; grid-template-rows: auto auto; gap: var(--margin) var(--gap);
   align-items: center; font-size: var(--f-medium);
 }
-.save { grid-row: span 2; width: calc(64 * var(--px)); height: calc(64 * var(--px)); border: var(--border) solid var(--c-box-border); padding: 0; background: center / contain no-repeat; }
+.save { grid-row: span 2; width: calc(64 * var(--px)); height: calc(64 * var(--px)); border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); padding: 0; background: center / contain no-repeat; }
 .save:hover { border-color: var(--c-hover-frame); }
 .field { display: grid; grid-template-columns: minmax(5.5em, auto) 1fr; align-items: center; gap: var(--gap); font-weight: var(--bold); }
 </style>

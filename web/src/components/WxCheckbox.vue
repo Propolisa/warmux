@@ -18,7 +18,7 @@ defineProps<{ label: string }>()
 input {
   appearance: none; flex: none; margin: 0; cursor: inherit;
   width: max(calc(var(--hit) * 0.75), calc(20 * var(--px))); aspect-ratio: 1;
-  border: var(--border) solid var(--c-box-border); border-radius: calc(4 * var(--px)); background: var(--c-box);
+  border: var(--border) solid var(--c-box-border); border-radius: var(--radius-s); background: var(--c-box);
   display: grid; place-items: center;
 }
 input::after { /* the tick, drawn as two strokes of a rotated L */

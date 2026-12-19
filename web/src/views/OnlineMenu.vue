@@ -152,16 +152,16 @@ watch(invite, (i) => {
 /* Phones upright: each label over its field, which then shows a whole generated password. */
 @media (max-width: 640px) { .field { grid-template-columns: 1fr; gap: var(--margin); } }
 .head { display: flex; align-items: center; justify-content: space-between; font-size: var(--f-medium); }
-.rooms { min-height: calc(100 * var(--px)); border: 1px solid var(--c-box-border); font-size: var(--f-medium); }
+.rooms { min-height: calc(100 * var(--px)); padding: 2px; border: 1px solid var(--c-box-border); border-radius: var(--radius-s); font-size: var(--f-medium); }
 .rooms button { display: flex; align-items: center; gap: var(--gap); }
 .rooms img { width: 16px; }
 .rooms li:has(.actions) { display: flex; align-items: center; flex-wrap: wrap; }
 .rooms li:has(.actions) > button { flex: 1; }
-.badge { padding: 0 0.4em; border: 1px solid currentColor; border-radius: 0.3em; opacity: 0.8; }
+.badge { padding: 0 0.4em; border: 1px solid currentColor; border-radius: var(--radius-s); opacity: 0.8; }
 .badge.abandoned { border-color: var(--c-title); color: var(--c-title); opacity: 1; }
 .actions { display: flex; gap: var(--gap); padding: 0 var(--gap); }
 .action {
-  min-height: var(--hit); padding: 0 var(--gap); border: 1px solid currentColor; background: none; color: inherit; font: inherit;
+  min-height: var(--hit); padding: 0 var(--gap); border: 1px solid currentColor; border-radius: var(--radius-s); background: none; color: inherit; font: inherit;
 }
 .action:hover, .action:focus-visible { border-color: var(--c-title); color: var(--c-title); outline: none; }
 /* MsgBox: white bold lines under the tabs. */

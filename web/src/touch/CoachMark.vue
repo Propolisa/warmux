@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
 .caption footer span { flex: 1; }
 .caption button {
   min-height: var(--hit); min-width: var(--hit); padding: 0 var(--gap);
-  border: 1px solid var(--c-box-border); background: var(--c-box); font-weight: var(--bold);
+  border: 1px solid var(--c-box-border); border-radius: var(--radius-s); background: var(--c-box); font-weight: var(--bold);
 }
 .caption .next { background: var(--c-box-border); color: var(--c-text-light); }
 
