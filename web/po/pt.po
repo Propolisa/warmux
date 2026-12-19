@@ -711,3 +711,48 @@ msgstr "Eliminar"
 
 msgid "The room %s was deleted."
 msgstr "A sala %s foi eliminada."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Forget"
+msgstr "Esquecer"
+
+msgid "Forget %s"
+msgstr "Esquecer %s"
+
+msgid "Other server: wss://…"
+msgstr "Outro servidor: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Aqui também podem jogar jogadores sem WebRTC"
+
+msgid "Public servers"
+msgstr "Servidores públicos"
+
+msgid "Seen before"
+msgstr "Vistos antes"
+
+msgid "Server:"
+msgstr "Servidor:"
+
+msgid "Servers"
+msgstr "Servidores"
+
+msgid "Warmux public relay"
+msgstr "Servidor público do Warmux"
+
+msgid "by %s"
+msgstr "por %s"
+
+msgid "no WebRTC needed"
+msgstr "não precisa de WebRTC"
+
+msgid "offline"
+msgstr "desligado"
+
+msgid "the newest public server that answers"
+msgstr "o servidor público mais recente que responde"

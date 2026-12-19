@@ -711,3 +711,48 @@ msgstr "Șterge"
 
 msgid "The room %s was deleted."
 msgstr "Camera %s a fost ștearsă."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automat"
+
+msgid "Forget"
+msgstr "Uită"
+
+msgid "Forget %s"
+msgstr "Uită %s"
+
+msgid "Other server: wss://…"
+msgstr "Alt server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Aici pot juca și jucătorii fără WebRTC"
+
+msgid "Public servers"
+msgstr "Servere publice"
+
+msgid "Seen before"
+msgstr "Văzute înainte"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Servere"
+
+msgid "Warmux public relay"
+msgstr "Server public Warmux"
+
+msgid "by %s"
+msgstr "de %s"
+
+msgid "no WebRTC needed"
+msgstr "nu necesită WebRTC"
+
+msgid "offline"
+msgstr "deconectat"
+
+msgid "the newest public server that answers"
+msgstr "cel mai nou server public care răspunde"

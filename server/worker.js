@@ -12,7 +12,7 @@
 // Secrets (optional, for TURN): TURN_KEY_ID, TURN_KEY_API_TOKEN.
 import {
   ANSWER_MS, CLOSE, KEPT_PARTS_MAX, MAX_CLIENTS_PER_ROOM, OPEN, SIGNAL, STUN, WAIT_MS, PING, activity, activityCheck, activityDue,
-  asksHost, closeAll, frame, hostBack, hostGone, idleNotice, isActive, keptPart, newToken, parseClose, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, takeOver, welcome, withStatus,
+  asksHost, closeAll, frame, hostBack, hostGone, idleNotice, infoFrom, isActive, keptPart, newToken, parseClose, parseFrame, parseKept, parseRoute, parseStatus, paused, resume, roomInfo, takeOver, welcome, withStatus,
 } from './protocol.js';
 
 const CORS = { 'Access-Control-Allow-Origin': '*' };
@@ -26,6 +26,7 @@ export default {
     const ip = request.headers.get('CF-Connecting-IP') ?? '';
     const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
     if (url.pathname === '/healthz') return text('ok');
+    if (url.pathname === '/info') return text(JSON.stringify({ ...infoFrom(env), relayData: false }), 200, 'application/json'); // signaling only
     if (url.pathname === '/rooms') {
       if (upgrade && !(await env.PEER_LIMITER.limit({ key: ip })).success) return text('too many requests', 429);
       return lobby.fetch(request);

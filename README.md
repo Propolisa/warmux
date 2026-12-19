@@ -56,6 +56,9 @@ The relay is a single Node process on one port; it works anywhere WebSockets do:
   `--publish <github-token>`, a GitHub repo): pages that trust the key
   (`warmux-relay-key`; `TRUSTED_KEYS` in `web/src/published-relay.ts`) find the server
   by themselves, also after its address changes. Players without WebRTC play through it too.
+  `--name`, `--maintainer`, `--contact` and `--location` (detected by default: region and
+  country) describe it in the game's server list, where players pick between the public
+  servers and those they reached before through a link.
 * **LAN:** `node server/cli.js --static web/dist`, then open `http://<lan-ip>:8080`.
 * **Tunnel:** run the relay, then `npx localtunnel --port 8080` (or cloudflared);
   share `https://<name>.loca.lt` as the server address.

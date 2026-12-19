@@ -711,3 +711,48 @@ msgstr "حذف"
 
 msgid "The room %s was deleted."
 msgstr "اتاق %s حذف شد."
+
+msgid "%s ms"
+msgstr "%s میلی‌ثانیه"
+
+msgid "Automatic"
+msgstr "خودکار"
+
+msgid "Forget"
+msgstr "فراموش کن"
+
+msgid "Forget %s"
+msgstr "فراموش کردن %s"
+
+msgid "Other server: wss://…"
+msgstr "سرور دیگر: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "بازیکنان بدون WebRTC هم می‌توانند اینجا بازی کنند"
+
+msgid "Public servers"
+msgstr "سرورهای عمومی"
+
+msgid "Seen before"
+msgstr "دیده‌شده قبلی"
+
+msgid "Server:"
+msgstr "سرور:"
+
+msgid "Servers"
+msgstr "سرورها"
+
+msgid "Warmux public relay"
+msgstr "سرور عمومی Warmux"
+
+msgid "by %s"
+msgstr "از %s"
+
+msgid "no WebRTC needed"
+msgstr "بدون نیاز به WebRTC"
+
+msgid "offline"
+msgstr "آفلاین"
+
+msgid "the newest public server that answers"
+msgstr "جدیدترین سرور عمومی که پاسخ می‌دهد"

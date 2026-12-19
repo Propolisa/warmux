@@ -711,3 +711,48 @@ msgstr "Изтриване"
 
 msgid "The room %s was deleted."
 msgstr "Стаята %s беше изтрита."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Автоматично"
+
+msgid "Forget"
+msgstr "Забрави"
+
+msgid "Forget %s"
+msgstr "Забрави %s"
+
+msgid "Other server: wss://…"
+msgstr "Друг сървър: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Играчи без WebRTC също могат да играят тук"
+
+msgid "Public servers"
+msgstr "Публични сървъри"
+
+msgid "Seen before"
+msgstr "Виждани преди"
+
+msgid "Server:"
+msgstr "Сървър:"
+
+msgid "Servers"
+msgstr "Сървъри"
+
+msgid "Warmux public relay"
+msgstr "Публичен сървър на Warmux"
+
+msgid "by %s"
+msgstr "от %s"
+
+msgid "no WebRTC needed"
+msgstr "без нужда от WebRTC"
+
+msgid "offline"
+msgstr "недостъпен"
+
+msgid "the newest public server that answers"
+msgstr "най-новият публичен сървър, който отговаря"

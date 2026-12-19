@@ -711,3 +711,48 @@ msgstr "Verwijderen"
 
 msgid "The room %s was deleted."
 msgstr "De kamer %s is verwijderd."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Forget"
+msgstr "Vergeten"
+
+msgid "Forget %s"
+msgstr "%s vergeten"
+
+msgid "Other server: wss://…"
+msgstr "Andere server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Ook spelers zonder WebRTC kunnen hier spelen"
+
+msgid "Public servers"
+msgstr "Openbare servers"
+
+msgid "Seen before"
+msgstr "Eerder gezien"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Servers"
+
+msgid "Warmux public relay"
+msgstr "Openbare Warmux-server"
+
+msgid "by %s"
+msgstr "door %s"
+
+msgid "no WebRTC needed"
+msgstr "geen WebRTC nodig"
+
+msgid "offline"
+msgstr "offline"
+
+msgid "the newest public server that answers"
+msgstr "de nieuwste openbare server die antwoordt"

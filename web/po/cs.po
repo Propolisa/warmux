@@ -711,3 +711,48 @@ msgstr "Smazat"
 
 msgid "The room %s was deleted."
 msgstr "Místnost %s byla smazána."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automaticky"
+
+msgid "Forget"
+msgstr "Zapomenout"
+
+msgid "Forget %s"
+msgstr "Zapomenout %s"
+
+msgid "Other server: wss://…"
+msgstr "Jiný server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Hrát tu mohou i hráči bez WebRTC"
+
+msgid "Public servers"
+msgstr "Veřejné servery"
+
+msgid "Seen before"
+msgstr "Dříve viděné"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Servery"
+
+msgid "Warmux public relay"
+msgstr "Veřejný server Warmux"
+
+msgid "by %s"
+msgstr "od %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC není potřeba"
+
+msgid "offline"
+msgstr "nedostupný"
+
+msgid "the newest public server that answers"
+msgstr "nejnovější veřejný server, který odpovídá"

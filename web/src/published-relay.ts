@@ -1,23 +1,15 @@
-// A relay that publishes its own address (scripts/install-relay.sh): its installer
+// Relays that publish their own address (scripts/install-relay.sh): the installer
 // keeps the address, which changes when a free tunnel restarts, in a few public
 // indexes, each a fallback for the others (an ntfy.sh topic, needing no account,
-// and optionally a GitHub repo). Anyone may write to an index, so the page takes
-// only records signed by a key it trusts (TRUSTED_KEYS): "<address> <unix seconds>
-// <signature>", ECDSA P-256 / SHA-256 (raw r|s, base64url) over
-// "warmux-relay\n<address>\n<seconds>". Of all valid records the newest wins, so
-// an old one replayed can't displace the current address.
-//
-// Pages read the indexes at start, every minute, and when they come back into
-// view or online, and use the newest published relay that answers by default:
-// for players who never chose a relay, who had it from here before
-// (`relayAuto`), or whose saved free-tunnel address (*.trycloudflare.com, from an
-// older link) is no longer the published one. A relay the player typed stays;
-// one a link opened stays for this visit's first minutes (an index may lag
-// behind a fresh link). When the published relay stops answering, a page using
-// it goes back to the build's default relay until it answers again.
+// and optionally a GitHub repo). Anyone may write to an index, so a record counts
+// only when signed: "<address> <unix seconds> <signature>", ECDSA P-256 / SHA-256
+// (raw r|s, base64url) over "warmux-relay\n<address>\n<seconds>". Each key is one
+// server, and its newest valid record its address, so an old record replayed can't
+// displace the current one. Which keys count, and what follows from the records:
+// servers.ts.
 
-/** Public keys of relays whose published addresses are trusted (`warmux-relay-key`
- *  on the relay's machine prints its key: raw P-256 point, base64url). */
+/** Public keys of the public servers, in order of preference (`warmux-relay-key` on a
+ *  relay's machine prints its key: raw P-256 point, base64url). */
 export const TRUSTED_KEYS: string[] = [
   ...((import.meta.env.VITE_RELAY_KEYS as string | undefined) ?? '').split(','),
 ].map((k) => k.trim()).filter(Boolean)
@@ -28,25 +20,18 @@ export const RELAY_INDEXES: string[] = (import.meta.env.VITE_RELAY_INDEXES as st
   ['https://raw.githubusercontent.com/Propolisa/warmux-relay-address/main/relay.txt',
    'https://ntfy.sh/propolisa-warmux-relay/json?poll=1&since=all'].join(','))
   .split(',').map((u) => u.trim()).filter(Boolean)
-const EVERY_MS = 60_000
-const LINK_WINS_MS = 5 * 60_000 // raw.githubusercontent.com caches files up to 5 min
 
-export interface RelayChoice { relay: string; relayAuto: boolean }
 /** A published record, not yet verified. */
 export interface RelayRecord { relay: string; ts: number; sig: string }
-
-/** Whether the published relay may replace `saved` (`fromLink`: a link chose it, recently). */
-export function mayReplace(saved: RelayChoice, fromLink: boolean): boolean {
-  if (fromLink) return false
-  return saved.relayAuto || !saved.relay || /^wss:\/\/[^/]*\.trycloudflare\.com(\/|$)/.test(saved.relay)
-}
+/** A server's address as its key last published it. */
+export interface PublishedRelay { key: string; relay: string; ts: number }
 
 /** One record line, if well formed (wss:// only: the page is https). */
 export function parseRecord(line: string): RelayRecord | undefined {
   const [relay, ts, sig, extra] = line.trim().split(/\s+/)
   if (extra !== undefined || !relay || !/^\d{9,11}$/.test(ts ?? '') || !/^[\w-]{80,90}$/.test(sig ?? '')) return undefined
   if (!/^wss:\/\/[a-z0-9.-]+(:\d+)?(\/[\w./-]*)?$/i.test(relay)) return undefined
-  return { relay, ts: Number(ts), sig: sig! }
+  return { relay: relay.replace(/\/$/, ''), ts: Number(ts), sig: sig! }
 }
 
 /** An index's records: a text file's lines, or ntfy JSON lines' messages. */
@@ -71,30 +56,37 @@ const importKey = (key: string) => {
   return keyCache.get(key)!
 }
 
-/** Whether `record` is signed by one of `keys`. */
-export async function verifyRecord(record: RelayRecord, keys = TRUSTED_KEYS): Promise<boolean> {
-  if (!crypto.subtle) return false // not a secure context: nothing can be checked
+/** Which of `keys` signed `record`, if any. */
+export async function signerOf(record: RelayRecord, keys: string[]): Promise<string | undefined> {
+  if (!crypto.subtle) return undefined // not a secure context: nothing can be checked
   const data = new TextEncoder().encode(`warmux-relay\n${record.relay}\n${record.ts}`)
   let sig: Uint8Array<ArrayBuffer>
-  try { sig = fromB64url(record.sig) } catch { return false }
+  try { sig = fromB64url(record.sig) } catch { return undefined }
   for (const k of keys) {
     const key = await importKey(k)
-    if (key && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, data).catch(() => false)) return true
+    if (key && await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, data).catch(() => false)) return k
   }
-  return false
+  return undefined
 }
 
-/** Whether a relay accepts a connection (its room list socket) within `ms`. */
-export function answers(relay: string, ms = 6000): Promise<boolean> {
+/** How long a relay takes to accept a connection (its room list socket), in ms;
+ *  undefined when it doesn't within `ms`. */
+export function pingRelay(relay: string, ms = 6000): Promise<number | undefined> {
   return new Promise((resolve) => {
+    const start = performance.now()
     let ws: WebSocket
-    try { ws = new WebSocket(`${relay.replace(/\/$/, '')}/rooms`) } catch { return resolve(false) }
-    const done = (ok: boolean) => { clearTimeout(timer); ws.onopen = ws.onerror = null; ws.close(); resolve(ok) }
+    try { ws = new WebSocket(`${relay.replace(/^http/, 'ws').replace(/\/$/, '')}/rooms`) } catch { return resolve(undefined) }
+    const done = (ok: boolean) => {
+      clearTimeout(timer); ws.onopen = ws.onerror = null; ws.close()
+      resolve(ok ? Math.max(1, Math.round(performance.now() - start)) : undefined)
+    }
     const timer = setTimeout(() => done(false), ms)
     ws.onopen = () => done(true)
     ws.onerror = () => done(false)
   })
 }
+/** Whether a relay accepts a connection within `ms`. */
+export const answers = async (relay: string, ms = 6000) => (await pingRelay(relay, ms)) !== undefined
 
 async function readIndex(index: string): Promise<RelayRecord[]> {
   try {
@@ -105,44 +97,15 @@ async function readIndex(index: string): Promise<RelayRecord[]> {
   } catch { return [] } // offline, or no such index: the others decide
 }
 
-/** The validly signed relays of all indexes, newest first, without repeats. */
-export async function readIndexes(indexes = RELAY_INDEXES, keys = TRUSTED_KEYS): Promise<string[]> {
+/** Each of `keys`' newest validly signed address, from all indexes; newest first. */
+export async function readRecords(indexes: string[], keys: string[]): Promise<PublishedRelay[]> {
+  if (!indexes.length || !keys.length) return []
   const records = (await Promise.all(indexes.map(readIndex))).flat()
-  const valid = await Promise.all(records.map((r) => verifyRecord(r, keys)))
-  const newest = new Map<string, number>()
-  records.forEach((r, i) => { if (valid[i] && r.ts > (newest.get(r.relay) ?? -1)) newest.set(r.relay, r.ts) })
-  return [...newest].sort((a, b) => b[1] - a[1]).map(([relay]) => relay.replace(/\/$/, ''))
-}
-
-/** Reads the indexes once and applies the newest published relay that answers to `settings` (see above). */
-export async function checkPublishedRelay(settings: RelayChoice, fromLink: boolean, indexes = RELAY_INDEXES,
-  probe: (relay: string) => Promise<boolean> = answers, keys = TRUSTED_KEYS): Promise<void> {
-  if (!indexes.length || !keys.length || !mayReplace(settings, fromLink)) return
-  const before = settings.relay
-  const published = await readIndexes(indexes, keys)
-  if (!published.length) return
-  if (!settings.relayAuto && published.includes(before)) return // a free-tunnel address that is a published one: fine
-  const live = await Promise.all(published.map((r) => probe(r)))
-  const relay = published[live.indexOf(true)]
-  if (settings.relay !== before) return // the player chose meanwhile
-  if (relay) { if (relay !== before || !settings.relayAuto) Object.assign(settings, { relay, relayAuto: true }) }
-  else if (settings.relayAuto) Object.assign(settings, { relay: '', relayAuto: false })
-}
-
-/** Keeps `settings` on the published relay: now, every minute while the page is
- *  visible, and when it becomes visible or online. `linkAt`: when a link chose
- *  the relay on this visit. */
-export function watchPublishedRelay(settings: RelayChoice, linkAt: () => number | undefined, indexes = RELAY_INDEXES) {
-  if (!indexes.length || !TRUSTED_KEYS.length) return
-  let busy = false
-  const check = async () => {
-    if (busy || document.visibilityState === 'hidden') return
-    busy = true
-    const at = linkAt()
-    try { await checkPublishedRelay(settings, at !== undefined && Date.now() - at < LINK_WINS_MS, indexes) } finally { busy = false }
-  }
-  void check()
-  setInterval(check, EVERY_MS)
-  document.addEventListener('visibilitychange', check)
-  addEventListener('online', check)
+  const signers = await Promise.all(records.map((r) => signerOf(r, keys)))
+  const newest = new Map<string, PublishedRelay>()
+  records.forEach((r, i) => {
+    const key = signers[i]
+    if (key && r.ts > (newest.get(key)?.ts ?? -1)) newest.set(key, { key, relay: r.relay, ts: r.ts })
+  })
+  return [...newest.values()].sort((a, b) => b.ts - a.ts)
 }

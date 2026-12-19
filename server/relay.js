@@ -7,6 +7,7 @@
 //   GET /rooms                       [{ name, version, locked, players, activity, lastActive }]
 //   POST /close/<room>               deletes an abandoned room (else 409)
 //   GET /healthz                     "ok"
+//   GET /info                        { name, maintainer, contact, location, country, key, relayData } (infoFrom)
 //   GET /*                           files from `staticDir`, if given
 import fs from 'node:fs';
 import http from 'node:http';
@@ -31,7 +32,8 @@ const MIME = {
 // `stats`: log the messages and bytes received per second (to size hosting).
 // `waitMs`: { host, heir, resume } to wait for (tests); `answerMs`: ANSWER_MS (tests).
 // `now`, `checkMs`: the clock, and how often rooms' activity is checked (tests).
-export function createRelay({ staticDir, relayData = true, iceServers = STUN, heartbeatMs = 30_000,
+// `info`: what GET /info tells pages about this relay (infoFrom).
+export function createRelay({ staticDir, info = {}, relayData = true, iceServers = STUN, heartbeatMs = 30_000,
   stats = false, limits = LIMITS, waitMs, answerMs = ANSWER_MS, now = Date.now, checkMs = 30_000 } = {}) {
   const wait = { ...WAIT_MS, ...waitMs };
   // name -> { host (null while waiting for it or its heir), version, locked, peers, clients: Map<id, ws>, nextId,
@@ -58,6 +60,7 @@ export function createRelay({ staticDir, relayData = true, iceServers = STUN, he
       return reply(res, 200, 'closed');
     }
     if (pathname === '/healthz') return reply(res, 200, 'ok');
+    if (pathname === '/info') return reply(res, 200, JSON.stringify({ ...info, relayData }), MIME['.json']);
     if (staticDir) return serveStatic(res, path.resolve(staticDir), pathname);
     reply(res, 404, 'not found');
   });

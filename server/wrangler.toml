@@ -25,3 +25,8 @@ simple = { limit = 10, period = 60 }
 name = "PEER_LIMITER"
 namespace_id = "1002"
 simple = { limit = 60, period = 60 }
+
+# What GET /info tells the game's server list (protocol.js, infoFrom).
+[vars]
+WARMUX_NAME = "Warmux public relay"
+WARMUX_LOCATION = "Worldwide (Cloudflare)"

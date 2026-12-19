@@ -711,3 +711,48 @@ msgstr "Ta bort"
 
 msgid "The room %s was deleted."
 msgstr "Rummet %s togs bort."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automatiskt"
+
+msgid "Forget"
+msgstr "Glöm"
+
+msgid "Forget %s"
+msgstr "Glöm %s"
+
+msgid "Other server: wss://…"
+msgstr "Annan server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Spelare utan WebRTC kan också spela här"
+
+msgid "Public servers"
+msgstr "Offentliga servrar"
+
+msgid "Seen before"
+msgstr "Sedda tidigare"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Servrar"
+
+msgid "Warmux public relay"
+msgstr "Offentlig Warmux-server"
+
+msgid "by %s"
+msgstr "av %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC behövs inte"
+
+msgid "offline"
+msgstr "frånkopplad"
+
+msgid "the newest public server that answers"
+msgstr "den nyaste offentliga servern som svarar"

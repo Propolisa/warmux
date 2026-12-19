@@ -758,6 +758,17 @@ suggests a random one (`wobbly-banana-bazooka-4821…`, 40 bits).
 | GET `/rooms`                              | `[{name, version, locked, players, running, seats, activity, lastActive}]`, CORS-open |
 | POST `/close/<room>`                      | delete an abandoned room (409 if it is not, 404 if gone)  |
 | GET `/healthz`                            | `ok`                                                    |
+| GET `/info`                               | `{name, maintainer, contact, location, country, key, relayData}` for the game's server list, CORS-open (`WARMUX_*` settings, protocol.js `infoFrom`) |
+
+**Server list** (`web/src/servers.ts`, `components/ServerPicker.vue`). The Online
+screen picks the relay: Automatic, a public server (the build's default relay, and
+each relay whose published address is signed by a key in `TRUSTED_KEYS`,
+`published-relay.ts`), one seen before (invite links, `?server=` QR codes, typed
+addresses; kept in `warmux.servers`), or an address typed there. Each shows its
+`GET /info` and a ping measured by the page. A server is followed by its key when it
+has one: its newer signed records (`scripts/install-relay.sh` publishes them to
+ntfy.sh and optionally GitHub) move it when a free tunnel's address changes; a
+seen server's key counts for that server alone.
 
 Every peer first receives the text `{"type":"welcome", iceServers,
 relayData}`, a host also the room's `token` (only with it may the room be

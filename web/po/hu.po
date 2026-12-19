@@ -711,3 +711,48 @@ msgstr "Törlés"
 
 msgid "The room %s was deleted."
 msgstr "A(z) %s szoba törölve."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automatikus"
+
+msgid "Forget"
+msgstr "Elfelejt"
+
+msgid "Forget %s"
+msgstr "%s elfelejtése"
+
+msgid "Other server: wss://…"
+msgstr "Másik szerver: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "WebRTC nélküli játékosok is játszhatnak itt"
+
+msgid "Public servers"
+msgstr "Nyilvános szerverek"
+
+msgid "Seen before"
+msgstr "Korábban látott"
+
+msgid "Server:"
+msgstr "Szerver:"
+
+msgid "Servers"
+msgstr "Szerverek"
+
+msgid "Warmux public relay"
+msgstr "Nyilvános Warmux-szerver"
+
+msgid "by %s"
+msgstr "üzemelteti: %s"
+
+msgid "no WebRTC needed"
+msgstr "nem kell WebRTC"
+
+msgid "offline"
+msgstr "nem elérhető"
+
+msgid "the newest public server that answers"
+msgstr "a legújabb nyilvános szerver, amely válaszol"

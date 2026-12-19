@@ -4,7 +4,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './engine/bridge'
 import { readInvite, type Invite } from './invite'
-import { watchPublishedRelay } from './published-relay'
+import { remember, useAddress, watchServers } from './servers'
 import { expectedCaps, type RendererCaps } from './render/layer3d/caps'
 
 export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
@@ -20,31 +20,35 @@ export function persisted<T extends object>(key: string, defaults: T): T {
 
 // Defaults of the engine's Config (game/config.cpp), except the "Quality"
 // (graphics: Auto) and "Remastered" (render/quality.ts).
-// Web only: the relay (`relayAuto`: the published one, published-relay.ts), a controller's two sticks (move, aim) instead of one, keeping the
+// Web only: the relay and how it was chosen (`relayAuto`, `relayKey`, `relayTs`: servers.ts), a controller's two sticks (move, aim) instead of one, keeping the
 // screen awake (wake.ts), and whether the AI plays for us while we are away
 // from a network game (network/away.h).
-export const settings = persisted<Config & { relay: string; relayAuto: boolean; twoSticks: boolean; nickname: string; awake: boolean; aiStandIn: boolean }>('warmux.settings', {
+const savedRelayChoice = (() => { try { return 'relayAuto' in JSON.parse(localStorage.getItem('warmux.settings') ?? '{}') } catch { return false } })()
+export const settings = persisted<Config & { relay: string; relayAuto: boolean; relayKey: string; relayTs: number; twoSticks: boolean; nickname: string; awake: boolean; aiStandIn: boolean }>('warmux.settings', {
   music: 50, effects: 50, musicOn: true, effectsOn: true, frequency: 44100, warnNewPlayer: true,
   language: '', // (system language)
   graphics: 'auto', remastered: true, maxFps: 50,
   wind: 100, multisky: true, energy: true, names: true,
   lefthanded: false, scrollOnBorder: false, scrollBorderSize: 50, wasd: false,
-  relay: '', relayAuto: false, twoSticks: false, nickname: '', awake: true, aiStandIn: false,
+  relay: '', relayAuto: true, relayKey: '', relayTs: 0, twoSticks: false, nickname: '', awake: true, aiStandIn: false,
 })
+/** The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host). */
+export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
+// Settings from before the server list: a relay typed then stays, and is remembered.
+if (!savedRelayChoice && settings.relay) {
+  settings.relayAuto = false
+  remember(settings.relay)
+}
 // `?server=wss://relay.example` (the relay installer's QR code) wins over the saved
 // relay and is remembered; then it leaves the address, so a reload or an app installed
 // from it doesn't override a relay chosen later in the settings.
 const serverParam = new URLSearchParams(location.search).get('server')
-let relayLinkAt: number | undefined // when a link chose the relay on this visit (published-relay.ts)
 if (serverParam) {
-  Object.assign(settings, { relay: serverParam, relayAuto: false })
-  relayLinkAt = Date.now()
+  void useAddress(settings, serverParam, DEFAULT_RELAY)
   const url = new URL(location.href)
   url.searchParams.delete('server')
   history.replaceState(history.state, '', url)
 }
-/** The public relay this build was made for (CI), else the page's own server (LAN, tunnel, host). */
-export const DEFAULT_RELAY = import.meta.env.VITE_RELAY || location.origin
 
 export const setup = persisted<GameSetup>('warmux.setup', { map: 'random', mode: 'classic', teams: [] })
 
@@ -108,8 +112,7 @@ const fromHash = (): View => {
   const found = readInvite(location.hash, DEFAULT_RELAY)
   if (found) {
     invite.value = found
-    Object.assign(settings, { relay: found.relay === DEFAULT_RELAY ? '' : found.relay, relayAuto: false })
-    relayLinkAt = Date.now()
+    void useAddress(settings, found.relay, DEFAULT_RELAY) // remembered, as ?server=
     history.replaceState(null, '', '#online')
     return 'online'
   }
@@ -117,6 +120,6 @@ const fromHash = (): View => {
   return VIEWS.includes(v) && v !== 'game' ? v : 'main' // a game can't be resumed by URL
 }
 export const view = ref<View>(fromHash())
-watchPublishedRelay(settings, () => relayLinkAt)
+watchServers(settings)
 addEventListener('hashchange', () => { view.value = location.hash === '#game' ? 'game' : fromHash() })
 export const go = (v: View) => { location.hash = v === 'main' ? '' : v }

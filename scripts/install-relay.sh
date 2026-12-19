@@ -36,6 +36,13 @@
 #   server by writing to these indexes. `warmux-relay-key` prints the public key,
 #   which goes into the game (web/src/published-relay.ts, TRUSTED_KEYS).
 #   --host <h>  with --token: the hostname you routed to the tunnel (for the QR code)
+#   What the game's server list shows about this server (asked on the first install
+#   when run in a terminal; kept for reruns; "" clears one):
+#     --name <text>        its name (default "Warmux server")
+#     --maintainer <text>  who runs it
+#     --contact <text>     a web address or an email
+#     --location <text>    where it is; "auto" (default) detects region and country
+#                          from the public IP once (ipinfo.io), "none" shows nothing
 #   --port <n>  local port (default: the one used before, else 47474, else the next free one)
 #   --uninstall remove everything this script installed
 set -euo pipefail
@@ -53,6 +60,7 @@ PUBLISH_REPO=""
 NO_PUBLISH=0
 NTFY_TOPIC=""
 NO_NTFY=0
+unset SET_NAME SET_MAINTAINER SET_CONTACT SET_LOCATION
 DEFAULT_NTFY=propolisa-warmux-relay   # also in web/src/published-relay.ts
 DEFAULT_REPO=Propolisa/warmux-relay-address
 UNITS=(warmux-relay.service warmux-tunnel.service warmux-relay-health.service warmux-relay-health.timer
@@ -70,10 +78,14 @@ while [ $# -gt 0 ]; do
     --no-publish) NO_PUBLISH=1; shift ;;
     --ntfy) NTFY_TOPIC="${2:-}"; shift 2 ;;
     --no-ntfy) NO_NTFY=1; shift ;;
+    --name) SET_NAME="${2-}"; shift 2 ;;
+    --maintainer) SET_MAINTAINER="${2-}"; shift 2 ;;
+    --contact) SET_CONTACT="${2-}"; shift 2 ;;
+    --location) SET_LOCATION="${2-}"; shift 2 ;;
     --lan) MODE=lan; shift ;;
     --port) PORT="${2:-}"; shift 2 ;;
     --uninstall) MODE=uninstall; shift ;;
-    -h|--help) echo "options: --token <cloudflare-tunnel-token> [--host <h>] | --lan, --publish <github-token> [--publish-repo <o/r>], --ntfy <topic> | --no-ntfy, --no-publish, --port <n>, --uninstall (details at the top of the script)"; exit 0 ;;
+    -h|--help) echo "options: --token <cloudflare-tunnel-token> [--host <h>] | --lan, --publish <github-token> [--publish-repo <o/r>], --ntfy <topic> | --no-ntfy, --no-publish, --name/--maintainer/--contact/--location <text>, --port <n>, --uninstall (details at the top of the script)"; exit 0 ;;
     *) die "unknown option: $1 (see --help)" ;;
   esac
 done
@@ -219,6 +231,7 @@ StartLimitIntervalSec=0
 
 [Service]
 ExecStart=$NODE $APP_DIR/cli.js --port $PORT
+EnvironmentFile=-$ETC_DIR/info.env
 Environment=NODE_ENV=production
 $SANDBOX
 $LOCAL_ONLY
@@ -456,6 +469,43 @@ set -a; . $ETC_DIR/signing.env; set +a
 exec $NODE /usr/local/lib/warmux-relay-publish.mjs pubkey
 PUBLISH_EOF
 chmod 700 /usr/local/bin/warmux-relay-key
+
+# --- What the server list shows (GET /info) -----------------------------------------------------
+# Kept in $ETC_DIR/info.env (systemd's KEY="value" lines) for the relay and for reruns.
+info_get() { sed -n "s/^$1=\"\(.*\)\"\$/\1/p" "$ETC_DIR/info.env" 2>/dev/null | sed 's/\\"/"/g; s/\\\\/\\/g'; }
+info_put() { printf '%s="%s"\n' "$1" "$(printf '%s' "$2" | tr -d '\000-\037\177' | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+ask() { # ask <prompt> <default>: from the terminal on a first install, else the default
+  local answer=""
+  if [ -z "$FIRST_INFO" ] || ! { : </dev/tty; } 2>/dev/null; then printf '%s' "$2"; return; fi
+  printf '%s [%s]: ' "$1" "$2" >/dev/tty; IFS= read -r answer </dev/tty || true
+  printf '%s' "${answer:-$2}"
+}
+FIRST_INFO=""; [ -f "$ETC_DIR/info.env" ] || FIRST_INFO=1
+[ -n "$FIRST_INFO" ] && { : </dev/tty; } 2>/dev/null && echo "About this server, for the game's server list (Enter keeps the suggestion):" >/dev/tty
+name=${SET_NAME-$( [ -n "$FIRST_INFO" ] && ask "  Server name" "Warmux server" || info_get WARMUX_NAME )}
+maintainer=${SET_MAINTAINER-$( [ -n "$FIRST_INFO" ] && ask "  Your name or nickname (optional)" "" || info_get WARMUX_MAINTAINER )}
+contact=${SET_CONTACT-$( [ -n "$FIRST_INFO" ] && ask "  Web site or email (optional)" "" || info_get WARMUX_CONTACT )}
+location=${SET_LOCATION-$( [ -n "$FIRST_INFO" ] && echo auto || info_get WARMUX_LOCATION )}
+country=$( [ -n "${SET_LOCATION+set}" ] || [ -n "$FIRST_INFO" ] || info_get WARMUX_COUNTRY )
+case "$location" in
+  auto)
+    geo=$(curl -fsS -m 10 https://ipinfo.io/json 2>/dev/null || true)
+    region=$(printf '%s' "$geo" | sed -n 's/^ *"region": *"\([^"]*\)".*/\1/p' | head -1)
+    country=$(printf '%s' "$geo" | sed -n 's/^ *"country": *"\([A-Z][A-Z]\)".*/\1/p' | head -1)
+    location="${region:+$region, }$country"
+    [ -n "$location" ] && say "Location detected: $location (region and country only; --location to change)" \
+      || say "Could not detect the location (--location <text> sets it)" ;;
+  none) location=""; country="" ;;
+esac
+[ -z "${SET_NAME+set}" ] && [ -z "$name" ] && [ -n "$FIRST_INFO" ] && name="Warmux server"
+umask 077
+{
+  info_put WARMUX_NAME "$name"; info_put WARMUX_MAINTAINER "$maintainer"; info_put WARMUX_CONTACT "$contact"
+  info_put WARMUX_LOCATION "$location"; info_put WARMUX_COUNTRY "$country"
+  info_put WARMUX_KEY "$(/usr/local/bin/warmux-relay-key)"
+} > "$ETC_DIR/info.env"
+umask 022
+chmod 644 "$ETC_DIR/info.env" # nothing secret: the relay shows it to anyone
 if [ "$PUBLISH" = 1 ]; then
   cat > /etc/systemd/system/warmux-relay-publish.service <<PUBLISH_EOF
 [Unit]
@@ -531,6 +581,7 @@ case "$MODE" in
     fi ;;
 esac
 echo
+echo "Listed as: ${name:-Warmux server}${maintainer:+, by $maintainer}${location:+ ($location)}  (change: rerun with --name, --maintainer, --contact, --location)"
 echo "Logs:      journalctl -u warmux-relay -f     (tunnel: -u warmux-tunnel)"
 echo "Update:    warmux-relay-update               (also runs daily)"
 echo "Remove:    rerun this script with --uninstall"

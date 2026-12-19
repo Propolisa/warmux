@@ -711,3 +711,48 @@ msgstr "删除"
 
 msgid "The room %s was deleted."
 msgstr "房间 %s 已删除。"
+
+msgid "%s ms"
+msgstr "%s 毫秒"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Forget"
+msgstr "忘记"
+
+msgid "Forget %s"
+msgstr "忘记 %s"
+
+msgid "Other server: wss://…"
+msgstr "其他服务器：wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "没有 WebRTC 的玩家也能在这里玩"
+
+msgid "Public servers"
+msgstr "公共服务器"
+
+msgid "Seen before"
+msgstr "以前见过的"
+
+msgid "Server:"
+msgstr "服务器："
+
+msgid "Servers"
+msgstr "服务器"
+
+msgid "Warmux public relay"
+msgstr "Warmux 公共服务器"
+
+msgid "by %s"
+msgstr "维护者：%s"
+
+msgid "no WebRTC needed"
+msgstr "无需 WebRTC"
+
+msgid "offline"
+msgstr "离线"
+
+msgid "the newest public server that answers"
+msgstr "最新且有响应的公共服务器"

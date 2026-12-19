@@ -711,3 +711,48 @@ msgstr "Forigi"
 
 msgid "The room %s was deleted."
 msgstr "La ĉambro %s estis forigita."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Aŭtomate"
+
+msgid "Forget"
+msgstr "Forgesi"
+
+msgid "Forget %s"
+msgstr "Forgesi %s"
+
+msgid "Other server: wss://…"
+msgstr "Alia servilo: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Ankaŭ ludantoj sen WebRTC povas ludi ĉi tie"
+
+msgid "Public servers"
+msgstr "Publikaj serviloj"
+
+msgid "Seen before"
+msgstr "Viditaj antaŭe"
+
+msgid "Server:"
+msgstr "Servilo:"
+
+msgid "Servers"
+msgstr "Serviloj"
+
+msgid "Warmux public relay"
+msgstr "Publika servilo de Warmux"
+
+msgid "by %s"
+msgstr "de %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC ne necesas"
+
+msgid "offline"
+msgstr "nekonektita"
+
+msgid "the newest public server that answers"
+msgstr "la plej nova publika servilo kiu respondas"

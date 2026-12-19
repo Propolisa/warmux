@@ -711,3 +711,48 @@ msgstr "Kustuta"
 
 msgid "The room %s was deleted."
 msgstr "Tuba %s kustutati."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automaatne"
+
+msgid "Forget"
+msgstr "Unusta"
+
+msgid "Forget %s"
+msgstr "Unusta %s"
+
+msgid "Other server: wss://…"
+msgstr "Muu server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Siin saavad mängida ka WebRTC-ta mängijad"
+
+msgid "Public servers"
+msgstr "Avalikud serverid"
+
+msgid "Seen before"
+msgstr "Varem nähtud"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Serverid"
+
+msgid "Warmux public relay"
+msgstr "Warmuxi avalik server"
+
+msgid "by %s"
+msgstr "autor: %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC pole vajalik"
+
+msgid "offline"
+msgstr "võrguühenduseta"
+
+msgid "the newest public server that answers"
+msgstr "uusim avalik server, mis vastab"

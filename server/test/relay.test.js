@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import WebSocket from 'ws';
-import { CLOSE, DATA, KEEP, OPEN, PING, SIGNAL, frame, parseFrame } from '../protocol.js';
+import { CLOSE, DATA, KEEP, OPEN, PING, SIGNAL, frame, infoFrom, parseFrame } from '../protocol.js';
 import { createRelay } from '../relay.js';
 
 const remote = process.env.RELAY_URL;
@@ -271,4 +271,19 @@ test('healthz and CORS', async () => {
   const res = await http('/healthz');
   assert.equal(await res.text(), 'ok');
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
+});
+
+test('info: what the relay tells pages about itself, with CORS', async () => {
+  const res = await http('/info');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  const info = await res.json();
+  assert.equal(typeof info.relayData, 'boolean');
+  if (!remote) assert.deepEqual(info, { relayData: true }); // nothing configured here
+});
+
+test('infoFrom: WARMUX_* settings, trimmed, capped, without control characters', () => {
+  assert.deepEqual(infoFrom({
+    WARMUX_NAME: '  Chris\u0007 server ', WARMUX_MAINTAINER: '', WARMUX_CONTACT: 'https://example.org',
+    WARMUX_LOCATION: 'x'.repeat(100), WARMUX_COUNTRY: 'DE', WARMUX_KEY: 'BKEY', OTHER: 'ignored',
+  }), { name: 'Chris server', contact: 'https://example.org', location: 'x'.repeat(60), country: 'DE', key: 'BKEY' });
 });

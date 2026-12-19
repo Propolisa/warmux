@@ -711,3 +711,48 @@ msgstr "Poista"
 
 msgid "The room %s was deleted."
 msgstr "Huone %s poistettiin."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automaattinen"
+
+msgid "Forget"
+msgstr "Unohda"
+
+msgid "Forget %s"
+msgstr "Unohda %s"
+
+msgid "Other server: wss://…"
+msgstr "Muu palvelin: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Myös pelaajat ilman WebRTC:tä voivat pelata täällä"
+
+msgid "Public servers"
+msgstr "Julkiset palvelimet"
+
+msgid "Seen before"
+msgstr "Nähty aiemmin"
+
+msgid "Server:"
+msgstr "Palvelin:"
+
+msgid "Servers"
+msgstr "Palvelimet"
+
+msgid "Warmux public relay"
+msgstr "Warmuxin julkinen palvelin"
+
+msgid "by %s"
+msgstr "ylläpitäjä %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC:tä ei tarvita"
+
+msgid "offline"
+msgstr "ei yhteyttä"
+
+msgid "the newest public server that answers"
+msgstr "uusin julkinen palvelin, joka vastaa"

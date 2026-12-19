@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Usage: warmux-relay [--static <dir>] [--port <n>] [--stats]   ($PORT works too; default 8080)
+// GET /info describes the relay from WARMUX_NAME, WARMUX_MAINTAINER, WARMUX_CONTACT,
+// WARMUX_LOCATION, WARMUX_COUNTRY and WARMUX_KEY (protocol.js, infoFrom).
 import os from 'node:os';
 import { parseArgs } from 'node:util';
+import { infoFrom } from './protocol.js';
 import { createRelay } from './relay.js';
 
 const { values } = parseArgs({
   options: { static: { type: 'string' }, stats: { type: 'boolean' }, port: { type: 'string', default: process.env.PORT ?? '8080' } },
 });
 
-const server = createRelay({ staticDir: values.static, stats: values.stats });
+const server = createRelay({ staticDir: values.static, stats: values.stats, info: infoFrom(process.env) });
 server.listen(Number(values.port), () => {
   const { port } = server.address();
   const lan = Object.values(os.networkInterfaces()).flat()

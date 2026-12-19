@@ -711,3 +711,48 @@ msgstr "מחיקה"
 
 msgid "The room %s was deleted."
 msgstr "החדר %s נמחק."
+
+msgid "%s ms"
+msgstr "%s מ״ש"
+
+msgid "Automatic"
+msgstr "אוטומטי"
+
+msgid "Forget"
+msgstr "שכח"
+
+msgid "Forget %s"
+msgstr "שכח את %s"
+
+msgid "Other server: wss://…"
+msgstr "שרת אחר: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "גם שחקנים בלי WebRTC יכולים לשחק כאן"
+
+msgid "Public servers"
+msgstr "שרתים ציבוריים"
+
+msgid "Seen before"
+msgstr "נראו בעבר"
+
+msgid "Server:"
+msgstr "שרת:"
+
+msgid "Servers"
+msgstr "שרתים"
+
+msgid "Warmux public relay"
+msgstr "השרת הציבורי של Warmux"
+
+msgid "by %s"
+msgstr "מאת %s"
+
+msgid "no WebRTC needed"
+msgstr "לא צריך WebRTC"
+
+msgid "offline"
+msgstr "לא מקוון"
+
+msgid "the newest public server that answers"
+msgstr "השרת הציבורי החדש ביותר שעונה"

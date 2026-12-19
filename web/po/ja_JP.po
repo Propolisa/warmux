@@ -711,3 +711,48 @@ msgstr "削除"
 
 msgid "The room %s was deleted."
 msgstr "ルーム %s を削除しました。"
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Forget"
+msgstr "削除"
+
+msgid "Forget %s"
+msgstr "%s を削除"
+
+msgid "Other server: wss://…"
+msgstr "ほかのサーバー: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "WebRTC のないプレイヤーもここで遊べます"
+
+msgid "Public servers"
+msgstr "公開サーバー"
+
+msgid "Seen before"
+msgstr "前に見たサーバー"
+
+msgid "Server:"
+msgstr "サーバー:"
+
+msgid "Servers"
+msgstr "サーバー"
+
+msgid "Warmux public relay"
+msgstr "Warmux 公開サーバー"
+
+msgid "by %s"
+msgstr "管理者: %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC 不要"
+
+msgid "offline"
+msgstr "オフライン"
+
+msgid "the newest public server that answers"
+msgstr "応答する最新の公開サーバー"

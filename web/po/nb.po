@@ -711,3 +711,48 @@ msgstr "Slett"
 
 msgid "The room %s was deleted."
 msgstr "Rommet %s ble slettet."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automatisk"
+
+msgid "Forget"
+msgstr "Glem"
+
+msgid "Forget %s"
+msgstr "Glem %s"
+
+msgid "Other server: wss://…"
+msgstr "Annen tjener: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Spillere uten WebRTC kan også spille her"
+
+msgid "Public servers"
+msgstr "Offentlige tjenere"
+
+msgid "Seen before"
+msgstr "Sett før"
+
+msgid "Server:"
+msgstr "Tjener:"
+
+msgid "Servers"
+msgstr "Tjenere"
+
+msgid "Warmux public relay"
+msgstr "Offentlig Warmux-tjener"
+
+msgid "by %s"
+msgstr "av %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC trengs ikke"
+
+msgid "offline"
+msgstr "frakoblet"
+
+msgid "the newest public server that answers"
+msgstr "den nyeste offentlige tjeneren som svarer"

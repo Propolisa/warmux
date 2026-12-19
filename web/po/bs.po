@@ -711,3 +711,48 @@ msgstr "Izbriši"
 
 msgid "The room %s was deleted."
 msgstr "Soba %s je izbrisana."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automatski"
+
+msgid "Forget"
+msgstr "Zaboravi"
+
+msgid "Forget %s"
+msgstr "Zaboravi %s"
+
+msgid "Other server: wss://…"
+msgstr "Drugi server: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "I igrači bez WebRTC-a mogu ovdje igrati"
+
+msgid "Public servers"
+msgstr "Javni serveri"
+
+msgid "Seen before"
+msgstr "Viđeni ranije"
+
+msgid "Server:"
+msgstr "Server:"
+
+msgid "Servers"
+msgstr "Serveri"
+
+msgid "Warmux public relay"
+msgstr "Javni Warmux server"
+
+msgid "by %s"
+msgstr "od %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC nije potreban"
+
+msgid "offline"
+msgstr "nedostupan"
+
+msgid "the newest public server that answers"
+msgstr "najnoviji javni server koji odgovara"

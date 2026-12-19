@@ -711,3 +711,48 @@ msgstr "Éfasé"
 
 msgid "The room %s was deleted."
 msgstr "Lasal %s éfasé."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Forget"
+msgstr "Bliye"
+
+msgid "Forget %s"
+msgstr "Bliye %s"
+
+msgid "Other server: wss://…"
+msgstr "Lòt sèvè: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Jwè ki pa gen WebRTC ka jwe la tou"
+
+msgid "Public servers"
+msgstr "Sèvè piblik"
+
+msgid "Seen before"
+msgstr "Te wè deja"
+
+msgid "Server:"
+msgstr "Sèvè:"
+
+msgid "Servers"
+msgstr "Sèvè yo"
+
+msgid "Warmux public relay"
+msgstr "Sèvè piblik Warmux"
+
+msgid "by %s"
+msgstr "pa %s"
+
+msgid "no WebRTC needed"
+msgstr "pa bezwen WebRTC"
+
+msgid "offline"
+msgstr "pa disponib"
+
+msgid "the newest public server that answers"
+msgstr "sèvè piblik ki pi nouvo a ki reponn"

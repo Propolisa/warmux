@@ -711,3 +711,48 @@ msgstr "Dilea"
 
 msgid "The room %s was deleted."
 msgstr "An romm %s a veu dileys."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Awtomatek"
+
+msgid "Forget"
+msgstr "Ankevy"
+
+msgid "Forget %s"
+msgstr "Ankevy %s"
+
+msgid "Other server: wss://…"
+msgstr "Servyer aral: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Gwarioryon heb WebRTC a yll gwari omma ynwedh"
+
+msgid "Public servers"
+msgstr "Servyers poblek"
+
+msgid "Seen before"
+msgstr "Gwelys kyns"
+
+msgid "Server:"
+msgstr "Servyer:"
+
+msgid "Servers"
+msgstr "Servyers"
+
+msgid "Warmux public relay"
+msgstr "Servyer poblek Warmux"
+
+msgid "by %s"
+msgstr "gans %s"
+
+msgid "no WebRTC needed"
+msgstr "nyns yw edhom a WebRTC"
+
+msgid "offline"
+msgstr "dhywarlinen"
+
+msgid "the newest public server that answers"
+msgstr "an servyer poblek nowyttha a worthyb"

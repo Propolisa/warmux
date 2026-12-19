@@ -711,3 +711,48 @@ msgstr "Dzēst"
 
 msgid "The room %s was deleted."
 msgstr "Istaba %s tika izdzēsta."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Automātiski"
+
+msgid "Forget"
+msgstr "Aizmirst"
+
+msgid "Forget %s"
+msgstr "Aizmirst %s"
+
+msgid "Other server: wss://…"
+msgstr "Cits serveris: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Šeit var spēlēt arī spēlētāji bez WebRTC"
+
+msgid "Public servers"
+msgstr "Publiskie serveri"
+
+msgid "Seen before"
+msgstr "Redzēti iepriekš"
+
+msgid "Server:"
+msgstr "Serveris:"
+
+msgid "Servers"
+msgstr "Serveri"
+
+msgid "Warmux public relay"
+msgstr "Warmux publiskais serveris"
+
+msgid "by %s"
+msgstr "uztur %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC nav vajadzīgs"
+
+msgid "offline"
+msgstr "bezsaistē"
+
+msgid "the newest public server that answers"
+msgstr "jaunākais publiskais serveris, kas atbild"

@@ -711,3 +711,48 @@ msgstr "Sil"
 
 msgid "The room %s was deleted."
 msgstr "%s odası silindi."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Otomatik"
+
+msgid "Forget"
+msgstr "Unut"
+
+msgid "Forget %s"
+msgstr "%s sunucusunu unut"
+
+msgid "Other server: wss://…"
+msgstr "Başka sunucu: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "WebRTC olmayan oyuncular da burada oynayabilir"
+
+msgid "Public servers"
+msgstr "Herkese açık sunucular"
+
+msgid "Seen before"
+msgstr "Daha önce görülenler"
+
+msgid "Server:"
+msgstr "Sunucu:"
+
+msgid "Servers"
+msgstr "Sunucular"
+
+msgid "Warmux public relay"
+msgstr "Warmux herkese açık sunucusu"
+
+msgid "by %s"
+msgstr "yöneten: %s"
+
+msgid "no WebRTC needed"
+msgstr "WebRTC gerekmez"
+
+msgid "offline"
+msgstr "çevrim dışı"
+
+msgid "the newest public server that answers"
+msgstr "yanıt veren en yeni herkese açık sunucu"

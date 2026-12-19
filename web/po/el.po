@@ -711,3 +711,48 @@ msgstr "Διαγραφή"
 
 msgid "The room %s was deleted."
 msgstr "Το δωμάτιο %s διαγράφηκε."
+
+msgid "%s ms"
+msgstr "%s ms"
+
+msgid "Automatic"
+msgstr "Αυτόματα"
+
+msgid "Forget"
+msgstr "Ξέχασε"
+
+msgid "Forget %s"
+msgstr "Ξέχασε το %s"
+
+msgid "Other server: wss://…"
+msgstr "Άλλος διακομιστής: wss://…"
+
+msgid "Players without WebRTC can play here too"
+msgstr "Εδώ μπορούν να παίξουν και παίκτες χωρίς WebRTC"
+
+msgid "Public servers"
+msgstr "Δημόσιοι διακομιστές"
+
+msgid "Seen before"
+msgstr "Είδατε πριν"
+
+msgid "Server:"
+msgstr "Διακομιστής:"
+
+msgid "Servers"
+msgstr "Διακομιστές"
+
+msgid "Warmux public relay"
+msgstr "Δημόσιος διακομιστής Warmux"
+
+msgid "by %s"
+msgstr "από %s"
+
+msgid "no WebRTC needed"
+msgstr "χωρίς ανάγκη WebRTC"
+
+msgid "offline"
+msgstr "εκτός σύνδεσης"
+
+msgid "the newest public server that answers"
+msgstr "ο νεότερος δημόσιος διακομιστής που απαντά"

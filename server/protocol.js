@@ -255,3 +255,18 @@ export class RateLimiter {
     return n <= this.perMinute;
   }
 }
+
+// What a relay tells pages about itself (GET /info), for the game's server list:
+// its name, maintainer, contact (a web address or an email), location and country
+// (two letters), and the public key its published addresses are signed with
+// (scripts/install-relay.sh). Taken from WARMUX_NAME, WARMUX_MAINTAINER,
+// WARMUX_CONTACT, WARMUX_LOCATION, WARMUX_COUNTRY and WARMUX_KEY; empty ones are left out.
+export const INFO_FIELDS = { name: 60, maintainer: 60, contact: 120, location: 60, country: 2, key: 100 };
+export function infoFrom(env) {
+  const info = {};
+  for (const [field, max] of Object.entries(INFO_FIELDS)) {
+    const value = String(env[`WARMUX_${field.toUpperCase()}`] ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
+    if (value) info[field] = value;
+  }
+  return info;
+}
