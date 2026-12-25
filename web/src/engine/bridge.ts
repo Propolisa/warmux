@@ -6,7 +6,8 @@
 
 import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
 import { F, sink } from '../hud/frame'
-import { AUTO, LEVELS, TOASTER, TOASTER_CONFIG, quality, refreshRate, type Graphics, type Level, type Quality } from '../render/quality'
+import { textSink } from '../abacus/world'
+import { ABACUS, AUTO, LEVELS, TOASTER, TOASTER_CONFIG, quality, refreshRate, thrift, type Graphics, type Level, type Quality } from '../render/quality'
 import type { Jump, JumpAction } from '../touch/jumps'
 import { capsOf, NO_CAPS, type RendererCaps } from '../render/layer3d/caps'
 import { onLifecycle, page } from '../lifecycle'
@@ -341,7 +342,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   // up); above, the GPU draws the world with the remastered art (render/index.ts,
   // loaded when first used), with 4× MSAA at High. Not remastered, the
   // original draws it, in software. Auto steps down on the frame times of gameplay.
-  // The Toaster Oven is Low with a frame of a quarter of the pixels (Module.toaster).
+  // The Toaster Oven is Low with a frame of a quarter of the pixels, the Abacus draws none (Module.toaster).
   let economy = 1, frameSize = [0, 0], last = 0
   let policy: Quality | null = null, remastered = true
   let gpu: { msaa: boolean; detach: Promise<() => void> } | null = null
@@ -375,6 +376,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     // The page draws what moves over the world from these (hud/frame.ts).
     onFrame: (d: Float32Array) => { tick(d); sink.frame(d); framed.splice(0).forEach((f) => f()) },
     onMinimap: sink.minimap,
+    onText: textSink, // the world as text (Abacus)
     seatDigest,
     onEngineEvent(type: EngineEvent, json?: string) {
       if (type === 'ready') resolveReady()
@@ -492,13 +494,13 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     if (`${graphics} ${art}` === setting) return
     setting = `${graphics} ${art}`
     remastered = art
-    if (module.toaster !== (graphics === TOASTER)) { // at once: a game may start (and size its frame) before the rate is known
-      module.toaster = graphics === TOASTER
+    if (module.toaster !== thrift(graphics)) { // at once: a game may start (and size its frame) before the rate is known
+      module.toaster = thrift(graphics)
       send('wx_command', { type: 'resize' })
     }
     const conditions = `${screen.width}x${screen.height}@${devicePixelRatio} ${await refresh}Hz ${manifest.version}${art ? ' remastered' : ''}`
     // not remastered, Medium and High are the same: the original
-    policy = quality(graphics === 'auto' ? AUTO : graphics === TOASTER ? 0 : (LEVELS.indexOf(graphics) as Level), localStorage, conditions, await refresh, art ? top : Math.min(top, 1) as Level)
+    policy = quality(graphics === 'auto' ? AUTO : thrift(graphics) ? 0 : ((LEVELS as readonly string[]).indexOf(graphics) as Level), localStorage, conditions, await refresh, art ? top : Math.min(top, 1) as Level)
     apply(policy.level)
   }
   // Music: one pack per track, fetched when the engine is to play it.
@@ -514,7 +516,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
       await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
       const { graphics, remastered, ...engineConfig } = config
-      send('wx_set_config', graphics === TOASTER ? { ...engineConfig, ...TOASTER_CONFIG } : engineConfig)
+      send('wx_set_config', thrift(graphics) ? { ...engineConfig, ...TOASTER_CONFIG } : engineConfig)
       void setQuality(graphics, remastered) // once the display's refresh rate is known
     },
     async startGame(setup) {
@@ -537,7 +539,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       const taken = new Promise<EngineEvents['snapshot']>((resolve) => snapshotTaken.push(resolve))
       send('wx_command', { type: 'snapshot' })
       const { file, ...view } = await taken
-      return file ? { ...view, replay: module.FS.readFile(file) as Uint8Array, quality: module.toaster ? TOASTER : policy ? LEVELS[policy.level] : null } : null
+      return file ? { ...view, replay: module.FS.readFile(file) as Uint8Array, quality: module.toaster ? [TOASTER, ABACUS][module.toaster - 1] as Config['graphics'] : policy ? LEVELS[policy.level] : null } : null
     },
     frame,
     async seek(view) {

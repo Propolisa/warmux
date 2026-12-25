@@ -5,11 +5,13 @@
 // or turn it like a real dial: drag around its centre, the value follows the
 // angle turned (the whole range is one turn of the annulus' arc). Read-only
 // in a disabled fieldset, as native controls.
-// A choice may be `off` the scale (the Quality's Toaster Oven), before the
-// first: « at the stop, or turning well past it, breaks the dial to reach it;
-// turning it back up mends it.
+// Choices may be `off` the scale (the Quality's Toaster Oven, Abacus), before
+// the first: « at the stop, or turning well past it, breaks the dial to reach
+// one, and again the next (it comes off); turning it back up mends it.
+// In the Abacus quality it is a rod of beads.
 import { computed, ref } from 'vue'
-import { art } from '../store'
+import { rod } from '../abacus/glyphs'
+import { abacus, art } from '../store'
 import { t } from '../i18n'
 
 const value = defineModel<number | string>({ required: true })
@@ -23,6 +25,7 @@ const index = computed(() => props.choices?.findIndex((c) => c.value === value.v
 // The choices off the scale come first: the dial's arc is the others'.
 const first = computed(() => props.choices?.filter((c) => c.off).length ?? 0)
 const broken = computed(() => index.value < first.value)
+const fallen = computed(() => index.value < first.value - 1)
 const fraction = computed(() => props.choices
   ? Math.max(0, index.value - first.value) / Math.max(1, props.choices.length - first.value - 1)
   : ((value.value as number) - props.min!) / (props.max! - props.min!))
@@ -44,10 +47,10 @@ const SNAP = 0.2 // of the arc: how far past its stop the dial takes before it b
 
 function setFraction(f: number) {
   if (readonly()) return
-  const snapped = first.value > 0 && f <= -SNAP
+  const past = Math.min(first.value, Math.floor(-f / SNAP + 1e-6)), snapped = past > 0
   f = Math.min(1, Math.max(0, f))
   const before = value.value
-  if (props.choices) value.value = props.choices[snapped ? first.value - 1 : first.value + Math.round(f * (props.choices.length - first.value - 1))].value
+  if (props.choices) value.value = props.choices[snapped ? first.value - past : first.value + Math.round(f * (props.choices.length - first.value - 1))].value
   else {
     const step = props.step ?? 1
     value.value = Math.min(props.max!, props.min! + Math.round((f * (props.max! - props.min!)) / step) * step)
@@ -62,7 +65,7 @@ let drag: { cx: number; cy: number; x: number; y: number; last: number; turned: 
 const angle = (e: PointerEvent) => (Math.atan2(e.clientY - drag!.cy, e.clientX - drag!.cx) * 180) / Math.PI
 function grab(e: PointerEvent) {
   const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  drag = { cx: box.left + box.width / 2, cy: box.top + box.height / 2, x: e.clientX, y: e.clientY, last: 0, turned: 0, from: broken.value ? -SNAP : fraction.value, turning: false }
+  drag = { cx: box.left + box.width / 2, cy: box.top + box.height / 2, x: e.clientX, y: e.clientY, last: 0, turned: 0, from: broken.value ? (index.value - first.value) * SNAP : fraction.value, turning: false }
   drag.last = angle(e)
 }
 function turn(e: PointerEvent) {
@@ -88,7 +91,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
        @keydown.left.prevent="change(-1)" @keydown.down.prevent="change(-1)"
        @keydown.right.prevent="change(1)" @keydown.up.prevent="change(1)"
        @wheel.prevent="change($event.deltaY > 0 ? -1 : 1)">
-    <div class="torus" :class="{ broken }" :style="ring" @pointerdown="grab" @pointermove="turn" @pointerup="release" @pointercancel="release" @click.capture="tap" @dragstart.prevent>
+    <div class="torus" :class="{ broken, fallen }" :style="ring" @pointerdown="grab" @pointermove="turn" @pointerup="release" @pointercancel="release" @click.capture="tap" @dragstart.prevent>
       <img :src="art('menu/annulus_background.png')" alt="" />
       <i class="progress" />
       <img :src="art('menu/annulus_foreground.png')" alt="" />
@@ -96,6 +99,7 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
       <svg v-if="broken" class="cracks" viewBox="0 0 110 110" aria-hidden="true">
         <path d="M19 88 27 77 22 70 34 62M27 77 37 79M88 17 81 27 86 34 76 41M81 27 71 25M97 74 86 70 83 76" />
       </svg>
+      <span v-if="abacus" class="rod" aria-hidden="true">{{ broken ? '··/ /··' : rod(fraction) }}</span>
       <span class="value" :style="{ '--chars': shown.length }">{{ shown }}</span>
       <button type="button" class="half dec" :class="{ hidden: !canDec }" :aria-label="t('Decrease')" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
       <button type="button" class="half inc" :class="{ hidden: !canInc }" :aria-label="t('Increase')" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
@@ -121,6 +125,8 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
 .broken { animation: snap 500ms cubic-bezier(0.3, 1.6, 0.5, 1); rotate: -14deg; translate: 0 calc(4 * var(--px)); }
 .broken .progress { background: conic-gradient(from 207.5deg, transparent 306deg, #ff5a1f 312deg 352deg, transparent 0); }
 .torus > .cracks { width: 100%; height: 100%; fill: none; stroke: #1a0d06; stroke-width: 2.5; stroke-linejoin: bevel; filter: drop-shadow(1px 1px 0 rgb(255 255 255 / 0.45)); pointer-events: none; }
+.fallen { rotate: 34deg; translate: calc(10 * var(--px)) calc(16 * var(--px)); animation-name: fall; }
+@keyframes fall { 0% { rotate: -14deg; translate: 0 calc(4 * var(--px)); } 40% { rotate: 70deg; } 70% { rotate: 20deg; translate: calc(10 * var(--px)) calc(24 * var(--px)); } }
 @keyframes snap {
   0% { rotate: 0deg; translate: 0 0; }
   25% { rotate: -38deg; }

@@ -14,7 +14,8 @@ import TeamsEditor from '../components/TeamsEditor.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import CopyLog from '../components/CopyLog.vue'
 import AlertSettings from '../components/AlertSettings.vue'
-import { TOASTER } from '../render/quality'
+import { ABACUS, TOASTER } from '../render/quality'
+import abacusPicture from '../assets/abacus.svg'
 import toasterOven from '../assets/toaster-oven.svg'
 import { t } from '../i18n'
 
@@ -35,8 +36,9 @@ const close = () => (props.back ? props.back() : go('main'))
 function ok() { teamsEditor.value?.save(); Object.assign(settings, draft); close() }
 function cancel() { SOUND.forEach((k, i) => ((settings[k] as unknown) = initialSound[i])); close() }
 // "Quality": Auto or a level (render/quality.ts), told in one line; the
-// Toaster Oven is off the dial's scale (WxSpin).
+// Toaster Oven and the Abacus are off the dial's scale (WxSpin).
 const qualities = computed(() => [
+  { value: ABACUS, off: true, icon: abacusPicture, label: t('Abacus'), hint: t('Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off.') },
   { value: TOASTER, off: true, icon: toasterOven, label: t('Toaster Oven'), hint: t('Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low.') },
   { value: 'auto', label: t('Auto'), hint: t('The best level this device keeps smooth, measured while playing.') },
   { value: 'low', label: t('Low'), hint: t('Software, at the game\'s own resolution, scaled up: the lightest.') },

@@ -762,3 +762,9 @@ msgstr "Minirúra"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Veľké pixely, žiadne častice vetra, 30 snímok za sekundu: beží aj na minirúre. Tak nízko ovládač nejde."
+
+msgid "Abacus"
+msgstr "Počítadlo"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Len text: hra nič nekreslí a každý bojovník je interpunkčné znamienko. Ovládač odpadol."

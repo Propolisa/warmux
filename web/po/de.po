@@ -762,3 +762,9 @@ msgstr "Toastofen"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Große Pixel, keine Windpartikel, 30 Bilder pro Sekunde: läuft auf einem Toastofen. So weit runter geht der Regler nicht."
+
+msgid "Abacus"
+msgstr "Abakus"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Nur Text: Das Spiel zeichnet nichts, und jeder Kämpfer ist ein Satzzeichen. Der Regler ist abgefallen."

@@ -762,3 +762,9 @@ msgstr "Тостер фурна"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Едри пиксели, без частици от вятъра, 30 кадъра в секунда: върви и на тостер фурна. Копчето не стига толкова ниско."
+
+msgid "Abacus"
+msgstr "Сметало"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Само текст: играта не рисува нищо, а всеки боец е препинателен знак. Копчето падна."

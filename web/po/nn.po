@@ -762,3 +762,9 @@ msgstr "Miniomn"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Store pikslar, ingen vindpartiklar, 30 bilete i sekundet: køyrer på ein miniomn. Brytaren går ikkje så lågt."
+
+msgid "Abacus"
+msgstr "Kuleramme"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Berre tekst: motoren teiknar ingenting, og kvar krigar er eit skiljeteikn. Brytaren fall av."

@@ -762,3 +762,9 @@ msgstr "آون توستر"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "پیکسل‌های درشت، بدون ذرات باد، ۳۰ فریم در ثانیه: روی آون توستر هم اجرا می‌شود. پیچ تا این حد پایین نمی‌رود."
+
+msgid "Abacus"
+msgstr "چرتکه"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "فقط متن: بازی چیزی رسم نمی‌کند و هر جنگجو یک نشانهٔ نگارشی است. پیچ افتاد."

@@ -762,3 +762,9 @@ msgstr "Mini-oven"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Grote pixels, geen winddeeltjes, 30 beelden per seconde: draait op een mini-oven. Zo laag gaat de knop niet."
+
+msgid "Abacus"
+msgstr "Telraam"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Alleen tekst: het spel tekent niets en elke vechter is een leesteken. De knop is eraf gevallen."

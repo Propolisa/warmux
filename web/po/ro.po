@@ -762,3 +762,9 @@ msgstr "Mini-cuptor"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Pixeli mari, fără particule de vânt, 30 de cadre pe secundă: merge și pe un mini-cuptor. Butonul nu coboară atât de jos."
+
+msgid "Abacus"
+msgstr "Abac"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Doar text: motorul nu desenează nimic, iar fiecare luptător este un semn de punctuație. Butonul a căzut."

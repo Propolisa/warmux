@@ -29,6 +29,7 @@
 #ifdef __EMSCRIPTEN__
 # include <emscripten.h>
 # include "web/bridge.h"
+# include "web/text.h"
 #endif
 #include "game/game_classic.h"
 #include "game/game_blitz.h"
@@ -639,10 +640,8 @@ void Game::RefreshObject() const
   CharacterCursor::GetInstance()->Refresh();
 }
 
-void Game::Draw()
+void Game::DrawWorld()
 {
-  web::SceneBegin(); // the page may render the world (web/scene.h)
-
   // Draw the sky
   StatStart("GameDraw:sky");
   GetWorld().DrawSky();
@@ -697,6 +696,21 @@ void Game::Draw()
   web::SceneLayer(web::LAYER_WATER, web::Z_WATER);
   GetWorld().DrawWater();
   StatStop("GameDraw:water");
+}
+
+void Game::Draw()
+{
+  web::SceneBegin(); // the page may render the world (web/scene.h)
+
+#ifdef __EMSCRIPTEN__
+  const bool text = web::Abacus(); // the page writes it instead (web/text.h)
+#else
+  const bool text = false;
+#endif
+  if (text)
+    GetWorld().SkipDrawing();
+  else
+    DrawWorld();
 
 #ifdef __EMSCRIPTEN__
   // Out of replays the page draws everything in screen space (web/overlay.cpp)
@@ -757,6 +771,7 @@ void Game::Draw()
 
 #ifdef __EMSCRIPTEN__
   web::ReportFrame(); // the page's labels, minimap and strength bar
+  if (text) web::ReportText(); // (after: placed and dressed by that frame's data)
 #endif
   web::SceneEnd();
 

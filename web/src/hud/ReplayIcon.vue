@@ -5,6 +5,8 @@
 // triangle (also its "slower" button), `fast` its double one; `pause` (two
 // bars in the same style) shows while the replay plays.
 import { useId } from 'vue'
+import { abacus } from '../store'
+const TEXT = { play: '>', pause: '||', stop: '[]', fast: '>>' }
 defineProps<{ kind: 'play' | 'pause' | 'stop' | 'fast' }>()
 const id = `ri${useId()}` // clip paths of this instance
 // One rounded triangle of the art (42 × 56 in its 79 px high bar).
@@ -14,7 +16,8 @@ const GLINT = 'M10 11.5 Q15 12.5 19 16.5' // the white highlight
 </script>
 
 <template>
-  <svg v-if="kind === 'stop'" class="ri" viewBox="0 0 56 56" aria-hidden="true">
+  <b v-if="abacus" aria-hidden="true">{{ TEXT[kind] }}</b>
+  <svg v-else-if="kind === 'stop'" class="ri" viewBox="0 0 56 56" aria-hidden="true">
     <defs><clipPath :id="`${id}-sq`"><rect x="5" y="5" width="46" height="46" rx="1.5" /></clipPath></defs>
     <rect x="5" y="5" width="46" height="46" rx="1.5" fill="#2aaf18" />
     <g :clip-path="`url(#${id}-sq)`">

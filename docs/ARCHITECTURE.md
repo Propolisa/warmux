@@ -166,6 +166,23 @@ they are kept for the other levels); the page's CSS animations are off during
 a game too (`.still`, `App.vue`). The simulation is the same: it plays
 online with any other level.
 
+**Abacus** (`ABACUS`), a step further off the dial (it falls off), is text:
+white on black, colour only for teams, health, danger, pickups and water,
+each with a character of its own too. `Module.toaster` 2: the Toaster Oven's
+pace and settings, but `Game::Draw` skips the world and nothing is presented.
+`web/text.cpp` sends `Module.onText` the ground by quarters of cells (12 × 24
+of the original's pixels; read again only when the view moves by a cell or the
+ground changes) and what stands in it: an id, a kind and a cell each.
+Everything shown rests on cells, the camera too (`Camera::GetPosition`, so
+what is pointed at agrees); the simulation keeps its exact positions, in step
+with any peer's. The page (`web/src/abacus`) writes the ground in a `<pre>` and
+glides each thing, and the view around them, from cell to cell in CSS
+transitions as long as the last step took (`Glider`): smooth however few
+frames the game manages. An aim line and the angle in figures make up for the
+coarse cells. The menus are the same components under `theme.css`; `art()`
+gives characters for pictures (`glyphs.ts`), the maps' previews are shaded in
+text (`shade.ts`), dials are rods of beads.
+
 ## 3D layers
 
 A map may declare parts of its layers as 3D (`<parts>` in its config.xml,

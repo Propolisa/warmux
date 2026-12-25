@@ -762,3 +762,9 @@ msgstr "Mini-four"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Gros pixels, pas de particules de vent, 30 images par seconde : tourne sur un mini-four. Le bouton ne descend pas si bas."
+
+msgid "Abacus"
+msgstr "Boulier"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Que du texte : le moteur ne dessine rien et chaque combattant est un signe de ponctuation. Le bouton est tombé."

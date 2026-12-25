@@ -46,6 +46,8 @@ public:
 
   // Draw crosshair
   void Draw() const;
+  // Whether Draw shows it
+  bool IsShown() const;
 
   void SetActive(bool enable);
   bool IsActive() const { return enable; };

@@ -762,3 +762,9 @@ msgstr "Mini pećnica"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Krupni pikseli, bez čestica vjetra, 30 sličica u sekundi: radi i na mini pećnici. Dugme ne ide ovako nisko."
+
+msgid "Abacus"
+msgstr "Abakus"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Samo tekst: igra ne crta ništa, a svaki borac je znak interpunkcije. Dugme je otpalo."

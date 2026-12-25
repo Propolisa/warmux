@@ -6,6 +6,10 @@ import type { Catalog, Config, GameSetup, NetworkSetup, PlayerKind } from './eng
 import { readInvite, type Invite } from './invite'
 import { remember, useAddress, watchServers } from './servers'
 import { expectedCaps, type RendererCaps } from './render/layer3d/caps'
+import { ABACUS } from './render/quality'
+import { hud } from './hud/hud'
+import { DEAD, icon, teamLook, textPicture } from './abacus/glyphs'
+import { shaded } from './abacus/shade'
 
 export const VIEWS = ['main', 'local', 'online', 'replay', 'options', 'help', 'credits', 'game'] as const
 export type View = (typeof VIEWS)[number]
@@ -59,10 +63,34 @@ export const renderer = ref<RendererCaps | null>(null)
 /** Whether maps with 3D parts are drawn: the renderer's word, else what the settings promise. */
 export const supports3d = computed(() =>
   (renderer.value ?? expectedCaps(settings.graphics, settings.remastered, typeof WebGL2RenderingContext !== 'undefined')).supports3dLayers)
+/** The Abacus quality: every picture is text (abacus/glyphs.ts). */
+export const abacus = computed(() => settings.graphics === ABACUS)
+/** A team's place in the playing order: the match's, else the setup's, else the catalog's. Decides its character. */
+export function teamOrder(id: string): number {
+  const at = [[...new Set(hud.labels.map((l) => l.team))], setup.teams.map((t) => t.id), catalog.value?.teams.map((t) => t.id) ?? []]
+    .map((ids) => ids.indexOf(id)).find((i) => i >= 0)
+  return at ?? 0
+}
+/** A picture as text; a flag is its team's character. */
+export function written(path: string): string {
+  const [, team, dead] = path.match(/^team\/([^/]+)\/(dead)?/) ?? []
+  if (team) { const [glyph, color] = teamLook(teamOrder(team)); return textPicture([dead ? DEAD : glyph, color]) }
+  return /help_/.test(path) ? shaded(picture(path)) : textPicture(icon(path))
+}
+// The catalog's own URLs (flags, previews) follow the quality wherever they are shown.
+function writeCatalog(c: Catalog) {
+  const text = (of: object, key: string, write: (url: string) => string) => {
+    const url = (of as Record<string, unknown>)[key]
+    if (typeof url === 'string') Object.defineProperty(of, key, { enumerable: true, get: () => (abacus.value ? write(url) : url) })
+  }
+  for (const t of c.teams) text(t, 'flag', () => written(['team', t.id, 'flag'].join('/')))
+  for (const m of c.maps) text(m, 'preview', shaded)
+}
 // Every picture a menu can switch to (player kind, flag, map preview...) is
 // fetched once while idle, so none is ever missing or late when it changes.
 // The service worker then keeps them.
 function warmArt(c: Catalog) {
+  if (abacus.value) return // (none is shown)
   const idle = window.requestIdleCallback ?? setTimeout
   idle(() => Object.values(c.art).filter((u) => /\.(png|jpe?g|webp|svg)\?/.test(u)).forEach((u) => {
     const img = new Image()
@@ -73,12 +101,14 @@ function warmArt(c: Catalog) {
 export const catalogError = ref('')
 fetch('catalog.json', { cache: 'no-cache' })
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`catalog.json: ${r.status}`))))
-  .then((c: Catalog) => { catalog.value = c; ensureTeams(c); warmArt(c) })
+  .then((c: Catalog) => { writeCatalog(c); catalog.value = c; ensureTeams(c); warmArt(c) })
   .catch((e) => (catalogError.value = String(e)))
 
 /** Absolute URL of original art (engine/data path), preferring the upscaled
  *  copy. Absolute, so it also works inside CSS custom properties. */
-export const art = (path: string) => new URL(catalog.value?.art[path] ?? `assets/${path}`, document.baseURI).href
+const picture = (path: string) => new URL(catalog.value?.art[path] ?? `assets/${path}`, document.baseURI).href
+/** The same, as text under the Abacus quality (sounds are sounds). */
+export const art = (path: string) => (abacus.value && !/\.ogg$/.test(path) ? written(path) : picture(path))
 /** Portrait: the main picture drawn taller (more sky and meadow), for `.wx-scene.tall`. */
 export const tallScene = `url(${new URL('hd/menu/background_main_tall.webp', document.baseURI).href})`
 

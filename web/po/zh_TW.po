@@ -762,3 +762,9 @@ msgstr "烤箱"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "大像素，無風粒子，每秒 30 幀：連小烤箱都能執行。旋鈕本來轉不到這麼低。"
+
+msgid "Abacus"
+msgstr "算盤"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "純文字：引擎什麼都不畫，每個戰士都是一個標點符號。旋鈕掉了。"

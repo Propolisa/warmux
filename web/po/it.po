@@ -762,3 +762,9 @@ msgstr "Fornetto"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Pixel grossi, niente particelle di vento, 30 fotogrammi al secondo: gira su un fornetto. La manopola non scende così in basso."
+
+msgid "Abacus"
+msgstr "Abaco"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Solo testo: il motore non disegna nulla e ogni combattente è un segno di punteggiatura. La manopola si è staccata."

@@ -762,3 +762,9 @@ msgstr "Minuuni"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Isot pikselit, ei tuulihiukkasia, 30 kuvaa sekunnissa: pyörii minuunissa. Säädin ei mene näin alas."
+
+msgid "Abacus"
+msgstr "Helmitaulu"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Pelkkää tekstiä: peli ei piirrä mitään, ja jokainen taistelija on välimerkki. Säädin irtosi."

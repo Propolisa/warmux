@@ -762,3 +762,9 @@ msgstr "טוסטר אובן"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "פיקסלים גדולים, בלי חלקיקי רוח, 30 תמונות בשנייה: רץ על טוסטר אובן. החוגה לא יורדת עד לכאן."
+
+msgid "Abacus"
+msgstr "חשבונייה"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "טקסט בלבד: המנוע לא מצייר דבר, וכל לוחם הוא סימן פיסוק. החוגה נפלה."

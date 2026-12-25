@@ -762,3 +762,9 @@ msgstr "オーブントースター"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "大きなピクセル、風の粒子なし、毎秒30フレーム：オーブントースターでも動きます。ダイヤルはここまで下がりません。"
+
+msgid "Abacus"
+msgstr "そろばん"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "文字だけ：エンジンは何も描かず、戦士はみな句読点です。ダイヤルは外れました。"

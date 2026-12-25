@@ -335,6 +335,18 @@ void Grapple::Refresh()
   }
 }
 
+std::list<Point2i> Grapple::GetRope() const
+{
+  std::list<Point2i> rope;
+  if (!attached) return rope;
+  Point2i hand;
+  ActiveCharacter().GetHandPosition(hand);
+  rope.push_back(hand);
+  for (std::list<rope_node_t>::const_reverse_iterator it = rope_nodes.rbegin(); it != rope_nodes.rend(); it++)
+    rope.push_back(it->pos);
+  return rope;
+}
+
 void Grapple::Draw()
 {
   int x, y;

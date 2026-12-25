@@ -762,3 +762,9 @@ msgstr "Mini pečica"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Veliki piksli, brez delcev vetra, 30 sličic na sekundo: teče tudi na mini pečici. Gumb ne gre tako nizko."
+
+msgid "Abacus"
+msgstr "Abakus"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Samo besedilo: igra ne riše ničesar, vsak borec pa je ločilo. Gumb je odpadel."

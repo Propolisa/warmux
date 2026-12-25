@@ -762,3 +762,9 @@ msgstr "Röstahi"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Suured pikslid, tuuleosakesteta, 30 kaadrit sekundis: töötab ka röstahjul. Nupp nii madalale ei keera."
+
+msgid "Abacus"
+msgstr "Arvelaud"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Ainult tekst: mäng ei joonista midagi ja iga võitleja on kirjavahemärk. Nupp kukkus küljest."

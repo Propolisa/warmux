@@ -81,6 +81,8 @@ class Grapple : public Weapon
     } grapple_movement_t;
 
     std::list<rope_node_t> rope_nodes;
+    // The rope's bends, from the hand to where it holds (none unless hooked)
+    std::list<Point2i> GetRope() const;
     Point2i m_fixation_point;
     bool go_left, go_right;
     Double delta_len ;

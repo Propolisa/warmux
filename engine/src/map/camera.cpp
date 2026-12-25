@@ -31,6 +31,9 @@
 #include "interface/cursor.h"
 #include "interface/interface.h"
 #include "interface/mouse.h"
+#ifdef __EMSCRIPTEN__
+# include "web/bridge.h"
+#endif
 #include "map/camera.h"
 #include "map/map.h"
 #include "object/physical_obj.h"
@@ -145,6 +148,13 @@ Point2i Camera::Clamped(const Point2i& pos) const
 Point2i Camera::GetPosition() const
 {
   Point2i pos = position + ComputeShake();
+#ifdef __EMSCRIPTEN__
+  // The view moves by whole cells of text; what is pointed at is found by it too
+  if (web::Abacus()) {
+    float w = web::CELL_W * base / zoom, h = web::CELL_H * base / zoom;
+    return Point2i(lroundf(floorf(position.x / w + 0.01f) * w), lroundf(floorf(position.y / h + 0.01f) * h));
+  }
+#endif
   return zoom == base ? pos : Clamped(pos); // zoomed, not even a shake shows past the world
 }
 

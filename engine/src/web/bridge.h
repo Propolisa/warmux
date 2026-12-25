@@ -14,6 +14,11 @@ void WaitFrame();
 // The page's Toaster Oven quality (Module.toaster): a frame of a quarter of the
 // pixels, drawn 30 times a second at most, the steps missed caught up.
 bool Toaster();
+// The page's Abacus quality (Module.toaster 2; Toaster too): nothing is drawn,
+// the page writes the world as text (web/text.cpp), a character a cell.
+bool Abacus();
+// A cell of that text, in the original's pixels (world pixels at zoom 1).
+static const int CELL_W = 12, CELL_H = 24;
 // The page is hidden (another tab, another app): nothing to draw there.
 bool PageHidden();
 // Idles until the UI calls wx_start_game. Returns false when the page asked

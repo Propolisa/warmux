@@ -155,15 +155,18 @@ EM_JS(int, frame_height, (), {
 // The Toaster Oven quality divides the frame's sides by this as well: the
 // camera's base zoom makes up for it, so the view shows as much of the world.
 static const int TOASTER_DIVISOR = 2;
-EM_JS(int, toaster, (), { return Module.toaster ? 1 : 0; });
-bool web::Toaster() { return toaster(); }
+EM_JS(int, toaster, (), { return Number(Module.toaster ?? 0); });
+static int thrift = 0; // Module.toaster as the frame was last fitted: 1 Toaster Oven, 2 Abacus
+bool web::Toaster() { return thrift; }
+bool web::Abacus() { return thrift == 2; }
 
 static void FitVideoToCanvas()
 {
   int device[2];
   canvas_pixels(device);
   int zoom = std::max(1, int(std::min(device[0], device[1]) / double(frame_height()) + 0.5));
-  int divisor = toaster() ? TOASTER_DIVISOR : 1;
+  thrift = toaster();
+  int divisor = thrift == 1 ? TOASTER_DIVISOR : 1;
   int w = (device[0] / zoom / divisor) & ~1, h = device[1] / zoom / divisor; // the remainder (a few device pixels) is a black margin
   Camera::GetInstance()->SetBase(1.0f / divisor);
   Video* video = AppWarmux::GetInstance()->video;

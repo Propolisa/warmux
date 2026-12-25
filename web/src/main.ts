@@ -2,6 +2,7 @@ import './log' // first, to catch everything
 import { createApp } from 'vue'
 import './styles/tokens.css'
 import './styles/base.css'
+import './abacus/theme.css'
 import App from './App.vue'
 import './pwa'
 import './wake'

@@ -762,3 +762,9 @@ msgstr "Φουρνάκι"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Μεγάλα pixel, χωρίς σωματίδια ανέμου, 30 καρέ το δευτερόλεπτο: τρέχει και σε φουρνάκι. Ο διακόπτης δεν κατεβαίνει τόσο χαμηλά."
+
+msgid "Abacus"
+msgstr "Άβακας"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Μόνο κείμενο: η μηχανή δεν σχεδιάζει τίποτα και κάθε μαχητής είναι ένα σημείο στίξης. Ο διακόπτης έπεσε."

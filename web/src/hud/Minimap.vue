@@ -6,7 +6,9 @@
 // terrain comes as an image when the ground redraws it; the markers move each
 // frame (no reactivity). A click or tap centres the camera there.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { art, catalog } from '../store'
+import { maskText } from '../abacus/glyphs'
+import { fitCells } from '../abacus/world'
+import { abacus, art, catalog } from '../store'
 import { command } from '../engine/session'
 import { hud } from './hud'
 import { box, character, F, LABEL, onFrame, onMinimap, view } from './frame'
@@ -15,6 +17,11 @@ import { t } from '../i18n'
 const terrain = ref<HTMLCanvasElement>()
 const markers = ref<HTMLElement>()
 const size = ref<[number, number]>([0, 0])
+// The Abacus quality's: the terrain as text, a character for CELL frame pixels.
+const CELL = [5, 10] as const
+const text = ref(''), pre = ref<HTMLElement>()
+const fitText = () => { if (pre.value && fp) fitCells(pre.value, CELL[0] * fp, CELL[1] * fp) }
+watch(pre, fitText)
 const flags = computed(() => hud.labels.map((l) => catalog.value?.teams.find((t) => t.id === l.team)?.flag ?? ''))
 
 let offImage = () => {}, offFrame = () => {}
@@ -33,6 +40,7 @@ onMounted(() => {
   addEventListener('resize', publish)
   offImage = onMinimap(({ width, height, rgba }) => {
     size.value = [width, height]
+    text.value = maskText(rgba, width, height, Math.floor(width / CELL[0]), Math.floor(height / CELL[1]))
     const c = terrain.value!
     c.width = width; c.height = height
     c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(rgba), width, height), 0, 0)
@@ -53,7 +61,7 @@ function update(d: Float32Array) {
   // Frame pixels, or fewer when the touch controls on the right reach up to it.
   const room = (hud.controlsTop - 8) / ((8 + size.value[1]) * view.unit)
   const scale = view.unit * Math.max(0.4, Math.min(1, room))
-  if (scale !== fp) self.value!.style.setProperty('--fp', `${(fp = scale)}px`)
+  if (scale !== fp) { self.value!.style.setProperty('--fp', `${(fp = scale)}px`); fitText() }
   const put = (el: HTMLElement, x: number, y: number) => { el.style.transform = `translate(calc(${x} * var(--fp)), calc(${y} * var(--fp)))` }
   const flagEls = root.querySelectorAll<HTMLElement>('.flag')
   ring.value!.hidden = true
@@ -98,7 +106,8 @@ function go(e: PointerEvent) {
       '--medkit': `url(${art('object/medkit.png')})`, '--bonus': `url(${art('object/bonus_box.png')})` }"
     @pointerdown.prevent="go"
   >
-    <canvas ref="terrain" class="terrain" />
+    <canvas v-show="!abacus" ref="terrain" class="terrain" />
+    <pre v-if="abacus" ref="pre" class="terrain">{{ text }}</pre>
     <i ref="water" class="water" :style="{ background: hud.overlay?.water ?? 'transparent' }" hidden />
     <div ref="markers" class="markers">
       <img v-for="(src, i) in flags" :key="i" class="flag" :src="src" alt="" draggable="false" hidden />
@@ -119,6 +128,7 @@ function go(e: PointerEvent) {
   border-image: var(--box) 24 20 18 20 fill / calc(24 * var(--fp)) calc(20 * var(--fp)) calc(18 * var(--fp)) calc(20 * var(--fp));
 }
 .terrain, .water, .markers { position: absolute; inset: 0; width: 100%; height: 100%; }
+pre { margin: 0; font-family: monospace; font-weight: normal; }
 .water { height: auto; bottom: 0; opacity: calc(200 / 255); }
 .markers > * { position: absolute; left: 0; top: 0; }
 /* Team mini flags: the flag at half size (38 → 19), centred. */

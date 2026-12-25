@@ -60,13 +60,15 @@ void CrossHair::Refresh(Double angle)
   crosshair_position = Point2i(RAY, RAY) * Point2d(cos(angle), sin(angle)) - image.GetSize() / 2;
 }
 
+bool CrossHair::IsShown() const
+{
+  return enable && !hidden && !ActiveCharacter().IsDead()
+      && Game::GetInstance()->ReadState() == Game::PLAYING;
+}
+
 void CrossHair::Draw() const
 {
-  if(!enable || hidden)
-    return;
-  if(ActiveCharacter().IsDead())
-    return;
-  if(Game::GetInstance()->ReadState() != Game::PLAYING)
+  if (!IsShown())
     return;
   Point2i tmp = ActiveTeam().GetWeapon().GetGunHolePosition() + crosshair_position;
   GetMainWindow().Blit(image, tmp - Camera::GetInstance()->GetPosition());

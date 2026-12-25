@@ -133,6 +133,7 @@ public:
 
   static void Refresh();
   static void Draw(bool upper);
+  static const std::list<Particle *>& GetList() { return lst_particles; }
   static void Stop();
   static PhysicalObj * IsSomethingMoving();
 };

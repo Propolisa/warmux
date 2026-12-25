@@ -20,8 +20,15 @@ export type Level = 0 | 1 | 2
  */
 export const TOASTER = 'toaster'
 export const TOASTER_CONFIG = { wind: 0, multisky: false }
+/**
+ * Abacus: further off still. The engine draws nothing; the page writes the
+ * world as text (src/abacus), its menus too. The Toaster Oven's settings.
+ */
+export const ABACUS = 'abacus'
+/** What a setting sets Module.toaster to (web/bridge.cpp): 0 on the scale. */
+export const thrift = (setting: Graphics) => (setting === ABACUS ? 2 : setting === TOASTER ? 1 : 0)
 /** The "Quality" option's values. */
-export type Graphics = 'auto' | typeof TOASTER | (typeof LEVELS)[number]
+export type Graphics = 'auto' | typeof ABACUS | typeof TOASTER | (typeof LEVELS)[number]
 export const AUTO = -1
 /** Gameplay time a level is judged over. */
 export const JUDGE_MS = 10_000

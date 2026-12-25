@@ -15,8 +15,8 @@ export const capsOf = (attached: unknown): RendererCaps =>
 
 /**
  * The caps to expect before a renderer is attached, from the settings (the
- * engine's bridge: the GPU draws the world when Remastered, above Low (and the Toaster Oven), with
+ * engine's bridge: the GPU draws the world when Remastered, above Low (and what is under it), with
  * WebGL 2; else the software renderer).
  */
 export const expectedCaps = (graphics: string, remastered: boolean, webgl2: boolean): RendererCaps =>
-  ({ supports3dLayers: remastered && graphics !== 'low' && graphics !== 'toaster' && webgl2 })
+  ({ supports3dLayers: remastered && graphics !== 'low' && graphics !== 'toaster' && graphics !== 'abacus' && webgl2 })

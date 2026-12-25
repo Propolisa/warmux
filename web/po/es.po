@@ -762,3 +762,9 @@ msgstr "Horno tostador"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Píxeles grandes, sin partículas de viento, 30 fotogramas por segundo: funciona en un horno tostador. El dial no baja tanto."
+
+msgid "Abacus"
+msgstr "Ábaco"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Solo texto: el motor no dibuja nada y cada luchador es un signo de puntuación. El dial se cayó."

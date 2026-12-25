@@ -762,3 +762,9 @@ msgstr "Tosterkrāsns"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Lieli pikseļi, bez vēja daļiņām, 30 kadri sekundē: darbojas pat uz tosterkrāsns. Tik zemu regulators negriežas."
+
+msgid "Abacus"
+msgstr "Skaitīkļi"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Tikai teksts: spēle neko nezīmē, un katrs cīnītājs ir pieturzīme. Regulators nokrita."

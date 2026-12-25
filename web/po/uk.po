@@ -762,3 +762,9 @@ msgstr "Міні-піч"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Великі пікселі, без часточок вітру, 30 кадрів на секунду: працює навіть на міні-печі. Так низько ручка не крутиться."
+
+msgid "Abacus"
+msgstr "Рахівниця"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Лише текст: рушій нічого не малює, а кожен боєць — розділовий знак. Ручка відпала."

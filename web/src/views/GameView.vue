@@ -12,6 +12,7 @@ import OptionsMenu from './OptionsMenu.vue'
 import NetworkLobby from './NetworkLobby.vue'
 import HelpMenu from './HelpMenu.vue'
 import TouchControls from '../touch/TouchControls.vue'
+import AbacusWorld from '../abacus/AbacusWorld.vue'
 import GameHud from '../hud/GameHud.vue'
 import WeaponsMenu from '../hud/WeaponsMenu.vue'
 import WorldOverlay from '../hud/WorldOverlay.vue'
@@ -25,7 +26,7 @@ import { downloadSnapshot } from '../engine/snapshot'
 import { attachZoom } from '../camera/controller'
 import WxQuestion from '../components/WxQuestion.vue'
 import CopyLog from '../components/CopyLog.vue'
-import { art, catalog, go, network, replayToWatch, settings, setup, tallScene } from '../store'
+import { abacus, art, catalog, go, network, replayToWatch, settings, setup, tallScene, written } from '../store'
 import { play } from '../sound'
 import { t } from '../i18n'
 
@@ -62,7 +63,7 @@ function leaveLobby() { play('cancel'); game.leaving = true; done() }
 // and waits in one of our menus until we resume or quit.
 watch(() => game.phase === 'paused' && game.menu, (menu) => { if (menu) sub.value = menu === 'pause' ? '' : menu })
 // The pause menu's title, drawn apart from its scene (public/hd/menu/quit.webp) to sit over any crop of it.
-const quitTitle = new URL('hd/menu/quit_title.webp', document.baseURI).href
+const quitTitle = computed(() => (abacus.value ? written('quit_title') : new URL('hd/menu/quit_title.webp', document.baseURI).href))
 function pause() { play('clic'); command({ type: 'pause' }) }
 function resume() { sub.value = ''; command({ type: 'resume' }); canvas().focus() }
 function back() { game.menu === 'pause' ? (sub.value = '') : resume() } // closes a sub-menu
@@ -187,6 +188,7 @@ const connecting = computed(() => game.network && game.net === 'connecting' && g
 
     <button v-if="game.phase === 'playing'" type="button" class="pause-btn" data-label-avoid :aria-label="t('Pause')" :title="`${t('Pause')} (Esc)`" @click="pause">II</button>
     <template v-if="game.phase === 'playing' || game.phase === 'paused'">
+      <AbacusWorld v-if="abacus" />
       <WorldOverlay />
       <GameHud />
       <WeaponsMenu />

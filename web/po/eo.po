@@ -762,3 +762,9 @@ msgstr "Panrostila forno"
 
 msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
 msgstr "Grandaj bilderoj, sen ventaj partikloj, 30 bildoj sekunde: funkcias per panrostila forno. La turnbutono ne iras tiel malalten."
+
+msgid "Abacus"
+msgstr "Abako"
+
+msgid "Only text: the engine draws nothing, and every fighter is a punctuation mark. The dial fell off."
+msgstr "Nur teksto: la ludo desegnas nenion, kaj ĉiu batalanto estas interpunkcio. La turnbutono defalis."

@@ -334,7 +334,12 @@ void Video::InitSDL()
 
 void Video::Flip()
 {
-  if (!web::ScenePresented()) { // else the page rendered the frame (web/scene.h)
+#ifdef __EMSCRIPTEN__
+  if (!web::ScenePresented() && !web::Abacus()) {
+#else
+  if (!web::ScenePresented()) {
+#endif
+    // else the page rendered the frame (web/scene.h)
     SDL_Surface *frame = window.GetSurface();
     SDL_UpdateTexture(texture, NULL, frame->pixels, frame->pitch);
     SDL_RenderClear(renderer);

@@ -122,6 +122,9 @@ public:
   // Merge a sprite into the ground
   void MergeSprite(const Point2i& pos, Sprite* spr);
 
+  // A frame not drawn: what it had to is dropped
+  void SkipDrawing() { SwitchDrawingCache(); SwitchDrawingCacheParticles(); }
+
   int GetWidth() const { return ground.GetSizeX(); }
   int GetHeight() const { return ground.GetSizeY(); }
   Point2i GetSize() const{ return ground.GetSize(); }

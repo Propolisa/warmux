@@ -116,6 +116,7 @@ private:
   Text                waiting_for_network_text;
   WeaponsList *       weapons_list;
 
+  void DrawWorld();
   void Draw();        // Draw to screen
 
   // Initialization
