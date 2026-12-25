@@ -65,13 +65,13 @@ export const supports3d = computed(() =>
   (renderer.value ?? expectedCaps(settings.graphics, settings.remastered, typeof WebGL2RenderingContext !== 'undefined')).supports3dLayers)
 /** The Abacus quality: every picture is text (abacus/glyphs.ts). */
 export const abacus = computed(() => settings.graphics === ABACUS)
-/** A team's place in the playing order: the match's, else the setup's, else the catalog's. Decides its character. */
+/** A team's place in the playing order: the match's, else the setup's, else the catalog's. Decides its colour as text. */
 export function teamOrder(id: string): number {
   const at = [[...new Set(hud.labels.map((l) => l.team))], setup.teams.map((t) => t.id), catalog.value?.teams.map((t) => t.id) ?? []]
     .map((ids) => ids.indexOf(id)).find((i) => i >= 0)
   return at ?? 0
 }
-/** A picture as text; a flag is its team's character. */
+/** A picture as text; a flag is its team's fighter. */
 export function written(path: string): string {
   const [, team, dead] = path.match(/^team\/([^/]+)\/(dead)?/) ?? []
   if (team) { const [glyph, color] = teamLook(teamOrder(team)); return textPicture([dead ? DEAD : glyph, color]) }

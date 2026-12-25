@@ -1,19 +1,19 @@
 // The Abacus quality's characters: the page is text, white on black. Colour
 // is only for what is worth seeing at a glance (teams, health, danger,
-// pickups, water), never alone: whatever has one has its own character too.
+// pickups, water); whatever is no fighter has its own character too.
 
 export const COLORS = { danger: '#ff5a4a', fire: '#ffa030', good: '#6be36b', prize: '#ffe04a', water: '#4aa8ff' }
 
-/** Teams, in the order they play: a fighter is one of these. */
-export const TEAMS: [glyph: string, color: string][] = [
-  [';', '#ffb000'], [':', '#4cc9ff'], ['!', '#ff7ad1'], ['?', '#8dfc6a'], ['&', '#c8a2ff'], ['%', '#ff8a6a'], ['$', '#fff07a'], ['=', '#5affd0'],
-]
-export const teamLook = (order: number) => TEAMS[Math.max(0, order) % TEAMS.length]
+/** A fighter, whatever its team: it has a head, a belly and a foot. */
+export const BODY = '&'
+/** The teams' colours, in the order they play (their fighters' names say it too). */
+export const TEAMS = ['#ffb000', '#4cc9ff', '#ff7ad1', '#8dfc6a', '#c8a2ff', '#ff8a6a', '#fff07a', '#5affd0']
+export const teamLook = (order: number): [glyph: string, color: string] => [BODY, TEAMS[Math.max(0, order) % TEAMS.length]]
 export const DEAD = '†'
 
-/** What stands in the world, by engine/src/web/text.cpp's `Thing`; a fighter's (the first) is its team's. */
+/** What stands in the world, by engine/src/web/text.cpp's `Thing`; a fighter's (the first) in its team's colour. */
 export const THINGS: [glyph: string, color?: string][] = [
-  [';'], ['·'], ['+'], ['·'], ['*', COLORS.fire], ['✚', COLORS.good], ['?', COLORS.prize], ['Θ', COLORS.danger], ['¤', COLORS.danger],
+  [BODY], ['·'], ['+'], ['·'], ['*', COLORS.fire], ['✚', COLORS.good], ['?', COLORS.prize], ['Θ', COLORS.danger], ['¤', COLORS.danger],
   ['🦄'], ['»'], ['!', COLORS.danger], ['o', COLORS.danger], ['§', COLORS.danger], ['●', COLORS.fire],
 ]
 export const FIGHTER = 0
@@ -71,7 +71,7 @@ const ICONS: [RegExp, string, string?][] = [
   [/_ai_strong/, '@@'], [/_ai_dumb/, '@~'], [/_ai/, '@@'], [/player_|i_human/, ':)'],
   [/music|sound|bip/, '♪'], [/wind/, '~~~'], [/energy|medkit/, '+++', COLORS.good], [/bonus_box/, '?', COLORS.prize], [/display_name|language/, 'Abc'],
   [/multisky|sky/, '***'], [/fullscreen|resolution|scroll_on/, '[ ]'], [/hand-cursor/, '^'], [/mouse|cursor|key/, '<|'], [/fps/, '0-9'], [/timing/, '0:0'], [/gravity/, '|v|'],
-  [/lastfire/, '^'], [/team_number/, ';;;'],
+  [/lastfire/, '^'], [/team_number/, '&&&'],
 ]
 // The weapons', by their directory: no two alike. Fire burns or bursts, danger lies in wait.
 const WEAPONS: Record<string, [string, string?]> = {
@@ -80,7 +80,7 @@ const WEAPONS: Record<string, [string, string?]> = {
   dynamite: ['!!', COLORS.danger], flamethrower: ['-<~', COLORS.fire], footbomb: ['<o>', COLORS.fire], gnu: ['🦄'], grapple: ['~~J'], grenade: ["o'", COLORS.fire],
   gun: ['r='], jet_pack: ['/^\\'], lowgrav: ['|^|'], m16: ['=r=-'], mine: ['¤', COLORS.danger], parachute: ['(|)'], polecat: ['§', COLORS.danger],
   rail_gun: ['=#=-'], riot_bomb: ['=o)', COLORS.fire], shotgun: ['==-:'], skip_turn: ['>>|'], slap: ['\\_o'], snipe_rifle: ['-,=='], suicide: ['***', COLORS.danger],
-  supertux: [';^', COLORS.fire], syringe: ['-|-'], teleportation: ['..:'],
+  supertux: ['&^', COLORS.fire], syringe: ['-|-'], teleportation: ['..:'],
 }
 const AUTOMATIC: [string, string?] = ['=>>', COLORS.fire] // (its picture is in the bazooka's directory)
 /** A picture's characters, and their colour. */

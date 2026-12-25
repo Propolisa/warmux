@@ -167,8 +167,8 @@ a game too (`.still`, `App.vue`). The simulation is the same: it plays
 online with any other level.
 
 **Abacus** (`ABACUS`), a step further off the dial (it falls off), is text:
-white on black, colour only for teams, health, danger, pickups and water,
-each with a character of its own too. `Module.toaster` 2: the Toaster Oven's
+white on black, every fighter an `&` in its team's colour, other colour only
+for health, danger, pickups and water. `Module.toaster` 2: the Toaster Oven's
 pace and settings, but `Game::Draw` skips the world and nothing is presented.
 `web/text.cpp` sends `Module.onText` the ground by quarters of cells (12 × 24
 of the original's pixels; read again only when the view moves by a cell or the

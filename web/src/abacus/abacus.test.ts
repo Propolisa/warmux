@@ -22,9 +22,10 @@ describe('the text', () => {
     expect(marks.length).toBeGreaterThan(30)
     expect(marks.filter(([name, mark]) => mark === 'x' || marks.some(([other, same]) => other !== name && same === mark))).toEqual([])
   })
-  it('tells teams apart without colour, the first a semicolon', () => {
-    expect(teamLook(0)[0]).toBe(';')
-    expect(new Set(TEAMS.map(([g]) => g)).size).toBe(TEAMS.length)
+  it('draws every fighter as an ampersand, each team in its own colour', () => {
+    const looks = TEAMS.map((_, i) => teamLook(i))
+    expect(looks.every(([glyph]) => glyph === '&')).toBe(true)
+    expect(new Set(looks.map(([, color]) => color)).size).toBe(8)
   })
   it('has rods as long at any value, and pictures safe to put in CSS', () => {
     expect([rod(0), rod(0.5), rod(1)].map((s) => s.length)).toEqual([11, 11, 11])
