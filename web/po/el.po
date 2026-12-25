@@ -756,3 +756,9 @@ msgstr "εκτός σύνδεσης"
 
 msgid "the newest public server that answers"
 msgstr "ο νεότερος δημόσιος διακομιστής που απαντά"
+
+msgid "Toaster Oven"
+msgstr "Φουρνάκι"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Μεγάλα pixel, χωρίς σωματίδια ανέμου, 30 καρέ το δευτερόλεπτο: τρέχει και σε φουρνάκι. Ο διακόπτης δεν κατεβαίνει τόσο χαμηλά."

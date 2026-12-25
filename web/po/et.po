@@ -756,3 +756,9 @@ msgstr "võrguühenduseta"
 
 msgid "the newest public server that answers"
 msgstr "uusim avalik server, mis vastab"
+
+msgid "Toaster Oven"
+msgstr "Röstahi"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Suured pikslid, tuuleosakesteta, 30 kaadrit sekundis: töötab ka röstahjul. Nupp nii madalale ei keera."

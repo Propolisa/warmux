@@ -484,12 +484,12 @@ decoded_image:
   InitTile(Point2i(width, height), upper_left_offset, lower_right_offset);
 
   // Task 6730: biggest dimension won't be bigger than 2/5,
-  // often less in fact
+  // often less in fact (of the frame's size, were it not coarse: Camera::SetBase)
   m_shift = 0;
   world_size = (endCell+1-startCell)<<CELL_BITS;
   m_last_video_size = GetMainWindow().GetSize();
-  while (5*world_size.x>2*m_last_video_size.x ||
-         5*world_size.y>2*m_last_video_size.y) {
+  while (5*world_size.x>2*m_last_video_size.x / Camera::GetInstance()->GetBase() ||
+         5*world_size.y>2*m_last_video_size.y / Camera::GetInstance()->GetBase()) {
     world_size >>= 1;
     m_shift++;
   }

@@ -756,3 +756,9 @@ msgstr "離線"
 
 msgid "the newest public server that answers"
 msgstr "最新且有回應的公共伺服器"
+
+msgid "Toaster Oven"
+msgstr "烤箱"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "大像素，無風粒子，每秒 30 幀：連小烤箱都能執行。旋鈕本來轉不到這麼低。"

@@ -756,3 +756,9 @@ msgstr "frånkopplad"
 
 msgid "the newest public server that answers"
 msgstr "den nyaste offentliga servern som svarar"
+
+msgid "Toaster Oven"
+msgstr "Miniugn"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Stora pixlar, inga vindpartiklar, 30 bilder i sekunden: går på en miniugn. Vredet går inte så lågt."

@@ -756,3 +756,9 @@ msgstr "bezsaistē"
 
 msgid "the newest public server that answers"
 msgstr "jaunākais publiskais serveris, kas atbild"
+
+msgid "Toaster Oven"
+msgstr "Tosterkrāsns"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Lieli pikseļi, bez vēja daļiņām, 30 kadri sekundē: darbojas pat uz tosterkrāsns. Tik zemu regulators negriežas."

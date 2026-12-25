@@ -14,6 +14,8 @@ import TeamsEditor from '../components/TeamsEditor.vue'
 import KeyBindings from '../components/KeyBindings.vue'
 import CopyLog from '../components/CopyLog.vue'
 import AlertSettings from '../components/AlertSettings.vue'
+import { TOASTER } from '../render/quality'
+import toasterOven from '../assets/toaster-oven.svg'
 import { t } from '../i18n'
 
 // Same tabs as the original; no Teams editor during a game (bug #12193 there).
@@ -32,8 +34,10 @@ const teamsEditor = ref<InstanceType<typeof TeamsEditor>>()
 const close = () => (props.back ? props.back() : go('main'))
 function ok() { teamsEditor.value?.save(); Object.assign(settings, draft); close() }
 function cancel() { SOUND.forEach((k, i) => ((settings[k] as unknown) = initialSound[i])); close() }
-// "Quality": Auto or a level (render/quality.ts), told in one line.
+// "Quality": Auto or a level (render/quality.ts), told in one line; the
+// Toaster Oven is off the dial's scale (WxSpin).
 const qualities = computed(() => [
+  { value: TOASTER, off: true, icon: toasterOven, label: t('Toaster Oven'), hint: t('Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low.') },
   { value: 'auto', label: t('Auto'), hint: t('The best level this device keeps smooth, measured while playing.') },
   { value: 'low', label: t('Low'), hint: t('Software, at the game\'s own resolution, scaled up: the lightest.') },
   { value: 'medium', label: t('Medium'), hint: t('Sharp on the whole screen, edges not smoothed.') },

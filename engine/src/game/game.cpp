@@ -82,6 +82,8 @@ bool force_refresh = false;
 #define MAX_WAIT_TIME_WITHOUT_MESSAGE_IN_MS   1000
 // Simulation steps run before drawing a frame at most (catching up after a hitch)
 #define MAX_STEPS_PER_FRAME                    3
+// The same on the web's Toaster Oven: real time down to 4 frames a second
+#define TOASTER_STEPS_PER_FRAME               12
 // Online spectators: frames kept queued (beyond the next one) against jitter
 #define SPECTATOR_SPARE_FRAMES                 2
 // A spectator this many frames behind (1 s) warps back to the present within
@@ -1051,7 +1053,12 @@ void Game::MainLoop()
   // Fixed-length simulation steps catch up with real time, whatever the display
   // rate, then one frame is drawn (interpolated between the last two steps) and
   // presented at the display's pace (vsync / requestAnimationFrame).
-  uint max_steps = force_refresh ? 1 : MAX_STEPS_PER_FRAME * (fast_forward ? fast_forward : 1) + owed;
+#ifdef __EMSCRIPTEN__
+  const uint catch_up = web::Toaster() ? TOASTER_STEPS_PER_FRAME : MAX_STEPS_PER_FRAME;
+#else
+  const uint catch_up = MAX_STEPS_PER_FRAME;
+#endif
+  uint max_steps = force_refresh ? 1 : catch_up * (fast_forward ? fast_forward : 1) + owed;
   uint deadline = SDL_GetTicks() + CATCH_UP_FRAME_MS;
   for (uint steps = 0; steps < max_steps && !time->IsWaitingForUser() && SDL_GetTicks() < deadline; steps++) {
     if (!time->IsWaitingForNetwork() && !time->CanBeIncreased())

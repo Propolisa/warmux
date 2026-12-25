@@ -756,3 +756,9 @@ msgstr "deconectat"
 
 msgid "the newest public server that answers"
 msgstr "cel mai nou server public care răspunde"
+
+msgid "Toaster Oven"
+msgstr "Mini-cuptor"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Pixeli mari, fără particule de vânt, 30 de cadre pe secundă: merge și pe un mini-cuptor. Butonul nu coboară atât de jos."

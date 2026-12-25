@@ -5,6 +5,9 @@
 // or turn it like a real dial: drag around its centre, the value follows the
 // angle turned (the whole range is one turn of the annulus' arc). Read-only
 // in a disabled fieldset, as native controls.
+// A choice may be `off` the scale (the Quality's Toaster Oven), before the
+// first: « at the stop, or turning well past it, breaks the dial to reach it;
+// turning it back up mends it.
 import { computed, ref } from 'vue'
 import { art } from '../store'
 import { t } from '../i18n'
@@ -13,12 +16,15 @@ const value = defineModel<number | string>({ required: true })
 const props = defineProps<{
   label: string; icon: string
   min?: number; max?: number; step?: number; unit?: string
-  choices?: { value: string; label: string }[]
+  choices?: { value: string; label: string; off?: boolean; icon?: string }[]
 }>()
 
 const index = computed(() => props.choices?.findIndex((c) => c.value === value.value) ?? 0)
+// The choices off the scale come first: the dial's arc is the others'.
+const first = computed(() => props.choices?.filter((c) => c.off).length ?? 0)
+const broken = computed(() => index.value < first.value)
 const fraction = computed(() => props.choices
-  ? index.value / Math.max(1, props.choices.length - 1)
+  ? Math.max(0, index.value - first.value) / Math.max(1, props.choices.length - first.value - 1)
   : ((value.value as number) - props.min!) / (props.max! - props.min!))
 const canDec = computed(() => (props.choices ? index.value > 0 : (value.value as number) > props.min!))
 const canInc = computed(() => (props.choices ? index.value < props.choices.length - 1 : (value.value as number) < props.max!))
@@ -34,17 +40,19 @@ function change(d: 1 | -1) {
   else value.value = Math.min(props.max!, Math.max(props.min!, (value.value as number) + d * (props.step ?? 1)))
 }
 const OPEN = 55 // degrees, OPEN_ANGLE 0.96 rad
+const SNAP = 0.2 // of the arc: how far past its stop the dial takes before it breaks
 
 function setFraction(f: number) {
   if (readonly()) return
+  const snapped = first.value > 0 && f <= -SNAP
   f = Math.min(1, Math.max(0, f))
   const before = value.value
-  if (props.choices) value.value = props.choices[Math.round(f * (props.choices.length - 1))].value
+  if (props.choices) value.value = props.choices[snapped ? first.value - 1 : first.value + Math.round(f * (props.choices.length - first.value - 1))].value
   else {
     const step = props.step ?? 1
     value.value = Math.min(props.max!, props.min! + Math.round((f * (props.max! - props.min!)) / step) * step)
   }
-  if (value.value !== before) navigator.vibrate?.(4)
+  if (value.value !== before) navigator.vibrate?.(snapped ? [30, 40, 80] : 4)
 }
 
 // Turning: the pointer's angle around the centre, unwrapped, from where it was
@@ -54,7 +62,7 @@ let drag: { cx: number; cy: number; x: number; y: number; last: number; turned: 
 const angle = (e: PointerEvent) => (Math.atan2(e.clientY - drag!.cy, e.clientX - drag!.cx) * 180) / Math.PI
 function grab(e: PointerEvent) {
   const box = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  drag = { cx: box.left + box.width / 2, cy: box.top + box.height / 2, x: e.clientX, y: e.clientY, last: 0, turned: 0, from: fraction.value, turning: false }
+  drag = { cx: box.left + box.width / 2, cy: box.top + box.height / 2, x: e.clientX, y: e.clientY, last: 0, turned: 0, from: broken.value ? -SNAP : fraction.value, turning: false }
   drag.last = angle(e)
 }
 function turn(e: PointerEvent) {
@@ -80,11 +88,14 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
        @keydown.left.prevent="change(-1)" @keydown.down.prevent="change(-1)"
        @keydown.right.prevent="change(1)" @keydown.up.prevent="change(1)"
        @wheel.prevent="change($event.deltaY > 0 ? -1 : 1)">
-    <div class="torus" :style="ring" @pointerdown="grab" @pointermove="turn" @pointerup="release" @pointercancel="release" @click.capture="tap">
+    <div class="torus" :class="{ broken }" :style="ring" @pointerdown="grab" @pointermove="turn" @pointerup="release" @pointercancel="release" @click.capture="tap" @dragstart.prevent>
       <img :src="art('menu/annulus_background.png')" alt="" />
       <i class="progress" />
       <img :src="art('menu/annulus_foreground.png')" alt="" />
-      <img class="picture" :src="art(icon)" alt="" />
+      <img class="picture" :src="choices?.[index]?.icon ?? art(icon)" alt="" />
+      <svg v-if="broken" class="cracks" viewBox="0 0 110 110" aria-hidden="true">
+        <path d="M19 88 27 77 22 70 34 62M27 77 37 79M88 17 81 27 86 34 76 41M81 27 71 25M97 74 86 70 83 76" />
+      </svg>
       <span class="value" :style="{ '--chars': shown.length }">{{ shown }}</span>
       <button type="button" class="half dec" :class="{ hidden: !canDec }" :aria-label="t('Decrease')" @click="change(-1)"><i :style="{ backgroundImage: `url(${art('menu/left.png')})` }" /></button>
       <button type="button" class="half inc" :class="{ hidden: !canInc }" :aria-label="t('Increase')" @click="change(1)"><i :style="{ backgroundImage: `url(${art('menu/right.png')})` }" /></button>
@@ -107,6 +118,16 @@ const ring = computed(() => ({ '--sweep': `${(360 - OPEN) * fraction.value}deg` 
   background: conic-gradient(from 207.5deg, var(--c-annulus) var(--sweep), transparent 0);
   mask: radial-gradient(closest-side, transparent calc(25 / 35 * 100%), #000 calc(25 / 35 * 100% + 0.5px));
 }
+.broken { animation: snap 500ms cubic-bezier(0.3, 1.6, 0.5, 1); rotate: -14deg; translate: 0 calc(4 * var(--px)); }
+.broken .progress { background: conic-gradient(from 207.5deg, transparent 306deg, #ff5a1f 312deg 352deg, transparent 0); }
+.torus > .cracks { width: 100%; height: 100%; fill: none; stroke: #1a0d06; stroke-width: 2.5; stroke-linejoin: bevel; filter: drop-shadow(1px 1px 0 rgb(255 255 255 / 0.45)); pointer-events: none; }
+@keyframes snap {
+  0% { rotate: 0deg; translate: 0 0; }
+  25% { rotate: -38deg; }
+  45% { rotate: 6deg; translate: calc(3 * var(--px)) 0; }
+  65% { rotate: -24deg; translate: calc(-3 * var(--px)) calc(6 * var(--px)); }
+}
+@media (prefers-reduced-motion: reduce) { .broken { animation: none; } }
 .value {
   top: auto; bottom: calc(var(--torus) * 18 / 110); height: fit-content; width: max-content; max-width: 100%; text-align: center; line-height: 1;
   color: var(--c-text-light); text-shadow: 1px 1px 0 #000; white-space: nowrap;

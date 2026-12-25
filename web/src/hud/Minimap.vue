@@ -51,8 +51,8 @@ function update(d: Float32Array) {
   const root = markers.value
   if (!root || !size.value[0]) return
   // Frame pixels, or fewer when the touch controls on the right reach up to it.
-  const room = (hud.controlsTop - 8) / ((8 + size.value[1]) * view.scale)
-  const scale = view.scale * Math.max(0.4, Math.min(1, room))
+  const room = (hud.controlsTop - 8) / ((8 + size.value[1]) * view.unit)
+  const scale = view.unit * Math.max(0.4, Math.min(1, room))
   if (scale !== fp) self.value!.style.setProperty('--fp', `${(fp = scale)}px`)
   const put = (el: HTMLElement, x: number, y: number) => { el.style.transform = `translate(calc(${x} * var(--fp)), calc(${y} * var(--fp)))` }
   const flagEls = root.querySelectorAll<HTMLElement>('.flag')

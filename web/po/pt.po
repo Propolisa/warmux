@@ -756,3 +756,9 @@ msgstr "desligado"
 
 msgid "the newest public server that answers"
 msgstr "o servidor público mais recente que responde"
+
+msgid "Toaster Oven"
+msgstr "Forno torradeira"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Píxeis grandes, sem partículas de vento, 30 imagens por segundo: corre num forno torradeira. O botão não desce tanto."

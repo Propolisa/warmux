@@ -7,8 +7,10 @@
 /** Header fields of the frame array; see overlay.cpp for the layout. */
 export const F = { width: 0, height: 1, strength: 2, lastStrength: 3, water: 4, camX: 5, camY: 6, camW: 7, camH: 8, characters: 9, boxes: 10, zoom: 11, zoomMin: 12, zoomMax: 13,
   /** The camera's top left and the world's size, in world pixels. */
-  worldX: 14, worldY: 15, worldW: 16, worldH: 17 } as const
-const HEADER = 18, CHARACTER = 7, BOX = 4
+  worldX: 14, worldY: 15, worldW: 16, worldH: 17,
+  /** The zoom that shows the original's view: 1, less in a coarse frame (Toaster Oven). */
+  base: 18 } as const
+const HEADER = 19, CHARACTER = 7, BOX = 4
 
 export interface CharacterFrame { x: number; y: number; energy: number; lost: number; flags: number; mx: number; my: number }
 export interface BoxFrame { mx: number; my: number; kind: number; frame: number }
@@ -24,8 +26,9 @@ export function box(d: Float32Array, i: number): BoxFrame {
   return { mx: d[o], my: d[o + 1], kind: d[o + 2], frame: d[o + 3] }
 }
 
-/** The last frame's place on the page (frameToPage): CSS px per frame pixel, origin. */
-export const view = { scale: 1, left: 0, top: 0 }
+/** The last frame's place on the page (frameToPage): CSS px per frame pixel, origin;
+ *  `unit`: CSS px per pixel of the original's frame, which sizes what the page draws over it. */
+export const view = { scale: 1, left: 0, top: 0, unit: 1 }
 /** The last frame's data (a copy), null before the first. */
 export let lastFrame: Float32Array | null = null
 
@@ -46,6 +49,7 @@ export const sink = {
   frame(d: Float32Array) {
     const canvas = document.getElementById('canvas') as HTMLCanvasElement | null
     if (canvas) Object.assign(view, frameToPage(canvas, d[F.width], d[F.height]))
+    view.unit = view.scale * d[F.base]
     lastFrame = d.slice()
     for (const l of frameListeners) l(d)
   },

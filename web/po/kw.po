@@ -756,3 +756,9 @@ msgstr "dhywarlinen"
 
 msgid "the newest public server that answers"
 msgstr "an servyer poblek nowyttha a worthyb"
+
+msgid "Toaster Oven"
+msgstr "Forn krasa"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Pikselyow bras, heb temmyn gwyns, 30 framen an eylen: y hwra oberi war forn krasa. Ny wra an boton mos mar isel."

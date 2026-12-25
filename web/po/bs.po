@@ -756,3 +756,9 @@ msgstr "nedostupan"
 
 msgid "the newest public server that answers"
 msgstr "najnoviji javni server koji odgovara"
+
+msgid "Toaster Oven"
+msgstr "Mini pećnica"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Krupni pikseli, bez čestica vjetra, 30 sličica u sekundi: radi i na mini pećnici. Dugme ne ide ovako nisko."

@@ -71,7 +71,7 @@ function keepClear(list: HTMLElement) {
 const strengthColor = (f: number) => `rgb(${242 - 82 * f} ${239 - 239 * f} ${22 - 22 * f})`
 
 function update(d: Float32Array) {
-  if (view.scale !== fp) root.value?.style.setProperty('--fp', `${(fp = view.scale)}px`)
+  if (view.unit !== fp) root.value?.style.setProperty('--fp', `${(fp = view.unit)}px`)
   // Labels: one element per character (hud.labels' order), at the head's centre and top.
   const els = labels.value?.children
   const max = hud.bar?.maxEnergy || 100
@@ -85,7 +85,7 @@ function update(d: Float32Array) {
     const name = c.flags & LABEL.name, bar = c.flags & LABEL.bar, loss = c.flags & LABEL.lost
     el.className = `label${name ? ' has-name' : ''}${bar ? ' has-bar' : ''}${loss ? ' has-lost' : ''}`
     // The label's box (see the CSS below: name, bar and loss above the head).
-    const x = view.left + c.x * view.scale, y = view.top + c.y * view.scale, s = view.scale
+    const x = view.left + c.x * view.scale, y = view.top + c.y * view.scale, s = view.unit
     const top = y + Math.min(name ? (bar ? -25 : -16) : 0, bar ? -9 : 0, loss ? (name ? -41 : -25) : 0) * s
     const half = Math.max(name ? nameWidth(i, el, hud.labels[i]?.name ?? '') / 2 : 0, 20 * s, loss ? 12 * s : 0)
     const dy = labelShift(y, top, y - 3 * s, x - half, x + half, safeTop, avoid)

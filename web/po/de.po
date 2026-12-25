@@ -756,3 +756,9 @@ msgstr "offline"
 
 msgid "the newest public server that answers"
 msgstr "der neueste öffentliche Server, der antwortet"
+
+msgid "Toaster Oven"
+msgstr "Toastofen"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Große Pixel, keine Windpartikel, 30 Bilder pro Sekunde: läuft auf einem Toastofen. So weit runter geht der Regler nicht."

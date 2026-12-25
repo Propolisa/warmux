@@ -756,3 +756,9 @@ msgstr "オフライン"
 
 msgid "the newest public server that answers"
 msgstr "応答する最新の公開サーバー"
+
+msgid "Toaster Oven"
+msgstr "オーブントースター"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "大きなピクセル、風の粒子なし、毎秒30フレーム：オーブントースターでも動きます。ダイヤルはここまで下がりません。"

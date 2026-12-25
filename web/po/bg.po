@@ -756,3 +756,9 @@ msgstr "недостъпен"
 
 msgid "the newest public server that answers"
 msgstr "най-новият публичен сървър, който отговаря"
+
+msgid "Toaster Oven"
+msgstr "Тостер фурна"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Едри пиксели, без частици от вятъра, 30 кадъра в секунда: върви и на тостер фурна. Копчето не стига толкова ниско."

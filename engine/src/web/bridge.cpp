@@ -82,7 +82,12 @@ bool web::PageHidden() { return page_hidden(); }
 EM_ASYNC_JS(void, yield_to_browser, (), {
   Module.frames = (Module.frames | 0) + 1; // presented frames, for fps meters
   Module.safe = true;
-  if (!document.hidden) await new Promise(requestAnimationFrame);
+  if (!document.hidden) {
+    // Toaster Oven: 30 frames a second at most (a frame early by less than a refresh is on time)
+    do await new Promise(requestAnimationFrame);
+    while (Module.toaster && !document.hidden && performance.now() - (Module.yielded ?? 0) < 1000 / 30 - 4);
+    Module.yielded = performance.now();
+  }
   else {
     const channel = (Module.yieldChannel ??= new MessageChannel());
     await new Promise((resume) => { channel.port1.onmessage = resume; channel.port2.postMessage(0); });
@@ -147,16 +152,24 @@ EM_JS(int, frame_height, (), {
   return Math.min(Module.canvas.clientWidth, Module.canvas.clientHeight) < 500 ? 480 : 600;
 });
 
+// The Toaster Oven quality divides the frame's sides by this as well: the
+// camera's base zoom makes up for it, so the view shows as much of the world.
+static const int TOASTER_DIVISOR = 2;
+EM_JS(int, toaster, (), { return Module.toaster ? 1 : 0; });
+bool web::Toaster() { return toaster(); }
+
 static void FitVideoToCanvas()
 {
   int device[2];
   canvas_pixels(device);
   int zoom = std::max(1, int(std::min(device[0], device[1]) / double(frame_height()) + 0.5));
-  int w = (device[0] / zoom) & ~1, h = device[1] / zoom; // the remainder (a few device pixels) is a black margin
+  int divisor = toaster() ? TOASTER_DIVISOR : 1;
+  int w = (device[0] / zoom / divisor) & ~1, h = device[1] / zoom / divisor; // the remainder (a few device pixels) is a black margin
+  Camera::GetInstance()->SetBase(1.0f / divisor);
   Video* video = AppWarmux::GetInstance()->video;
   if (video->window.GetWidth() != w || video->window.GetHeight() != h)
     video->SetConfig(w, h, false);
-  video->SetWebOutput(device[0], device[1]);
+  video->SetWebOutput(device[0] / divisor, device[1] / divisor);
 }
 
 // --- engine hooks -------------------------------------------------------------
@@ -781,7 +794,7 @@ static void SaveSnapshot()
   Camera* camera = Camera::GetInstance();
   Point2i centre = camera->GetPosition() + camera->GetSize() / 2;
   char view[96];
-  snprintf(view, sizeof view, ",\"time\":%u,\"x\":%d,\"y\":%d,\"zoom\":%.4f", GameTime::GetInstance()->Read(), centre.x, centre.y, camera->GetZoom());
+  snprintf(view, sizeof view, ",\"time\":%u,\"x\":%d,\"y\":%d,\"zoom\":%.4f", GameTime::GetInstance()->Read(), centre.x, centre.y, camera->GetZoom() / camera->GetBase());
   emit("snapshot", ("{\"file\":" + (saved ? Quote(SNAPSHOT) : std::string("null")) + ",\"map\":" + Quote(ActiveMap()->GetRawName()) + view + "}").c_str());
   redraw = true;
 }
@@ -1044,7 +1057,7 @@ EMSCRIPTEN_KEEPALIVE void wx_command(const char* json)
   if (type == "view") { // {x, y, zoom}: the view's centre (world pixels) and zoom; the camera stops following (until a new object or turn)
     Camera* camera = Camera::GetInstance();
     Point2i frame = GetMainWindow().GetSize();
-    camera->SetZoom(json_num(json, "zoom", 1), Point2f(frame.x / 2.0f, frame.y / 2.0f));
+    camera->SetZoom(json_num(json, "zoom", 1) * camera->GetBase(), Point2f(frame.x / 2.0f, frame.y / 2.0f));
     camera->SetXYabs(Point2i(int(json_num(json, "x", 0)), int(json_num(json, "y", 0))) - camera->GetSize() / 2);
     return camera->Override();
   }

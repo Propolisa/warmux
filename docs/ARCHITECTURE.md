@@ -153,6 +153,19 @@ lowest failed level in `localStorage`, keyed by screen size, pixel ratio,
 refresh rate, engine version and Remastered: no device tables or CPU guesses. The smoke
 test reports the level Auto settles on under 1×/4×/6× CPU throttling.
 
+**Toaster Oven** (`TOASTER`), below Low and off the dial's scale (`WxSpin`'s
+`off` choices: « at the stop, or turning well past it, breaks the dial), is
+only ever chosen by hand. `Module.toaster` halves the frame's sides from
+Low's (`FitVideoToCanvas`), so a quarter of the pixels; the camera's base zoom
+(`Camera::SetBase`) makes up for it, so the view shows as much of the world,
+and the page sizes its labels and minimap by `view.unit`. At most 30 frames a
+second are drawn, up to 12 simulation steps catch up in one (3 otherwise: real
+time down to 4 fps instead of 17, if the steps fit), and wind particles and
+the multi-layer sky are off whatever the player's settings (`TOASTER_CONFIG`;
+they are kept for the other levels); the page's CSS animations are off during
+a game too (`.still`, `App.vue`). The simulation is the same: it plays
+online with any other level.
+
 ## 3D layers
 
 A map may declare parts of its layers as 3D (`<parts>` in its config.xml,

@@ -756,3 +756,9 @@ msgstr "offline"
 
 msgid "the newest public server that answers"
 msgstr "de nieuwste openbare server die antwoordt"
+
+msgid "Toaster Oven"
+msgstr "Mini-oven"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Grote pixels, geen winddeeltjes, 30 beelden per seconde: draait op een mini-oven. Zo laag gaat de knop niet."

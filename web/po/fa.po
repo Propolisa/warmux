@@ -756,3 +756,9 @@ msgstr "آفلاین"
 
 msgid "the newest public server that answers"
 msgstr "جدیدترین سرور عمومی که پاسخ می‌دهد"
+
+msgid "Toaster Oven"
+msgstr "آون توستر"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "پیکسل‌های درشت، بدون ذرات باد، ۳۰ فریم در ثانیه: روی آون توستر هم اجرا می‌شود. پیچ تا این حد پایین نمی‌رود."

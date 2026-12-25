@@ -756,3 +756,9 @@ msgstr "לא מקוון"
 
 msgid "the newest public server that answers"
 msgstr "השרת הציבורי החדש ביותר שעונה"
+
+msgid "Toaster Oven"
+msgstr "טוסטר אובן"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "פיקסלים גדולים, בלי חלקיקי רוח, 30 תמונות בשנייה: רץ על טוסטר אובן. החוגה לא יורדת עד לכאן."

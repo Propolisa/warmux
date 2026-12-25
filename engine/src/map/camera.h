@@ -90,6 +90,7 @@ private:
   // The view's zoom (frame pixels per world pixel): the camera is the frame's
   // size divided by it. View only: the simulation never reads it.
   float zoom;
+  float base; // the zoom that shows the original's view: 1, less in a coarse frame (SetBase)
   Point2i frame_size;
 
 protected:
@@ -98,8 +99,8 @@ protected:
 
 public:
   // The zoom's range: from GetMinZoom (the view as large as the world allows,
-  // never past it; at most 1) to MAX_ZOOM. 1 is the original's view.
-  static const float MAX_ZOOM;
+  // never past it; at most the base) to GetMaxZoom. The base is the original's
+  // view: 1, but in a frame with fewer pixels than the original's.
 
   // before beginning a game
   void Reset();
@@ -108,6 +109,11 @@ public:
   void SetFrameSize(const Point2i& size);
   float GetZoom() const { return zoom; }
   float GetMinZoom() const;
+  float GetMaxZoom() const;
+  float GetBase() const { return base; }
+  // The frame has `base` times the original's pixels a side (the web's Toaster
+  // Oven, web/bridge.cpp): the view keeps showing as much of the world
+  void SetBase(float base);
   // Zoom (clamped to the range) keeping the world point under `anchor`
   // (frame pixels) where it is
   void SetZoom(float zoom, const Point2f& anchor);

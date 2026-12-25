@@ -756,3 +756,9 @@ msgstr "nekonektita"
 
 msgid "the newest public server that answers"
 msgstr "la plej nova publika servilo kiu respondas"
+
+msgid "Toaster Oven"
+msgstr "Panrostila forno"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Grandaj bilderoj, sen ventaj partikloj, 30 bildoj sekunde: funkcias per panrostila forno. La turnbutono ne iras tiel malalten."

@@ -756,3 +756,9 @@ msgstr "недоступний"
 
 msgid "the newest public server that answers"
 msgstr "найновіший публічний сервер, який відповідає"
+
+msgid "Toaster Oven"
+msgstr "Міні-піч"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Великі пікселі, без часточок вітру, 30 кадрів на секунду: працює навіть на міні-печі. Так низько ручка не крутиться."

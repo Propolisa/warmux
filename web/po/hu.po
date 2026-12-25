@@ -756,3 +756,9 @@ msgstr "nem elérhető"
 
 msgid "the newest public server that answers"
 msgstr "a legújabb nyilvános szerver, amely válaszol"
+
+msgid "Toaster Oven"
+msgstr "Minisütő"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Nagy képpontok, szélrészecskék nélkül, másodpercenként 30 képkocka: minisütőn is elfut. A gomb nem megy ilyen alacsonyra."

@@ -5,8 +5,8 @@
 // Engine interface so every screen works without the wasm build.
 
 import { download, engineUrl, getManifest, instantiate, type Manifest } from './loader'
-import { sink } from '../hud/frame'
-import { AUTO, LEVELS, quality, refreshRate, type Level, type Quality } from '../render/quality'
+import { F, sink } from '../hud/frame'
+import { AUTO, LEVELS, TOASTER, TOASTER_CONFIG, quality, refreshRate, type Graphics, type Level, type Quality } from '../render/quality'
 import type { Jump, JumpAction } from '../touch/jumps'
 import { capsOf, NO_CAPS, type RendererCaps } from '../render/layer3d/caps'
 import { onLifecycle, page } from '../lifecycle'
@@ -86,7 +86,7 @@ export type ReplayFile = { file: string } & (
 /** Options menu values (options_menu.cpp); `graphics` (the "Quality") and `remastered` are the page's (render/quality.ts). */
 export interface Config {
   music: number; effects: number; musicOn: boolean; effectsOn: boolean; frequency: number; warnNewPlayer: boolean
-  language: string; graphics: 'auto' | (typeof LEVELS)[number]; remastered: boolean; maxFps: number
+  language: string; graphics: Graphics; remastered: boolean; maxFps: number
   wind: number; multisky: boolean; energy: boolean; names: boolean
   lefthanded: boolean; scrollOnBorder: boolean; scrollBorderSize: number
   /** WASD move and aim as the arrows; Q opens the weapons menu, T the chat (keyboard.cpp). */
@@ -341,12 +341,13 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
   // up); above, the GPU draws the world with the remastered art (render/index.ts,
   // loaded when first used), with 4× MSAA at High. Not remastered, the
   // original draws it, in software. Auto steps down on the frame times of gameplay.
+  // The Toaster Oven is Low with a frame of a quarter of the pixels (Module.toaster).
   let economy = 1, frameSize = [0, 0], last = 0
   let policy: Quality | null = null, remastered = true
   let gpu: { msaa: boolean; detach: Promise<() => void> } | null = null
   const tick = (d: Float32Array) => {
     const now = performance.now()
-    frameSize = [d[0], d[1]]
+    frameSize = [d[F.width] / d[F.base], d[F.height] / d[F.base]] // (as it would be at Low)
     const next = page.hidden ? null : policy?.frame(now - last) // (a hidden page's frames are its timers', not its renderer's)
     last = now
     if (next != null) apply(next)
@@ -491,9 +492,13 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
     if (`${graphics} ${art}` === setting) return
     setting = `${graphics} ${art}`
     remastered = art
+    if (module.toaster !== (graphics === TOASTER)) { // at once: a game may start (and size its frame) before the rate is known
+      module.toaster = graphics === TOASTER
+      send('wx_command', { type: 'resize' })
+    }
     const conditions = `${screen.width}x${screen.height}@${devicePixelRatio} ${await refresh}Hz ${manifest.version}${art ? ' remastered' : ''}`
     // not remastered, Medium and High are the same: the original
-    policy = quality(graphics === 'auto' ? AUTO : (LEVELS.indexOf(graphics) as Level), localStorage, conditions, await refresh, art ? top : Math.min(top, 1) as Level)
+    policy = quality(graphics === 'auto' ? AUTO : graphics === TOASTER ? 0 : (LEVELS.indexOf(graphics) as Level), localStorage, conditions, await refresh, art ? top : Math.min(top, 1) as Level)
     apply(policy.level)
   }
   // Music: one pack per track, fetched when the engine is to play it.
@@ -509,7 +514,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       // (default_language_fonts in warmux_default_config.xml), before the engine switches.
       await Promise.all([`locale-${config.language}`, ...(/^(ja|zh)_/.test(config.language) ? ['font-cjk'] : [])].map(mount))
       const { graphics, remastered, ...engineConfig } = config
-      send('wx_set_config', engineConfig)
+      send('wx_set_config', graphics === TOASTER ? { ...engineConfig, ...TOASTER_CONFIG } : engineConfig)
       void setQuality(graphics, remastered) // once the display's refresh rate is known
     },
     async startGame(setup) {
@@ -532,7 +537,7 @@ async function loadWasm(canvas: HTMLCanvasElement, emit: Listener, manifest: Man
       const taken = new Promise<EngineEvents['snapshot']>((resolve) => snapshotTaken.push(resolve))
       send('wx_command', { type: 'snapshot' })
       const { file, ...view } = await taken
-      return file ? { ...view, replay: module.FS.readFile(file) as Uint8Array, quality: policy ? LEVELS[policy.level] : null } : null
+      return file ? { ...view, replay: module.FS.readFile(file) as Uint8Array, quality: module.toaster ? TOASTER : policy ? LEVELS[policy.level] : null } : null
     },
     frame,
     async seek(view) {

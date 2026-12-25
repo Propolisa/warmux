@@ -756,3 +756,9 @@ msgstr "niedostępny"
 
 msgid "the newest public server that answers"
 msgstr "najnowszy serwer publiczny, który odpowiada"
+
+msgid "Toaster Oven"
+msgstr "Miniopiekarnik"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Duże piksele, bez cząsteczek wiatru, 30 klatek na sekundę: działa nawet na miniopiekarniku. Pokrętło nie schodzi tak nisko."

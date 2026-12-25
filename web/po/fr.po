@@ -756,3 +756,9 @@ msgstr "hors ligne"
 
 msgid "the newest public server that answers"
 msgstr "le serveur public le plus récent qui répond"
+
+msgid "Toaster Oven"
+msgstr "Mini-four"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Gros pixels, pas de particules de vent, 30 images par seconde : tourne sur un mini-four. Le bouton ne descend pas si bas."

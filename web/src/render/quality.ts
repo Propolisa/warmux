@@ -12,6 +12,16 @@
  */
 export const LEVELS = ['low', 'medium', 'high'] as const
 export type Level = 0 | 1 | 2
+/**
+ * Toaster Oven: off the scale, below Low, only ever chosen by hand (it is
+ * ugly, and capped at 30 frames a second, so Auto could not judge it). Low
+ * with a quarter of its pixels (web/bridge.cpp), and these engine settings
+ * whatever the player's.
+ */
+export const TOASTER = 'toaster'
+export const TOASTER_CONFIG = { wind: 0, multisky: false }
+/** The "Quality" option's values. */
+export type Graphics = 'auto' | typeof TOASTER | (typeof LEVELS)[number]
 export const AUTO = -1
 /** Gameplay time a level is judged over. */
 export const JUDGE_MS = 10_000

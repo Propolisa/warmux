@@ -756,3 +756,9 @@ msgstr "ei yhteyttä"
 
 msgid "the newest public server that answers"
 msgstr "uusin julkinen palvelin, joka vastaa"
+
+msgid "Toaster Oven"
+msgstr "Minuuni"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Isot pikselit, ei tuulihiukkasia, 30 kuvaa sekunnissa: pyörii minuunissa. Säädin ei mene näin alas."

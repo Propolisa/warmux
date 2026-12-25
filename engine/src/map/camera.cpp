@@ -50,9 +50,9 @@ static const Point2f MAX_CAMERA_ACCELERATION(1.5,1.5);
 #define SPEED_REACTIVITY_CEIL       4
 #define SCROLL_KEYBOARD            20 // pixel
 #define REALTIME_FOLLOW_LIMIT      25
-#define DRAG_OVERRIDE              12 // frame pixels: a drag farther takes the view for the turn
+#define DRAG_OVERRIDE              12 // frame pixels (the original's): a drag farther takes the view for the turn
 
-const float Camera::MAX_ZOOM = 2.0f;
+static const float MAX_ZOOM = 2.0f; // times the base
 
 Camera::Camera()
   : m_started_shaking(0)
@@ -76,6 +76,7 @@ Camera::Camera()
   , followed_last(NULL)
   , draw_from_step(0)
   , zoom(1)
+  , base(1)
 {
   pointer_used_before_scroll = Mouse::POINTER_SELECT;
 }
@@ -89,8 +90,8 @@ void Camera::Reset()
   followed_last = NULL;
   m_begin_controlled_move_time = 0;
   m_control_mode = NO_CAMERA_CONTROL;
-  zoom = 1;
-  SetSize(frame_size);
+  zoom = base;
+  SetFrameSize(frame_size);
   SetXYabs(GetWorld().GetSize() / 2);
   draw_from = position; // no interpolation from the previous game
 }
@@ -112,13 +113,24 @@ void Camera::SetFrameSize(const Point2i& size)
 }
 
 // The farthest out the view still lies within the world on both axes, never
-// above 1: at 1 as the original, where a world smaller than the frame shows
+// above the base: at the base as the original, where a world smaller than the frame shows
 // the sky around it.
 float Camera::GetMinZoom() const
 {
   Point2i world = GetWorld().GetSize();
   float fit = std::max(frame_size.x / float(world.x), frame_size.y / float(world.y));
-  return std::min(1.0f, fit * 1.0001f); // the view's size rounds up: never a pixel over
+  return std::min(base, fit * 1.0001f); // the view's size rounds up: never a pixel over
+}
+
+float Camera::GetMaxZoom() const
+{
+  return MAX_ZOOM * base;
+}
+
+void Camera::SetBase(float new_base)
+{
+  zoom *= new_base / base;
+  base = new_base;
 }
 
 // A position of the view inside the world (as SetXYabs: centred on an axis
@@ -133,13 +145,13 @@ Point2i Camera::Clamped(const Point2i& pos) const
 Point2i Camera::GetPosition() const
 {
   Point2i pos = position + ComputeShake();
-  return zoom == 1 ? pos : Clamped(pos); // zoomed, not even a shake shows past the world
+  return zoom == base ? pos : Clamped(pos); // zoomed, not even a shake shows past the world
 }
 
 void Camera::SetZoom(float new_zoom, const Point2f& anchor)
 {
   Point2f world = Point2f(position.x, position.y) + anchor / zoom;
-  zoom = std::max(GetMinZoom(), std::min(new_zoom, MAX_ZOOM));
+  zoom = std::max(GetMinZoom(), std::min(new_zoom, GetMaxZoom()));
   SetFrameSize(frame_size);
   Point2i before = position;
   SetXYabs(lroundf(world.x - anchor.x / zoom), lroundf(world.y - anchor.y / zoom));
@@ -412,12 +424,12 @@ void Camera::ScrollCamera()
       m_last_mouse_pos = mousePos;
       SetAutoCrop(false);
       // a drag, not a tap's jitter: the player keeps the view for the turn
-      if ((mousePos - m_scroll_start_pos).Norm() * zoom > DRAG_OVERRIDE)
+      if ((mousePos - m_scroll_start_pos).Norm() * zoom / base > DRAG_OVERRIDE)
         overridden = true;
     }
   } else {
 
-    uint zone_size = Config::GetInstance()->GetScrollBorderSize();
+    uint zone_size = Config::GetInstance()->GetScrollBorderSize() * base;
     Point2i sensitZone = FrameToView(Point2i(zone_size, zone_size));
 
     /* tstVector represents the vector of how deep the cursor is in a sensit

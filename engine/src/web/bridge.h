@@ -11,6 +11,9 @@ namespace web {
 
 // Yields to the browser once a frame is presented (Asyncify).
 void WaitFrame();
+// The page's Toaster Oven quality (Module.toaster): a frame of a quarter of the
+// pixels, drawn 30 times a second at most, the steps missed caught up.
+bool Toaster();
 // The page is hidden (another tab, another app): nothing to draw there.
 bool PageHidden();
 // Idles until the UI calls wx_start_game. Returns false when the page asked

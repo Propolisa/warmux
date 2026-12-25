@@ -756,3 +756,9 @@ msgstr "pa disponib"
 
 msgid "the newest public server that answers"
 msgstr "sèvè piblik ki pi nouvo a ki reponn"
+
+msgid "Toaster Oven"
+msgstr "Ti fou griy-pin"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Gro piksel, san partikil van, 30 zimaj par ségonn : i mars si in ti fou griy-pin. Bouton-la i désann pa si ba."

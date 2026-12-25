@@ -12,7 +12,7 @@ layers"):
   by a committed JavaScript module, which hears the game's events. Island 3D's
   palms and grass are one (`web/maps/island/scene.js`).
 
-Other renderers, and the Low Quality (software), draw the map flat, without
+Other renderers, and the Low and Toaster Oven Qualities (software), draw the map flat, without
 either.
 
 ## A scene script

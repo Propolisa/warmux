@@ -115,13 +115,13 @@ void Sky::RedrawParticle(const Rectanglei& particle, const std::vector<float>& s
 // nearer scale more, toward the ground's z. Never smaller than the frame.
 float Sky::GetSkyScale(uint layer) const
 {
-  float z = Camera::GetConstInstance()->GetZoom();
+  float base = Camera::GetConstInstance()->GetBase(), z = Camera::GetConstInstance()->GetZoom() / base;
   float nearness = float(layer) / images.size();
-  float scale = 1 + nearness * (z - 1) / (z - nearness * (z - 1)); // z / (nearness + (1 - nearness) z), 1 at z = 1
+  float scale = base * (1 + nearness * (z - 1) / (z - nearness * (z - 1))); // z / (nearness + (1 - nearness) z), 1 at z = 1; a coarse frame's pixels are 1 / base of them
   Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
   float cover = std::max(frame.x / float(image.x), frame.y / float(image.y));
   // zoomed, the layer covers the frame even where its image is smaller (at 1, as the original)
-  return std::max(scale, z == 1 ? std::min(cover, 1.0f) : cover);
+  return std::max(scale, z == 1 ? std::min(cover, base) : cover);
 }
 
 // Where the frame's top left is in the layer's image, at that scale. At zoom
@@ -137,8 +137,8 @@ Vector2<double> Sky::GetSkyPos(uint layer, float scale) const
   ASSERT(layer < images.size());
 
   const Camera* camera = Camera::GetConstInstance();
-  float zoom = camera->GetZoom(), nearness = float(layer) / images.size();
-  double t = std::min(1.0, std::fabs(std::log(zoom)) / std::log(4 / 3.0));
+  float zoom = camera->GetZoom(), base = camera->GetBase(), nearness = float(layer) / images.size();
+  double t = std::min(1.0, std::fabs(std::log(zoom / base)) / std::log(4 / 3.0));
   t = t * t * (3 - 2 * t);
   Point2i world = GetWorld().GetSize(), pos = camera->GetPosition(), view = camera->GetSize();
   Point2i frame = GetMainWindow().GetSize(), image = images[layer]->GetSize();
@@ -147,7 +147,7 @@ Vector2<double> Sky::GetSkyPos(uint layer, float scale) const
     if (image < seen || world <= view)
       return (image - seen) / 2;
     // its share of the ground's motion on screen, then in its pixels per world pixel
-    double original = world > frame ? std::max(0.0, double(image - frame) / (world - frame)) : nearness;
+    double original = world > frame / base ? std::max(0.0, (image - frame / base) / double(world - frame / base)) : nearness;
     double share = original + t * (std::min<double>(original, nearness) - original);
     double travel = (image - seen) / (world - view), rate = share * zoom / scale;
     double at = travel <= rate // edge to edge as the camera crosses the world

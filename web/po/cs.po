@@ -756,3 +756,9 @@ msgstr "nedostupný"
 
 msgid "the newest public server that answers"
 msgstr "nejnovější veřejný server, který odpovídá"
+
+msgid "Toaster Oven"
+msgstr "Minitrouba"
+
+msgid "Big pixels, no wind particles, 30 frames a second: runs on a toaster oven. The dial does not go this low."
+msgstr "Velké pixely, žádné částice větru, 30 snímků za sekundu: běží i na minitroubě. Tak nízko ovladač nejde."
